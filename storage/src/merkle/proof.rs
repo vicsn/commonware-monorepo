@@ -12,7 +12,9 @@ use commonware_codec::{
     varint::UInt,
 };
 use commonware_cryptography::Digest;
-use core::ops::Range;
+use core::{marker::PhantomData, ops::Range};
+
+mod element;
 
 /// Errors that can occur when reconstructing a digest from a proof due to invalid input.
 #[derive(thiserror::Error, Debug)]
@@ -563,14 +565,37 @@ impl<F: Family, D: Digest> Proof<F, D> {
 
         let mut sibling_cursor = 0usize;
         for peak in &bp.range_peaks {
-            let peak_digest = peak.reconstruct_digest(
-                hasher,
-                &bp.range,
-                &mut elements,
-                proof_digests.siblings,
-                &mut sibling_cursor,
-                collected.as_deref_mut(),
-            )?;
+            // One element in one peak, with nothing to collect, takes the formally verified path
+            // in `element.rs`. It reads every sibling digest of the proof.
+            let peak_digest = if elements_len == 1 && collected.is_none() {
+                let element = elements
+                    .next()
+                    .ok_or(ReconstructionError::MissingElements)?;
+                sibling_cursor = proof_digests.siblings.len();
+                element::peak_digest(
+                    &FamilyNodes::<F, H>::new(hasher),
+                    *peak.pos,
+                    peak.height,
+                    *peak.leaf_start,
+                    *start_loc,
+                    element.as_ref(),
+                    proof_digests.siblings,
+                )
+                .map_err(|error| match error {
+                    element::Error::Outside => ReconstructionError::InvalidProof,
+                    element::Error::MissingDigests => ReconstructionError::MissingDigests,
+                    element::Error::ExtraDigests => ReconstructionError::ExtraDigests,
+                })?
+            } else {
+                peak.reconstruct_digest(
+                    hasher,
+                    &bp.range,
+                    &mut elements,
+                    proof_digests.siblings,
+                    &mut sibling_cursor,
+                    collected.as_deref_mut(),
+                )?
+            };
             if let Some(ref mut cd) = collected {
                 cd.push((peak.pos, peak_digest));
             }
@@ -605,6 +630,39 @@ impl<F: Family, D: Digest> Proof<F, D> {
                 peak_digests.iter(),
             )
             .ok_or(ReconstructionError::InvalidProof)
+    }
+}
+
+/// The nodes of family `F`, hashed by `H`, for the single-element reconstruction in `element.rs`.
+struct FamilyNodes<'a, F: Family, H: Hasher<F>> {
+    hasher: &'a H,
+    family: PhantomData<F>,
+}
+
+impl<'a, F: Family, H: Hasher<F>> FamilyNodes<'a, F, H> {
+    const fn new(hasher: &'a H) -> Self {
+        Self {
+            hasher,
+            family: PhantomData,
+        }
+    }
+}
+
+impl<F: Family, H: Hasher<F>> element::Nodes for FamilyNodes<'_, F, H> {
+    type Digest = H::Digest;
+
+    fn children(&self, position: u64, height: u32) -> (u64, u64) {
+        let (left, right) = F::children(Position::new(position), height);
+        (*left, *right)
+    }
+
+    fn leaf_digest(&self, position: u64, element: &[u8]) -> H::Digest {
+        self.hasher.leaf_digest(Position::new(position), element)
+    }
+
+    fn node_digest(&self, position: u64, left: &H::Digest, right: &H::Digest) -> H::Digest {
+        self.hasher
+            .node_digest(Position::new(position), left, right)
     }
 }
 
