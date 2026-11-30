@@ -1,0 +1,20 @@
+[package]
+name = "commonware-verification-merkle"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Formal statements about Merkle single-element proof verification, proved in Lean."
+
+# Outside the Commonware workspace: Charon builds this crate with its own nightly.
+[workspace]
+
+[target.'cfg(hax)'.dependencies]
+hax-lib = { git = "https://github.com/pereq-dev/hax", rev = "0d2f66ed697c46d7c0f5038150b7c9679e4d954b" }
+
+[dev-dependencies]
+commonware-cryptography = { path = "../../cryptography" }
+commonware-storage = { path = "../../storage" }
+proptest = "1.12"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(hax)", "cfg(hax_compilation)", "cfg(hax_backend_lean)"] }
