@@ -1,11 +1,11 @@
 module
 
 public import CommonwareMerkle.Gen.Specs
-public import CommonwareMerkle.Binding
+public import CommonwareMerkle.Root
 
 /-! # The Rust claims hold
 
-Discharges the contracts that hax generates from `completeness` and `binding` in
+Discharges the contracts that hax generates from `completeness`, `binding` and `root_binding` in
 `verification/merkle/src/lib.rs`. Checked; nothing here is trusted.
 -/
 
@@ -59,6 +59,14 @@ theorem binding_true (law : Lawful H E nodes) (p : Std.U64) (height : Std.U32)
     (pb : Slice D) :
     binding H E nodes p height start location a pa b pb ⦃ r => r = true ⦄ := by
   unfold binding
+  step*
+
+attribute [local step] eq.spec in
+theorem root_binding_true (law : Lawful H E nodes) (location : Std.U64) (a : Slice Std.U8)
+    (na : Std.U64) (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64)
+    (ib : Std.Usize) (db : Slice D) :
+    root_binding H E nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
+  unfold root_binding
   step*
 
 end commonware_verification_merkle.element_spec

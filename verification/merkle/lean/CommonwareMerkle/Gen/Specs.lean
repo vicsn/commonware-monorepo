@@ -25,7 +25,7 @@ namespace commonware_verification_merkle
 
 
 /-- [commonware_verification_merkle::element_spec::completeness::pre]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 122:16-122:48 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 172:16-172:48 -/
 @[reducible]
 def element_spec.completeness.pre
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -38,7 +38,7 @@ def element_spec.completeness.pre
   element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
 
 /-- [commonware_verification_merkle::element_spec::completeness::post]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 123:0-123:51 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 173:0-173:51 -/
 @[reducible]
 def element_spec.completeness.post
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -68,7 +68,7 @@ def
 
 
 /-- [commonware_verification_merkle::element_spec::binding::pre]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 332:16-332:48 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 392:16-392:48 -/
 @[reducible]
 def element_spec.binding.pre
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -81,7 +81,7 @@ def element_spec.binding.pre
   element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
 
 /-- [commonware_verification_merkle::element_spec::binding::post]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 333:0-333:51 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 393:0-393:51 -/
 @[reducible]
 def element_spec.binding.post
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -109,5 +109,51 @@ def
   ⦃ res =>
   (element_spec.binding.post elementNodesInst corecmpPartialEqInst nodes
   position height start location a pa b pb res).holds ⦄
+
+
+/-- [commonware_verification_merkle::element_spec::root_binding::pre]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 611:16-611:48 -/
+@[reducible]
+def element_spec.root_binding.pre
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (location : Std.U64) (a : Slice Std.U8)
+  (na : Std.U64) (ia : Std.Usize) (da : Slice Clause0_Digest)
+  (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
+  (db : Slice Clause0_Digest) :
+  RustM hax_lib.prop.Prop
+  := do
+  element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
+
+/-- [commonware_verification_merkle::element_spec::root_binding::post]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 612:0-612:51 -/
+@[reducible]
+def element_spec.root_binding.post
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (location : Std.U64) (a : Slice Std.U8)
+  (na : Std.U64) (ia : Std.Usize) (da : Slice Clause0_Digest)
+  (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
+  (db : Slice Clause0_Digest) (result : Bool) :
+  RustM Bool
+  := do
+  ok result
+
+def
+  element_spec.root_binding.spec {N : Type _} {Clause0_Digest : Type _}
+                                (elementNodesInst : element.Nodes N
+                                Clause0_Digest) (corecmpPartialEqInst :
+                                core.cmp.PartialEq Clause0_Digest
+                                Clause0_Digest) (nodes : N)
+  (location : Std.U64) (a : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
+  (da : Slice Clause0_Digest) (b : Slice Std.U8) (nb : Std.U64)
+  (ib : Std.Usize) (db : Slice Clause0_Digest) : Prop :=
+  (element_spec.root_binding.pre elementNodesInst corecmpPartialEqInst nodes
+  location a na ia da b nb ib db).holds →
+  element_spec.root_binding elementNodesInst corecmpPartialEqInst nodes
+  location a na ia da b nb ib db
+  ⦃ res =>
+  (element_spec.root_binding.post elementNodesInst corecmpPartialEqInst nodes
+  location a na ia da b nb ib db res).holds ⦄
 
 end commonware_verification_merkle

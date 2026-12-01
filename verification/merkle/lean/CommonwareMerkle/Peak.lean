@@ -33,6 +33,23 @@ noncomputable def leafF (law : Lawful H E nodes) (p : Std.U64) (e : Slice Std.U8
 noncomputable def nodeF (law : Lawful H E nodes) (p : Std.U64) (a b : D) : D :=
   Classical.choose (law.node_ok p a b)
 
+/-- `fold` as a pure function. -/
+noncomputable def foldF (law : Lawful H E nodes) (a b : D) : D :=
+  Classical.choose (law.fold_ok a b)
+
+/-- `commit` as a pure function. -/
+noncomputable def commitF (law : Lawful H E nodes) (n : Std.U64) (i : Std.Usize) (f : D) : D :=
+  Classical.choose (law.commit_ok n i f)
+
+/-- `layout` as a pure function. -/
+noncomputable def layoutF (law : Lawful H E nodes) (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
+    Option element.Layout :=
+  Classical.choose (law.layout_ok n i l)
+
+/-- `backward` as a pure value. -/
+noncomputable def backwardF (law : Lawful H E nodes) : Bool :=
+  Classical.choose law.backward_ok
+
 theorem children_eq (law : Lawful H E nodes) (p : Std.U64) (h : Std.U32) :
     H.children nodes p h = ok (childrenF law p h) :=
   Classical.choose_spec (law.children_ok p h)
@@ -65,6 +82,20 @@ section Specs
 
 variable (law : Lawful H E nodes)
 include law
+
+@[step] theorem fold.spec (a b : D) : H.fold nodes a b ⦃ d => d = foldF law a b ⦄ := by
+  rw [Classical.choose_spec (law.fold_ok a b)]; simp [foldF]
+
+@[step] theorem commit.spec (n : Std.U64) (i : Std.Usize) (f : D) :
+    H.commit nodes n i f ⦃ d => d = commitF law n i f ⦄ := by
+  rw [Classical.choose_spec (law.commit_ok n i f)]; simp [commitF]
+
+@[step] theorem layout.spec (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
+    H.layout nodes n i l ⦃ o => o = layoutF law n i l ⦄ := by
+  rw [Classical.choose_spec (law.layout_ok n i l)]; simp [layoutF]
+
+@[step] theorem backward.spec : H.backward nodes ⦃ o => o = backwardF law ⦄ := by
+  rw [Classical.choose_spec law.backward_ok]; simp [backwardF]
 
 @[step] theorem children.spec (p : Std.U64) (h : Std.U32) :
     H.children nodes p h ⦃ c => c = childrenF law p h ⦄ := by
@@ -292,11 +323,11 @@ omit law in
 /-- `peak_digest` accepts exactly when its checks pass and `reconN` reads every sibling. -/
 @[step] theorem peak_digest.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
     (e : Slice Std.U8) (s : Slice D) :
-    element.peak_digest H nodes p height start location e s ⦃ r => ∀ d,
+    peak_digest H nodes p height start location e s ⦃ r => ∀ d,
       (r = .Ok d ↔ height.val < 64 ∧ start.val ≤ location.val ∧
         location.val - start.val < 2 ^ height.val ∧
         reconN law e s.val p height.val (location.val - start.val) 0 = some (d, s.length)) ⦄ := by
-  unfold element.peak_digest
+  unfold peak_digest
   step*
   · intro d
     rw [i_post] at o_post
