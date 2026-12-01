@@ -1839,7 +1839,7 @@ def element_spec.bytes_eq
   else element_spec.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::element_spec::completeness]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 170:0-199:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 172:0-201:1 -/
 def element_spec.completeness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -1875,7 +1875,7 @@ def element_spec.completeness
   else ok true
 
 /-- [commonware_verification_merkle::element_spec::is_collision]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 215:0-236:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 217:0-238:1 -/
 def element_spec.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -1944,7 +1944,7 @@ def element_spec.is_collision
       corecmpPartialEqInst.eq t t1
 
 /-- [commonware_verification_merkle::element_spec::differs]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 244:0-246:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 246:0-248:1 -/
 def element_spec.differs
   {D : Type _} (corecmpPartialEqInst : core.cmp.PartialEq D D) (da : D)
   (db : D) (la : D) (ra : D) (lb : D) (rb : D) :
@@ -1961,7 +1961,7 @@ def element_spec.differs
   else ok false
 
 /-- [commonware_verification_merkle::element_spec::lowest]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 249:0-264:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 251:0-266:1 -/
 def element_spec.lowest
   {D : Type _} {T1 : Type _} (coreopsfunctionFnOnceT1TupleCollisionInst :
   core.ops.function.FnOnce T1 Unit (element_spec.Collision D))
@@ -1979,7 +1979,7 @@ def element_spec.lowest
   | some _ => ok below
 
 /-- [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 338:73-340:9 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 340:73-342:9 -/
 def
   element_spec.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1992,7 +1992,7 @@ def
   ok (element_spec.Collision.Node i t t1 t2 t3)
 
 /-- Trait implementation: [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 338:73-340:9 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 340:73-342:9 -/
 @[reducible]
 def element_spec.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
   Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -2005,7 +2005,7 @@ def element_spec.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
 }
 
 /-- [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 311:73-313:9 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 313:73-315:9 -/
 def
   element_spec.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -2017,7 +2017,7 @@ def
   ok (element_spec.Collision.Node i t t1 t2 t3)
 
 /-- Trait implementation: [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 311:73-313:9 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 313:73-315:9 -/
 @[reducible]
 def element_spec.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
   Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -2030,7 +2030,7 @@ def element_spec.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
 }
 
 /-- [commonware_verification_merkle::element_spec::walk]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 271:0-343:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 273:0-345:1 -/
 def element_spec.walk
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2123,7 +2123,7 @@ def element_spec.walk
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::extract]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 349:0-381:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 351:0-383:1 -/
 def element_spec.extract
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2152,7 +2152,7 @@ def element_spec.extract
                     ok found
 
 /-- [commonware_verification_merkle::element_spec::binding]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 388:0-420:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 392:0-424:1 -/
 def element_spec.binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2191,7 +2191,7 @@ def element_spec.binding
     | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::element_spec::either]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 423:0-428:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 427:0-432:1 -/
 def element_spec.either
   {D : Type _} (first : Option (element_spec.Collision D))
   (second : Option (element_spec.Collision D)) :
@@ -2202,7 +2202,7 @@ def element_spec.either
   | some _ => ok first
 
 /-- [commonware_verification_merkle::element_spec::walk_fold]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 436:0-465:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 440:0-469:1 -/
 def element_spec.walk_fold
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2247,7 +2247,7 @@ def element_spec.walk_fold
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::walk_bag]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 469:0-485:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 473:0-489:1 -/
 def element_spec.walk_bag
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2281,7 +2281,7 @@ def element_spec.walk_bag
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::walk_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 490:0-525:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 494:0-529:1 -/
 def element_spec.walk_peaks
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2344,7 +2344,7 @@ def element_spec.walk_peaks
             t1 pa pb 1#usize i3
 
 /-- [commonware_verification_merkle::element_spec::extract_root]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 532:0-598:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 536:0-602:1 -/
 def element_spec.extract_root
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2423,7 +2423,7 @@ def element_spec.extract_root
       | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::element_spec::root_binding]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 605:0-640:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 611:0-646:1 -/
 def element_spec.root_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -2467,62 +2467,5 @@ def element_spec.root_binding
             else ok true
           | core.result.Result.Err _ => ok true
         | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_merkle::element_spec::claims]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 655:0-708:1 -/
-def element_spec.claims
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (elements : Slice (alloc.vec.Vec Std.U8))
-  (position : Std.U64) (height : Std.U32) (start : Std.U64)
-  (location : Std.U64) (honest_leaves : Std.U64) (honest_inactive : Std.Usize)
-  (honest_digests : Slice Clause0_Digest) (element1 : Slice Std.U8)
-  (leaves : Std.U64) (inactive : Std.Usize) (digests : Slice Clause0_Digest) :
-  RustM Bool
-  := do
-  let i := Slice.len elements
-  let i1 ← lift (UScalar.cast .U64 i)
-  if location >= i1
-  then ok true
-  else
-    let i2 ← lift (UScalar.cast .Usize location)
-    let stored ← Slice.index_usize elements i2
-    let s := alloc.vec.Vec.deref stored
-    let root ←
-      element_spec.root_binding elementNodesInst corecmpPartialEqInst nodes
-        location s honest_leaves honest_inactive honest_digests element1 leaves
-        inactive digests
-    let b ← element_spec.fills height start elements
-    let in_peak ←
-      if b
-      then
-        if start <= location
-        then
-          do
-          let i3 ← location - start
-          let i4 ← 1#u64 <<< height
-          ok (i3 < i4)
-        else ok false
-      else ok false
-    if in_peak
-    then
-      let i3 ← location - start
-      let path ←
-        element_spec.siblings elementNodesInst nodes position height elements
-          start i3 (alloc.vec.Vec.new Clause0_Digest)
-      if root
-      then
-        let b1 ←
-          element_spec.completeness elementNodesInst corecmpPartialEqInst nodes
-            position height start elements i3
-        if b1
-        then
-          let s1 := alloc.vec.Vec.deref stored
-          let s2 := alloc.vec.Vec.deref path
-          element_spec.binding elementNodesInst corecmpPartialEqInst nodes
-            position height start location s1 s2 element1 digests
-        else ok false
-      else ok false
-    else ok root
 
 end commonware_verification_merkle

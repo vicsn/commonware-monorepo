@@ -1,9 +1,9 @@
 //! Formal statements about single-element verification in [`super::element`].
 //!
-//! [`claims`] returns `true` on every input that satisfies its `requires`: `verification/merkle`
-//! compiles this file and `element.rs` unchanged, extracts both to Lean and proves the contract
-//! that hax generates. `check_element_claims` runs it under the `proofs_malleability` fuzzer
-//! against production's geometries and SHA-256. It runs these claims:
+//! Each claim returns `true` on every input that satisfies its `requires`: `verification/merkle`
+//! compiles this file and `element.rs` unchanged, extracts both to Lean and proves the contracts
+//! that hax generates. `check_element_claims` runs them under the `proofs_malleability` fuzzer
+//! against production's geometries and SHA-256.
 //!
 //! - [`completeness`]: the honest opening of every leaf of every peak is accepted and yields
 //!   the peak's digest.
@@ -167,6 +167,8 @@ const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
 /// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
 /// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
 /// the peak's leaf at `index` is accepted and yields the peak's digest.
+#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
+#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn completeness<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -385,6 +387,8 @@ where
 /// with the same digest, yield a collision in the hash. Both openings are chosen by the
 /// adversary; the peak's shape is trusted.
 #[allow(clippy::too_many_arguments)]
+#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
+#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn binding<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -602,6 +606,8 @@ where
 /// the hash. Both proofs are chosen by the adversary, including the leaf counts `na` and `nb`
 /// and the inactive peaks `ia` and `ib` they claim; nothing about the structure is trusted.
 #[allow(clippy::too_many_arguments)]
+#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
+#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn root_binding<N: Nodes>(
     nodes: &N,
     location: u64,
@@ -637,72 +643,4 @@ where
         }
         _ => true,
     }
-}
-
-/// **The claims.** For a structure whose leaf at each location `i` holds `elements[i]`, the
-/// honest proof of `location` (`honest_leaves`, `honest_inactive`, `honest_digests`) and an
-/// adversarial proof of `element` at the same location (`leaves`, `inactive`, `digests`):
-///
-/// - if `location` is a leaf, [`root_binding`] holds for the two proofs, and
-/// - if the peak at `position` with `2^height` leaves from location `start` holds `location`,
-///   [`completeness`] holds for its honest opening and [`binding`] holds for the honest opening
-///   against `element` with `digests` as its siblings.
-///
-/// Lean proves that this returns `true` on every input when `lawful` holds.
-#[allow(clippy::too_many_arguments)]
-#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
-pub(crate) fn claims<N: Nodes>(
-    nodes: &N,
-    elements: &[Vec<u8>],
-    position: u64,
-    height: u32,
-    start: u64,
-    location: u64,
-    honest_leaves: u64,
-    honest_inactive: usize,
-    honest_digests: &[N::Digest],
-    element: &[u8],
-    leaves: u64,
-    inactive: usize,
-    digests: &[N::Digest],
-) -> bool
-where
-    N::Digest: PartialEq,
-{
-    if location >= elements.len() as u64 {
-        return true;
-    }
-    let stored = &elements[location as usize];
-    let root = root_binding(
-        nodes,
-        location,
-        stored,
-        honest_leaves,
-        honest_inactive,
-        honest_digests,
-        element,
-        leaves,
-        inactive,
-        digests,
-    );
-    let in_peak =
-        fills(height, start, elements) && start <= location && location - start < 1u64 << height;
-    if !in_peak {
-        return root;
-    }
-    let mut path = Vec::new();
-    siblings(
-        nodes,
-        position,
-        height,
-        elements,
-        start,
-        location - start,
-        &mut path,
-    );
-    root && completeness(nodes, position, height, start, elements, location - start)
-        && binding(
-            nodes, position, height, start, location, stored, &path, element, digests,
-        )
 }

@@ -5,7 +5,7 @@ public import CommonwareMerkle.Root
 
 /-! # The Rust claims hold
 
-Discharges the contracts that hax generates from `claims` in
+Discharges the contracts that hax generates from `completeness`, `binding` and `root_binding` in
 `verification/merkle/src/lib.rs`. Checked; nothing here is trusted.
 -/
 
@@ -68,20 +68,5 @@ theorem root_binding_true (law : Lawful H E nodes) (location : Std.U64) (a : Sli
     root_binding H E nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
   unfold root_binding
   step*
-
-attribute [local step] eq.spec root_binding_true completeness_true binding_true in
-/-- `claims` returns `true`: each claim it runs does. -/
-theorem claims_true (law : Lawful H E nodes) (elements : Slice (alloc.vec.Vec Std.U8))
-    (position : Std.U64) (height : Std.U32) (start location : Std.U64) (hn : Std.U64)
-    (hi : Std.Usize) (hd : Slice D) (e : Slice Std.U8) (n : Std.U64) (i : Std.Usize)
-    (d : Slice D) :
-    claims H E nodes elements position height start location hn hi hd e n i d
-      ⦃ r => r = true ⦄ := by
-  have hl := cast_len_u64 elements
-  unfold claims
-  step*
-  all_goals try (rw [i2_post, cast_usize_val elements location (by scalar_tac)]; scalar_tac)
-  all_goals try (split <;> step*)
-  all_goals try (split <;> step*)
 
 end commonware_verification_merkle.element_spec
