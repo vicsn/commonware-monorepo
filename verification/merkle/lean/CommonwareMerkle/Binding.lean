@@ -5,7 +5,7 @@ public import CommonwareMerkle.Peak
 /-! # Two accepted openings of different elements give a collision
 
 Specs of `bytes_eq`, `lowest`, `walk`, `extract` and `is_collision` from
-`storage/src/merkle/proof/element_spec.rs`. Checked; nothing here is trusted.
+`storage/src/merkle/proof/spec.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -14,7 +14,9 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.element_spec
+namespace commonware_verification_merkle.spec
+
+open extract
 
 variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
 
@@ -225,4 +227,4 @@ same digest of a peak through openings that `reconN` accepts in full. -/
 
 end Walk
 
-end commonware_verification_merkle.element_spec
+end commonware_verification_merkle.spec

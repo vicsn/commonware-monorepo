@@ -7,9 +7,18 @@ the element (`reconstruct`), bags the peak list as `Hasher::root_with_folded_pea
 (`fold_peaks`) and commits the leaf count and inactive peaks (`commit`). `Proof::verify_element_inclusion`
 (and every single-element verification that does not collect nodes) runs that file.
 
-The claims about it sit beside it in
-[`storage/src/merkle/proof/element_spec.rs`](../../storage/src/merkle/proof/element_spec.rs).
-Each claim carries a hax contract. This crate compiles both files unchanged through `#[path]`,
+Everything added to verify it lives in one module at the top of the Merkle component,
+[`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs), compiled only with the
+`fuzzing` feature:
+
+- `spec.rs`: what an auditor reads (below). Each claim carries a hax contract.
+- [`spec/extract.rs`](../../storage/src/merkle/spec/extract.rs): the searches that find the
+  collisions the claims report. They need no review: a claim returns `true` only if
+  `is_collision` accepts what they find.
+- [`spec/fuzz.rs`](../../storage/src/merkle/spec/fuzz.rs): `check_element_claims`, the glue
+  that runs the claims on production's structures for the fuzzer. It is not extracted.
+
+ This crate compiles both files unchanged through `#[path]`,
 Lean proves the contracts that Aeneas generates, and the fuzz target `proofs_malleability` runs
 the claims on production's MMR and MMB.
 
@@ -19,13 +28,15 @@ Only Rust:
 
 - [`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs): the code
   under proof.
-- [`storage/src/merkle/proof/element_spec.rs`](../../storage/src/merkle/proof/element_spec.rs):
-  the assumption and the claims.
+- [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs): the assumption, the honest
+  structure, what a collision is, and the claims.
   - `lawful`: the geometry (`children`, `layout`, `backward`) and the hash (`leaf_digest`,
     `node_digest`, `fold`, `commit`) return, and `==` on digests is equality. Nothing else is
     assumed; in particular the hash is not assumed collision resistant.
   - `subtree` and `siblings`: the honest peak digest and the honest opening, by the same
-    geometry as production.
+    geometry as production. `peak_digest` runs production's `reconstruct` on one peak.
+  - `Collision` and `is_collision`: two different inputs that one of `leaf_digest`,
+    `node_digest`, `fold` or `commit` maps to the same digest.
   - `completeness`: for a structure whose leaf at location `i` holds `elements[i]`, every peak
     of `2^height` leaves (height < 64) among them at any position and start location, and every
     leaf of that peak, the honest opening is accepted by `peak_digest` and yields the honest
@@ -59,7 +70,7 @@ Rust and its standard library), the interpretation of hax's `Prop` constructors 
   `children`, the layout of the proof's digests from `Blueprint`, and the hasher's
   `leaf_digest`, `node_digest`, `fold` and `root_with_folded_peaks` (for `commit`, with one
   folded peak). It is outside the proof; `lawful` is all the proof needs of it.
-- `check_element_claims` (below) checks, besides `claims`, that `root_digest` returns exactly
+- `check_element_claims` (below) checks, besides the claims, that `root_digest` returns exactly
   what the general range reconstruction returns, result or error, for the honest and the
   adversarial proof.
 
@@ -98,4 +109,4 @@ verification/merkle/check.sh   # fuzzing of the claims, reproducible extraction,
 ```
 
 `lean/extract.sh` regenerates `lean/CommonwareMerkle/Gen` after a change to `element.rs` or
-`element_spec.rs`; commit the result.
+`spec.rs`; commit the result.

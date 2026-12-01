@@ -21,6 +21,8 @@ pub mod path;
 mod position;
 mod proof;
 mod read;
+#[cfg(feature = "fuzzing")]
+mod spec;
 #[cfg(feature = "std")]
 pub mod storage;
 #[cfg(feature = "std")]
@@ -32,12 +34,12 @@ use commonware_cryptography::Digest;
 use core::fmt::Debug;
 pub use location::{Location, LocationRangeExt};
 pub use position::Position;
-#[cfg(feature = "fuzzing")]
-pub use proof::check_element_claims;
 pub use proof::{
     ElementPlan, MAX_PROOF_DIGESTS_PER_ELEMENT, Proof, RangePlan, multi_proof_positions,
 };
 pub use read::Readable;
+#[cfg(feature = "fuzzing")]
+pub use spec::check_element_claims;
 use thiserror::Error;
 
 /// Maximum number of peaks or canonical pinned nodes returned by a [`Family`].

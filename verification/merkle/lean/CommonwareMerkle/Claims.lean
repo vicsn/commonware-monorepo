@@ -15,7 +15,9 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.element_spec
+namespace commonware_verification_merkle.spec
+
+open extract
 
 variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
 
@@ -69,4 +71,4 @@ theorem root_binding_true (law : Lawful H E nodes) (location : Std.U64) (a : Sli
   unfold root_binding
   step*
 
-end commonware_verification_merkle.element_spec
+end commonware_verification_merkle.spec

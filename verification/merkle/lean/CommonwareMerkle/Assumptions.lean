@@ -14,7 +14,7 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.element_spec
+namespace commonware_verification_merkle.spec
 
 variable {N D : Type _}
 
@@ -90,4 +90,4 @@ theorem lawful_holds (H : element.Nodes N D) (E : core.cmp.PartialEq D D) (nodes
     · exact ⟨_, h⟩
     · exact ⟨_, h⟩
 
-end commonware_verification_merkle.element_spec
+end commonware_verification_merkle.spec

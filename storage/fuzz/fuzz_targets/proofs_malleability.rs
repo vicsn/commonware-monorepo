@@ -161,7 +161,7 @@ fn fuzz_element_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
             let original_proof = merkle.proof(&hasher, loc, inactive_peaks).unwrap();
             assert!(original_proof.verify_element_inclusion(&hasher, loc, element, &root));
 
-            // The claims proved in Lean (storage/src/merkle/proof/element_spec.rs) hold for this
+            // The claims proved in Lean (storage/src/merkle/spec.rs) hold for this
             // leaf, with the original and each mutated proof as the adversary's.
             // An element other than the stored one, for the claims' adversarial proofs.
             let forged = &digests[(leaf + 1) % digests.len()];
