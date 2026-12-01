@@ -2,13 +2,14 @@
 //!
 //! Production verifies one element with `proof/element.rs`. This module states what holds
 //! about it as Rust functions that return `true`; `verification/merkle` compiles this module
-//! and `element.rs` unchanged, extracts them to Lean with Aeneas and proves the contracts that
-//! hax generates from the `requires` and `ensures` attributes.
+//! and `element.rs` unchanged, extracts them to Lean with Aeneas and proves that each claim
+//! returns `true` on every input, for every [`Nodes`] whose operations return and whose `==` on
+//! digests is equality (`Lawful` in `verification/merkle/lean/CommonwareMerkle/Assumptions.lean`).
+//! The hash is not assumed collision resistant.
 //!
-//! An auditor reads this file and `element.rs`:
+//! An auditor reads this file, `element.rs` and the Lean statements in
+//! `verification/merkle/lean/CommonwareMerkle.lean`:
 //!
-//! - `lawful`, the only assumption: the geometry and the hash return, and `==` on digests is
-//!   equality. The hash is not assumed collision resistant.
 //! - The honest structure: [`subtree`] and [`siblings`] give the honest peak digest and opening,
 //!   by the same geometry as production. [`peak_digest`] runs production's `reconstruct` on one
 //!   peak.
@@ -42,37 +43,6 @@ use alloc::vec::Vec;
 use extract::{extract, extract_root};
 #[cfg(feature = "fuzzing")]
 pub use fuzz::check_element_claims;
-
-/// The hash and the geometry return on every input, and `==` on digests decides equality.
-#[cfg(hax)]
-fn lawful<N: Nodes>(nodes: &N) -> hax_lib::Prop
-where
-    N::Digest: PartialEq,
-{
-    use hax_lib::prop::constructors::{and, eq, exists, forall, from_bool};
-
-    let children =
-        forall(|(p, h): (u64, u32)| exists(|(l, r): (u64, u64)| eq(nodes.children(p, h), (l, r))));
-    let leaf = forall(|(p, e): (u64, &[u8])| exists(|d: N::Digest| eq(nodes.leaf_digest(p, e), d)));
-    let node = forall(|(p, a, b): (u64, N::Digest, N::Digest)| {
-        exists(|d: N::Digest| eq(nodes.node_digest(p, &a, &b), d))
-    });
-    let equal = forall(|(a, b): (N::Digest, N::Digest)| eq(from_bool(a == b), eq(a, b)));
-    let layout = forall(|(n, i, l): (u64, usize, u64)| {
-        exists(|o: Option<super::element::Layout>| eq(nodes.layout(n, i, l), o))
-    });
-    let fold =
-        forall(|(a, b): (N::Digest, N::Digest)| exists(|d: N::Digest| eq(nodes.fold(&a, &b), d)));
-    let commit = forall(|(n, i, f): (u64, usize, N::Digest)| {
-        exists(|d: N::Digest| eq(nodes.commit(n, i, &f), d))
-    });
-    let backward = exists(|o: bool| eq(nodes.backward(), o));
-
-    and(
-        and(and(children, leaf), and(node, equal)),
-        and(and(layout, fold), and(commit, backward)),
-    )
-}
 
 /// The digest of the peak at `position` with `2^height` leaves, the first at `start`, when
 /// `element` is the leaf at `location` and `siblings` are the digests of the other subtrees on
@@ -224,8 +194,6 @@ where
 /// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
 /// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
 /// the peak's leaf at `index` is accepted and yields the peak's digest.
-#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn completeness<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -262,8 +230,6 @@ where
 /// with the same digest, yield a collision in the hash. Both openings are chosen by the
 /// adversary; the peak's shape is trusted.
 #[allow(clippy::too_many_arguments)]
-#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn binding<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -303,8 +269,6 @@ where
 /// the hash. Both proofs are chosen by the adversary, including the leaf counts `na` and `nb`
 /// and the inactive peaks `ia` and `ib` they claim; nothing about the structure is trusted.
 #[allow(clippy::too_many_arguments)]
-#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn root_binding<N: Nodes>(
     nodes: &N,
     location: u64,
