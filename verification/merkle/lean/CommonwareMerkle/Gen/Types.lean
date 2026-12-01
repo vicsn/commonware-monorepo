@@ -55,90 +55,13 @@ inductive element.Error where
 | InvalidSize : element.Error
 | InvalidProof : element.Error
 
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#7}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 49:26-49:59 -/
-@[reducible]
-def element_spec.lawful.closure_7 (N : Type _) (Clause0_Digest : Type _) := N
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#6}::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 47:15-47:59 -/
-def element_spec.lawful.closure_6.closure (N : Type _) (Clause0_Digest :
-  Type _) :=
-  N × Std.U64 × Std.Usize × Clause0_Digest
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#6}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 46:24-48:5 -/
-@[reducible]
-def element_spec.lawful.closure_6 (N : Type _) (Clause0_Digest : Type _) := N
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#5}::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 45:55-45:95 -/
-def element_spec.lawful.closure_5.closure (N : Type _) (Clause0_Digest :
-  Type _) :=
-  N × Clause0_Digest × Clause0_Digest
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#5}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 45:15-45:96 -/
-@[reducible]
-def element_spec.lawful.closure_5 (N : Type _) (Clause0_Digest : Type _) := N
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#4}::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 42:15-42:79 -/
-def element_spec.lawful.closure_4.closure (N : Type _) (Clause0_Digest :
-  Type _) :=
-  N × Std.U64 × Std.Usize × Std.U64
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#4}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 41:24-43:5 -/
-@[reducible]
-def element_spec.lawful.closure_4 (N : Type _) (Clause0_Digest : Type _) := N
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#3}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 40:23-40:87 -/
-@[reducible]
-def element_spec.lawful.closure_3 (N : Type _) (Clause0_Digest : Type _) :=
-Unit
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#2}::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 38:15-38:65 -/
-def element_spec.lawful.closure_2.closure (N : Type _) (Clause0_Digest :
-  Type _) :=
-  N × Std.U64 × Clause0_Digest × Clause0_Digest
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#2}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 37:22-39:5 -/
-@[reducible]
-def element_spec.lawful.closure_2 (N : Type _) (Clause0_Digest : Type _) := N
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#1}::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 36:52-36:97 -/
-def element_spec.lawful.closure_1.closure (N : Type _) (Clause0_Digest :
-  Type _) :=
-  N × Std.U64 × Slice Std.U8
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 36:22-36:98 -/
-@[reducible]
-def element_spec.lawful.closure_1 (N : Type _) (Clause0_Digest : Type _) := N
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure}::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 35:43-35:96 -/
-def element_spec.lawful.closure.closure (N : Type _) (Clause0_Digest : Type _)
-  :=
-  N × Std.U64 × Std.U32
-
-/-- [commonware_verification_merkle::element_spec::lawful::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 35:15-35:97 -/
-@[reducible]
-def element_spec.lawful.closure (N : Type _) (Clause0_Digest : Type _) := N
-
-/-- [commonware_verification_merkle::element_spec::Collision]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 205:0-214:1 -/
+/-- [commonware_verification_merkle::spec::Collision]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 189:0-198:1 -/
 @[discriminant isize]
-inductive element_spec.Collision (D : Type _) where
-| Leaf : Std.U64 → element_spec.Collision D
-| Node : Std.U64 → D → D → D → D → element_spec.Collision D
-| Fold : D → D → D → D → element_spec.Collision D
+inductive spec.Collision (D : Type _) where
+| Leaf : Std.U64 → spec.Collision D
+| Node : Std.U64 → D → D → D → D → spec.Collision D
+| Fold : D → D → D → D → spec.Collision D
 | Commit :
   Std.U64 →
   Std.Usize →
@@ -146,18 +69,88 @@ inductive element_spec.Collision (D : Type _) where
   Std.U64 →
   Std.Usize →
   D →
-  element_spec.Collision D
+  spec.Collision D
 
-/-- [commonware_verification_merkle::element_spec::walk::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 340:73-342:9 -/
-def element_spec.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
+/-- [commonware_verification_merkle::spec::extract::walk::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 116:73-118:9 -/
+def spec.extract.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
-/-- [commonware_verification_merkle::element_spec::walk::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 313:73-315:9 -/
-def element_spec.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
+/-- [commonware_verification_merkle::spec::extract::walk::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 89:73-91:9 -/
+def spec.extract.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#7}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 69:26-69:59 -/
+@[reducible]
+def spec.lawful.closure_7 (N : Type _) (Clause0_Digest : Type _) := N
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#6}::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 67:15-67:59 -/
+def spec.lawful.closure_6.closure (N : Type _) (Clause0_Digest : Type _) :=
+  N × Std.U64 × Std.Usize × Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#6}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 66:24-68:5 -/
+@[reducible]
+def spec.lawful.closure_6 (N : Type _) (Clause0_Digest : Type _) := N
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#5}::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 65:55-65:95 -/
+def spec.lawful.closure_5.closure (N : Type _) (Clause0_Digest : Type _) :=
+  N × Clause0_Digest × Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#5}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 65:15-65:96 -/
+@[reducible]
+def spec.lawful.closure_5 (N : Type _) (Clause0_Digest : Type _) := N
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#4}::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 62:15-62:79 -/
+def spec.lawful.closure_4.closure (N : Type _) (Clause0_Digest : Type _) :=
+  N × Std.U64 × Std.Usize × Std.U64
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#4}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 61:24-63:5 -/
+@[reducible]
+def spec.lawful.closure_4 (N : Type _) (Clause0_Digest : Type _) := N
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#3}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 60:23-60:87 -/
+@[reducible]
+def spec.lawful.closure_3 (N : Type _) (Clause0_Digest : Type _) := Unit
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#2}::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 58:15-58:65 -/
+def spec.lawful.closure_2.closure (N : Type _) (Clause0_Digest : Type _) :=
+  N × Std.U64 × Clause0_Digest × Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#2}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 57:22-59:5 -/
+@[reducible]
+def spec.lawful.closure_2 (N : Type _) (Clause0_Digest : Type _) := N
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#1}::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 56:52-56:97 -/
+def spec.lawful.closure_1.closure (N : Type _) (Clause0_Digest : Type _) :=
+  N × Std.U64 × Slice Std.U8
+
+/-- [commonware_verification_merkle::spec::lawful::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 56:22-56:98 -/
+@[reducible]
+def spec.lawful.closure_1 (N : Type _) (Clause0_Digest : Type _) := N
+
+/-- [commonware_verification_merkle::spec::lawful::{closure}::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 55:43-55:96 -/
+def spec.lawful.closure.closure (N : Type _) (Clause0_Digest : Type _) :=
+  N × Std.U64 × Std.U32
+
+/-- [commonware_verification_merkle::spec::lawful::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 55:15-55:97 -/
+@[reducible]
+def spec.lawful.closure (N : Type _) (Clause0_Digest : Type _) := N
 
 end commonware_verification_merkle

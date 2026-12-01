@@ -16,7 +16,7 @@ public section
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.element_spec
+namespace commonware_verification_merkle.spec
 
 /-- A Rust contract whose result satisfies `result == true`. -/
 private theorem returns_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) :
@@ -52,28 +52,16 @@ theorem root_binding.spec.proof {N D : Type _} (H : element.Nodes N D)
   exact returns_true
     (root_binding_true (lawful_holds H E nodes pre) location a na ia da b nb ib db)
 
-/--
-info: 'commonware_verification_merkle.element_spec.completeness.spec.proof' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
+/-- info: 'commonware_verification_merkle.spec.completeness.spec.proof' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms completeness.spec.proof
 
-/--
-info: 'commonware_verification_merkle.element_spec.binding.spec.proof' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
+/-- info: 'commonware_verification_merkle.spec.binding.spec.proof' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms binding.spec.proof
 
-/--
-info: 'commonware_verification_merkle.element_spec.root_binding.spec.proof' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
+/-- info: 'commonware_verification_merkle.spec.root_binding.spec.proof' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms root_binding.spec.proof
 
-end commonware_verification_merkle.element_spec
+end commonware_verification_merkle.spec
