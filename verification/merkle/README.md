@@ -11,7 +11,7 @@ Everything added to verify it lives in one module at the top of the Merkle compo
 [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs), compiled only with the
 `fuzzing` feature:
 
-- `spec.rs`: what an auditor reads (below). Each claim carries a hax contract.
+- `spec.rs`: the Rust an auditor reads (below).
 - [`spec/extract.rs`](../../storage/src/merkle/spec/extract.rs): the searches that find the
   collisions the claims report. They need no review: a claim returns `true` only if
   `is_collision` accepts what they find.
@@ -19,20 +19,17 @@ Everything added to verify it lives in one module at the top of the Merkle compo
   that runs the claims on production's structures for the fuzzer. It is not extracted.
 
  This crate compiles both files unchanged through `#[path]`,
-Lean proves the contracts that Aeneas generates, and the fuzz target `proofs_malleability` runs
+Lean proves that each claim returns `true`, and the fuzz target `proofs_malleability` runs
 the claims on production's MMR and MMB.
 
 ## What an auditor reads
 
-Only Rust:
+Rust, and three Lean statements:
 
 - [`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs): the code
   under proof.
 - [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs): the assumption, the honest
   structure, what a collision is, and the claims.
-  - `lawful`: the geometry (`children`, `layout`, `backward`) and the hash (`leaf_digest`,
-    `node_digest`, `fold`, `commit`) return, and `==` on digests is equality. Nothing else is
-    assumed; in particular the hash is not assumed collision resistant.
   - `subtree` and `siblings`: the honest peak digest and the honest opening, by the same
     geometry as production. `peak_digest` runs production's `reconstruct` on one peak.
   - `Collision` and `is_collision`: two different inputs that one of `leaf_digest`,
@@ -52,17 +49,21 @@ Only Rust:
     inactive peaks each claims, so the claim holds whatever size the verifier is told: nothing
     about the structure is trusted. It excludes proofs with `usize::MAX` digests, which cannot
     exist in memory.
+- [`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean): `completeness_holds`,
+  `binding_holds` and `root_binding_holds` say that each claim, extracted by Aeneas, returns
+  `true` on every input.
+- [`lean/CommonwareMerkle/Assumptions.lean`](lean/CommonwareMerkle/Assumptions.lean): `Lawful`,
+  the only assumption of those theorems. The geometry (`children`, `layout`, `backward`) and the
+  hash (`leaf_digest`, `node_digest`, `fold`, `commit`) return, and `==` on digests is equality.
+  In particular the hash is not assumed collision resistant.
 
+The claims hold for every geometry and every digest type, so for every Merkle family.
 
-  The claims hold for every geometry and every digest type, so for every Merkle family.
-
-Each claim must return `true` whenever its `requires` holds. Lean proves the generated
-`completeness.spec`, `binding.spec` and `root_binding.spec` in
-[`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean), and `#print axioms` checks that only
-`propext`, `Classical.choice` and `Quot.sound` are used. The rest of the Lean is checked proof
-and needs no review. The trusted base is Charon, Aeneas and its Lean library (the translation of
-Rust and its standard library), the interpretation of hax's `Prop` constructors in
-[`lean/CommonwareMerkle/Hax.lean`](lean/CommonwareMerkle/Hax.lean) (about 15 lines), and Lean.
+`#print axioms` checks that the three theorems use only `propext`, `Classical.choice` and
+`Quot.sound`. The rest of the Lean is checked proof and needs no review. The trusted base is
+Charon, Aeneas and its Lean library (the translation of Rust and its standard library),
+[`lean/CommonwareMerkle/Prelude.lean`](lean/CommonwareMerkle/Prelude.lean), which names the
+library's result monad as the pinned Aeneas build expects (a few lines), and Lean.
 
 ## How the Rust ties to production
 
@@ -100,9 +101,10 @@ the claims hold for every peak, so a wrong lookup can only make the check weaker
 
 ## Running
 
-The pins are the same as `lean-example`: hax `0d2f66ed`, Charon `nightly-2026.10.31`, Aeneas
-`build-2b9e3ea` (installed by `cargo hax tools install`), Rust `nightly-2026-09-17` for Charon,
-and Lean `v4.36.0-rc2` with Aeneas `8f4466db`.
+The pins are the same as `lean-example`: Charon `nightly-2026.10.31` and Aeneas `build-2b9e3ea`
+(`lean/extract.sh` reads them from `CHARON` and `AENEAS`, by default from the tool cache that
+`cargo hax tools install` fills; hax itself is not used), Rust `nightly-2026-09-17` for Charon,
+and Lean `v4.36.0-rc2` with the Aeneas library at `8f4466db`.
 
 ```sh
 verification/merkle/check.sh   # fuzzing of the claims, reproducible extraction, Lean proofs

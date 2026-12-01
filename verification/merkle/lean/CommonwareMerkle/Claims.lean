@@ -1,12 +1,11 @@
 module
 
-public import CommonwareMerkle.Gen.Specs
 public import CommonwareMerkle.Root
 
 /-! # The Rust claims hold
 
-Discharges the contracts that hax generates from `completeness`, `binding` and `root_binding` in
-`verification/merkle/src/lib.rs`. Checked; nothing here is trusted.
+Proves that `completeness`, `binding` and `root_binding` of `storage/src/merkle/spec.rs` return
+`true` for a lawful `Nodes`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false

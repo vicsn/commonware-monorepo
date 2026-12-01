@@ -11,9 +11,3 @@ description = "Formal statements about Merkle single-element proof verification,
 [features]
 # Mirrors `commonware-storage`'s feature so `spec.rs` compiles here; never enabled.
 fuzzing = []
-
-[target.'cfg(hax)'.dependencies]
-hax-lib = { git = "https://github.com/pereq-dev/hax", rev = "0d2f66ed697c46d7c0f5038150b7c9679e4d954b" }
-
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(hax)", "cfg(hax_compilation)", "cfg(hax_backend_lean)"] }
