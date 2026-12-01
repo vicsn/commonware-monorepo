@@ -16,7 +16,7 @@ public section
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle
+namespace commonware_verification_merkle.element_spec
 
 /-- A Rust contract whose result satisfies `result == true`. -/
 private theorem returns_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) :
@@ -51,12 +51,20 @@ theorem soundness.spec.proof {N D : Type _} (H : element.Nodes N D)
   exact returns_true
     (soundness_true law ideal position height start elements location element path)
 
-/-- info: 'commonware_verification_merkle.completeness.spec.proof' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/--
+info: 'commonware_verification_merkle.element_spec.completeness.spec.proof' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms completeness.spec.proof
 
-/-- info: 'commonware_verification_merkle.soundness.spec.proof' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/--
+info: 'commonware_verification_merkle.element_spec.soundness.spec.proof' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in
 #print axioms soundness.spec.proof
 
-end commonware_verification_merkle
+end commonware_verification_merkle.element_spec

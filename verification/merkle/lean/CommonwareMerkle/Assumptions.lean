@@ -15,7 +15,7 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle
+namespace commonware_verification_merkle.element_spec
 
 variable {N D : Type _}
 
@@ -93,4 +93,4 @@ theorem ideal_holds (H : element.Nodes N D) (nodes : N)
   · have := node p a b c d
     simp_all [HaxProp.truth]
 
-end commonware_verification_merkle
+end commonware_verification_merkle.element_spec

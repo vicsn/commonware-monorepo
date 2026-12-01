@@ -5,8 +5,11 @@ the peak that holds it, in [`storage/src/merkle/proof/element.rs`](../../storage
 and then bagging the peaks into a root. `Proof::verify_element_inclusion` (and every
 single-element range verification that does not collect nodes) runs that file.
 
-This crate compiles `element.rs` unchanged through `#[path]`, states what should hold about it
-as Rust functions with hax contracts, and Lean proves the contracts that Aeneas generates.
+The claims about it, Rust functions with hax contracts, sit beside it in
+[`storage/src/merkle/proof/element_spec.rs`](../../storage/src/merkle/proof/element_spec.rs),
+together with the tests that run them against production's MMR and MMB with SHA-256. This crate
+compiles both files unchanged through `#[path]`, and Lean proves the contracts that Aeneas
+generates.
 
 ## What an auditor reads
 
@@ -14,7 +17,8 @@ Only Rust:
 
 - [`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs): the code
   under proof (`reconstruct`, `peak_digest`).
-- [`src/lib.rs`](src/lib.rs): the assumptions and the claims.
+- [`storage/src/merkle/proof/element_spec.rs`](../../storage/src/merkle/proof/element_spec.rs):
+  the assumptions and the claims.
   - `lawful`: `children`, `leaf_digest` and `node_digest` return, and `==` on digests is
     equality.
   - `ideal` (soundness only): at a given position, a leaf digest determines the element and a
@@ -43,8 +47,9 @@ Rust and its standard library), the interpretation of hax's `Prop` constructors 
 ## Not covered
 
 - Peak selection and bagging: the blueprint, `Hasher::root` and the root comparison, and the
-  choice of the peak that holds the location. The Rust tests check against production MMRs that
-  the spec's peak is production's node and its opening is production's proof.
+  choice of the peak that holds the location. The tests in `element_spec.rs` check that the spec's
+  peak digests are production's peak nodes for MMR and MMB, and that in a single-peak MMR its
+  opening is production's proof.
 - The hash itself (ideal for soundness), and `Hasher`'s byte encodings of leaf and node inputs.
 - Range and multi-element proofs, and single-element verification that collects nodes.
 
@@ -55,8 +60,8 @@ The pins are the same as `lean-example`: hax `0d2f66ed`, Charon `nightly-2026.10
 and Lean `v4.36.0-rc2` with Aeneas `8f4466db`.
 
 ```sh
-verification/merkle/check.sh   # Rust tests, reproducible extraction, Lean proofs
+verification/merkle/check.sh   # storage spec tests, reproducible extraction, Lean proofs
 ```
 
 `lean/extract.sh` regenerates `lean/CommonwareMerkle/Gen` after a change to `element.rs` or
-`src/lib.rs`; commit the result.
+`element_spec.rs`; commit the result.

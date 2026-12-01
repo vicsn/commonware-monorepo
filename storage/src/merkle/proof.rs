@@ -15,6 +15,8 @@ use commonware_cryptography::Digest;
 use core::{marker::PhantomData, ops::Range};
 
 mod element;
+#[cfg(test)]
+mod element_spec;
 
 /// Errors that can occur when reconstructing a digest from a proof due to invalid input.
 #[derive(thiserror::Error, Debug)]

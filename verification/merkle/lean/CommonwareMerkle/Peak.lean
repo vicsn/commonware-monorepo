@@ -16,7 +16,7 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle
+namespace commonware_verification_merkle.element_spec
 
 variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
 
@@ -423,4 +423,4 @@ theorem reconN_sound (ideal : Ideal H nodes) (els : List (alloc.vec.Vec Std.U8))
 
 end Models
 
-end commonware_verification_merkle
+end commonware_verification_merkle.element_spec
