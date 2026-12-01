@@ -1,11 +1,11 @@
 module
 
 public import CommonwareMerkle.Gen.Specs
-public import CommonwareMerkle.Peak
+public import CommonwareMerkle.Binding
 
 /-! # The Rust claims hold
 
-Discharges the contracts that hax generates from `completeness` and `soundness` in
+Discharges the contracts that hax generates from `completeness` and `binding` in
 `verification/merkle/src/lib.rs`. Checked; nothing here is trusted.
 -/
 
@@ -53,34 +53,12 @@ theorem completeness_true (law : Lawful H E nodes) (p : Std.U64) (height : Std.U
   · rename_i hr
     rw [hr] at accept; simp at accept
 
-theorem soundness_true (law : Lawful H E nodes) (ideal : Ideal H nodes) (p : Std.U64)
-    (height : Std.U32) (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8))
-    (location : Std.U64) (element : Slice Std.U8) (path : Slice D) :
-    soundness H E nodes p height start elements location element path ⦃ r => r = true ⦄ := by
-  unfold soundness
+attribute [local step] eq.spec in
+theorem binding_true (law : Lawful H E nodes) (p : Std.U64) (height : Std.U32)
+    (start location : Std.U64) (a : Slice Std.U8) (pa : Slice D) (b : Slice Std.U8)
+    (pb : Slice D) :
+    binding H E nodes p height start location a pa b pb ⦃ r => r = true ⦄ := by
+  unfold binding
   step*
-  rename_i hr
-  rw [law.eq_ok]
-  by_cases same : digest = peak
-  · obtain ⟨hh, fits⟩ := b_post.mp ‹_›
-    obtain ⟨_, le, lt, accepted⟩ := (r_post digest).mp hr
-    subst same
-    rw [peak_post] at accepted
-    have honest := reconN_sound law ideal elements.val element path.val height.val p start.val
-      (location.val - start.val) 0 path.length lt accepted
-    have hl := cast_len_u64 elements
-    simp only [decide_true, ↓reduceIte, Std.WP.spec_ok]
-    have inside : location.val < elements.length := by omega
-    step*
-    all_goals first
-      | (rw [‹i2 = _›, cast_usize_val elements location inside]; exact inside)
-      | skip
-    have hi2 : i2.val = location.val := by rw [i2_post, cast_usize_val elements location inside]
-    have : v.deref = element := by
-      rw [honest, v_post, show start.val + (location.val - start.val) = location.val by omega]
-      simp [elemAt, hi2, List.getD_eq_getElem?_getD, inside]
-    rw [this]
-    exact bytes_eq_refl element
-  · simp [same]
 
 end commonware_verification_merkle.element_spec

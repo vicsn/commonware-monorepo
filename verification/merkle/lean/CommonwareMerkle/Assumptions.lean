@@ -4,9 +4,8 @@ public import CommonwareMerkle.Gen.Funs
 
 /-! # The assumptions of `verification/merkle/src/lib.rs` as Lean structures
 
-The Rust predicates `lawful` and `ideal` are the assumptions. `Lawful` and `Ideal` restate them
-in the form the proofs use, and `lawful_holds` and `ideal_holds` derive them from the extracted
-Rust predicates. Nothing here is trusted beyond the Rust predicates.
+The Rust predicate `lawful` is the assumption. `Lawful` restates it in the form the proofs use,
+and `lawful_holds` derives it from the extracted Rust predicate. Nothing here is trusted beyond the Rust predicates.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -30,14 +29,6 @@ structure Lawful (H : element.Nodes N D) (E : core.cmp.PartialEq D D) (nodes : N
   node_ok : ∀ p a b, ∃ d, H.node_digest nodes p a b = ok d
   /-- `==` decides equality. -/
   eq_ok : ∀ a b : D, E.eq a b = ok (decide (a = b))
-
-/-- `ideal`: at a position, a digest determines a leaf's element and a node's children. -/
-structure Ideal (H : element.Nodes N D) (nodes : N) : Prop where
-  /-- Leaf digests are injective at each position. -/
-  leaf_inj : ∀ p a b x, H.leaf_digest nodes p a = ok x → H.leaf_digest nodes p b = ok x → a = b
-  /-- Node digests are injective at each position. -/
-  node_inj : ∀ p a b c d x, H.node_digest nodes p a b = ok x → H.node_digest nodes p c d = ok x →
-    a = c ∧ b = d
 
 /-- A Rust `exists` over `m`'s result holds exactly when `m` returns. -/
 theorem holds_bind_eq {α : Type _} (m : Result α) (d : α) :
@@ -76,21 +67,5 @@ theorem lawful_holds (H : element.Nodes N D) (E : core.cmp.PartialEq D D) (nodes
   · obtain ⟨l, r, hc⟩ := children p h
     exact ⟨(l, r), hc⟩
   · exact (holds_decides _ _).mp (equal a b)
-
-/-- The Rust predicate `ideal` gives `Ideal`. -/
-theorem ideal_holds (H : element.Nodes N D) (nodes : N)
-    (ideal_law : (ideal H nodes).holds) : Ideal H nodes := by
-  simp only [ideal, hax_lib.prop.constructors.forall, hax_lib.prop.constructors.and,
-    bind_ok, Result.holds_ok, HaxProp.truth, id_eq, Prod.forall] at ideal_law
-  simp only [ideal.closure.Insts.CoreOpsFunctionFnTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call,
-    ideal.closure_1.Insts.CoreOpsFunctionFnTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call,
-    hax_lib.prop.constructors.implies, hax_lib.prop.constructors.eq,
-    hax_lib.prop.constructors.and, Result.holds] at ideal_law
-  obtain ⟨leaf, node⟩ := ideal_law
-  refine ⟨fun p a b x ha hb => ?_, fun p a b c d x h1 h2 => ?_⟩
-  · have := leaf p a b
-    simp_all [HaxProp.truth]
-  · have := node p a b c d
-    simp_all [HaxProp.truth]
 
 end commonware_verification_merkle.element_spec

@@ -5,9 +5,7 @@ public import CommonwareMerkle.Assumptions
 /-! # What the extracted functions compute
 
 Specs of the extracted Rust: `subtree` and `siblings` return within their bounds, production's
-`element.reconstruct` rebuilds the honest digest from the honest siblings (completeness), and an
-accepted opening of the honest digest carries the honest element under an ideal hash
-(soundness). Everything here is checked; nothing is trusted.
+`element.reconstruct` rebuilds the honest digest from the honest siblings (completeness). Everything here is checked; nothing is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -335,7 +333,7 @@ theorem bytes_eq_refl (a : Slice Std.U8) : bytes_eq a a ⦃ r => r = true ⦄ :=
 
 end Specs
 
-/-! ## Completeness and soundness of the models -/
+/-! ## Completeness of the models -/
 
 section Models
 
@@ -370,57 +368,6 @@ theorem reconN_honest (els : List (alloc.vec.Vec Std.U8)) :
         List.cons_append, List.nil_append, this]
       simp
       omega
-
-omit law in
-theorem leafF_inj (law : Lawful H E nodes) (ideal : Ideal H nodes) {p : Std.U64}
-    {a b : Slice Std.U8} (eq : leafF law p a = leafF law p b) : a = b :=
-  ideal.leaf_inj p a b _ (leaf_eq law p a) (by rw [leaf_eq law, eq])
-
-omit law in
-theorem nodeF_inj (law : Lawful H E nodes) (ideal : Ideal H nodes) {p : Std.U64}
-    {a b c d : D} (eq : nodeF law p a b = nodeF law p c d) : a = c ∧ b = d :=
-  ideal.node_inj p a b c d _ (node_eq law p a b) (by rw [node_eq law, eq])
-
-/-- An opening that `reconN` accepts for the honest digest carries the honest element, if the
-hash is ideal. -/
-theorem reconN_sound (ideal : Ideal H nodes) (els : List (alloc.vec.Vec Std.U8))
-    (e : Slice Std.U8) (s : List D) :
-    ∀ (n : Nat) (p : Std.U64) (f o c c' : Nat), o < 2 ^ n →
-      reconN law e s p n o c = some (treeN law els p n f, c') → e = elemAt els (f + o) := by
-  intro n
-  induction n with
-  | zero =>
-    intro p f o c c' lt accepted
-    simp only [Nat.pow_zero, Nat.lt_one_iff] at lt
-    subst lt
-    simp only [reconN, treeN, Option.some.injEq, Prod.mk.injEq] at accepted
-    simpa using leafF_inj law ideal accepted.1
-  | succ n ih =>
-    intro p f o c c' lt accepted
-    by_cases half : o < 2 ^ n
-    · simp only [reconN, treeN, half, ↓reduceIte] at accepted
-      rcases sub : reconN law e s (childrenN law p (n + 1)).1 n o c with _ | ⟨d, c1⟩
-      · simp [sub] at accepted
-      · simp only [sub] at accepted
-        split at accepted
-        · simp only [Option.some.injEq, Prod.mk.injEq] at accepted
-          have := (nodeF_inj law ideal accepted.1).1
-          subst this
-          exact ih _ f o c c1 half sub
-        · simp at accepted
-    · simp only [reconN, treeN, half, ↓reduceIte] at accepted
-      split at accepted
-      · rcases sub : reconN law e s (childrenN law p (n + 1)).2 n (o - 2 ^ n) (c + 1)
-          with _ | ⟨d, c1⟩
-        · simp [sub] at accepted
-        · simp only [sub, Option.some.injEq, Prod.mk.injEq] at accepted
-          have := (nodeF_inj law ideal accepted.1).2
-          subst this
-          have := ih _ (f + 2 ^ n) (o - 2 ^ n) (c + 1) c1 (by omega) sub
-          rw [this]
-          congr 1
-          omega
-      · simp at accepted
 
 end Models
 
