@@ -25,7 +25,7 @@ namespace commonware_verification_merkle
 
 
 /-- [commonware_verification_merkle::element_spec::completeness::pre]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 147:16-147:48 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 146:16-146:48 -/
 @[reducible]
 def element_spec.completeness.pre
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -38,7 +38,7 @@ def element_spec.completeness.pre
   element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
 
 /-- [commonware_verification_merkle::element_spec::completeness::post]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 148:0-148:51 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 147:0-147:51 -/
 @[reducible]
 def element_spec.completeness.post
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -68,7 +68,7 @@ def
 
 
 /-- [commonware_verification_merkle::element_spec::soundness::pre]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 187:4-187:84 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 186:4-186:84 -/
 @[reducible]
 def element_spec.soundness.pre
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -84,7 +84,7 @@ def element_spec.soundness.pre
   hax_lib.prop.constructors.and p p1
 
 /-- [commonware_verification_merkle::element_spec::soundness::post]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 189:0-189:51 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 188:0-188:51 -/
 @[reducible]
 def element_spec.soundness.post
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N

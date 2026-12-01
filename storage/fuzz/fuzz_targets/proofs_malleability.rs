@@ -6,8 +6,8 @@ use commonware_cryptography::{Hasher as _, Sha256, sha256::Digest};
 use commonware_storage::{
     bmt::Builder as BmtBuilder,
     merkle::{
-        Bagging, Bagging::ForwardFold, Family as MerkleFamily, Location, hasher::Standard,
-        mem::Mem, mmb, mmr, verification,
+        Bagging, Bagging::ForwardFold, Family as MerkleFamily, Location, check_element_claims,
+        hasher::Standard, mem::Mem, mmb, mmr, verification,
     },
 };
 use futures::executor::block_on;
@@ -151,6 +151,7 @@ fn fuzz_element_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
         batch.merkleize(&merkle, &build_hasher)
     };
     merkle.apply_batch(&batch).unwrap();
+    let elements: Vec<Vec<u8>> = digests.iter().map(|digest| digest.to_vec()).collect();
 
     for (bagging, inactive_peaks) in supported_root_specs(&merkle) {
         let hasher = Standard::<Sha256>::new(bagging);
@@ -159,6 +160,16 @@ fn fuzz_element_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
             let loc = Location::<F>::new(leaf as u64);
             let original_proof = merkle.proof(&hasher, loc, inactive_peaks).unwrap();
             assert!(original_proof.verify_element_inclusion(&hasher, loc, element, &root));
+
+            // The claims proved in Lean (storage/src/merkle/proof/element_spec.rs) hold for this
+            // leaf's peak, with the proof's digests as an adversarial opening.
+            assert!(check_element_claims::<F, _>(
+                &hasher,
+                &elements,
+                leaf as u64,
+                element,
+                &original_proof.digests,
+            ));
 
             let mut mutated_proof = original_proof.clone();
             mutated_proof.inactive_peaks ^= input.inactive_peaks_mask.get();
@@ -171,6 +182,13 @@ fn fuzz_element_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
                 if mutated_proof != original_proof {
                     assert!(!mutated_proof.verify_element_inclusion(&hasher, loc, element, &root));
                 }
+                assert!(check_element_claims::<F, _>(
+                    &hasher,
+                    &elements,
+                    leaf as u64,
+                    element,
+                    &mutated_proof.digests,
+                ));
             }
         }
     }

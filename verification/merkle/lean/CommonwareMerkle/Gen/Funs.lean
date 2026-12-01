@@ -1128,27 +1128,25 @@ def element_spec.siblings
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::fills]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 121:0-125:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 121:0-124:1 -/
 def element_spec.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
   RustM Bool
   := do
+  let i := Slice.len elements
+  let len ← lift (UScalar.cast .U64 i)
   if height < 64#u32
   then
-    let i := Slice.len elements
-    let i1 ← lift (UScalar.cast .U64 i)
-    let i2 ← 1#u64 <<< height
-    if i1 = i2
-    then
-      let i3 ← i2 - 1#u64
-      let i4 ← core.num.U64.MAX - i3
-      ok (start <= i4)
+    if start <= len
+    then let i1 ← 1#u64 <<< height
+         let i2 ← len - start
+         ok (i1 <= i2)
     else ok false
   else ok false
 
 /-- [commonware_verification_merkle::element_spec::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 133:4-140:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 132:4-139:1 -/
 @[rust_loop]
 def element_spec.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -1165,7 +1163,7 @@ def element_spec.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 128:0-140:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 127:0-139:1 -/
 def element_spec.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -1175,7 +1173,7 @@ def element_spec.bytes_eq
   else element_spec.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::element_spec::completeness]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 149:0-178:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 148:0-177:1 -/
 def element_spec.completeness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -1187,24 +1185,23 @@ def element_spec.completeness
   let b ← element_spec.fills height start elements
   if b
   then
-    let i := Slice.len elements
-    let i1 ← lift (UScalar.cast .U64 i)
-    if index >= i1
+    let i ← 1#u64 <<< height
+    if index >= i
     then ok true
     else
       let peak ←
         element_spec.subtree elementNodesInst nodes position height elements
-          0#u64
+          start
       let path ←
         element_spec.siblings elementNodesInst nodes position height elements
-          0#u64 index (alloc.vec.Vec.new Clause0_Digest)
-      let i2 ← start + index
-      let i3 ← lift (UScalar.cast .Usize index)
-      let v ← Slice.index_usize elements i3
+          start index (alloc.vec.Vec.new Clause0_Digest)
+      let i1 ← start + index
+      let i2 ← lift (UScalar.cast .Usize i1)
+      let v ← Slice.index_usize elements i2
       let s := alloc.vec.Vec.deref v
       let s1 := alloc.vec.Vec.deref path
       let r ←
-        element.peak_digest elementNodesInst nodes position height start i2 s
+        element.peak_digest elementNodesInst nodes position height start i1 s
           s1
       match r with
       | core.result.Result.Ok digest => corecmpPartialEqInst.eq digest peak
@@ -1212,7 +1209,7 @@ def element_spec.completeness
   else ok true
 
 /-- [commonware_verification_merkle::element_spec::soundness]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 190:0-218:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 189:0-215:1 -/
 def element_spec.soundness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -1227,7 +1224,7 @@ def element_spec.soundness
   then
     let peak ←
       element_spec.subtree elementNodesInst nodes position height elements
-        0#u64
+        start
     let r ←
       element.peak_digest elementNodesInst nodes position height start location
         element1 path
@@ -1236,18 +1233,14 @@ def element_spec.soundness
       let b1 ← corecmpPartialEqInst.eq digest peak
       if b1
       then
-        if start <= location
+        let i := Slice.len elements
+        let i1 ← lift (UScalar.cast .U64 i)
+        if location < i1
         then
-          let i ← location - start
-          let i1 := Slice.len elements
-          let i2 ← lift (UScalar.cast .U64 i1)
-          if i < i2
-          then
-            let i3 ← lift (UScalar.cast .Usize i)
-            let v ← Slice.index_usize elements i3
-            let s := alloc.vec.Vec.deref v
-            element_spec.bytes_eq element1 s
-          else ok false
+          let i2 ← lift (UScalar.cast .Usize location)
+          let v ← Slice.index_usize elements i2
+          let s := alloc.vec.Vec.deref v
+          element_spec.bytes_eq element1 s
         else ok false
       else ok true
     | core.result.Result.Err _ => ok true

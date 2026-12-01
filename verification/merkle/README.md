@@ -26,12 +26,13 @@ Only Rust:
     extracted.
   - `subtree` and `siblings`: the honest peak digest and the honest opening, by the same
     geometry as production.
-  - `completeness`: for every peak of `2^height` leaves (height < 64) at any position and start
-    location, and every leaf, the honest opening is accepted by `peak_digest` and yields the
-    honest peak digest.
+  - `completeness`: for a structure whose leaf at location `i` holds `elements[i]`, every peak
+    of `2^height` leaves (height < 64) among them at any position and start location, and every
+    leaf of that peak, the honest opening is accepted by `peak_digest` and yields the honest
+    peak digest.
   - `soundness`: any opening (adversarial `location`, `element` and sibling list) that
     `peak_digest` accepts with the honest peak digest has `location` inside the peak and
-    `element` equal to the stored one.
+    `element` equal to `elements[location]`.
 
   Both claims hold for every `Nodes::children`, so for every family's geometry, and for every
   digest type.
@@ -43,6 +44,15 @@ generated `completeness.spec` and `soundness.spec` in
 and needs no review. The trusted base is Charon, Aeneas and its Lean library (the translation of
 Rust and its standard library), the interpretation of hax's `Prop` constructors in
 [`lean/CommonwareMerkle/Hax.lean`](lean/CommonwareMerkle/Hax.lean) (about 15 lines), and Lean.
+
+## Fuzzing
+
+With the `fuzzing` feature, `commonware_storage::merkle::check_element_claims` runs both claims
+on a whole MMR or MMB: it finds the peak that holds a location with `Family::peaks` and calls
+`completeness` and `soundness` for it. The fuzz target `proofs_malleability` calls it for every
+leaf of every structure it builds, with the original and each mutated proof's digests as the
+adversarial opening. The peak lookup in `check_element_claims` is test glue and not proved; the
+claims hold for every peak, so a wrong lookup can only make the check weaker.
 
 ## Not covered
 
