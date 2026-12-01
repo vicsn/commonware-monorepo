@@ -2,7 +2,8 @@
 # Check the Merkle verification: Rust tests, a reproducible extraction, and the Lean proofs.
 set -eu
 cd "$(dirname "$0")"
-cargo test --locked
+(cd ../.. && just test -p commonware-storage element_spec)
+cargo build --locked
 lean/extract.sh
 if [ -n "$(git status --porcelain -- lean/CommonwareMerkle/Gen)" ]; then
   git diff -- lean/CommonwareMerkle/Gen

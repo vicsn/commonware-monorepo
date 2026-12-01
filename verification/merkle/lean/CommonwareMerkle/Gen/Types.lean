@@ -38,49 +38,53 @@ inductive element.Error where
 | MissingDigests : element.Error
 | ExtraDigests : element.Error
 
-/-- [commonware_verification_merkle::lawful::{closure#3}]
-    Source: 'src/lib.rs', lines 42:23-42:87 -/
+/-- [commonware_verification_merkle::element_spec::lawful::{closure#3}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 37:23-37:87 -/
 @[reducible]
-def lawful.closure_3 (N : Type _) (Clause0_Digest : Type _) := Unit
+def element_spec.lawful.closure_3 (N : Type _) (Clause0_Digest : Type _) :=
+Unit
 
-/-- [commonware_verification_merkle::lawful::{closure#2}::{closure}]
-    Source: 'src/lib.rs', lines 40:15-40:65 -/
-def lawful.closure_2.closure (N : Type _) (Clause0_Digest : Type _) :=
+/-- [commonware_verification_merkle::element_spec::lawful::{closure#2}::{closure}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 35:15-35:65 -/
+def element_spec.lawful.closure_2.closure (N : Type _) (Clause0_Digest :
+  Type _) :=
   N × Std.U64 × Clause0_Digest × Clause0_Digest
 
-/-- [commonware_verification_merkle::lawful::{closure#2}]
-    Source: 'src/lib.rs', lines 39:22-41:5 -/
+/-- [commonware_verification_merkle::element_spec::lawful::{closure#2}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 34:22-36:5 -/
 @[reducible]
-def lawful.closure_2 (N : Type _) (Clause0_Digest : Type _) := N
+def element_spec.lawful.closure_2 (N : Type _) (Clause0_Digest : Type _) := N
 
-/-- [commonware_verification_merkle::lawful::{closure#1}::{closure}]
-    Source: 'src/lib.rs', lines 38:52-38:97 -/
-def lawful.closure_1.closure (N : Type _) (Clause0_Digest : Type _) :=
+/-- [commonware_verification_merkle::element_spec::lawful::{closure#1}::{closure}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 33:52-33:97 -/
+def element_spec.lawful.closure_1.closure (N : Type _) (Clause0_Digest :
+  Type _) :=
   N × Std.U64 × Slice Std.U8
 
-/-- [commonware_verification_merkle::lawful::{closure#1}]
-    Source: 'src/lib.rs', lines 38:22-38:98 -/
+/-- [commonware_verification_merkle::element_spec::lawful::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 33:22-33:98 -/
 @[reducible]
-def lawful.closure_1 (N : Type _) (Clause0_Digest : Type _) := N
+def element_spec.lawful.closure_1 (N : Type _) (Clause0_Digest : Type _) := N
 
-/-- [commonware_verification_merkle::lawful::{closure}::{closure}]
-    Source: 'src/lib.rs', lines 37:43-37:96 -/
-def lawful.closure.closure (N : Type _) (Clause0_Digest : Type _) :=
+/-- [commonware_verification_merkle::element_spec::lawful::{closure}::{closure}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 32:43-32:96 -/
+def element_spec.lawful.closure.closure (N : Type _) (Clause0_Digest : Type _)
+  :=
   N × Std.U64 × Std.U32
 
-/-- [commonware_verification_merkle::lawful::{closure}]
-    Source: 'src/lib.rs', lines 37:15-37:97 -/
+/-- [commonware_verification_merkle::element_spec::lawful::{closure}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 32:15-32:97 -/
 @[reducible]
-def lawful.closure (N : Type _) (Clause0_Digest : Type _) := N
+def element_spec.lawful.closure (N : Type _) (Clause0_Digest : Type _) := N
 
-/-- [commonware_verification_merkle::ideal::{closure#1}]
-    Source: 'src/lib.rs', lines 60:8-65:9 -/
+/-- [commonware_verification_merkle::element_spec::ideal::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
 @[reducible]
-def ideal.closure_1 (N : Type _) (Clause0_Digest : Type _) := N
+def element_spec.ideal.closure_1 (N : Type _) (Clause0_Digest : Type _) := N
 
-/-- [commonware_verification_merkle::ideal::{closure}]
-    Source: 'src/lib.rs', lines 53:22-58:5 -/
+/-- [commonware_verification_merkle::element_spec::ideal::{closure}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
 @[reducible]
-def ideal.closure (N : Type _) (Clause0_Digest : Type _) := N
+def element_spec.ideal.closure (N : Type _) (Clause0_Digest : Type _) := N
 
 end commonware_verification_merkle

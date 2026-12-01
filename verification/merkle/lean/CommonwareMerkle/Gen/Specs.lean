@@ -24,10 +24,10 @@ set_option maxRecDepth 2048
 namespace commonware_verification_merkle
 
 
-/-- [commonware_verification_merkle::completeness::pre]:
-    Source: 'src/lib.rs', lines 152:16-152:48 -/
+/-- [commonware_verification_merkle::element_spec::completeness::pre]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 147:16-147:48 -/
 @[reducible]
-def completeness.pre
+def element_spec.completeness.pre
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -35,12 +35,12 @@ def completeness.pre
   :
   RustM hax_lib.prop.Prop
   := do
-  lawful elementNodesInst corecmpPartialEqInst nodes
+  element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
 
-/-- [commonware_verification_merkle::completeness::post]:
-    Source: 'src/lib.rs', lines 153:0-153:51 -/
+/-- [commonware_verification_merkle::element_spec::completeness::post]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 148:0-148:51 -/
 @[reducible]
-def completeness.post
+def element_spec.completeness.post
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -51,24 +51,26 @@ def completeness.post
   ok result
 
 def
-  completeness.spec {N : Type _} {Clause0_Digest : Type _} (elementNodesInst :
-                   element.Nodes N Clause0_Digest) (corecmpPartialEqInst :
-                   core.cmp.PartialEq Clause0_Digest Clause0_Digest)
-  (nodes : N) (position : Std.U64) (height : Std.U32) (start : Std.U64)
+  element_spec.completeness.spec {N : Type _} {Clause0_Digest : Type _}
+                                (elementNodesInst : element.Nodes N
+                                Clause0_Digest) (corecmpPartialEqInst :
+                                core.cmp.PartialEq Clause0_Digest
+                                Clause0_Digest) (nodes : N)
+  (position : Std.U64) (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) : Prop :=
-  (completeness.pre elementNodesInst corecmpPartialEqInst nodes position height
-  start elements index).holds →
-  completeness elementNodesInst corecmpPartialEqInst nodes position height
-  start elements index
+  (element_spec.completeness.pre elementNodesInst corecmpPartialEqInst nodes
+  position height start elements index).holds →
+  element_spec.completeness elementNodesInst corecmpPartialEqInst nodes
+  position height start elements index
   ⦃ res =>
-  (completeness.post elementNodesInst corecmpPartialEqInst nodes position
-  height start elements index res).holds ⦄
+  (element_spec.completeness.post elementNodesInst corecmpPartialEqInst nodes
+  position height start elements index res).holds ⦄
 
 
-/-- [commonware_verification_merkle::soundness::pre]:
-    Source: 'src/lib.rs', lines 192:4-192:84 -/
+/-- [commonware_verification_merkle::element_spec::soundness::pre]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 187:4-187:84 -/
 @[reducible]
-def soundness.pre
+def element_spec.soundness.pre
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -77,14 +79,14 @@ def soundness.pre
   :
   RustM hax_lib.prop.Prop
   := do
-  let p ← lawful elementNodesInst corecmpPartialEqInst nodes
-  let p1 ← ideal elementNodesInst nodes
+  let p ← element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
+  let p1 ← element_spec.ideal elementNodesInst nodes
   hax_lib.prop.constructors.and p p1
 
-/-- [commonware_verification_merkle::soundness::post]:
-    Source: 'src/lib.rs', lines 194:0-194:51 -/
+/-- [commonware_verification_merkle::element_spec::soundness::post]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 189:0-189:51 -/
 @[reducible]
-def soundness.post
+def element_spec.soundness.post
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -96,18 +98,19 @@ def soundness.post
   ok result
 
 def
-  soundness.spec {N : Type _} {Clause0_Digest : Type _} (elementNodesInst :
-                element.Nodes N Clause0_Digest) (corecmpPartialEqInst :
-                core.cmp.PartialEq Clause0_Digest Clause0_Digest) (nodes : N)
-  (position : Std.U64) (height : Std.U32) (start : Std.U64)
+  element_spec.soundness.spec {N : Type _} {Clause0_Digest : Type _}
+                             (elementNodesInst : element.Nodes N
+                             Clause0_Digest) (corecmpPartialEqInst :
+                             core.cmp.PartialEq Clause0_Digest Clause0_Digest)
+  (nodes : N) (position : Std.U64) (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) (location : Std.U64)
   (element1 : Slice Std.U8) (path : Slice Clause0_Digest) : Prop :=
-  (soundness.pre elementNodesInst corecmpPartialEqInst nodes position height
-  start elements location element1 path).holds →
-  soundness elementNodesInst corecmpPartialEqInst nodes position height start
-  elements location element1 path
+  (element_spec.soundness.pre elementNodesInst corecmpPartialEqInst nodes
+  position height start elements location element1 path).holds →
+  element_spec.soundness elementNodesInst corecmpPartialEqInst nodes position
+  height start elements location element1 path
   ⦃ res =>
-  (soundness.post elementNodesInst corecmpPartialEqInst nodes position height
-  start elements location element1 path res).holds ⦄
+  (element_spec.soundness.post elementNodesInst corecmpPartialEqInst nodes
+  position height start elements location element1 path res).holds ⦄
 
 end commonware_verification_merkle

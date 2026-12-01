@@ -15,7 +15,7 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle
+namespace commonware_verification_merkle.element_spec
 
 variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
 
@@ -82,4 +82,4 @@ theorem soundness_true (law : Lawful H E nodes) (ideal : Ideal H nodes) (p : Std
     exact bytes_eq_refl element
   · simp [same]
 
-end commonware_verification_merkle
+end commonware_verification_merkle.element_spec
