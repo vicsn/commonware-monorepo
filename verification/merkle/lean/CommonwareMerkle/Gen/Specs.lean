@@ -24,57 +24,136 @@ set_option maxRecDepth 2048
 namespace commonware_verification_merkle
 
 
-/-- [commonware_verification_merkle::element_spec::claims::pre]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 653:16-653:48 -/
+/-- [commonware_verification_merkle::element_spec::completeness::pre]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 170:16-170:48 -/
 @[reducible]
-def element_spec.claims.pre
+def element_spec.completeness.pre
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (elements : Slice (alloc.vec.Vec Std.U8))
-  (position : Std.U64) (height : Std.U32) (start : Std.U64)
-  (location : Std.U64) (honest_leaves : Std.U64) (honest_inactive : Std.Usize)
-  (honest_digests : Slice Clause0_Digest) (element1 : Slice Std.U8)
-  (leaves : Std.U64) (inactive : Std.Usize) (digests : Slice Clause0_Digest) :
+  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
+  (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64)
+  :
   RustM hax_lib.prop.Prop
   := do
   element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
 
-/-- [commonware_verification_merkle::element_spec::claims::post]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 654:0-654:51 -/
+/-- [commonware_verification_merkle::element_spec::completeness::post]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 171:0-171:51 -/
 @[reducible]
-def element_spec.claims.post
+def element_spec.completeness.post
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (elements : Slice (alloc.vec.Vec Std.U8))
-  (position : Std.U64) (height : Std.U32) (start : Std.U64)
-  (location : Std.U64) (honest_leaves : Std.U64) (honest_inactive : Std.Usize)
-  (honest_digests : Slice Clause0_Digest) (element1 : Slice Std.U8)
-  (leaves : Std.U64) (inactive : Std.Usize) (digests : Slice Clause0_Digest)
+  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
+  (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64)
   (result : Bool) :
   RustM Bool
   := do
   ok result
 
 def
-  element_spec.claims.spec {N : Type _} {Clause0_Digest : Type _}
-                          (elementNodesInst : element.Nodes N Clause0_Digest)
-                          (corecmpPartialEqInst : core.cmp.PartialEq
-                          Clause0_Digest Clause0_Digest) (nodes : N)
-  (elements : Slice (alloc.vec.Vec Std.U8)) (position : Std.U64)
-  (height : Std.U32) (start : Std.U64) (location : Std.U64)
-  (honest_leaves : Std.U64) (honest_inactive : Std.Usize)
-  (honest_digests : Slice Clause0_Digest) (element1 : Slice Std.U8)
-  (leaves : Std.U64) (inactive : Std.Usize) (digests : Slice Clause0_Digest)
-  : Prop :=
-  (element_spec.claims.pre elementNodesInst corecmpPartialEqInst nodes elements
-  position height start location honest_leaves honest_inactive honest_digests
-  element1 leaves inactive digests).holds →
-  element_spec.claims elementNodesInst corecmpPartialEqInst nodes elements
-  position height start location honest_leaves honest_inactive honest_digests
-  element1 leaves inactive digests
+  element_spec.completeness.spec {N : Type _} {Clause0_Digest : Type _}
+                                (elementNodesInst : element.Nodes N
+                                Clause0_Digest) (corecmpPartialEqInst :
+                                core.cmp.PartialEq Clause0_Digest
+                                Clause0_Digest) (nodes : N)
+  (position : Std.U64) (height : Std.U32) (start : Std.U64)
+  (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) : Prop :=
+  (element_spec.completeness.pre elementNodesInst corecmpPartialEqInst nodes
+  position height start elements index).holds →
+  element_spec.completeness elementNodesInst corecmpPartialEqInst nodes
+  position height start elements index
   ⦃ res =>
-  (element_spec.claims.post elementNodesInst corecmpPartialEqInst nodes
-  elements position height start location honest_leaves honest_inactive
-  honest_digests element1 leaves inactive digests res).holds ⦄
+  (element_spec.completeness.post elementNodesInst corecmpPartialEqInst nodes
+  position height start elements index res).holds ⦄
+
+
+/-- [commonware_verification_merkle::element_spec::binding::pre]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 390:16-390:48 -/
+@[reducible]
+def element_spec.binding.pre
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
+  (start : Std.U64) (location : Std.U64) (a : Slice Std.U8)
+  (pa : Slice Clause0_Digest) (b : Slice Std.U8) (pb : Slice Clause0_Digest) :
+  RustM hax_lib.prop.Prop
+  := do
+  element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
+
+/-- [commonware_verification_merkle::element_spec::binding::post]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 391:0-391:51 -/
+@[reducible]
+def element_spec.binding.post
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
+  (start : Std.U64) (location : Std.U64) (a : Slice Std.U8)
+  (pa : Slice Clause0_Digest) (b : Slice Std.U8) (pb : Slice Clause0_Digest)
+  (result : Bool) :
+  RustM Bool
+  := do
+  ok result
+
+def
+  element_spec.binding.spec {N : Type _} {Clause0_Digest : Type _}
+                           (elementNodesInst : element.Nodes N Clause0_Digest)
+                           (corecmpPartialEqInst : core.cmp.PartialEq
+                           Clause0_Digest Clause0_Digest) (nodes : N)
+  (position : Std.U64) (height : Std.U32) (start : Std.U64)
+  (location : Std.U64) (a : Slice Std.U8) (pa : Slice Clause0_Digest)
+  (b : Slice Std.U8) (pb : Slice Clause0_Digest) : Prop :=
+  (element_spec.binding.pre elementNodesInst corecmpPartialEqInst nodes
+  position height start location a pa b pb).holds →
+  element_spec.binding elementNodesInst corecmpPartialEqInst nodes position
+  height start location a pa b pb
+  ⦃ res =>
+  (element_spec.binding.post elementNodesInst corecmpPartialEqInst nodes
+  position height start location a pa b pb res).holds ⦄
+
+
+/-- [commonware_verification_merkle::element_spec::root_binding::pre]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 609:16-609:48 -/
+@[reducible]
+def element_spec.root_binding.pre
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (location : Std.U64) (a : Slice Std.U8)
+  (na : Std.U64) (ia : Std.Usize) (da : Slice Clause0_Digest)
+  (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
+  (db : Slice Clause0_Digest) :
+  RustM hax_lib.prop.Prop
+  := do
+  element_spec.lawful elementNodesInst corecmpPartialEqInst nodes
+
+/-- [commonware_verification_merkle::element_spec::root_binding::post]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 610:0-610:51 -/
+@[reducible]
+def element_spec.root_binding.post
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (location : Std.U64) (a : Slice Std.U8)
+  (na : Std.U64) (ia : Std.Usize) (da : Slice Clause0_Digest)
+  (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
+  (db : Slice Clause0_Digest) (result : Bool) :
+  RustM Bool
+  := do
+  ok result
+
+def
+  element_spec.root_binding.spec {N : Type _} {Clause0_Digest : Type _}
+                                (elementNodesInst : element.Nodes N
+                                Clause0_Digest) (corecmpPartialEqInst :
+                                core.cmp.PartialEq Clause0_Digest
+                                Clause0_Digest) (nodes : N)
+  (location : Std.U64) (a : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
+  (da : Slice Clause0_Digest) (b : Slice Std.U8) (nb : Std.U64)
+  (ib : Std.Usize) (db : Slice Clause0_Digest) : Prop :=
+  (element_spec.root_binding.pre elementNodesInst corecmpPartialEqInst nodes
+  location a na ia da b nb ib db).holds →
+  element_spec.root_binding elementNodesInst corecmpPartialEqInst nodes
+  location a na ia da b nb ib db
+  ⦃ res =>
+  (element_spec.root_binding.post elementNodesInst corecmpPartialEqInst nodes
+  location a na ia da b nb ib db res).holds ⦄
 
 end commonware_verification_merkle

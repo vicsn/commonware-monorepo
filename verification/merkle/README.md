@@ -9,9 +9,9 @@ the element (`reconstruct`), bags the peak list as `Hasher::root_with_folded_pea
 
 The claims about it sit beside it in
 [`storage/src/merkle/proof/element_spec.rs`](../../storage/src/merkle/proof/element_spec.rs).
-One function there, `claims`, runs all of them and carries the only hax contract. This crate
-compiles both files unchanged through `#[path]`, Lean proves the contract that Aeneas
-generates, and the fuzz target `proofs_malleability` runs `claims` on production's MMR and MMB.
+Each claim carries a hax contract. This crate compiles both files unchanged through `#[path]`,
+Lean proves the contracts that Aeneas generates, and the fuzz target `proofs_malleability` runs
+the claims on production's MMR and MMB.
 
 ## What an auditor reads
 
@@ -42,14 +42,11 @@ Only Rust:
     about the structure is trusted. It excludes proofs with `usize::MAX` digests, which cannot
     exist in memory.
 
-  - `claims`: for the leaves of a structure, the honest proof of a location and an adversarial
-    proof of another element there, `root_binding` holds and, for the peak it is given, so do
-    `completeness` and `binding`.
 
   The claims hold for every geometry and every digest type, so for every Merkle family.
 
-`claims` must return `true` whenever its `requires` holds. Lean proves the generated
-`claims.spec` in
+Each claim must return `true` whenever its `requires` holds. Lean proves the generated
+`completeness.spec`, `binding.spec` and `root_binding.spec` in
 [`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean), and `#print axioms` checks that only
 `propext`, `Classical.choice` and `Quot.sound` are used. The rest of the Lean is checked proof
 and needs no review. The trusted base is Charon, Aeneas and its Lean library (the translation of
@@ -70,11 +67,11 @@ Rust and its standard library), the interpretation of hax's `Prop` constructors 
 
 With the `fuzzing` feature, `commonware_storage::merkle::check_element_claims` takes the leaves of
 an MMR or MMB, the honest proof of a location and an adversarial proof of another element there.
-It finds the peak that holds the location with `Family::peaks`, runs `claims` on it, and
-compares the single-element path with the range reconstruction for both proofs. The fuzz target
+It finds the peak that holds the location with `Family::peaks`, runs `completeness` and
+`binding` on it and `root_binding` on the two proofs, and compares the single-element path with the range reconstruction for both proofs. The fuzz target
 `proofs_malleability` calls it for every leaf of every structure it builds, every bagging and
 inactive-peak count it supports, and the original and each byte-mutated proof. With SHA-256, a
-`false` from `claims` would exhibit a SHA-256 collision; a `false` from the comparison would be a
+`false` from a claim would exhibit a SHA-256 collision; a `false` from the comparison would be a
 divergence between the proved path and the rest of the verifier. The peak lookup is not proved;
 the claims hold for every peak, so a wrong lookup can only make the check weaker.
 

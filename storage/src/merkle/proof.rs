@@ -666,7 +666,8 @@ impl<F: Family, D: Digest> Proof<F, D> {
 ///
 /// `honest` is the structure's proof of `location`, and `element` with `other` is an
 /// adversarial proof at the same location. Finds the peak that holds `location` with `F::peaks`
-/// and runs `element_spec::claims`, which Lean proves true. Also checks that the single-element
+/// and runs `element_spec::root_binding` on the two proofs and `element_spec::completeness` and
+/// `element_spec::binding` on that peak, which Lean proves true. Also checks that the single-element
 /// path through `element.rs` returns what the general range reconstruction returns for both
 /// proofs, result or error, which ties the proved code to the rest of the verifier. Returns
 /// `false` if either check fails.
@@ -704,19 +705,44 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
     for (position, height) in F::peaks(size) {
         let width = 1u64 << height;
         if location < start + width {
-            return element_spec::claims(
-                &FamilyNodes::<F, H>::new(hasher),
-                elements,
+            let nodes = FamilyNodes::<F, H>::new(hasher);
+            let mut path = Vec::new();
+            element_spec::siblings(
+                &nodes,
                 *position,
                 height,
+                elements,
                 start,
+                location - start,
+                &mut path,
+            );
+            return element_spec::root_binding(
+                &nodes,
                 location,
+                stored,
                 *honest.leaves,
                 honest.inactive_peaks,
                 &honest.digests,
                 element,
                 *other.leaves,
                 other.inactive_peaks,
+                &other.digests,
+            ) && element_spec::completeness(
+                &nodes,
+                *position,
+                height,
+                start,
+                elements,
+                location - start,
+            ) && element_spec::binding(
+                &nodes,
+                *position,
+                height,
+                start,
+                location,
+                stored,
+                &path,
+                element,
                 &other.digests,
             );
         }
