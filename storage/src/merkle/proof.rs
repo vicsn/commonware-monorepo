@@ -15,7 +15,7 @@ use commonware_cryptography::Digest;
 use core::{marker::PhantomData, ops::Range};
 
 mod element;
-#[cfg(test)]
+#[cfg(any(test, feature = "fuzzing"))]
 mod element_spec;
 
 /// Errors that can occur when reconstructing a digest from a proof due to invalid input.
@@ -633,6 +633,53 @@ impl<F: Family, D: Digest> Proof<F, D> {
             )
             .ok_or(ReconstructionError::InvalidProof)
     }
+}
+
+/// Run the formally verified claims about single-element verification on the structure of
+/// family `F` whose leaf at each location `i` holds `elements[i]`.
+///
+/// Finds the peak that holds `location` with `F::peaks`, then checks
+/// `element_spec::completeness` for the honest opening of `location` and
+/// `element_spec::soundness` for the opening of `element` at `location` with sibling digests
+/// `path`, both chosen by the caller. Returns `false` if a claim fails. Soundness assumes an
+/// ideal hash, so with a real hash a failure would exhibit a collision.
+///
+/// # Panics
+///
+/// Panics if `location` is not a leaf or if the peaks of `F` do not tile the leaves.
+#[cfg(feature = "fuzzing")]
+pub fn check_element_claims<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    elements: &[Vec<u8>],
+    location: u64,
+    element: &[u8],
+    path: &[H::Digest],
+) -> bool {
+    let leaves = elements.len() as u64;
+    assert!(
+        location < leaves,
+        "location {location} is not a leaf of {leaves}"
+    );
+    let size = Position::<F>::try_from(Location::<F>::new(leaves)).expect("invalid leaf count");
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    let mut start = 0u64;
+    for (position, height) in F::peaks(size) {
+        let width = 1u64 << height;
+        if location < start + width {
+            return element_spec::completeness(
+                &nodes,
+                *position,
+                height,
+                start,
+                elements,
+                location - start,
+            ) && element_spec::soundness(
+                &nodes, *position, height, start, elements, location, element, path,
+            );
+        }
+        start += width;
+    }
+    panic!("the peaks of {leaves} leaves end at {start}");
 }
 
 /// The nodes of family `F`, hashed by `H`, for the single-element reconstruction in `element.rs`.

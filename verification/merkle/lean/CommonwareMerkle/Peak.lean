@@ -278,17 +278,18 @@ omit law in
 @[step] theorem fills.spec (height : Std.U32) (start : Std.U64)
     (elements : Slice (alloc.vec.Vec Std.U8)) :
     fills height start elements ⦃ b =>
-      (b = true ↔ height.val < 64 ∧ elements.length = 2 ^ height.val ∧
-        start.val + (2 ^ height.val - 1) ≤ U64.max) ⦄ := by
+      (b = true ↔ height.val < 64 ∧ start.val + 2 ^ height.val ≤ elements.length) ⦄ := by
   unfold fills
   step*
   all_goals
     have hl := cast_len_u64 elements
-    have hmax : U64.rMax = U64.max := by simp [U64.rMax, U64.max, U64.numBits]
-    have hMAX : core.num.U64.MAX.val = U64.max := by simp [hmax]
+    subst_vars
   all_goals first
-    | (rw [i2_post]; exact Nat.one_le_two_pow)
-    | scalar_tac
+    | (simp only [decide_eq_true_eq]; constructor <;> intro <;> scalar_tac)
+    | (simp only [Bool.false_eq_true, false_iff, not_and]; intro; rename_i outside _
+       have : ¬start.val ≤ (UScalar.cast UScalarTy.U64 elements.len).val := outside
+       have := Nat.one_le_two_pow (n := height.val)
+       omega)
 
 /-- `peak_digest` accepts exactly when its checks pass and `reconN` reads every sibling. -/
 @[step] theorem peak_digest.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)

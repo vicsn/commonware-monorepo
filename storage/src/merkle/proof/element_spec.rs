@@ -116,16 +116,15 @@ fn siblings<N: Nodes>(
     }
 }
 
-/// Whether `elements` are the `2^height` leaves of a peak whose first leaf is at location
-/// `start`, with every location of the peak representable.
-fn fills(height: u32, start: u64, elements: &[Vec<u8>]) -> bool {
-    height < 64
-        && elements.len() as u64 == 1u64 << height
-        && start <= u64::MAX - ((1u64 << height) - 1)
+/// Whether the `2^height` leaves of a peak whose first leaf is at location `start` are among
+/// `elements`, the leaves of the structure indexed by location.
+const fn fills(height: u32, start: u64, elements: &[Vec<u8>]) -> bool {
+    let len = elements.len() as u64;
+    height < 64 && start <= len && 1u64 << height <= len - start
 }
 
 /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
-fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -141,9 +140,9 @@ fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
 
 // Lean proves that these claims return true on every input when their `requires` holds.
 
-/// **Completeness.** For the peak at `position` whose leaves at locations `start..` hold
-/// `elements`, the honest opening of the leaf at `index` is accepted and yields the peak's
-/// digest.
+/// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
+/// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
+/// the peak's leaf at `index` is accepted and yields the peak's digest.
 #[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
 #[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn completeness<N: Nodes>(
@@ -157,19 +156,19 @@ pub(crate) fn completeness<N: Nodes>(
 where
     N::Digest: PartialEq,
 {
-    if !fills(height, start, elements) || index >= elements.len() as u64 {
+    if !fills(height, start, elements) || index >= 1u64 << height {
         return true;
     }
-    let peak = subtree(nodes, position, height, elements, 0);
+    let peak = subtree(nodes, position, height, elements, start);
     let mut path = Vec::new();
-    siblings(nodes, position, height, elements, 0, index, &mut path);
+    siblings(nodes, position, height, elements, start, index, &mut path);
     match peak_digest(
         nodes,
         position,
         height,
         start,
         start + index,
-        &elements[index as usize],
+        &elements[(start + index) as usize],
         &path,
     ) {
         Ok(digest) => digest == peak,
@@ -177,8 +176,8 @@ where
     }
 }
 
-/// **Soundness.** For the peak at `position` whose leaves at locations `start..` hold
-/// `elements`, any opening of `element` at `location` that yields the peak's digest has
+/// **Soundness.** For a structure whose leaf at each location `i` holds `elements[i]`, and its
+/// peak at `position` with `2^height` leaves from location `start`, any opening of `element` at `location` that yields the peak's digest has
 /// `location` inside the peak and `element` equal to the element stored there. The opening's
 /// `path` is chosen by the adversary.
 #[allow(clippy::too_many_arguments)]
@@ -203,16 +202,14 @@ where
     if !fills(height, start, elements) {
         return true;
     }
-    let peak = subtree(nodes, position, height, elements, 0);
+    let peak = subtree(nodes, position, height, elements, start);
     match peak_digest(nodes, position, height, start, location, element, path) {
         Err(_) => true,
         Ok(digest) => {
             if !(digest == peak) {
                 return true;
             }
-            start <= location
-                && location - start < elements.len() as u64
-                && bytes_eq(element, &elements[(location - start) as usize])
+            location < elements.len() as u64 && bytes_eq(element, &elements[location as usize])
         }
     }
 }
@@ -253,10 +250,11 @@ mod tests {
         position: u64,
         height: u32,
         elements: &[Vec<u8>],
+        start: u64,
         index: u64,
     ) -> Vec<N::Digest> {
         let mut path = Vec::new();
-        siblings(nodes, position, height, elements, 0, index, &mut path);
+        siblings(nodes, position, height, elements, start, index, &mut path);
         path
     }
 
@@ -273,16 +271,17 @@ mod tests {
                 let mut start = 0u64;
                 for (position, height) in F::peaks(mem.size()) {
                     let width = 1u64 << height;
-                    let peak = &elements[start as usize..(start + width) as usize];
-                    let digest = subtree(&nodes, *position, height, peak, 0);
+                    let digest = subtree(&nodes, *position, height, &elements, start);
                     assert_eq!(mem.get_node(position), Some(digest), "n={n}");
                     for index in 0..width {
-                        assert!(completeness(&nodes, *position, height, start, peak, index));
-                        let path = honest_path(&nodes, *position, height, peak, index);
+                        assert!(completeness(
+                            &nodes, *position, height, start, &elements, index
+                        ));
+                        let path = honest_path(&nodes, *position, height, &elements, start, index);
                         let location = start + index;
-                        let stored = &peak[index as usize];
+                        let stored = &elements[location as usize];
                         assert!(soundness(
-                            &nodes, *position, height, start, peak, location, stored, &path
+                            &nodes, *position, height, start, &elements, location, stored, &path
                         ));
 
                         // An adversarial opening: shifted location, other element, and tampered,
@@ -306,7 +305,7 @@ mod tests {
                             _ => {}
                         }
                         assert!(soundness(
-                            &nodes, *position, height, start, peak, location, &element, &path
+                            &nodes, *position, height, start, &elements, location, &element, &path
                         ));
                     }
                     start += width;
@@ -344,7 +343,7 @@ mod tests {
                 let proof = mem.proof(&hasher, Location::new(index), 0).unwrap();
                 assert_eq!(
                     proof.digests,
-                    honest_path(&nodes, position, height, &elements, index)
+                    honest_path(&nodes, position, height, &elements, 0, index)
                 );
                 let accepts = |location: u64, element: &[u8], digests: &[D]| {
                     let mut tampered = proof.clone();
