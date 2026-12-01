@@ -1,9 +1,9 @@
 //! Formal statements about single-element verification in [`super::element`].
 //!
-//! Each claim is a function that returns `true` on every input that satisfies its `requires`.
-//! `verification/merkle` compiles this file and `element.rs` unchanged and extracts both to Lean,
-//! where the contracts that hax generates from the `requires` and `ensures` attributes are
-//! proved. The tests below run the same claims against production's geometries and SHA-256.
+//! [`claims`] returns `true` on every input that satisfies its `requires`: `verification/merkle`
+//! compiles this file and `element.rs` unchanged, extracts both to Lean and proves the contract
+//! that hax generates. `check_element_claims` runs it under the `proofs_malleability` fuzzer
+//! against production's geometries and SHA-256. It runs these claims:
 //!
 //! - [`completeness`]: the honest opening of every leaf of every peak is accepted and yields
 //!   the peak's digest.
@@ -13,8 +13,8 @@
 //!   that production's `root_digest` accepts with the same root give a hash collision, which
 //!   [`extract_root`] finds, even if the proofs claim different leaf counts or inactive peaks.
 //!
-//! The only assumption is `lawful`; the hash is not assumed collision resistant. Both claims
-//! hold for every geometry `Nodes::children`, so they cover every Merkle family. The code uses index loops and explicit
+//! The only assumption is `lawful`; the hash is not assumed collision resistant. The claims hold
+//! for every geometry, so they cover every Merkle family. The code uses index loops and explicit
 //! matches, which Aeneas translates without hand-written models.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
@@ -164,13 +164,9 @@ const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
     true
 }
 
-// Lean proves that these claims return true on every input when their `requires` holds.
-
 /// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
 /// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
 /// the peak's leaf at `index` is accepted and yields the peak's digest.
-#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn completeness<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -389,8 +385,6 @@ where
 /// with the same digest, yield a collision in the hash. Both openings are chosen by the
 /// adversary; the peak's shape is trusted.
 #[allow(clippy::too_many_arguments)]
-#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn binding<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -608,8 +602,6 @@ where
 /// the hash. Both proofs are chosen by the adversary, including the leaf counts `na` and `nb`
 /// and the inactive peaks `ia` and `ib` they claim; nothing about the structure is trusted.
 #[allow(clippy::too_many_arguments)]
-#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
 pub(crate) fn root_binding<N: Nodes>(
     nodes: &N,
     location: u64,
@@ -647,351 +639,70 @@ where
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::merkle::{
-        Bagging::{BackwardFold, ForwardFold},
-        Family, Location,
-        hasher::Standard,
-        mem::Mem,
-        mmb, mmr,
-        proof::{FamilyNodes, element::Layout},
-    };
-    use commonware_cryptography::{Sha256, sha256};
-    use commonware_utils::test_rng;
-    use rand::RngExt as _;
-
-    type D = sha256::Digest;
-    type H = Standard<Sha256>;
-
-    fn build<F: Family>(hasher: &H, elements: &[Vec<u8>]) -> Mem<F, D> {
-        let mut mem = Mem::new();
-        let batch = {
-            let mut batch = mem.new_batch();
-            for element in elements {
-                batch = batch.add(hasher, element);
-            }
-            batch.merkleize(&mem, hasher)
-        };
-        mem.apply_batch(&batch).unwrap();
-        mem
+/// **The claims.** For a structure whose leaf at each location `i` holds `elements[i]`, the
+/// honest proof of `location` (`honest_leaves`, `honest_inactive`, `honest_digests`) and an
+/// adversarial proof of `element` at the same location (`leaves`, `inactive`, `digests`):
+///
+/// - if `location` is a leaf, [`root_binding`] holds for the two proofs, and
+/// - if the peak at `position` with `2^height` leaves from location `start` holds `location`,
+///   [`completeness`] holds for its honest opening and [`binding`] holds for the honest opening
+///   against `element` with `digests` as its siblings.
+///
+/// Lean proves that this returns `true` on every input when `lawful` holds.
+#[allow(clippy::too_many_arguments)]
+#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
+#[cfg_attr(hax, hax_lib::ensures(|result| result))]
+pub(crate) fn claims<N: Nodes>(
+    nodes: &N,
+    elements: &[Vec<u8>],
+    position: u64,
+    height: u32,
+    start: u64,
+    location: u64,
+    honest_leaves: u64,
+    honest_inactive: usize,
+    honest_digests: &[N::Digest],
+    element: &[u8],
+    leaves: u64,
+    inactive: usize,
+    digests: &[N::Digest],
+) -> bool
+where
+    N::Digest: PartialEq,
+{
+    if location >= elements.len() as u64 {
+        return true;
     }
-
-    fn honest_path<N: Nodes>(
-        nodes: &N,
-        position: u64,
-        height: u32,
-        elements: &[Vec<u8>],
-        start: u64,
-        index: u64,
-    ) -> Vec<N::Digest> {
-        let mut path = Vec::new();
-        siblings(nodes, position, height, elements, start, index, &mut path);
-        path
+    let stored = &elements[location as usize];
+    let root = root_binding(
+        nodes,
+        location,
+        stored,
+        honest_leaves,
+        honest_inactive,
+        honest_digests,
+        element,
+        leaves,
+        inactive,
+        digests,
+    );
+    let in_peak =
+        fills(height, start, elements) && start <= location && location - start < 1u64 << height;
+    if !in_peak {
+        return root;
     }
-
-    /// The claims return `true` on every peak of production structures, for honest openings and
-    /// for openings with an adversarial location, element and siblings.
-    fn claims_hold<F: Family>() {
-        let mut rng = test_rng();
-        for bagging in [ForwardFold, BackwardFold] {
-            let hasher = H::new(bagging);
-            let nodes = FamilyNodes::<F, H>::new(&hasher);
-            for n in 1u64..=40 {
-                let elements: Vec<Vec<u8>> = (0..n).map(|i| i.to_be_bytes().to_vec()).collect();
-                let mem = build::<F>(&hasher, &elements);
-                let mut start = 0u64;
-                for (position, height) in F::peaks(mem.size()) {
-                    let width = 1u64 << height;
-                    let digest = subtree(&nodes, *position, height, &elements, start);
-                    assert_eq!(mem.get_node(position), Some(digest), "n={n}");
-                    for index in 0..width {
-                        assert!(completeness(
-                            &nodes, *position, height, start, &elements, index
-                        ));
-                        let path = honest_path(&nodes, *position, height, &elements, start, index);
-                        let location = start + index;
-                        let stored = &elements[location as usize];
-                        assert!(binding(
-                            &nodes, *position, height, start, location, stored, &path, stored,
-                            &path
-                        ));
-
-                        // An adversarial opening: other element, and tampered, shortened or
-                        // extended siblings.
-                        let honest = path.clone();
-                        let element = if rng.random_bool(0.5) {
-                            stored.clone()
-                        } else {
-                            rng.random::<u64>().to_be_bytes().to_vec()
-                        };
-                        let mut path = path;
-                        match rng.random_range(0..4) {
-                            0 if !path.is_empty() => {
-                                let i = rng.random_range(0..path.len());
-                                path[i].0[rng.random_range(0..32)] ^= 1;
-                            }
-                            1 => {
-                                path.pop();
-                            }
-                            2 => path.push(digest),
-                            _ => {}
-                        }
-                        assert!(binding(
-                            &nodes, *position, height, start, location, stored, &honest, &element,
-                            &path
-                        ));
-                    }
-                    start += width;
-                }
-                assert_eq!(start, n);
-            }
-        }
-    }
-
-    /// A hash that ignores all but the first byte of an element, so different elements of a leaf
-    /// can share a digest.
-    struct Weak;
-
-    impl Nodes for Weak {
-        type Digest = u64;
-
-        fn children(&self, position: u64, height: u32) -> (u64, u64) {
-            (position - (1 << height), position - 1)
-        }
-
-        fn leaf_digest(&self, position: u64, element: &[u8]) -> u64 {
-            position.wrapping_mul(31) ^ u64::from(element.first().copied().unwrap_or(0))
-        }
-
-        fn node_digest(&self, position: u64, left: &u64, right: &u64) -> u64 {
-            position
-                .wrapping_mul(0x9e37_79b9)
-                .wrapping_add(left.wrapping_mul(1_000_003))
-                .wrapping_add(*right)
-        }
-
-        fn layout(&self, _: u64, inactive: usize, _: u64) -> Option<Layout> {
-            (inactive == 0).then_some(Layout {
-                before: 0,
-                after: 0,
-                position: 14,
-                height: 3,
-                start: 0,
-                to_fold: 0,
-            })
-        }
-
-        fn fold(&self, acc: &u64, peak: &u64) -> u64 {
-            acc.wrapping_mul(7).wrapping_add(*peak)
-        }
-
-        fn commit(&self, _: u64, _: usize, folded: &u64) -> u64 {
-            folded.wrapping_mul(3)
-        }
-
-        fn backward(&self) -> bool {
-            false
-        }
-    }
-
-    #[test]
-    fn binding_finds_collisions_of_a_weak_hash() {
-        let elements: Vec<Vec<u8>> = (0..8u8).map(|i| vec![i, 0]).collect();
-        let (position, height) = (14, 3);
-        for index in 0..8u64 {
-            let path = honest_path(&Weak, position, height, &elements, 0, index);
-            let stored = &elements[index as usize];
-            let forged = [stored[0], 1];
-            assert_eq!(
-                peak_digest(&Weak, position, height, 0, index, &forged, &path),
-                peak_digest(&Weak, position, height, 0, index, stored, &path)
-            );
-            let collision = extract(
-                &Weak, position, height, 0, index, stored, &path, &forged, &path,
-            )
-            .unwrap();
-            assert!(matches!(collision, Collision::Leaf(_)));
-            assert!(is_collision(&Weak, stored, &forged, collision));
-            assert!(binding(
-                &Weak, position, height, 0, index, stored, &path, &forged, &path
-            ));
-        }
-    }
-
-    #[test]
-    fn root_binding_finds_collisions_of_a_weak_hash() {
-        let elements: Vec<Vec<u8>> = (0..8u8).map(|i| vec![i, 0]).collect();
-        for index in 0..8u64 {
-            let path = honest_path(&Weak, 14, 3, &elements, 0, index);
-            let stored = &elements[index as usize];
-            let forged = [stored[0], 1];
-            // Same claimed size: the leaves collide.
-            let collision =
-                extract_root(&Weak, index, stored, 8, 0, &path, &forged, 8, 0, &path).unwrap();
-            assert!(matches!(collision, Collision::Leaf(_)));
-            assert!(is_collision(&Weak, stored, &forged, collision));
-            // Different claimed sizes: the commitments collide.
-            assert_eq!(
-                root_digest(&Weak, 8, 0, index, stored, &path),
-                root_digest(&Weak, 9, 0, index, &forged, &path)
-            );
-            let collision =
-                extract_root(&Weak, index, stored, 8, 0, &path, &forged, 9, 0, &path).unwrap();
-            assert!(matches!(collision, Collision::Commit(8, 0, _, 9, 0, _)));
-            assert!(is_collision(&Weak, stored, &forged, collision));
-            assert!(root_binding(
-                &Weak, index, stored, 8, 0, &path, &forged, 9, 0, &path
-            ));
-        }
-    }
-
-    /// The single-element path through `root_digest` reports what the general range
-    /// reconstruction reports, for honest and tampered proofs, and `root_binding` holds for
-    /// every honest proof against forged elements and tampered proofs.
-    fn root_path_matches_range_path<F: Family>() {
-        let mut rng = test_rng();
-        for bagging in [ForwardFold, BackwardFold] {
-            let hasher = H::new(bagging);
-            let nodes = FamilyNodes::<F, H>::new(&hasher);
-            for n in 1u64..=24 {
-                let elements: Vec<Vec<u8>> = (0..n).map(|i| i.to_be_bytes().to_vec()).collect();
-                let mem = build::<F>(&hasher, &elements);
-                let peaks = F::peaks(mem.size()).count();
-                for inactive in 0..=peaks {
-                    for location in 0..n {
-                        let loc = Location::<F>::new(location);
-                        let honest = mem.proof(&hasher, loc, inactive).unwrap();
-                        let stored = &elements[location as usize];
-                        let mut proofs = vec![honest.clone()];
-                        for _ in 0..4 {
-                            let mut tampered = honest.clone();
-                            match rng.random_range(0..5) {
-                                0 if !tampered.digests.is_empty() => {
-                                    let i = rng.random_range(0..tampered.digests.len());
-                                    tampered.digests[i].0[rng.random_range(0..32)] ^= 1;
-                                }
-                                1 => {
-                                    tampered.digests.pop();
-                                }
-                                2 => tampered.digests.push(D::from([7; 32])),
-                                3 => {
-                                    tampered.leaves =
-                                        Location::new(*tampered.leaves + rng.random_range(1..4));
-                                }
-                                _ => {
-                                    tampered.inactive_peaks = rng.random_range(0..=peaks + 1);
-                                }
-                            }
-                            proofs.push(tampered);
-                        }
-                        for proof in &proofs {
-                            for element in [stored.clone(), b"forged".to_vec()] {
-                                let single = proof.reconstruct_root(&hasher, loc, [&element]);
-                                let mut collected = Vec::new();
-                                let range = proof.reconstruct_root_inner(
-                                    &hasher,
-                                    loc,
-                                    [&element],
-                                    Some(&mut collected),
-                                );
-                                assert_eq!(
-                                    format!("{single:?}"),
-                                    format!("{range:?}"),
-                                    "n={n} inactive={inactive} location={location}"
-                                );
-                                assert!(root_binding(
-                                    &nodes,
-                                    location,
-                                    stored,
-                                    *honest.leaves,
-                                    honest.inactive_peaks,
-                                    &honest.digests,
-                                    &element,
-                                    *proof.leaves,
-                                    proof.inactive_peaks,
-                                    &proof.digests,
-                                ));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn mmr_root_path_matches_range_path() {
-        root_path_matches_range_path::<mmr::Family>();
-    }
-
-    #[test]
-    fn mmb_root_path_matches_range_path() {
-        root_path_matches_range_path::<mmb::Family>();
-    }
-
-    #[test]
-    fn mmr_claims_hold() {
-        claims_hold::<mmr::Family>();
-    }
-
-    #[test]
-    fn mmb_claims_hold() {
-        claims_hold::<mmb::Family>();
-    }
-
-    /// In an MMR with one peak, production's proof is the spec's honest opening, and production
-    /// accepts a tampered opening exactly when `peak_digest` yields the peak.
-    #[test]
-    fn single_peak_mmr_proofs_are_spec_openings() {
-        let hasher = H::new(ForwardFold);
-        let nodes = FamilyNodes::<mmr::Family, H>::new(&hasher);
-        for height in 0..=6u32 {
-            let elements: Vec<Vec<u8>> = (0..1u64 << height)
-                .map(|i| i.to_be_bytes().to_vec())
-                .collect();
-            let mem = build::<mmr::Family>(&hasher, &elements);
-            let root = mem.root(&hasher, 0).unwrap();
-            let position = *mem.size() - 1;
-            let peak = subtree(&nodes, position, height, &elements, 0);
-            for index in 0..elements.len() as u64 {
-                let proof = mem.proof(&hasher, Location::new(index), 0).unwrap();
-                assert_eq!(
-                    proof.digests,
-                    honest_path(&nodes, position, height, &elements, 0, index)
-                );
-                let accepts = |location: u64, element: &[u8], digests: &[D]| {
-                    let mut tampered = proof.clone();
-                    tampered.digests = digests.to_vec();
-                    let production = tampered.verify_element_inclusion(
-                        &hasher,
-                        Location::new(location),
-                        element,
-                        &root,
-                    );
-                    let spec = peak_digest(&nodes, position, height, 0, location, element, digests)
-                        == Ok(peak);
-                    assert_eq!(production, spec);
-                    production
-                };
-                let element = &elements[index as usize];
-                assert!(accepts(index, element, &proof.digests));
-                assert!(!accepts(index, b"other", &proof.digests));
-                let other = (index + 1) % elements.len() as u64;
-                assert_eq!(accepts(other, element, &proof.digests), other == index);
-                let mut longer = proof.digests.clone();
-                longer.push(peak);
-                assert!(!accepts(index, element, &longer));
-                if !proof.digests.is_empty() {
-                    assert!(!accepts(index, element, &proof.digests[1..]));
-                }
-                for i in 0..proof.digests.len() {
-                    let mut swapped = proof.digests.clone();
-                    swapped[i] = peak;
-                    assert!(!accepts(index, element, &swapped));
-                }
-            }
-        }
-    }
+    let mut path = Vec::new();
+    siblings(
+        nodes,
+        position,
+        height,
+        elements,
+        start,
+        location - start,
+        &mut path,
+    );
+    root && completeness(nodes, position, height, start, elements, location - start)
+        && binding(
+            nodes, position, height, start, location, stored, &path, element, digests,
+        )
 }

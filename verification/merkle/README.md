@@ -7,11 +7,11 @@ the element (`reconstruct`), bags the peak list as `Hasher::root_with_folded_pea
 (`fold_peaks`) and commits the leaf count and inactive peaks (`commit`). `Proof::verify_element_inclusion`
 (and every single-element verification that does not collect nodes) runs that file.
 
-The claims about it, Rust functions with hax contracts, sit beside it in
-[`storage/src/merkle/proof/element_spec.rs`](../../storage/src/merkle/proof/element_spec.rs),
-together with the tests that run them against production's MMR and MMB with SHA-256. This crate
-compiles both files unchanged through `#[path]`, and Lean proves the contracts that Aeneas
-generates.
+The claims about it sit beside it in
+[`storage/src/merkle/proof/element_spec.rs`](../../storage/src/merkle/proof/element_spec.rs).
+One function there, `claims`, runs all of them and carries the only hax contract. This crate
+compiles both files unchanged through `#[path]`, Lean proves the contract that Aeneas
+generates, and the fuzz target `proofs_malleability` runs `claims` on production's MMR and MMB.
 
 ## What an auditor reads
 
@@ -42,10 +42,14 @@ Only Rust:
     about the structure is trusted. It excludes proofs with `usize::MAX` digests, which cannot
     exist in memory.
 
+  - `claims`: for the leaves of a structure, the honest proof of a location and an adversarial
+    proof of another element there, `root_binding` holds and, for the peak it is given, so do
+    `completeness` and `binding`.
+
   The claims hold for every geometry and every digest type, so for every Merkle family.
 
-Each claim is a function that must return `true` whenever its `requires` holds. Lean proves the
-generated `completeness.spec`, `binding.spec` and `root_binding.spec` in
+`claims` must return `true` whenever its `requires` holds. Lean proves the generated
+`claims.spec` in
 [`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean), and `#print axioms` checks that only
 `propext`, `Classical.choice` and `Quot.sound` are used. The rest of the Lean is checked proof
 and needs no review. The trusted base is Charon, Aeneas and its Lean library (the translation of
@@ -58,28 +62,29 @@ Rust and its standard library), the interpretation of hax's `Prop` constructors 
   `children`, the layout of the proof's digests from `Blueprint`, and the hasher's
   `leaf_digest`, `node_digest`, `fold` and `root_with_folded_peaks` (for `commit`, with one
   folded peak). It is outside the proof; `lawful` is all the proof needs of it.
-- The tests in `element_spec.rs` check that `root_digest` returns exactly what the general range
-  reconstruction returns, result or error, for honest and tampered proofs of every leaf of MMRs
-  and MMBs of 1 to 24 leaves, both baggings and every inactive-peak count; that the spec's peaks
-  are production's nodes; and that the claims hold on those structures. A weak test hash checks
-  that `extract` and `extract_root` find real leaf and commitment collisions.
+- `check_element_claims` (below) checks, besides `claims`, that `root_digest` returns exactly
+  what the general range reconstruction returns, result or error, for the honest and the
+  adversarial proof.
 
 ## Fuzzing
 
-With the `fuzzing` feature, `commonware_storage::merkle::check_element_claims` runs the claims
-on a whole MMR or MMB: `completeness` and `binding` on the peak that holds a location (found
-with `Family::peaks`) and `root_binding` on the honest proof against an adversarial proof, with
-the leaf count and inactive peaks each claims. The fuzz target `proofs_malleability` calls it for
-every leaf of every structure it builds, with a different element and the original and each
-mutated proof as the adversary's. With SHA-256, a `false` would exhibit a SHA-256 collision.
+With the `fuzzing` feature, `commonware_storage::merkle::check_element_claims` takes the leaves of
+an MMR or MMB, the honest proof of a location and an adversarial proof of another element there.
+It finds the peak that holds the location with `Family::peaks`, runs `claims` on it, and
+compares the single-element path with the range reconstruction for both proofs. The fuzz target
+`proofs_malleability` calls it for every leaf of every structure it builds, every bagging and
+inactive-peak count it supports, and the original and each byte-mutated proof. With SHA-256, a
+`false` from `claims` would exhibit a SHA-256 collision; a `false` from the comparison would be a
+divergence between the proved path and the rest of the verifier. The peak lookup is not proved;
+the claims hold for every peak, so a wrong lookup can only make the check weaker.
 
 ## Not covered
 
 - The geometry: that `Blueprint` lays out a family's proof and its peaks correctly. Binding does
   not depend on it; it only needs the layout to be a function of the leaf count, the inactive
-  peaks and the location. The differential tests cover it.
-- The honest root: there is no completeness claim at the root level. The differential tests
-  compare `root_digest` with the range reconstruction, which other tests compare with the root.
+  peaks and the location. The fuzzer's comparison with the range reconstruction covers it.
+- The honest root: there is no completeness claim at the root level. The fuzzer compares
+  `root_digest` with the range reconstruction, which the storage tests compare with the root.
 - `Hasher`'s byte encodings. A collision `extract_root` reports is a collision of
   `leaf_digest`, `node_digest`, `fold` or `commit`; with the standard encodings, which prefix
   positions and commit the leaf count, each is a collision of the underlying hash.
@@ -92,7 +97,7 @@ The pins are the same as `lean-example`: hax `0d2f66ed`, Charon `nightly-2026.10
 and Lean `v4.36.0-rc2` with Aeneas `8f4466db`.
 
 ```sh
-verification/merkle/check.sh   # storage spec tests, reproducible extraction, Lean proofs
+verification/merkle/check.sh   # fuzzing of the claims, reproducible extraction, Lean proofs
 ```
 
 `lean/extract.sh` regenerates `lean/CommonwareMerkle/Gen` after a change to `element.rs` or

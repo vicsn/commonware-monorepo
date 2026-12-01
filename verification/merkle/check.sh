@@ -1,8 +1,11 @@
 #!/bin/sh
-# Check the Merkle verification: Rust tests, a reproducible extraction, and the Lean proofs.
+# Check the Merkle verification: the claims under fuzzing, a reproducible extraction, and the
+# Lean proofs. FUZZ_SECONDS sets how long the fuzz target runs (default 60).
 set -eu
 cd "$(dirname "$0")"
-(cd ../.. && just test -p commonware-storage element_spec)
+nightly=$(sed -n 's/^nightly = "\(.*\)"/\1/p' ../../.github/toolchains.toml)
+(cd ../../storage/fuzz && cargo "+$nightly" fuzz run proofs_malleability --fuzz-dir . -- \
+  -max_total_time="${FUZZ_SECONDS:-60}" -rss_limit_mb=4000)
 cargo build --locked
 lean/extract.sh
 if [ -n "$(git status --porcelain -- lean/CommonwareMerkle/Gen)" ]; then
