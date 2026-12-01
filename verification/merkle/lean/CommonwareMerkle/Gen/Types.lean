@@ -133,7 +133,7 @@ def element_spec.lawful.closure.closure (N : Type _) (Clause0_Digest : Type _)
 def element_spec.lawful.closure (N : Type _) (Clause0_Digest : Type _) := N
 
 /-- [commonware_verification_merkle::element_spec::Collision]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 207:0-216:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 203:0-212:1 -/
 @[discriminant isize]
 inductive element_spec.Collision (D : Type _) where
 | Leaf : Std.U64 → element_spec.Collision D
@@ -149,13 +149,13 @@ inductive element_spec.Collision (D : Type _) where
   element_spec.Collision D
 
 /-- [commonware_verification_merkle::element_spec::walk::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 342:73-344:9 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 338:73-340:9 -/
 def element_spec.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::element_spec::walk::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 315:73-317:9 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 311:73-313:9 -/
 def element_spec.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest

@@ -15,7 +15,7 @@ use commonware_cryptography::Digest;
 use core::{marker::PhantomData, ops::Range};
 
 mod element;
-#[cfg(any(test, feature = "fuzzing"))]
+#[cfg(feature = "fuzzing")]
 mod element_spec;
 
 /// Errors that can occur when reconstructing a digest from a proof due to invalid input.
@@ -665,10 +665,11 @@ impl<F: Family, D: Digest> Proof<F, D> {
 /// family `F` whose leaf at each location `i` holds `elements[i]`.
 ///
 /// `honest` is the structure's proof of `location`, and `element` with `other` is an
-/// adversarial proof at the same location. Checks `element_spec::completeness` and
-/// `element_spec::binding` on the peak that holds `location`, found with `F::peaks`, and
-/// `element_spec::root_binding` on the two proofs, with the leaf counts and inactive peaks each
-/// claims. Returns `false` if a claim fails, which with a collision-resistant hash it cannot.
+/// adversarial proof at the same location. Finds the peak that holds `location` with `F::peaks`
+/// and runs `element_spec::claims`, which Lean proves true. Also checks that the single-element
+/// path through `element.rs` returns what the general range reconstruction returns for both
+/// proofs, result or error, which ties the proved code to the rest of the verifier. Returns
+/// `false` if either check fails.
 ///
 /// # Panics
 ///
@@ -687,55 +688,37 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
         location < leaves,
         "location {location} is not a leaf of {leaves}"
     );
+    let loc = Location::<F>::new(location);
     let stored = &elements[location as usize];
-    let nodes = FamilyNodes::<F, H>::new(hasher);
-    let root_binding = element_spec::root_binding(
-        &nodes,
-        location,
-        stored,
-        *honest.leaves,
-        honest.inactive_peaks,
-        &honest.digests,
-        element,
-        *other.leaves,
-        other.inactive_peaks,
-        &other.digests,
-    );
+    let same_as_range = |proof: &Proof<F, H::Digest>, element: &[u8]| {
+        let single = proof.reconstruct_root(hasher, loc, [element]);
+        let mut collected = Vec::new();
+        let range = proof.reconstruct_root_inner(hasher, loc, [element], Some(&mut collected));
+        format!("{single:?}") == format!("{range:?}")
+    };
+    if !same_as_range(honest, stored) || !same_as_range(other, element) {
+        return false;
+    }
     let size = Position::<F>::try_from(Location::<F>::new(leaves)).expect("invalid leaf count");
     let mut start = 0u64;
     for (position, height) in F::peaks(size) {
         let width = 1u64 << height;
         if location < start + width {
-            let mut path = Vec::new();
-            element_spec::siblings(
-                &nodes,
+            return element_spec::claims(
+                &FamilyNodes::<F, H>::new(hasher),
+                elements,
                 *position,
                 height,
-                elements,
                 start,
-                location - start,
-                &mut path,
+                location,
+                *honest.leaves,
+                honest.inactive_peaks,
+                &honest.digests,
+                element,
+                *other.leaves,
+                other.inactive_peaks,
+                &other.digests,
             );
-            return root_binding
-                && element_spec::completeness(
-                    &nodes,
-                    *position,
-                    height,
-                    start,
-                    elements,
-                    location - start,
-                )
-                && element_spec::binding(
-                    &nodes,
-                    *position,
-                    height,
-                    start,
-                    location,
-                    stored,
-                    &path,
-                    element,
-                    &other.digests,
-                );
         }
         start += width;
     }
