@@ -21,24 +21,23 @@ Only Rust:
   the assumptions and the claims.
   - `lawful`: `children`, `leaf_digest` and `node_digest` return, and `==` on digests is
     equality.
-  - `ideal` (soundness only): at a given position, a leaf digest determines the element and a
-    node digest determines both children. This is the ideal-hash model; no collision is
-    extracted.
   - `subtree` and `siblings`: the honest peak digest and the honest opening, by the same
     geometry as production.
   - `completeness`: for a structure whose leaf at location `i` holds `elements[i]`, every peak
     of `2^height` leaves (height < 64) among them at any position and start location, and every
     leaf of that peak, the honest opening is accepted by `peak_digest` and yields the honest
     peak digest.
-  - `soundness`: any opening (adversarial `location`, `element` and sibling list) that
-    `peak_digest` accepts with the honest peak digest has `location` inside the peak and
-    `element` equal to `elements[location]`.
+  - `binding`: two openings of different elements at the same location of a peak, both chosen
+    by the adversary, that `peak_digest` accepts with the same digest yield a hash collision.
+    `extract` finds it by walking both openings and returning the lowest leaf or node where
+    the digests agree on different inputs; `is_collision` checks it. Nothing is assumed about
+    the hash beyond `lawful`. The peak's position, height and start are trusted.
 
   Both claims hold for every `Nodes::children`, so for every family's geometry, and for every
   digest type.
 
 Each claim is a function that must return `true` whenever its `requires` holds. Lean proves the
-generated `completeness.spec` and `soundness.spec` in
+generated `completeness.spec` and `binding.spec` in
 [`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean), and `#print axioms` checks that only
 `propext`, `Classical.choice` and `Quot.sound` are used. The rest of the Lean is checked proof
 and needs no review. The trusted base is Charon, Aeneas and its Lean library (the translation of
@@ -49,10 +48,11 @@ Rust and its standard library), the interpretation of hax's `Prop` constructors 
 
 With the `fuzzing` feature, `commonware_storage::merkle::check_element_claims` runs both claims
 on a whole MMR or MMB: it finds the peak that holds a location with `Family::peaks` and calls
-`completeness` and `soundness` for it. The fuzz target `proofs_malleability` calls it for every
+`completeness` and `binding` for it, the latter against the honest opening. The fuzz target `proofs_malleability` calls it for every
 leaf of every structure it builds, with the original and each mutated proof's digests as the
 adversarial opening. The peak lookup in `check_element_claims` is test glue and not proved; the
-claims hold for every peak, so a wrong lookup can only make the check weaker.
+claims hold for every peak, so a wrong lookup can only make the check weaker. With SHA-256, a
+`false` from `binding` would exhibit a SHA-256 collision.
 
 ## Not covered
 
@@ -60,7 +60,9 @@ claims hold for every peak, so a wrong lookup can only make the check weaker.
   choice of the peak that holds the location. The tests in `element_spec.rs` check that the spec's
   peak digests are production's peak nodes for MMR and MMB, and that in a single-peak MMR its
   opening is production's proof.
-- The hash itself (ideal for soundness), and `Hasher`'s byte encodings of leaf and node inputs.
+- `Hasher`'s byte encodings of leaf and node inputs. A collision `extract` reports is a
+  collision of `leaf_digest` or `node_digest` at one position; with those encodings it is a
+  collision of the underlying hash.
 - Range and multi-element proofs, and single-element verification that collects nodes.
 
 ## Running

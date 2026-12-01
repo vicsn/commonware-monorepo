@@ -863,214 +863,8 @@ def element_spec.lawful
   let p1 ← hax_lib.prop.constructors.and node equal
   hax_lib.prop.constructors.and p p1
 
-/-- [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::Fn<((u64, Clause0_Digest, Clause0_Digest, Clause0_Digest, Clause0_Digest),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure#1}<'_0, N, Clause0_Digest>}::call]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
-def
-  element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (c : element_spec.ideal.closure_1 N Clause0_Digest)
-  (tupled_args : (Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest
-  × Clause0_Digest)) :
-  RustM hax_lib.prop.Prop
-  := do
-  let (p, a, b, c1, d) := tupled_args
-  let t ← elementNodesInst.node_digest c p a b
-  let t1 ← elementNodesInst.node_digest c p c1 d
-  let p1 ← hax_lib.prop.constructors.eq t t1
-  let p2 ← hax_lib.prop.constructors.eq a c1
-  let p3 ← hax_lib.prop.constructors.eq b d
-  let p4 ← hax_lib.prop.constructors.and p2 p3
-  hax_lib.prop.constructors.implies p1 p4
-
-/-- [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnMut<((u64, Clause0_Digest, Clause0_Digest, Clause0_Digest, Clause0_Digest),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure#1}<'_0, N, Clause0_Digest>}::call_mut]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
-def
-  element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnMutTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call_mut
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (state : element_spec.ideal.closure_1 N Clause0_Digest)
-  (args : (Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest)) :
-  RustM (hax_lib.prop.Prop × (element_spec.ideal.closure_1 N Clause0_Digest))
-  := do
-  let p ←
-    element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call
-      elementNodesInst state args
-  ok (p, state)
-
-/-- [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnOnce<((u64, Clause0_Digest, Clause0_Digest, Clause0_Digest, Clause0_Digest),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure#1}<'_0, N, Clause0_Digest>}::call_once]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
-def
-  element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call_once
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (c : element_spec.ideal.closure_1 N Clause0_Digest)
-  (t : (Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest)) :
-  RustM hax_lib.prop.Prop
-  := do
-  let (p, _) ←
-    element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnMutTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call_mut
-      elementNodesInst c t
-  ok p
-
-/-- Trait implementation: [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnOnce<((u64, Clause0_Digest, Clause0_Digest, Clause0_Digest, Clause0_Digest),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure#1}<'_0, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
-@[reducible]
-def
-  element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) : core.ops.function.FnOnce (element_spec.ideal.closure_1 N
-  Clause0_Digest) (Std.U64 × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest × Clause0_Digest) hax_lib.prop.Prop := {
-  call_once :=
-    element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call_once
-    elementNodesInst
-}
-
-/-- Trait implementation: [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnMut<((u64, Clause0_Digest, Clause0_Digest, Clause0_Digest, Clause0_Digest),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure#1}<'_0, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
-@[reducible]
-def
-  element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnMutTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) : core.ops.function.FnMut (element_spec.ideal.closure_1 N
-  Clause0_Digest) (Std.U64 × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest × Clause0_Digest) hax_lib.prop.Prop := {
-  FnOnceInst :=
-    element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp
-    elementNodesInst
-  call_mut :=
-    element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnMutTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call_mut
-    elementNodesInst
-}
-
-/-- Trait implementation: [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::Fn<((u64, Clause0_Digest, Clause0_Digest, Clause0_Digest, Clause0_Digest),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure#1}<'_0, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
-@[reducible]
-def
-  element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) : core.ops.function.Fn (element_spec.ideal.closure_1 N
-  Clause0_Digest) (Std.U64 × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest × Clause0_Digest) hax_lib.prop.Prop := {
-  FnMutInst :=
-    element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnMutTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp
-    elementNodesInst
-  call :=
-    element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp.call
-    elementNodesInst
-}
-
-/-- [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::Fn<((u64, &'_0 [u8], &'_1 [u8]),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure}<'_0, '_1, '_2, N, Clause0_Digest>}::call]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
-def
-  element_spec.ideal.closure.Insts.CoreOpsFunctionFnTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (c : element_spec.ideal.closure N Clause0_Digest)
-  (tupled_args : (Std.U64 × (Slice Std.U8) × (Slice Std.U8))) :
-  RustM hax_lib.prop.Prop
-  := do
-  let (p, a, b) := tupled_args
-  let t ← elementNodesInst.leaf_digest c p a
-  let t1 ← elementNodesInst.leaf_digest c p b
-  let p1 ← hax_lib.prop.constructors.eq t t1
-  let p2 ← hax_lib.prop.constructors.eq a b
-  hax_lib.prop.constructors.implies p1 p2
-
-/-- [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnMut<((u64, &'_0 [u8], &'_1 [u8]),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure}<'_0, '_1, '_2, N, Clause0_Digest>}::call_mut]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
-def
-  element_spec.ideal.closure.Insts.CoreOpsFunctionFnMutTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call_mut
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (state : element_spec.ideal.closure N Clause0_Digest)
-  (args : (Std.U64 × (Slice Std.U8) × (Slice Std.U8))) :
-  RustM (hax_lib.prop.Prop × (element_spec.ideal.closure N Clause0_Digest))
-  := do
-  let p ←
-    element_spec.ideal.closure.Insts.CoreOpsFunctionFnTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call
-      elementNodesInst state args
-  ok (p, state)
-
-/-- [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnOnce<((u64, &'_0 [u8], &'_1 [u8]),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure}<'_0, '_1, '_2, N, Clause0_Digest>}::call_once]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
-def
-  element_spec.ideal.closure.Insts.CoreOpsFunctionFnOnceTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call_once
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (c : element_spec.ideal.closure N Clause0_Digest)
-  (t : (Std.U64 × (Slice Std.U8) × (Slice Std.U8))) :
-  RustM hax_lib.prop.Prop
-  := do
-  let (p, _) ←
-    element_spec.ideal.closure.Insts.CoreOpsFunctionFnMutTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call_mut
-      elementNodesInst c t
-  ok p
-
-/-- Trait implementation: [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnOnce<((u64, &'_0 [u8], &'_1 [u8]),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure}<'_0, '_1, '_2, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
-@[reducible]
-def
-  element_spec.ideal.closure.Insts.CoreOpsFunctionFnOnceTupleTupleU64Shared0SliceU8Shared1SliceU8Prop
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) : core.ops.function.FnOnce (element_spec.ideal.closure N
-  Clause0_Digest) (Std.U64 × (Slice Std.U8) × (Slice Std.U8))
-  hax_lib.prop.Prop := {
-  call_once :=
-    element_spec.ideal.closure.Insts.CoreOpsFunctionFnOnceTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call_once
-    elementNodesInst
-}
-
-/-- Trait implementation: [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::FnMut<((u64, &'_0 [u8], &'_1 [u8]),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure}<'_0, '_1, '_2, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
-@[reducible]
-def
-  element_spec.ideal.closure.Insts.CoreOpsFunctionFnMutTupleTupleU64Shared0SliceU8Shared1SliceU8Prop
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) : core.ops.function.FnMut (element_spec.ideal.closure N
-  Clause0_Digest) (Std.U64 × (Slice Std.U8) × (Slice Std.U8))
-  hax_lib.prop.Prop := {
-  FnOnceInst :=
-    element_spec.ideal.closure.Insts.CoreOpsFunctionFnOnceTupleTupleU64Shared0SliceU8Shared1SliceU8Prop
-    elementNodesInst
-  call_mut :=
-    element_spec.ideal.closure.Insts.CoreOpsFunctionFnMutTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call_mut
-    elementNodesInst
-}
-
-/-- Trait implementation: [commonware_verification_merkle::element_spec::ideal::{impl core::ops::function::Fn<((u64, &'_0 [u8], &'_1 [u8]),), hax_lib::prop::Prop> for commonware_verification_merkle::element_spec::ideal::{closure}<'_0, '_1, '_2, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
-@[reducible]
-def
-  element_spec.ideal.closure.Insts.CoreOpsFunctionFnTupleTupleU64Shared0SliceU8Shared1SliceU8Prop
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) : core.ops.function.Fn (element_spec.ideal.closure N
-  Clause0_Digest) (Std.U64 × (Slice Std.U8) × (Slice Std.U8))
-  hax_lib.prop.Prop := {
-  FnMutInst :=
-    element_spec.ideal.closure.Insts.CoreOpsFunctionFnMutTupleTupleU64Shared0SliceU8Shared1SliceU8Prop
-    elementNodesInst
-  call :=
-    element_spec.ideal.closure.Insts.CoreOpsFunctionFnTupleTupleU64Shared0SliceU8Shared1SliceU8Prop.call
-    elementNodesInst
-}
-
-/-- [commonware_verification_merkle::element_spec::ideal]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 45:0-64:1 -/
-def element_spec.ideal
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) :
-  RustM hax_lib.prop.Prop
-  := do
-  let leaf ←
-    hax_lib.prop.constructors.forall
-      (element_spec.ideal.closure.Insts.CoreOpsFunctionFnTupleTupleU64Shared0SliceU8Shared1SliceU8Prop
-      elementNodesInst) nodes
-  let node ←
-    hax_lib.prop.constructors.forall
-      (element_spec.ideal.closure_1.Insts.CoreOpsFunctionFnTupleTupleU64Clause0_DigestClause0_DigestClause0_DigestClause0_DigestProp
-      elementNodesInst) nodes
-  hax_lib.prop.constructors.and leaf node
-
 /-- [commonware_verification_merkle::element_spec::subtree]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 68:0-83:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 44:0-59:1 -/
 def element_spec.subtree
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -1096,7 +890,7 @@ def element_spec.subtree
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::siblings]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 88:0-117:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 64:0-93:1 -/
 def element_spec.siblings
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -1128,7 +922,7 @@ def element_spec.siblings
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::fills]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 121:0-124:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 97:0-100:1 -/
 def element_spec.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -1146,7 +940,7 @@ def element_spec.fills
   else ok false
 
 /-- [commonware_verification_merkle::element_spec::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 132:4-139:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 108:4-115:1 -/
 @[rust_loop]
 def element_spec.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -1163,7 +957,7 @@ def element_spec.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element_spec::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 127:0-139:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 103:0-115:1 -/
 def element_spec.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -1173,7 +967,7 @@ def element_spec.bytes_eq
   else element_spec.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::element_spec::completeness]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 148:0-177:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 124:0-153:1 -/
 def element_spec.completeness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
@@ -1208,42 +1002,285 @@ def element_spec.completeness
       | core.result.Result.Err _ => ok false
   else ok true
 
-/-- [commonware_verification_merkle::element_spec::soundness]:
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 189:0-215:1 -/
-def element_spec.soundness
+/-- [commonware_verification_merkle::element_spec::is_collision]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 165:0-180:1 -/
+def element_spec.is_collision
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (a : Slice Std.U8) (b : Slice Std.U8)
+  (collision : element_spec.Collision Clause0_Digest) :
+  RustM Bool
+  := do
+  match collision with
+  | element_spec.Collision.Leaf p =>
+    let b1 ← element_spec.bytes_eq a b
+    if b1
+    then ok false
+    else
+      let t ← elementNodesInst.leaf_digest nodes p a
+      let t1 ← elementNodesInst.leaf_digest nodes p b
+      corecmpPartialEqInst.eq t t1
+  | element_spec.Collision.Node p w x y z =>
+    let b1 ← corecmpPartialEqInst.eq w y
+    if b1
+    then
+      let b2 ← corecmpPartialEqInst.eq x z
+      if b2
+      then ok false
+      else
+        let t ← elementNodesInst.node_digest nodes p w x
+        let t1 ← elementNodesInst.node_digest nodes p y z
+        corecmpPartialEqInst.eq t t1
+    else
+      let t ← elementNodesInst.node_digest nodes p w x
+      let t1 ← elementNodesInst.node_digest nodes p y z
+      corecmpPartialEqInst.eq t t1
+
+/-- [commonware_verification_merkle::element_spec::differs]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 188:0-190:1 -/
+def element_spec.differs
+  {D : Type _} (corecmpPartialEqInst : core.cmp.PartialEq D D) (da : D)
+  (db : D) (la : D) (ra : D) (lb : D) (rb : D) :
+  RustM Bool
+  := do
+  let b ← corecmpPartialEqInst.eq da db
+  if b
+  then
+    let b1 ← corecmpPartialEqInst.eq la lb
+    let b2 ← if b1
+               then corecmpPartialEqInst.eq ra rb
+               else ok false
+    ok (¬ b2)
+  else ok false
+
+/-- [commonware_verification_merkle::element_spec::lowest]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 193:0-208:1 -/
+def element_spec.lowest
+  {D : Type _} {T1 : Type _} (coreopsfunctionFnOnceT1TupleCollisionInst :
+  core.ops.function.FnOnce T1 Unit (element_spec.Collision D))
+  (below : Option (element_spec.Collision D)) (here : Bool) (collision : T1) :
+  RustM (Option (element_spec.Collision D))
+  := do
+  match below with
+  | none =>
+    if here
+    then
+      let c ←
+        coreopsfunctionFnOnceT1TupleCollisionInst.call_once collision ()
+      ok (some c)
+    else ok none
+  | some _ => ok below
+
+/-- [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 282:73-284:9 -/
+def
+  element_spec.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (c : element_spec.walk.closure_1 N Clause0_Digest) 
+  (_ : Unit) :
+  RustM (element_spec.Collision Clause0_Digest)
+  := do
+  let (i, t, t1, t2, t3) := c
+  ok (element_spec.Collision.Node i t t1 t2 t3)
+
+/-- Trait implementation: [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 282:73-284:9 -/
+@[reducible]
+def element_spec.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
+  Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) : core.ops.function.FnOnce (element_spec.walk.closure_1 N
+  Clause0_Digest) Unit (element_spec.Collision Clause0_Digest) := {
+  call_once :=
+    element_spec.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+    elementNodesInst corecmpPartialEqInst
+}
+
+/-- [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 255:73-257:9 -/
+def
+  element_spec.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (c : element_spec.walk.closure N Clause0_Digest) (_ : Unit) :
+  RustM (element_spec.Collision Clause0_Digest)
+  := do
+  let (i, t, t1, t2, t3) := c
+  ok (element_spec.Collision.Node i t t1 t2 t3)
+
+/-- Trait implementation: [commonware_verification_merkle::element_spec::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::element_spec::Collision<Clause0_Digest>> for commonware_verification_merkle::element_spec::walk::{closure}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 255:73-257:9 -/
+@[reducible]
+def element_spec.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
+  Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) : core.ops.function.FnOnce (element_spec.walk.closure N
+  Clause0_Digest) Unit (element_spec.Collision Clause0_Digest) := {
+  call_once :=
+    element_spec.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+    elementNodesInst corecmpPartialEqInst
+}
+
+/-- [commonware_verification_merkle::element_spec::walk]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 215:0-287:1 -/
+def element_spec.walk
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8))
-  (location : Std.U64) (element1 : Slice Std.U8) (path : Slice Clause0_Digest)
-  :
+  (offset : Std.U64) (a : Slice Std.U8) (pa : Slice Clause0_Digest)
+  (ca : Std.Usize) (b : Slice Std.U8) (pb : Slice Clause0_Digest)
+  (cb : Std.Usize) :
+  RustM (Option (Clause0_Digest × Std.Usize × Clause0_Digest × Std.Usize ×
+    (Option (element_spec.Collision Clause0_Digest))))
+  := do
+  if height = 0#u32
+  then
+    let da ← elementNodesInst.leaf_digest nodes position a
+    let db ← elementNodesInst.leaf_digest nodes position b
+    let b1 ← element_spec.bytes_eq a b
+    if b1
+    then ok (some (da, ca, db, cb, none))
+    else
+      let b2 ← corecmpPartialEqInst.eq da db
+      if b2
+      then
+        ok (some (da, ca, db, cb, some (element_spec.Collision.Leaf position)))
+      else ok (some (da, ca, db, cb, none))
+  else
+    let (left, right) ← elementNodesInst.children nodes position height
+    let i ← height - 1#u32
+    let half ← 1#u64 <<< i
+    if offset < half
+    then
+      let o ←
+        element_spec.walk elementNodesInst corecmpPartialEqInst nodes left i
+          offset a pa ca b pb cb
+      match o with
+      | none => ok none
+      | some result =>
+        let (la, ca1, lb, cb1, found) := result
+        let i1 := Slice.len pa
+        if ca1 >= i1
+        then ok none
+        else
+          let i2 := Slice.len pb
+          if cb1 >= i2
+          then ok none
+          else
+            let ra ← Slice.index_usize pa ca1
+            let rb ← Slice.index_usize pb cb1
+            let da ← elementNodesInst.node_digest nodes position la ra
+            let db ← elementNodesInst.node_digest nodes position lb rb
+            let b1 ←
+              element_spec.differs corecmpPartialEqInst da db la ra lb rb
+            let found1 ←
+              element_spec.lowest
+                (element_spec.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision
+                elementNodesInst corecmpPartialEqInst) found b1 (position, la,
+                ra, lb, rb)
+            let i3 ← ca1 + 1#usize
+            let i4 ← cb1 + 1#usize
+            ok (some (da, i3, db, i4, found1))
+    else
+      let i1 := Slice.len pa
+      if ca >= i1
+      then ok none
+      else
+        let i2 := Slice.len pb
+        if cb >= i2
+        then ok none
+        else
+          let la ← Slice.index_usize pa ca
+          let lb ← Slice.index_usize pb cb
+          let i3 ← offset - half
+          let i4 ← ca + 1#usize
+          let i5 ← cb + 1#usize
+          let o ←
+            element_spec.walk elementNodesInst corecmpPartialEqInst nodes right
+              i i3 a pa i4 b pb i5
+          match o with
+          | none => ok none
+          | some result =>
+            let (ra, ca1, rb, cb1, found) := result
+            let da ← elementNodesInst.node_digest nodes position la ra
+            let db ← elementNodesInst.node_digest nodes position lb rb
+            let b1 ←
+              element_spec.differs corecmpPartialEqInst da db la ra lb rb
+            let found1 ←
+              element_spec.lowest
+                (element_spec.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision
+                elementNodesInst corecmpPartialEqInst) found b1 (position, la,
+                ra, lb, rb)
+            ok (some (da, ca1, db, cb1, found1))
+partial_fixpoint
+
+/-- [commonware_verification_merkle::element_spec::extract]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 293:0-325:1 -/
+def element_spec.extract
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
+  (start : Std.U64) (location : Std.U64) (a : Slice Std.U8)
+  (pa : Slice Clause0_Digest) (b : Slice Std.U8) (pb : Slice Clause0_Digest) :
+  RustM (Option (element_spec.Collision Clause0_Digest))
+  := do
+  if height >= 64#u32
+  then ok none
+  else
+    if location < start
+    then ok none
+    else
+      let i ← location - start
+      let i1 ← 1#u64 <<< height
+      if i >= i1
+      then ok none
+      else
+        let o ←
+          element_spec.walk elementNodesInst corecmpPartialEqInst nodes
+            position height i a pa 0#usize b pb 0#usize
+        match o with
+        | none => ok none
+        | some t => let (_, _, _, _, found) := t
+                    ok found
+
+/-- [commonware_verification_merkle::element_spec::binding]:
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 334:0-366:1 -/
+def element_spec.binding
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
+  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
+  (start : Std.U64) (location : Std.U64) (a : Slice Std.U8)
+  (pa : Slice Clause0_Digest) (b : Slice Std.U8) (pb : Slice Clause0_Digest) :
   RustM Bool
   := do
-  let b ← element_spec.fills height start elements
-  if b
-  then
-    let peak ←
-      element_spec.subtree elementNodesInst nodes position height elements
-        start
+  let b1 ← element_spec.bytes_eq a b
+  if b1
+  then ok true
+  else
     let r ←
       element.peak_digest elementNodesInst nodes position height start location
-        element1 path
+        a pa
+    let r1 ←
+      element.peak_digest elementNodesInst nodes position height start location
+        b pb
     match r with
-    | core.result.Result.Ok digest =>
-      let b1 ← corecmpPartialEqInst.eq digest peak
-      if b1
-      then
-        let i := Slice.len elements
-        let i1 ← lift (UScalar.cast .U64 i)
-        if location < i1
+    | core.result.Result.Ok da =>
+      match r1 with
+      | core.result.Result.Ok db =>
+        let b2 ← corecmpPartialEqInst.eq da db
+        if b2
         then
-          let i2 ← lift (UScalar.cast .Usize location)
-          let v ← Slice.index_usize elements i2
-          let s := alloc.vec.Vec.deref v
-          element_spec.bytes_eq element1 s
-        else ok false
-      else ok true
+          let o ←
+            element_spec.extract elementNodesInst corecmpPartialEqInst nodes
+              position height start location a pa b pb
+          match o with
+          | none => ok false
+          | some collision =>
+            element_spec.is_collision elementNodesInst corecmpPartialEqInst
+              nodes a b collision
+        else ok true
+      | core.result.Result.Err _ => ok true
     | core.result.Result.Err _ => ok true
-  else ok true
 
 end commonware_verification_merkle

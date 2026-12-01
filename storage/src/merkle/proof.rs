@@ -640,9 +640,9 @@ impl<F: Family, D: Digest> Proof<F, D> {
 ///
 /// Finds the peak that holds `location` with `F::peaks`, then checks
 /// `element_spec::completeness` for the honest opening of `location` and
-/// `element_spec::soundness` for the opening of `element` at `location` with sibling digests
-/// `path`, both chosen by the caller. Returns `false` if a claim fails. Soundness assumes an
-/// ideal hash, so with a real hash a failure would exhibit a collision.
+/// `element_spec::binding` for the honest opening against the opening of `element` at
+/// `location` with sibling digests `path`, both chosen by the caller. Returns `false` if a claim
+/// fails.
 ///
 /// # Panics
 ///
@@ -673,9 +673,29 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
                 start,
                 elements,
                 location - start,
-            ) && element_spec::soundness(
-                &nodes, *position, height, start, elements, location, element, path,
-            );
+            ) && {
+                let mut honest = Vec::new();
+                element_spec::siblings(
+                    &nodes,
+                    *position,
+                    height,
+                    elements,
+                    start,
+                    location - start,
+                    &mut honest,
+                );
+                element_spec::binding(
+                    &nodes,
+                    *position,
+                    height,
+                    start,
+                    location,
+                    &elements[location as usize],
+                    &honest,
+                    element,
+                    path,
+                )
+            };
         }
         start += width;
     }

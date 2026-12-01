@@ -77,14 +77,23 @@ def element_spec.lawful.closure.closure (N : Type _) (Clause0_Digest : Type _)
 @[reducible]
 def element_spec.lawful.closure (N : Type _) (Clause0_Digest : Type _) := N
 
-/-- [commonware_verification_merkle::element_spec::ideal::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 55:8-60:9 -/
-@[reducible]
-def element_spec.ideal.closure_1 (N : Type _) (Clause0_Digest : Type _) := N
+/-- [commonware_verification_merkle::element_spec::Collision]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 157:0-162:1 -/
+@[discriminant isize]
+inductive element_spec.Collision (D : Type _) where
+| Leaf : Std.U64 → element_spec.Collision D
+| Node : Std.U64 → D → D → D → D → element_spec.Collision D
 
-/-- [commonware_verification_merkle::element_spec::ideal::{closure}]
-    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 48:22-53:5 -/
-@[reducible]
-def element_spec.ideal.closure (N : Type _) (Clause0_Digest : Type _) := N
+/-- [commonware_verification_merkle::element_spec::walk::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 282:73-284:9 -/
+def element_spec.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
+  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
+  Clause0_Digest
+
+/-- [commonware_verification_merkle::element_spec::walk::{closure}]
+    Source: 'src/../../../storage/src/merkle/proof/element_spec.rs', lines 255:73-257:9 -/
+def element_spec.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
+  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
+  Clause0_Digest
 
 end commonware_verification_merkle

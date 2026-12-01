@@ -7,15 +7,15 @@
 //!
 //! - [`completeness`]: the honest opening of every leaf of every peak is accepted and yields
 //!   the peak's digest.
-//! - [`soundness`]: an opening that yields the digest of an honest peak carries the element
-//!   stored at the claimed location, if the hash is ideal.
+//! - [`binding`]: two openings of different elements at the same location that yield the same
+//!   peak digest give a hash collision, which [`extract`] finds and [`is_collision`] checks.
 //!
-//! The assumptions are `lawful` and `ideal`. Both claims hold for every geometry
-//! `Nodes::children`, so they cover every Merkle family. The code uses index loops and explicit
+//! The only assumption is `lawful`; the hash is not assumed collision resistant. Both claims
+//! hold for every geometry `Nodes::children`, so they cover every Merkle family. The code uses index loops and explicit
 //! matches, which Aeneas translates without hand-written models.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
-#![allow(clippy::option_if_let_else)]
+#![allow(clippy::option_if_let_else, clippy::question_mark)]
 
 use super::element::{Nodes, peak_digest};
 use alloc::vec::Vec;
@@ -37,30 +37,6 @@ where
     let equal = forall(|(a, b): (N::Digest, N::Digest)| eq(from_bool(a == b), eq(a, b)));
 
     and(and(children, leaf), and(node, equal))
-}
-
-/// The hash is ideal: at a given position, a digest determines the element of a leaf and the
-/// digests of a node's children.
-#[cfg(hax)]
-fn ideal<N: Nodes>(nodes: &N) -> hax_lib::Prop {
-    use hax_lib::prop::constructors::{and, eq, forall, implies};
-
-    let leaf = forall(|(p, a, b): (u64, &[u8], &[u8])| {
-        implies(
-            eq(nodes.leaf_digest(p, a), nodes.leaf_digest(p, b)),
-            eq(a, b),
-        )
-    });
-    let node = forall(
-        |(p, a, b, c, d): (u64, N::Digest, N::Digest, N::Digest, N::Digest)| {
-            implies(
-                eq(nodes.node_digest(p, &a, &b), nodes.node_digest(p, &c, &d)),
-                and(eq(a, c), eq(b, d)),
-            )
-        },
-    );
-
-    and(leaf, node)
 }
 
 /// The digest of the honest subtree at `position` with `2^height` leaves, whose elements are
@@ -85,7 +61,7 @@ fn subtree<N: Nodes>(
 /// Appends to `out` the honest siblings, in left-first order, on the path from the subtree at
 /// `position` with `2^height` leaves, whose elements are `elements[first..first + 2^height]`,
 /// down to its leaf at `offset`.
-fn siblings<N: Nodes>(
+pub(crate) fn siblings<N: Nodes>(
     nodes: &N,
     position: u64,
     height: u32,
@@ -176,41 +152,216 @@ where
     }
 }
 
-/// **Soundness.** For a structure whose leaf at each location `i` holds `elements[i]`, and its
-/// peak at `position` with `2^height` leaves from location `start`, any opening of `element` at `location` that yields the peak's digest has
-/// `location` inside the peak and `element` equal to the element stored there. The opening's
-/// `path` is chosen by the adversary.
-#[allow(clippy::too_many_arguments)]
-#[cfg_attr(
-    hax,
-    hax_lib::requires(hax_lib::prop::constructors::and(lawful(nodes), ideal(nodes)))
-)]
-#[cfg_attr(hax, hax_lib::ensures(|result| result))]
-pub(crate) fn soundness<N: Nodes>(
+/// Two different inputs that one hash operation maps to the same digest, for the two elements
+/// `a` and `b` that [`extract`] was given.
+pub(crate) enum Collision<D> {
+    /// `leaf_digest(p, a) == leaf_digest(p, b)` with `a != b`.
+    Leaf(u64),
+    /// `node_digest(p, w, x) == node_digest(p, y, z)` with `(w, x) != (y, z)`.
+    Node(u64, D, D, D, D),
+}
+
+/// Whether `collision` really is a collision of `nodes`' hash, for the elements `a` and `b`.
+pub(crate) fn is_collision<N: Nodes>(
     nodes: &N,
-    position: u64,
-    height: u32,
-    start: u64,
-    elements: &[Vec<u8>],
-    location: u64,
-    element: &[u8],
-    path: &[N::Digest],
+    a: &[u8],
+    b: &[u8],
+    collision: Collision<N::Digest>,
 ) -> bool
 where
     N::Digest: PartialEq,
 {
-    if !fills(height, start, elements) {
+    match collision {
+        Collision::Leaf(p) => !bytes_eq(a, b) && nodes.leaf_digest(p, a) == nodes.leaf_digest(p, b),
+        Collision::Node(p, w, x, y, z) => {
+            !(w == y && x == z) && nodes.node_digest(p, &w, &x) == nodes.node_digest(p, &y, &z)
+        }
+    }
+}
+
+/// One step of [`walk`]: the digests both openings give for a subtree, the indices of their
+/// first unread siblings, and the lowest collision found on the way up.
+type Walk<D> = (D, usize, D, usize, Option<Collision<D>>);
+
+/// Whether two node inputs `(la, ra)` and `(lb, rb)` differ while their digests `da` and `db`
+/// agree.
+fn differs<D: PartialEq>(da: &D, db: &D, la: &D, ra: &D, lb: &D, rb: &D) -> bool {
+    *da == *db && !(*la == *lb && *ra == *rb)
+}
+
+/// `below` if a collision was found there, otherwise the collision at this node if `here`.
+fn lowest<D>(
+    below: Option<Collision<D>>,
+    here: bool,
+    collision: impl FnOnce() -> Collision<D>,
+) -> Option<Collision<D>> {
+    match below {
+        Some(found) => Some(found),
+        None => {
+            if here {
+                Some(collision())
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// Rebuilds the subtree at `position` with `2^height` leaves from two openings of its leaf at
+/// `offset`, as `reconstruct` does for each: `a` with the siblings `pa[ca..]` and `b` with
+/// `pb[cb..]`. Returns `None` if an opening runs out of siblings. If `a != b`, the walk records
+/// the lowest node or leaf where the two openings agree on the digest, which is a collision.
+#[allow(clippy::too_many_arguments)]
+fn walk<N: Nodes>(
+    nodes: &N,
+    position: u64,
+    height: u32,
+    offset: u64,
+    a: &[u8],
+    pa: &[N::Digest],
+    ca: usize,
+    b: &[u8],
+    pb: &[N::Digest],
+    cb: usize,
+) -> Option<Walk<N::Digest>>
+where
+    N::Digest: PartialEq,
+{
+    if height == 0 {
+        let da = nodes.leaf_digest(position, a);
+        let db = nodes.leaf_digest(position, b);
+        let found = if !bytes_eq(a, b) && da == db {
+            Some(Collision::Leaf(position))
+        } else {
+            None
+        };
+        return Some((da, ca, db, cb, found));
+    }
+    let (left, right) = nodes.children(position, height);
+    let half = 1u64 << (height - 1);
+    if offset < half {
+        let (la, ca, lb, cb, found) =
+            match walk(nodes, left, height - 1, offset, a, pa, ca, b, pb, cb) {
+                Some(result) => result,
+                None => return None,
+            };
+        if ca >= pa.len() || cb >= pb.len() {
+            return None;
+        }
+        let ra = pa[ca];
+        let rb = pb[cb];
+        let da = nodes.node_digest(position, &la, &ra);
+        let db = nodes.node_digest(position, &lb, &rb);
+        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
+            Collision::Node(position, la, ra, lb, rb)
+        });
+        Some((da, ca + 1, db, cb + 1, found))
+    } else {
+        if ca >= pa.len() || cb >= pb.len() {
+            return None;
+        }
+        let la = pa[ca];
+        let lb = pb[cb];
+        let (ra, ca, rb, cb, found) = match walk(
+            nodes,
+            right,
+            height - 1,
+            offset - half,
+            a,
+            pa,
+            ca + 1,
+            b,
+            pb,
+            cb + 1,
+        ) {
+            Some(result) => result,
+            None => return None,
+        };
+        let da = nodes.node_digest(position, &la, &ra);
+        let db = nodes.node_digest(position, &lb, &rb);
+        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
+            Collision::Node(position, la, ra, lb, rb)
+        });
+        Some((da, ca, db, cb, found))
+    }
+}
+
+/// Given two openings at `location` of the peak at `position` with `2^height` leaves from
+/// location `start`, finds where their computations of the peak digest first agree on
+/// different inputs.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn extract<N: Nodes>(
+    nodes: &N,
+    position: u64,
+    height: u32,
+    start: u64,
+    location: u64,
+    a: &[u8],
+    pa: &[N::Digest],
+    b: &[u8],
+    pb: &[N::Digest],
+) -> Option<Collision<N::Digest>>
+where
+    N::Digest: PartialEq,
+{
+    if height >= 64 || location < start || location - start >= 1u64 << height {
+        return None;
+    }
+    match walk(
+        nodes,
+        position,
+        height,
+        location - start,
+        a,
+        pa,
+        0,
+        b,
+        pb,
+        0,
+    ) {
+        None => None,
+        Some((_, _, _, _, found)) => found,
+    }
+}
+
+/// **Binding.** Two openings of different elements `a` and `b` at the same `location` of the
+/// peak at `position` with `2^height` leaves from location `start`, which `peak_digest` accepts
+/// with the same digest, yield a collision in the hash. Both openings are chosen by the
+/// adversary; the peak's shape is trusted.
+#[allow(clippy::too_many_arguments)]
+#[cfg_attr(hax, hax_lib::requires(lawful(nodes)))]
+#[cfg_attr(hax, hax_lib::ensures(|result| result))]
+pub(crate) fn binding<N: Nodes>(
+    nodes: &N,
+    position: u64,
+    height: u32,
+    start: u64,
+    location: u64,
+    a: &[u8],
+    pa: &[N::Digest],
+    b: &[u8],
+    pb: &[N::Digest],
+) -> bool
+where
+    N::Digest: PartialEq,
+{
+    if bytes_eq(a, b) {
         return true;
     }
-    let peak = subtree(nodes, position, height, elements, start);
-    match peak_digest(nodes, position, height, start, location, element, path) {
-        Err(_) => true,
-        Ok(digest) => {
-            if !(digest == peak) {
+    match (
+        peak_digest(nodes, position, height, start, location, a, pa),
+        peak_digest(nodes, position, height, start, location, b, pb),
+    ) {
+        (Ok(da), Ok(db)) => {
+            if !(da == db) {
                 return true;
             }
-            location < elements.len() as u64 && bytes_eq(element, &elements[location as usize])
+            match extract(nodes, position, height, start, location, a, pa, b, pb) {
+                None => false,
+                Some(collision) => is_collision(nodes, a, b, collision),
+            }
         }
+        _ => true,
     }
 }
 
@@ -280,13 +431,14 @@ mod tests {
                         let path = honest_path(&nodes, *position, height, &elements, start, index);
                         let location = start + index;
                         let stored = &elements[location as usize];
-                        assert!(soundness(
-                            &nodes, *position, height, start, &elements, location, stored, &path
+                        assert!(binding(
+                            &nodes, *position, height, start, location, stored, &path, stored,
+                            &path
                         ));
 
-                        // An adversarial opening: shifted location, other element, and tampered,
-                        // shortened or extended siblings.
-                        let location = (location + rng.random_range(0..3)).saturating_sub(1);
+                        // An adversarial opening: other element, and tampered, shortened or
+                        // extended siblings.
+                        let honest = path.clone();
                         let element = if rng.random_bool(0.5) {
                             stored.clone()
                         } else {
@@ -304,14 +456,62 @@ mod tests {
                             2 => path.push(digest),
                             _ => {}
                         }
-                        assert!(soundness(
-                            &nodes, *position, height, start, &elements, location, &element, &path
+                        assert!(binding(
+                            &nodes, *position, height, start, location, stored, &honest, &element,
+                            &path
                         ));
                     }
                     start += width;
                 }
                 assert_eq!(start, n);
             }
+        }
+    }
+
+    /// A hash that ignores all but the first byte of an element, so different elements of a leaf
+    /// can share a digest.
+    struct Weak;
+
+    impl Nodes for Weak {
+        type Digest = u64;
+
+        fn children(&self, position: u64, height: u32) -> (u64, u64) {
+            (position - (1 << height), position - 1)
+        }
+
+        fn leaf_digest(&self, position: u64, element: &[u8]) -> u64 {
+            position.wrapping_mul(31) ^ u64::from(element.first().copied().unwrap_or(0))
+        }
+
+        fn node_digest(&self, position: u64, left: &u64, right: &u64) -> u64 {
+            position
+                .wrapping_mul(0x9e37_79b9)
+                .wrapping_add(left.wrapping_mul(1_000_003))
+                .wrapping_add(*right)
+        }
+    }
+
+    #[test]
+    fn binding_finds_collisions_of_a_weak_hash() {
+        let elements: Vec<Vec<u8>> = (0..8u8).map(|i| vec![i, 0]).collect();
+        let (position, height) = (14, 3);
+        for index in 0..8u64 {
+            let path = honest_path(&Weak, position, height, &elements, 0, index);
+            let stored = &elements[index as usize];
+            let forged = [stored[0], 1];
+            assert_eq!(
+                peak_digest(&Weak, position, height, 0, index, &forged, &path),
+                peak_digest(&Weak, position, height, 0, index, stored, &path)
+            );
+            let collision = extract(
+                &Weak, position, height, 0, index, stored, &path, &forged, &path,
+            )
+            .unwrap();
+            assert!(matches!(collision, Collision::Leaf(_)));
+            assert!(is_collision(&Weak, stored, &forged, collision));
+            assert!(binding(
+                &Weak, position, height, 0, index, stored, &path, &forged, &path
+            ));
         }
     }
 
