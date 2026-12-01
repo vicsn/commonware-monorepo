@@ -491,6 +491,51 @@ impl<F: Family, D: Digest> Proof<F, D> {
         pinned_map.is_empty().then_some(())
     }
 
+    /// The single-element case of [`Self::reconstruct_root_inner`], by `element::root_digest`.
+    ///
+    /// Reports the same error as the range reconstruction would: a layout or digest-count error
+    /// first, then a missing or extra element, then a peak list too short to fold.
+    fn reconstruct_element_root<H, E>(
+        &self,
+        hasher: &H,
+        location: Location<F>,
+        mut elements: impl Iterator<Item = E>,
+    ) -> Result<D, ReconstructionError>
+    where
+        H: Hasher<F, Digest = D>,
+        E: AsRef<[u8]>,
+    {
+        let element = elements.next();
+        let result = element::root_digest(
+            &FamilyNodes::<F, H>::new(hasher),
+            *self.leaves,
+            self.inactive_peaks,
+            *location,
+            element.as_ref().map_or(&[][..], AsRef::as_ref),
+            &self.digests,
+        );
+        let map = |error| match error {
+            element::Error::InvalidSize => ReconstructionError::InvalidSize,
+            element::Error::MissingDigests => ReconstructionError::MissingDigests,
+            element::Error::ExtraDigests => ReconstructionError::ExtraDigests,
+            element::Error::Outside | element::Error::InvalidProof => {
+                ReconstructionError::InvalidProof
+            }
+        };
+        if let Err(error) = result
+            && error != element::Error::InvalidProof
+        {
+            return Err(map(error));
+        }
+        if element.is_none() {
+            return Err(ReconstructionError::MissingElements);
+        }
+        if elements.next().is_some() {
+            return Err(ReconstructionError::ExtraDigests);
+        }
+        result.map_err(map)
+    }
+
     /// Reconstruct a root from range-proof digests and optionally collect authenticated nodes.
     /// `elements` must yield consecutive elements from `start_loc`, and a `len()` that differs
     /// from the number yielded is rejected.
@@ -542,6 +587,10 @@ impl<F: Family, D: Digest> Proof<F, D> {
         if end_loc > self.leaves {
             return Err(ReconstructionError::InvalidEndLoc);
         }
+        // One element, with nothing to collect, takes the formally verified path in `element.rs`.
+        if elements_len == 1 && collected.is_none() {
+            return self.reconstruct_element_root(hasher, start_loc, elements);
+        }
         let range = start_loc..end_loc;
 
         let bp = Blueprint::new(self.leaves, self.inactive_peaks, bagging, range)
@@ -567,37 +616,14 @@ impl<F: Family, D: Digest> Proof<F, D> {
 
         let mut sibling_cursor = 0usize;
         for peak in &bp.range_peaks {
-            // One element in one peak, with nothing to collect, takes the formally verified path
-            // in `element.rs`. It reads every sibling digest of the proof.
-            let peak_digest = if elements_len == 1 && collected.is_none() {
-                let element = elements
-                    .next()
-                    .ok_or(ReconstructionError::MissingElements)?;
-                sibling_cursor = proof_digests.siblings.len();
-                element::peak_digest(
-                    &FamilyNodes::<F, H>::new(hasher),
-                    *peak.pos,
-                    peak.height,
-                    *peak.leaf_start,
-                    *start_loc,
-                    element.as_ref(),
-                    proof_digests.siblings,
-                )
-                .map_err(|error| match error {
-                    element::Error::Outside => ReconstructionError::InvalidProof,
-                    element::Error::MissingDigests => ReconstructionError::MissingDigests,
-                    element::Error::ExtraDigests => ReconstructionError::ExtraDigests,
-                })?
-            } else {
-                peak.reconstruct_digest(
-                    hasher,
-                    &bp.range,
-                    &mut elements,
-                    proof_digests.siblings,
-                    &mut sibling_cursor,
-                    collected.as_deref_mut(),
-                )?
-            };
+            let peak_digest = peak.reconstruct_digest(
+                hasher,
+                &bp.range,
+                &mut elements,
+                proof_digests.siblings,
+                &mut sibling_cursor,
+                collected.as_deref_mut(),
+            )?;
             if let Some(ref mut cd) = collected {
                 cd.push((peak.pos, peak_digest));
             }
@@ -638,11 +664,11 @@ impl<F: Family, D: Digest> Proof<F, D> {
 /// Run the formally verified claims about single-element verification on the structure of
 /// family `F` whose leaf at each location `i` holds `elements[i]`.
 ///
-/// Finds the peak that holds `location` with `F::peaks`, then checks
-/// `element_spec::completeness` for the honest opening of `location` and
-/// `element_spec::binding` for the honest opening against the opening of `element` at
-/// `location` with sibling digests `path`, both chosen by the caller. Returns `false` if a claim
-/// fails.
+/// `honest` is the structure's proof of `location`, and `element` with `other` is an
+/// adversarial proof at the same location. Checks `element_spec::completeness` and
+/// `element_spec::binding` on the peak that holds `location`, found with `F::peaks`, and
+/// `element_spec::root_binding` on the two proofs, with the leaf counts and inactive peaks each
+/// claims. Returns `false` if a claim fails, which with a collision-resistant hash it cannot.
 ///
 /// # Panics
 ///
@@ -652,50 +678,64 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
     hasher: &H,
     elements: &[Vec<u8>],
     location: u64,
+    honest: &Proof<F, H::Digest>,
     element: &[u8],
-    path: &[H::Digest],
+    other: &Proof<F, H::Digest>,
 ) -> bool {
     let leaves = elements.len() as u64;
     assert!(
         location < leaves,
         "location {location} is not a leaf of {leaves}"
     );
-    let size = Position::<F>::try_from(Location::<F>::new(leaves)).expect("invalid leaf count");
+    let stored = &elements[location as usize];
     let nodes = FamilyNodes::<F, H>::new(hasher);
+    let root_binding = element_spec::root_binding(
+        &nodes,
+        location,
+        stored,
+        *honest.leaves,
+        honest.inactive_peaks,
+        &honest.digests,
+        element,
+        *other.leaves,
+        other.inactive_peaks,
+        &other.digests,
+    );
+    let size = Position::<F>::try_from(Location::<F>::new(leaves)).expect("invalid leaf count");
     let mut start = 0u64;
     for (position, height) in F::peaks(size) {
         let width = 1u64 << height;
         if location < start + width {
-            return element_spec::completeness(
+            let mut path = Vec::new();
+            element_spec::siblings(
                 &nodes,
                 *position,
                 height,
-                start,
                 elements,
+                start,
                 location - start,
-            ) && {
-                let mut honest = Vec::new();
-                element_spec::siblings(
+                &mut path,
+            );
+            return root_binding
+                && element_spec::completeness(
                     &nodes,
                     *position,
                     height,
-                    elements,
                     start,
+                    elements,
                     location - start,
-                    &mut honest,
-                );
-                element_spec::binding(
+                )
+                && element_spec::binding(
                     &nodes,
                     *position,
                     height,
                     start,
                     location,
-                    &elements[location as usize],
-                    &honest,
+                    stored,
+                    &path,
                     element,
-                    path,
-                )
-            };
+                    &other.digests,
+                );
         }
         start += width;
     }
@@ -732,6 +772,45 @@ impl<F: Family, H: Hasher<F>> element::Nodes for FamilyNodes<'_, F, H> {
     fn node_digest(&self, position: u64, left: &H::Digest, right: &H::Digest) -> H::Digest {
         self.hasher
             .node_digest(Position::new(position), left, right)
+    }
+
+    fn layout(&self, leaves: u64, inactive: usize, location: u64) -> Option<element::Layout> {
+        let start = Location::<F>::new(location);
+        let end = start.checked_add(1)?;
+        let bp = Blueprint::new(
+            Location::new(leaves),
+            inactive,
+            self.hasher.root_bagging(),
+            start..end,
+        )
+        .ok()?;
+        let [peak] = bp.range_peaks.as_slice() else {
+            return None;
+        };
+        Some(element::Layout {
+            before: usize::from(!bp.fold_prefix.is_empty()) + bp.prefix_active_peaks.len(),
+            after: bp.after_peaks.len() + usize::from(!bp.suffix_peaks.is_empty()),
+            position: *peak.pos,
+            height: peak.height,
+            start: *peak.leaf_start,
+            to_fold: bp.inactive_peaks_after_prefix_fold(inactive),
+        })
+    }
+
+    fn fold(&self, acc: &H::Digest, peak: &H::Digest) -> H::Digest {
+        self.hasher.fold(acc, peak)
+    }
+
+    fn commit(&self, leaves: u64, inactive: usize, folded: &H::Digest) -> H::Digest {
+        // One accumulator folds to itself, so this is the root's commitment to `leaves`,
+        // `inactive` and `folded`.
+        self.hasher
+            .root_with_folded_peaks(Location::new(leaves), 1, inactive, core::iter::once(folded))
+            .expect("one peak always folds")
+    }
+
+    fn backward(&self) -> bool {
+        self.hasher.root_bagging() == Bagging::BackwardFold
     }
 }
 

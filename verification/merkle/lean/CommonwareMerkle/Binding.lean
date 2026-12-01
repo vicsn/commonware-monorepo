@@ -65,6 +65,8 @@ attribute [local step] eq.spec
 def Collides (a b : Slice Std.U8) : Collision D → Prop
   | .Leaf p => a ≠ b ∧ leafF law p a = leafF law p b
   | .Node p w x y z => ¬(w = y ∧ x = z) ∧ nodeF law p w x = nodeF law p y z
+  | .Fold w x y z => ¬(w = y ∧ x = z) ∧ foldF law w x = foldF law y z
+  | .Commit n i f m j g => ¬(n = m ∧ i = j ∧ f = g) ∧ commitF law n i f = commitF law m j g
 
 @[step] theorem differs.spec (da db la ra lb rb : D) :
     differs E da db la ra lb rb ⦃ r =>
@@ -219,6 +221,7 @@ same digest of a peak through openings that `reconN` accepts in full. -/
     is_collision H E nodes a b c ⦃ r => r = true ⦄ := by
   unfold is_collision
   cases c <;> simp only [Collides] at real <;> step*
+  all_goals simp_all
 
 end Walk
 

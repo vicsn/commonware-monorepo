@@ -162,13 +162,16 @@ fn fuzz_element_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
             assert!(original_proof.verify_element_inclusion(&hasher, loc, element, &root));
 
             // The claims proved in Lean (storage/src/merkle/proof/element_spec.rs) hold for this
-            // leaf's peak, with the proof's digests as an adversarial opening.
+            // leaf, with the original and each mutated proof as the adversary's.
+            // An element other than the stored one, for the claims' adversarial proofs.
+            let forged = &digests[(leaf + 1) % digests.len()];
             assert!(check_element_claims::<F, _>(
                 &hasher,
                 &elements,
                 leaf as u64,
-                element,
-                &original_proof.digests,
+                &original_proof,
+                forged,
+                &original_proof,
             ));
 
             let mut mutated_proof = original_proof.clone();
@@ -186,8 +189,9 @@ fn fuzz_element_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
                     &hasher,
                     &elements,
                     leaf as u64,
-                    element,
-                    &mutated_proof.digests,
+                    &original_proof,
+                    forged,
+                    &mutated_proof,
                 ));
             }
         }
