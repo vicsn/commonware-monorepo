@@ -92,12 +92,18 @@ pub(crate) fn sibling_count(height: u32, first: u64, start: u64, end: u64) -> us
         return 0;
     }
     let half = 1u64 << (height - 1);
+    if half > u64::MAX - first {
+        return 0;
+    }
     let left = sibling_count(height - 1, first, start, end);
     let right = sibling_count(height - 1, first + half, start, end);
+    if left > usize::MAX - right {
+        return usize::MAX;
+    }
     left + right
 }
 
-/// The peak list of a range proof and how to fold it. `folded`, `first` and `last` are read by
+/// The peak list of a range proof and how to fold it. The fields after `to_fold` are read by
 /// the claims in `spec.rs`.
 #[cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
 pub(crate) struct Listed<D> {
@@ -110,8 +116,34 @@ pub(crate) struct Listed<D> {
     pub(crate) folded: usize,
     /// Index of the first peak that overlaps the range.
     pub(crate) first: usize,
-    /// One past the index of the last peak that overlaps the range.
-    pub(crate) last: usize,
+    /// Index of the first peak that the trailing accumulator stands for, or the number of peaks
+    /// if there is none.
+    pub(crate) tail: usize,
+    /// Index of the first sibling among the proof's digests.
+    pub(crate) head: usize,
+}
+
+/// The number of sibling digests a range proof holds for `peaks[k..last]`, or `None` if it
+/// exceeds `usize::MAX`.
+pub(crate) fn total_siblings(
+    peaks: &[Peak],
+    k: usize,
+    last: usize,
+    start: u64,
+    end: u64,
+) -> Option<usize> {
+    if k >= last || k >= peaks.len() {
+        return Some(0);
+    }
+    let count = sibling_count(peaks[k].height, peaks[k].start, start, end);
+    let rest = match total_siblings(peaks, k + 1, last, start, end) {
+        Some(rest) => rest,
+        None => return None,
+    };
+    if count > usize::MAX - rest {
+        return None;
+    }
+    Some(count + rest)
 }
 
 /// What [`rebuild`] reads: the proven range `[start, end)`, its elements and the siblings.
@@ -127,10 +159,10 @@ pub(crate) struct Inputs<'a, E, D> {
 }
 
 /// Rebuilds the subtree at `position` with `2^height` leaves, the first at location `first`, from
-/// the elements at `next` onward and the siblings at `cursor` onward. Returns the digest and the
-/// indices of the first unread element and sibling. A subtree wholly outside the range is one
-/// sibling digest. With `collect`, appends the position and digest of both children of every
-/// rebuilt node to `collected`, children before parents.
+/// the elements, which `inputs` indexes by location, and the siblings at `cursor` onward.
+/// Returns the digest and the index of the first unread sibling. A subtree wholly outside the
+/// range is one sibling digest. With `collect`, appends the position and digest of both children
+/// of every rebuilt node to `collected`, children before parents.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
@@ -138,11 +170,10 @@ pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
     height: u32,
     first: u64,
     inputs: &Inputs<'_, E, N::Digest>,
-    next: usize,
     cursor: usize,
     collect: bool,
     collected: &mut Vec<(u64, N::Digest)>,
-) -> Result<(N::Digest, usize, usize), Error> {
+) -> Result<(N::Digest, usize), Error> {
     if height >= 64 {
         return Err(Error::InvalidSize);
     }
@@ -152,24 +183,29 @@ pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
         if cursor >= inputs.siblings.len() {
             return Err(Error::MissingDigests);
         }
-        return Ok((inputs.siblings[cursor], next, cursor + 1));
+        return Ok((inputs.siblings[cursor], cursor + 1));
     }
     if height == 0 {
-        if next >= inputs.elements.len() {
+        // A leaf inside the range: its location is at least `start`.
+        let index = first - inputs.start;
+        if index >= inputs.elements.len() as u64 {
             return Err(Error::MissingElements);
         }
-        let digest = nodes.leaf_digest(position, inputs.elements[next].as_ref());
-        return Ok((digest, next + 1, cursor));
+        let digest = nodes.leaf_digest(position, inputs.elements[index as usize].as_ref());
+        return Ok((digest, cursor));
     }
     let (left, right) = nodes.children(position, height);
     let half = 1u64 << (height - 1);
-    let (left_digest, next, cursor) = match rebuild(
+    // Leaf locations past `u64::MAX` do not exist.
+    if half > u64::MAX - first {
+        return Err(Error::InvalidSize);
+    }
+    let (left_digest, cursor) = match rebuild(
         nodes,
         left,
         height - 1,
         first,
         inputs,
-        next,
         cursor,
         collect,
         collected,
@@ -177,13 +213,12 @@ pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
         Ok(result) => result,
         Err(error) => return Err(error),
     };
-    let (right_digest, next, cursor) = match rebuild(
+    let (right_digest, cursor) = match rebuild(
         nodes,
         right,
         height - 1,
         first + half,
         inputs,
-        next,
         cursor,
         collect,
         collected,
@@ -197,15 +232,14 @@ pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
     }
     Ok((
         nodes.node_digest(position, &left_digest, &right_digest),
-        next,
         cursor,
     ))
 }
 
-/// Rebuilds `peaks[k..last]`, which overlap the range, in order from the elements at `next` and
-/// the siblings at `cursor` onward, and appends their digests to `list`. Returns the indices of
-/// the first unread element and sibling. With `collect`, appends to `collected` as [`rebuild`]
-/// does, and then each peak's position and digest.
+/// Rebuilds `peaks[k..last]`, which overlap the range, in order from the siblings at `cursor`
+/// onward, and appends their digests to `list`. Returns the index of the first unread sibling.
+/// With `collect`, appends to `collected` as [`rebuild`] does, and then each peak's position and
+/// digest.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn rebuild_peaks<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
@@ -213,23 +247,21 @@ pub(crate) fn rebuild_peaks<N: Nodes, E: AsRef<[u8]>>(
     k: usize,
     last: usize,
     inputs: &Inputs<'_, E, N::Digest>,
-    next: usize,
     cursor: usize,
     collect: bool,
     collected: &mut Vec<(u64, N::Digest)>,
     list: &mut Vec<N::Digest>,
-) -> Result<(usize, usize), Error> {
+) -> Result<usize, Error> {
     if k >= last || k >= peaks.len() {
-        return Ok((next, cursor));
+        return Ok(cursor);
     }
     let peak = &peaks[k];
-    let (digest, next, cursor) = match rebuild(
+    let (digest, cursor) = match rebuild(
         nodes,
         peak.position,
         peak.height,
         peak.start,
         inputs,
-        next,
         cursor,
         collect,
         collected,
@@ -242,17 +274,25 @@ pub(crate) fn rebuild_peaks<N: Nodes, E: AsRef<[u8]>>(
     }
     list.push(digest);
     rebuild_peaks(
-        nodes,
-        peaks,
-        k + 1,
-        last,
-        inputs,
-        next,
-        cursor,
-        collect,
-        collected,
-        list,
+        nodes, peaks, k + 1, last, inputs, cursor, collect, collected, list,
     )
+}
+
+/// Whether `peaks[k..]` cover the locations from `expected` to `leaves` in order: each starts
+/// where the one before it ends, with a height below 64.
+pub(crate) fn valid_peaks(peaks: &[Peak], k: usize, expected: u64, leaves: u64) -> bool {
+    if k >= peaks.len() {
+        return expected == leaves;
+    }
+    let peak = &peaks[k];
+    if peak.start != expected || peak.height >= 64 {
+        return false;
+    }
+    let width = 1u64 << peak.height;
+    if width > u64::MAX - expected {
+        return false;
+    }
+    valid_peaks(peaks, k + 1, expected + width, leaves)
 }
 
 /// The peak list that a range proof gives for `elements` at the `count` locations from `start`,
@@ -281,6 +321,10 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
         Some(peaks) => peaks,
         None => return Err(Error::InvalidSize),
     };
+    // A family has at most 64 peaks (`MAX_PINNED_NODES`).
+    if peaks.len() > 64 || !valid_peaks(&peaks, 0, 0, leaves) {
+        return Err(Error::InvalidSize);
+    }
     let layout = match range_layout(&peaks, inactive, nodes.backward(), start, end) {
         Some(layout) => layout,
         None => return Err(Error::InvalidSize),
@@ -293,16 +337,14 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
     let trailing = if layout.listed_after < after { 1 } else { 0 };
     let listed_before = layout.first - layout.folded;
     let head = leading + listed_before + layout.listed_after + trailing;
-    let mut siblings = 0;
-    let mut k = layout.first;
-    while k < layout.last {
-        siblings += sibling_count(peaks[k].height, peaks[k].start, start, end);
-        k += 1;
-    }
-    if digests.len() < head + siblings {
+    let siblings = match total_siblings(&peaks, layout.first, layout.last, start, end) {
+        Some(siblings) => siblings,
+        None => return Err(Error::MissingDigests),
+    };
+    if digests.len() < head || digests.len() - head < siblings {
         return Err(Error::MissingDigests);
     }
-    if digests.len() > head + siblings {
+    if digests.len() - head > siblings {
         return Err(Error::ExtraDigests);
     }
 
@@ -321,13 +363,12 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
         elements,
         siblings: &digests[head..],
     };
-    let (next, cursor) = match rebuild_peaks(
+    let cursor = match rebuild_peaks(
         nodes,
         &peaks,
         layout.first,
         layout.last,
         &inputs,
-        0,
         0,
         collect,
         collected,
@@ -348,7 +389,7 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
     if trailing == 1 {
         list.push(digests[head - 1]);
     }
-    if next != elements.len() {
+    if elements.len() as u64 > count {
         return Err(Error::ExtraDigests);
     }
     if cursor != inputs.siblings.len() {
@@ -369,7 +410,8 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
         to_fold,
         folded: layout.folded,
         first: layout.first,
-        last: layout.last,
+        tail: layout.last + layout.listed_after,
+        head,
     })
 }
 

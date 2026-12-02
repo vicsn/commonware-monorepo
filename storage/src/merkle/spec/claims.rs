@@ -3,9 +3,12 @@
 //! module, and fails if one is missing.
 
 use super::{
-    super::proof::element::{Nodes, root_digest},
+    super::proof::{
+        element::{Nodes, root_digest},
+        range::range_root,
+    },
     bytes_eq,
-    extract::{extract, extract_root},
+    extract::{extract, extract_range, extract_root},
     fills, is_collision, peak_digest, same, siblings, subtree,
 };
 use alloc::vec::Vec;
@@ -176,6 +179,68 @@ where
                 return true;
             }
             match extract_root(nodes, location, a, na, ia, da, b, nb, ib, db) {
+                None => false,
+                Some(collision) => is_collision(nodes, a, b, collision),
+            }
+        }
+        _ => true,
+    }
+}
+
+/// **Range binding.** Two range proofs whose ranges both hold `location`, of the elements `ea`
+/// from location `sa` and `eb` from `sb`, that give different elements there and that
+/// production's `range_root` accepts with the same root yield a collision in the hash. Both
+/// proofs are the adversary's, including the ranges, the leaf counts and the inactive peaks they
+/// claim. A single-element proof is a range proof of one element, so this binds every location a
+/// range or single-element proof opens against every other proof of it.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    location: u64,
+    na: u64,
+    ia: usize,
+    sa: u64,
+    ea: &[E],
+    da: &[N::Digest],
+    nb: u64,
+    ib: usize,
+    sb: u64,
+    eb: &[E],
+    db: &[N::Digest],
+) -> bool
+where
+    N::Digest: AsRef<[u8]>,
+{
+    // Slices of `usize::MAX` entries cannot exist.
+    if da.len() == usize::MAX
+        || db.len() == usize::MAX
+        || ea.len() == usize::MAX
+        || eb.len() == usize::MAX
+    {
+        return true;
+    }
+    if location < sa
+        || location - sa >= ea.len() as u64
+        || location < sb
+        || location - sb >= eb.len() as u64
+    {
+        return true;
+    }
+    let a = ea[(location - sa) as usize].as_ref();
+    let b = eb[(location - sb) as usize].as_ref();
+    if bytes_eq(a, b) {
+        return true;
+    }
+    let mut unused = Vec::new();
+    match (
+        range_root(nodes, na, ia, sa, ea.len() as u64, ea, da, false, &mut unused),
+        range_root(nodes, nb, ib, sb, eb.len() as u64, eb, db, false, &mut unused),
+    ) {
+        (Ok(ra), Ok(rb)) => {
+            if !same(&ra, &rb) {
+                return true;
+            }
+            match extract_range(nodes, location, na, ia, sa, ea, da, nb, ib, sb, eb, db) {
                 None => false,
                 Some(collision) => is_collision(nodes, a, b, collision),
             }

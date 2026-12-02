@@ -73,16 +73,17 @@ structure range.RangeLayout where
   listed_after : Std.Usize
 
 /-- [commonware_verification_merkle::range::Listed]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 103:0-115:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 109:0-124:1 -/
 structure range.Listed (D : Type _) where
   list : alloc.vec.Vec D
   to_fold : Std.Usize
   folded : Std.Usize
   first : Std.Usize
-  last : Std.Usize
+  tail : Std.Usize
+  head : Std.Usize
 
 /-- [commonware_verification_merkle::range::Inputs]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 118:0-127:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 150:0-159:1 -/
 structure range.Inputs (E : Type _) (D : Type _) where
   start : Std.U64
   «end» : Std.U64
@@ -106,14 +107,28 @@ inductive spec.Collision (D : Type _) where
   spec.Collision D
 
 /-- [commonware_verification_merkle::spec::extract::walk::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 116:73-118:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 125:73-127:9 -/
 def spec.extract.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::spec::extract::walk::{closure}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 89:73-91:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 98:73-100:9 -/
 def spec.extract.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
+  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
+  Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::extract::walk_range::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 515:73-517:9 -/
+def spec.extract.walk_range.closure_1 (N : Type _) (E : Type _) (Clause0_Digest
+  : Type _) :=
+  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
+  Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::extract::walk_range::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 484:73-486:9 -/
+def spec.extract.walk_range.closure (N : Type _) (E : Type _) (Clause0_Digest :
+  Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 

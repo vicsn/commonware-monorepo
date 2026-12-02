@@ -39,7 +39,7 @@ pub use proof::{
 };
 pub use read::Readable;
 #[cfg(feature = "fuzzing")]
-pub use spec::check_element_claims;
+pub use spec::{check_element_claims, check_range_claims};
 use thiserror::Error;
 
 /// Maximum number of peaks or canonical pinned nodes returned by a [`Family`].
