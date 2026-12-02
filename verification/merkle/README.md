@@ -78,6 +78,28 @@ standard library), `Check.lean`,
 [`lean/CommonwareMerkle/Prelude.lean`](lean/CommonwareMerkle/Prelude.lean), which names the
 library's result monad as the pinned Aeneas build expects (a few lines), and Lean.
 
+## The encoding of keyless operations
+
+Production writes every keyless operation through
+[`storage/src/qmdb/operation/frame.rs`](../../storage/src/qmdb/operation/frame.rs): the tag, then
+the parts, each written by its own codec (`Part`) to a `Sink`. The tags of all five operation kinds
+are defined there. [`storage/src/qmdb/spec.rs`](../../storage/src/qmdb/spec.rs) renders an
+operation from the encodings of its parts through the same functions, and
+[`spec/claims.rs`](../../storage/src/qmdb/spec/claims.rs) states:
+
+- `tags_differ`: the five tags differ, so the first byte names the kind of operation.
+- `variable_injective`: two different keyless operations have different variable encodings,
+  unless the metadata of two commits are encodings of which one is a proper prefix of the other.
+  Nothing is assumed about the codecs of values and floors: such a pair shows that the value codec
+  is not prefix-free, as a failed binding claim shows a hash collision.
+- `fixed_injective`: two different keyless operations whose values and floors have the fixed
+  sizes have different fixed encodings.
+
+The claims exclude parts longer than `usize::MAX / 4` bytes, which cannot exist in memory.
+`check_keyless_encoding` and `check_keyless_fixed_encoding` run the claims in the fuzz target
+`qmdb_keyless_operations`, and check that production's `encode` writes the bytes the spec
+renders.
+
 ## How the Rust ties to production
 
 - `FamilyNodes` in `proof.rs` gives `element.rs` its geometry and hash: the family's

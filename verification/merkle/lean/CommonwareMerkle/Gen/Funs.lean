@@ -1245,4 +1245,496 @@ def spec.claims.size_binding
           | core.result.Result.Err _ => ok true
         | core.result.Result.Err _ => ok true
 
+/-- [commonware_verification_merkle::frame::COMMIT]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 8:0-8:32 -/
+@[global_simps, irreducible] def frame.COMMIT : Std.U8 := 0#u8
+
+/-- [commonware_verification_merkle::frame::UPDATE]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 10:0-10:32 -/
+@[global_simps, irreducible] def frame.UPDATE : Std.U8 := 1#u8
+
+/-- [commonware_verification_merkle::frame::DELETE]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 12:0-12:32 -/
+@[global_simps, irreducible] def frame.DELETE : Std.U8 := 2#u8
+
+/-- [commonware_verification_merkle::frame::SET]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 14:0-14:29 -/
+@[global_simps, irreducible] def frame.SET : Std.U8 := 3#u8
+
+/-- [commonware_verification_merkle::frame::APPEND]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 16:0-16:32 -/
+@[global_simps, irreducible] def frame.APPEND : Std.U8 := 4#u8
+
+/-- [commonware_verification_merkle::frame::FIXED_FLOOR_SIZE]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 19:0-19:45 -/
+@[global_simps, irreducible] def frame.FIXED_FLOOR_SIZE : Std.Usize := 8#usize
+
+/-- [commonware_verification_merkle::frame::metadata]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 37:0-45:1 -/
+def frame.metadata
+  {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
+  S) (sink : S) (metadata : Option V) :
+  RustM S
+  := do
+  match metadata with
+  | none => SinkInst.put_u8 sink 0#u8
+  | some value =>
+    let sink1 ← SinkInst.put_u8 sink 1#u8
+    PartInst.write_to value sink1
+
+/-- [commonware_verification_merkle::frame::commit_payload_variable]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 49:0-56:1 -/
+def frame.commit_payload_variable
+  {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
+  frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
+  (metadata_value : Option V) (floor : L) :
+  RustM S
+  := do
+  let sink1 ← frame.metadata SinkInst PartInst sink metadata_value
+  PartInst1.write_to floor sink1
+
+/-- [commonware_verification_merkle::frame::commit_payload_fixed]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 60:0-77:1 -/
+def frame.commit_payload_fixed
+  {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
+  frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
+  (metadata_value : Option V) (value_size : Std.Usize) (floor : L) :
+  RustM S
+  := do
+  let sink1 ←
+    match metadata_value with
+    | none =>
+      do
+      let sink2 ← SinkInst.put_u8 sink 0#u8
+      SinkInst.put_zeros sink2 value_size
+    | some value =>
+      do
+      let sink2 ← SinkInst.put_u8 sink 1#u8
+      PartInst.write_to value sink2
+  PartInst1.write_to floor sink1
+
+/-- [commonware_verification_merkle::frame::append_variable]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 80:0-83:1 -/
+def frame.append_variable
+  {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
+  S) (sink : S) (value : V) :
+  RustM S
+  := do
+  let sink1 ← SinkInst.put_u8 sink frame.APPEND
+  PartInst.write_to value sink1
+
+/-- [commonware_verification_merkle::frame::append_fixed]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 86:0-90:1 -/
+def frame.append_fixed
+  {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
+  S) (sink : S) (value : V) :
+  RustM S
+  := do
+  let sink1 ← SinkInst.put_u8 sink frame.APPEND
+  let sink2 ← PartInst.write_to value sink1
+  let i ← 1#usize + frame.FIXED_FLOOR_SIZE
+  SinkInst.put_zeros sink2 i
+
+/-- [commonware_verification_merkle::frame::commit_variable]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 93:0-100:1 -/
+def frame.commit_variable
+  {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
+  frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
+  (metadata_value : Option V) (floor : L) :
+  RustM S
+  := do
+  let sink1 ← SinkInst.put_u8 sink frame.COMMIT
+  frame.commit_payload_variable SinkInst PartInst PartInst1 sink1
+    metadata_value floor
+
+/-- [commonware_verification_merkle::frame::commit_fixed]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 103:0-111:1 -/
+def frame.commit_fixed
+  {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
+  frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
+  (metadata_value : Option V) (value_size : Std.Usize) (floor : L) :
+  RustM S
+  := do
+  let sink1 ← SinkInst.put_u8 sink frame.COMMIT
+  frame.commit_payload_fixed SinkInst PartInst PartInst1 sink1 metadata_value
+    value_size floor
+
+/-- [commonware_verification_merkle::qmdb_spec::claims::tags_differ]:
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 9:0-20:1 -/
+def qmdb_spec.claims.tags_differ : RustM Bool := do
+  if frame.COMMIT != frame.UPDATE
+  then
+    if frame.COMMIT != frame.DELETE
+    then
+      if frame.COMMIT != frame.SET
+      then
+        if frame.COMMIT != frame.APPEND
+        then
+          if frame.UPDATE != frame.DELETE
+          then
+            if frame.UPDATE != frame.SET
+            then
+              if frame.UPDATE != frame.APPEND
+              then
+                if frame.DELETE != frame.SET
+                then
+                  if frame.DELETE != frame.APPEND
+                  then ok (frame.SET != frame.APPEND)
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [commonware_verification_merkle::qmdb_spec::bytes_eq]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 111:4-118:1 -/
+@[rust_loop]
+def qmdb_spec.bytes_eq_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         qmdb_spec.bytes_eq_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_merkle::qmdb_spec::bytes_eq]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 106:0-118:1 -/
+def qmdb_spec.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else qmdb_spec.bytes_eq_loop a b 0#usize
+
+/-- [commonware_verification_merkle::qmdb_spec::same_operation]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 138:0-154:1 -/
+def qmdb_spec.same_operation
+  (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
+  (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
+  (present_b : Bool) (floor_b : Slice Std.U8) :
+  RustM Bool
+  := do
+  if append_a
+  then
+    if append_a
+    then if append_b
+         then qmdb_spec.bytes_eq value_a value_b
+         else ok false
+    else ok false
+  else
+    if append_b
+    then
+      if append_a
+      then if append_b
+           then qmdb_spec.bytes_eq value_a value_b
+           else ok false
+      else ok false
+    else
+      if present_a = present_b
+      then
+        if present_a
+        then
+          let b ← qmdb_spec.bytes_eq value_a value_b
+          if b
+          then qmdb_spec.bytes_eq floor_a floor_b
+          else ok false
+        else qmdb_spec.bytes_eq floor_a floor_b
+      else ok false
+
+/-- [commonware_verification_merkle::qmdb_spec::is_prefix]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 126:4-133:1 -/
+@[rust_loop]
+def qmdb_spec.is_prefix_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         qmdb_spec.is_prefix_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_merkle::qmdb_spec::is_prefix]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 121:0-133:1 -/
+def qmdb_spec.is_prefix
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i > i1
+  then ok false
+  else qmdb_spec.is_prefix_loop a b 0#usize
+
+/-- [commonware_verification_merkle::qmdb_spec::fits]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 101:0-103:1 -/
+def qmdb_spec.fits
+  (value : Slice Std.U8) (floor : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len value
+  let i1 ← core.num.Usize.MAX / 4#usize
+  if i <= i1
+  then let i2 := Slice.len floor
+       ok (i2 <= i1)
+  else ok false
+
+/-- [commonware_verification_merkle::qmdb_spec::push_all]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 59:4-62:5 -/
+@[rust_loop]
+def qmdb_spec.push_all_loop
+  (bytes : alloc.vec.Vec Std.U8) (part : Slice Std.U8) (i : Std.Usize) :
+  RustM (alloc.vec.Vec Std.U8)
+  := do
+  let i1 := Slice.len part
+  if i < i1
+  then
+    let i2 ← Slice.index_usize part i
+    let bytes1 ← alloc.vec.Vec.push bytes i2
+    let i3 ← i + 1#usize
+    qmdb_spec.push_all_loop bytes1 part i3
+  else ok bytes
+partial_fixpoint
+
+/-- [commonware_verification_merkle::qmdb_spec::push_all]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 57:0-63:1 -/
+@[reducible]
+def qmdb_spec.push_all
+  (bytes : alloc.vec.Vec Std.U8) (part : Slice Std.U8) :
+  RustM (alloc.vec.Vec Std.U8)
+  := do
+  qmdb_spec.push_all_loop bytes part 0#usize
+
+/-- [commonware_verification_merkle::qmdb_spec::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_spec::Bytes> for commonware_verification_merkle::qmdb_spec::Raw<'_0>}::write_to]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 51:4-53:5 -/
+def qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes.write_to
+  (self : qmdb_spec.Raw) (sink : qmdb_spec.Bytes) : RustM qmdb_spec.Bytes := do
+  let v ← qmdb_spec.push_all sink.bytes self
+  ok { bytes := v }
+
+/-- [commonware_verification_merkle::qmdb_spec::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_spec::Bytes}::put_zeros]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 40:8-43:9 -/
+@[rust_loop]
+def
+  qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
+  (self : qmdb_spec.Bytes) (count : Std.Usize) (i : Std.Usize) :
+  RustM qmdb_spec.Bytes
+  := do
+  if i < count
+  then
+    let v ← alloc.vec.Vec.push self.bytes 0#u8
+    let i1 ← i + 1#usize
+    qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
+      { bytes := v } count i1
+  else ok self
+partial_fixpoint
+
+/-- [commonware_verification_merkle::qmdb_spec::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_spec::Bytes}::put_zeros]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 38:4-44:5 -/
+@[reducible]
+def qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros
+  (self : qmdb_spec.Bytes) (count : Std.Usize) : RustM qmdb_spec.Bytes := do
+  qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
+    self count 0#usize
+
+/-- [commonware_verification_merkle::qmdb_spec::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_spec::Bytes}::put_u8]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 34:4-36:5 -/
+def qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink.put_u8
+  (self : qmdb_spec.Bytes) (byte : Std.U8) : RustM qmdb_spec.Bytes := do
+  let v ← alloc.vec.Vec.push self.bytes byte
+  ok { bytes := v }
+
+/-- Trait implementation: [commonware_verification_merkle::qmdb_spec::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_spec::Bytes}]
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 33:0-45:1 -/
+@[reducible]
+def qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink : frame.Sink
+  qmdb_spec.Bytes := {
+  put_u8 :=
+    qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink.put_u8
+  put_zeros :=
+    qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros
+}
+
+/-- Trait implementation: [commonware_verification_merkle::qmdb_spec::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_spec::Bytes> for commonware_verification_merkle::qmdb_spec::Raw<'_0>}]
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 50:0-54:1 -/
+@[reducible]
+def qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes :
+  frame.Part qmdb_spec.Raw qmdb_spec.Bytes := {
+  SinkInst := qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink
+  write_to :=
+    qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes.write_to
+}
+
+/-- [commonware_verification_merkle::qmdb_spec::variable]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 68:0-78:1 -/
+def qmdb_spec.variable
+  (append : Bool) (value : Slice Std.U8) (present : Bool)
+  (floor : Slice Std.U8) :
+  RustM (alloc.vec.Vec Std.U8)
+  := do
+  if append
+  then
+    let sink ←
+      frame.append_variable
+        qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink
+        qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+        { bytes := (alloc.vec.Vec.new Std.U8) } value
+    ok sink.bytes
+  else
+    if present
+    then
+      let sink ←
+        frame.commit_variable
+          qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          { bytes := (alloc.vec.Vec.new Std.U8) } (some value) floor
+      ok sink.bytes
+    else
+      let sink ←
+        frame.commit_variable
+          qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          { bytes := (alloc.vec.Vec.new Std.U8) } none floor
+      ok sink.bytes
+
+/-- [commonware_verification_merkle::qmdb_spec::claims::variable_injective]:
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 27:0-55:1 -/
+def qmdb_spec.claims.variable_injective
+  (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
+  (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
+  (present_b : Bool) (floor_b : Slice Std.U8) :
+  RustM Bool
+  := do
+  let b ← qmdb_spec.fits value_a floor_a
+  if b
+  then
+    let b1 ← qmdb_spec.fits value_b floor_b
+    if b1
+    then
+      let b2 ←
+        qmdb_spec.same_operation append_a value_a present_a floor_a append_b
+          value_b present_b floor_b
+      if b2
+      then ok true
+      else
+        let a ← qmdb_spec.variable append_a value_a present_a floor_a
+        let b3 ← qmdb_spec.variable append_b value_b present_b floor_b
+        let s := alloc.vec.Vec.deref a
+        let s1 := alloc.vec.Vec.deref b3
+        let b4 ← qmdb_spec.bytes_eq s s1
+        if b4
+        then
+          if append_a
+          then ok false
+          else
+            if append_b
+            then ok false
+            else
+              if present_a
+              then
+                if present_b
+                then
+                  let b5 ← qmdb_spec.is_prefix value_a value_b
+                  if b5
+                  then ok true
+                  else qmdb_spec.is_prefix value_b value_a
+                else ok false
+              else ok false
+        else ok true
+    else ok true
+  else ok true
+
+/-- [commonware_verification_merkle::qmdb_spec::fixed]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 81:0-97:1 -/
+def qmdb_spec.fixed
+  (append : Bool) (value : Slice Std.U8) (present : Bool)
+  (value_size : Std.Usize) (floor : Slice Std.U8) :
+  RustM (alloc.vec.Vec Std.U8)
+  := do
+  if append
+  then
+    let sink ←
+      frame.append_fixed
+        qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink
+        qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+        { bytes := (alloc.vec.Vec.new Std.U8) } value
+    ok sink.bytes
+  else
+    if present
+    then
+      let sink ←
+        frame.commit_fixed
+          qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          { bytes := (alloc.vec.Vec.new Std.U8) } (some value) value_size floor
+      ok sink.bytes
+    else
+      let sink ←
+        frame.commit_fixed
+          qmdb_spec.Bytes.Insts.Commonware_verification_merkleFrameSink
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          qmdb_spec.Raw.Insts.Commonware_verification_merkleFramePartBytes
+          { bytes := (alloc.vec.Vec.new Std.U8) } none value_size floor
+      ok sink.bytes
+
+/-- [commonware_verification_merkle::qmdb_spec::claims::fixed_injective]:
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 60:0-88:1 -/
+def qmdb_spec.claims.fixed_injective
+  (value_size : Std.Usize) (append_a : Bool) (value_a : Slice Std.U8)
+  (present_a : Bool) (floor_a : Slice Std.U8) (append_b : Bool)
+  (value_b : Slice Std.U8) (present_b : Bool) (floor_b : Slice Std.U8) :
+  RustM Bool
+  := do
+  let b ← qmdb_spec.fits value_a floor_a
+  if b
+  then
+    let b1 ← qmdb_spec.fits value_b floor_b
+    if b1
+    then
+      let i := Slice.len value_a
+      if i != value_size
+      then ok true
+      else
+        let i1 := Slice.len value_b
+        if i1 != value_size
+        then ok true
+        else
+          let i2 := Slice.len floor_a
+          if i2 != 8#usize
+          then ok true
+          else
+            let i3 := Slice.len floor_b
+            if i3 != 8#usize
+            then ok true
+            else
+              let b2 ←
+                qmdb_spec.same_operation append_a value_a present_a floor_a
+                  append_b value_b present_b floor_b
+              if b2
+              then ok true
+              else
+                let a ←
+                  qmdb_spec.fixed append_a value_a present_a value_size floor_a
+                let b3 ←
+                  qmdb_spec.fixed append_b value_b present_b value_size floor_b
+                let s := alloc.vec.Vec.deref a
+                let s1 := alloc.vec.Vec.deref b3
+                let b4 ← qmdb_spec.bytes_eq s s1
+                ok (¬ b4)
+    else ok true
+  else ok true
+
 end commonware_verification_merkle

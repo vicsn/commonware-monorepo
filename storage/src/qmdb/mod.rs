@@ -137,6 +137,10 @@ pub mod store;
 pub mod sync;
 pub mod value;
 pub mod verify;
+#[cfg(feature = "fuzzing")]
+mod spec;
+#[cfg(feature = "fuzzing")]
+pub use spec::{check_keyless_encoding, check_keyless_fixed_encoding};
 
 pub use index_build::IndexBuild;
 pub use verify::ProofExt;

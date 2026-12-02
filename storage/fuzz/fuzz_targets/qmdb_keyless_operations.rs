@@ -553,7 +553,61 @@ fn fuzz_family<F: Family, S: Strategy>(
     });
 }
 
+/// Runs the formally verified encoding claims on every pair of the input's appends and commits,
+/// in the variable and the fixed encoding.
+fn check_encodings(input: &FuzzInput) {
+    use commonware_storage::qmdb::{
+        check_keyless_encoding, check_keyless_fixed_encoding,
+        keyless::Operation as Op,
+        value::{FixedEncoding, VariableEncoding},
+    };
+    use commonware_utils::sequence::U64;
+
+    let variable: Vec<Op<mmr::Family, VariableEncoding<Vec<u8>>>> = input
+        .ops
+        .iter()
+        .enumerate()
+        .filter_map(|(i, op)| match op {
+            Operation::Append { value_bytes } => Some(Op::Append(value_bytes.clone())),
+            Operation::Commit { metadata_bytes, .. } => {
+                Some(Op::Commit(metadata_bytes.clone(), Location::new(i as u64)))
+            }
+            _ => None,
+        })
+        .collect();
+    let word = |bytes: &[u8]| {
+        let mut word = [0u8; 8];
+        let n = bytes.len().min(8);
+        word[..n].copy_from_slice(&bytes[..n]);
+        U64::new(u64::from_le_bytes(word))
+    };
+    let fixed: Vec<Op<mmr::Family, FixedEncoding<U64>>> = variable
+        .iter()
+        .map(|op| match op {
+            Op::Append(value) => Op::Append(word(value)),
+            Op::Commit(metadata, floor) => Op::Commit(metadata.as_deref().map(word), *floor),
+        })
+        .collect();
+    for a in &variable {
+        for b in &variable {
+            assert!(
+                check_keyless_encoding(a, b),
+                "encoding claim failed: {a:?} {b:?}"
+            );
+        }
+    }
+    for a in &fixed {
+        for b in &fixed {
+            assert!(
+                check_keyless_fixed_encoding(a, b),
+                "encoding claim failed: {a:?} {b:?}"
+            );
+        }
+    }
+}
+
 fuzz_target!(|input: FuzzInput| {
+    check_encodings(&input);
     fuzz_family::<mmr::Family, Sequential>(&input, "fuzz-mmr-sequential", |_| Sequential);
     fuzz_family::<mmb::Family, Sequential>(&input, "fuzz-mmb-sequential", |_| Sequential);
     fuzz_family::<mmr::Family, Rayon>(&input, "fuzz-mmr-rayon", |context| {
