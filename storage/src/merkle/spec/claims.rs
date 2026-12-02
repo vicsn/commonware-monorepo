@@ -8,7 +8,7 @@ use super::{
         multi::{Multi, find, multi_root},
         range::range_root,
     },
-    bytes_eq,
+    Ranged, bytes_eq,
     extract::{extract, extract_multi, extract_range, extract_root},
     fills, is_collision, peak_digest, same, siblings, subtree,
 };
@@ -185,6 +185,38 @@ where
             }
         }
         _ => true,
+    }
+}
+
+/// **Single range.** A range proof of the one element `elements[0]` that production's `range_root` accepts gives the
+/// same root under production's `root_digest` over [`Ranged`]. So verifying one element by
+/// `range_root`, as production does, accepts only what `root_digest` accepts, and every claim
+/// about `root_digest` (root, size and keyless binding, in range) holds for it.
+pub(crate) fn single_range<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    leaves: u64,
+    inactive: usize,
+    location: u64,
+    elements: &[E],
+    digests: &[N::Digest],
+) -> bool
+where
+    N::Digest: AsRef<[u8]>,
+{
+    // A slice of `usize::MAX` digests cannot exist.
+    if elements.len() != 1 || digests.len() == usize::MAX {
+        return true;
+    }
+    let mut unused = Vec::new();
+    match range_root(nodes, leaves, inactive, location, 1, elements, digests, false, &mut unused) {
+        Ok(range) => {
+            let element = elements[0].as_ref();
+            match root_digest(&Ranged { nodes }, leaves, inactive, location, element, digests) {
+                Ok(single) => same(&range, &single),
+                Err(_) => false,
+            }
+        }
+        Err(_) => true,
     }
 }
 

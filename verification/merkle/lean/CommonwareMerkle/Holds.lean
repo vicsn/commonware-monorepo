@@ -4,6 +4,7 @@ import CommonwareMerkle.Frame
 import CommonwareMerkle.Keyless
 import CommonwareMerkle.RangeClaim
 import CommonwareMerkle.MultiClaim
+import CommonwareMerkle.Single
 
 /-! # The theorems that `#check_claims` requires
 
@@ -49,6 +50,13 @@ theorem range_binding.holds : claim% range_binding := by
   exact ok_true (range_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, peaks nodes, as_ref⟩ ae location na ia sa ea da nb ib sb eb db)
+
+theorem single_range.holds : claim% single_range := by
+  intro N E D H AE A nodes leaves inactive location elements digests
+    children leaf node layout fold commit backward peaks ae as_ref
+  exact ok_true (single_range_true
+    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
+      backward nodes, peaks nodes, as_ref⟩ ae leaves inactive location elements digests)
 
 theorem multi_binding.holds : claim% multi_binding := by
   intro N E D H AE A nodes location na ia la ea pa da nb ib lb eb pb db

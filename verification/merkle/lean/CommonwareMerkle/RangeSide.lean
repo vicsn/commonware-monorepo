@@ -58,7 +58,7 @@ theorem listing_geo (n : Std.U64) (i : Std.Usize) (s : Std.U64) (els : Slice E)
       L.tail.val ≤ peaks.length ∧
       (backwardF law = true → L.folded.val ≤ i.val ∧ i.val ≤ L.tail.val) ∧
       (backwardF law = false → L.tail.val = peaks.length) := by
-  obtain ⟨pk, last, ds, hp', h64, hv, hc0, hsn, hel, hi, hfl, hll, heb, hmid, hlast, hfold,
+  obtain ⟨pk, last, ds, hp', h64, hv, hc0, hsn, hel, hi, hfl, hll, heb, -, hmid, hlast, hfold,
     htail, htf, hhead, hhd, hrb, hlist⟩ := hL
   rw [hp] at hp'
   have e := Option.some.inj hp'
@@ -99,7 +99,7 @@ theorem recut_side (n : Std.U64) (i : Std.Usize) (s : Std.U64) (els : Slice E)
           peaks.val[k].position peaks.val[k].height.val peaks.val[k].start.val cj =
           some (dk.2, ck) ∧
         out.val[leadN c.val + (k - c.val)]? = some dk.2 ⦄ := by
-  obtain ⟨pk, last, ds, hp', h64, hv, hc0, hsn, hel, hi, hfl, hll, heb, hmid, hlast, hfold,
+  obtain ⟨pk, last, ds, hp', h64, hv, hc0, hsn, hel, hi, hfl, hll, heb, -, hmid, hlast, hfold,
     htail, htf, hhead, hhd, hrb, hlist⟩ := hL
   rw [hp] at hp'
   have e := Option.some.inj hp'

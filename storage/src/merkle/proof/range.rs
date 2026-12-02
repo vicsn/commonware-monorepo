@@ -1,20 +1,21 @@
 //! Reconstruction of the root from a range of consecutive elements, the sibling digests of their
 //! paths and the digests of the other peaks.
 //!
-//! Range verification runs this. It lays out the proof's digests from the structure's peaks as
+//! Range verification runs this, for single elements too. It lays out the proof's digests from the structure's peaks as
 //! `Blueprint` does, rebuilds every peak that overlaps the range, and folds and commits the peak
 //! list with [`fold_peaks`] and `commit` as `Hasher::root_with_folded_peaks` does. Like
 //! `element.rs`, the file depends on nothing else in the crate, so that `verification/merkle`
 //! can compile it unchanged and extract it to Lean with Aeneas.
 
-// Explicit matches keep the code in the subset Aeneas translates.
+// Explicit matches and plain functions keep the code in the subset Aeneas translates.
 #![allow(
+    clippy::missing_const_for_fn,
     clippy::option_if_let_else,
     clippy::question_mark,
     clippy::implicit_saturating_sub
 )]
 
-use super::element::{Error, Nodes, Peak, fold_peaks};
+use super::element::{Error, Layout, Nodes, Peak, fold_peaks};
 use alloc::vec::Vec;
 
 /// Where the digests of a range proof go, given the structure's peaks.
@@ -293,6 +294,53 @@ pub(crate) fn valid_peaks(peaks: &[Peak], k: usize, expected: u64, leaves: u64) 
         return false;
     }
     valid_peaks(peaks, k + 1, expected + width, leaves)
+}
+
+/// The layout of a range proof of the one location `location`, as a single-element proof reads
+/// it, in a structure with `leaves` leaves of which the proof commits `inactive` peaks as
+/// inactive: the peak list before and after the opened peak, which [`range_list`] lists from
+/// the same digests, and the entries to fold first. Returns `None` where [`range_list`] rejects
+/// the geometry.
+#[cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
+pub(crate) fn single_layout<N: Nodes>(
+    nodes: &N,
+    leaves: u64,
+    inactive: usize,
+    location: u64,
+) -> Option<Layout> {
+    if location >= leaves {
+        return None;
+    }
+    let peaks = match nodes.peaks(leaves) {
+        Some(peaks) => peaks,
+        None => return None,
+    };
+    if peaks.len() > 64 || !valid_peaks(&peaks, 0, 0, leaves) {
+        return None;
+    }
+    let layout = match range_layout(&peaks, inactive, nodes.backward(), location, location + 1) {
+        Some(layout) => layout,
+        None => return None,
+    };
+    let leading = if layout.folded > 0 { 1 } else { 0 };
+    let after = peaks.len() - layout.last;
+    let trailing = if layout.listed_after < after { 1 } else { 0 };
+    let to_fold = if layout.folded == 0 {
+        inactive
+    } else if inactive > layout.folded {
+        inactive - layout.folded + 1
+    } else {
+        1
+    };
+    let peak = &peaks[layout.first];
+    Some(Layout {
+        before: leading + layout.first - layout.folded,
+        after: layout.listed_after + trailing,
+        position: peak.position,
+        height: peak.height,
+        start: peak.start,
+        to_fold,
+    })
 }
 
 /// The peak list that a range proof gives for `elements` at the `count` locations from `start`,

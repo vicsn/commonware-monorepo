@@ -465,44 +465,6 @@ impl<F: Family, D: Digest> Proof<F, D> {
         pinned_map.is_empty().then_some(())
     }
 
-    /// The single-element case of [`Self::reconstruct_root_inner`], by `element::root_digest`.
-    ///
-    /// Reports the same error as the range reconstruction would: a layout or digest-count error
-    /// first, then a missing or extra element, then a peak list too short to fold.
-    fn reconstruct_element_root<H, E>(
-        &self,
-        hasher: &H,
-        location: Location<F>,
-        mut elements: impl Iterator<Item = E>,
-    ) -> Result<D, ReconstructionError>
-    where
-        H: Hasher<F, Digest = D>,
-        E: AsRef<[u8]>,
-    {
-        let element = elements.next();
-        let result = element::root_digest(
-            &FamilyNodes::<F, H>::new(hasher),
-            *self.leaves,
-            self.inactive_peaks,
-            *location,
-            element.as_ref().map_or(&[][..], AsRef::as_ref),
-            &self.digests,
-        );
-        let map = element_error;
-        if let Err(error) = result
-            && error != element::Error::InvalidProof
-        {
-            return Err(map(error));
-        }
-        if element.is_none() {
-            return Err(ReconstructionError::MissingElements);
-        }
-        if elements.next().is_some() {
-            return Err(ReconstructionError::ExtraDigests);
-        }
-        result.map_err(map)
-    }
-
     /// Reconstruct a root from range-proof digests and optionally collect authenticated nodes.
     /// `elements` must yield consecutive elements from `start_loc`, and a `len()` that differs
     /// from the number yielded is rejected.
@@ -552,11 +514,7 @@ impl<F: Family, D: Digest> Proof<F, D> {
         if end_loc > self.leaves {
             return Err(ReconstructionError::InvalidEndLoc);
         }
-        // One element, with nothing to collect, takes the formally verified path in `element.rs`.
-        if elements_len == 1 && collected.is_none() {
-            return self.reconstruct_element_root(hasher, start_loc, elements);
-        }
-        // Every other range takes the formally verified path in `range.rs`.
+        // Every range, a single element included, takes the formally verified path in `range.rs`.
         let items: Vec<E> = elements.take(elements_len.saturating_add(1)).collect();
         let mut nodes = Vec::new();
         let root = range::range_root(
@@ -626,26 +584,7 @@ impl<F: Family, H: Hasher<F>> element::Nodes for FamilyNodes<'_, F, H> {
     }
 
     fn layout(&self, leaves: u64, inactive: usize, location: u64) -> Option<element::Layout> {
-        let start = Location::<F>::new(location);
-        let end = start.checked_add(1)?;
-        let bp = Blueprint::new(
-            Location::new(leaves),
-            inactive,
-            self.hasher.root_bagging(),
-            start..end,
-        )
-        .ok()?;
-        let [peak] = bp.range_peaks.as_slice() else {
-            return None;
-        };
-        Some(element::Layout {
-            before: usize::from(!bp.fold_prefix.is_empty()) + bp.prefix_active_peaks.len(),
-            after: bp.after_peaks.len() + usize::from(!bp.suffix_peaks.is_empty()),
-            position: *peak.pos,
-            height: peak.height,
-            start: *peak.leaf_start,
-            to_fold: bp.inactive_peaks_after_prefix_fold(inactive),
-        })
+        range::single_layout(self, leaves, inactive, location)
     }
 
     fn fold(&self, acc: &H::Digest, peak: &H::Digest) -> H::Digest {
@@ -1132,19 +1071,6 @@ impl<F: Family> Blueprint<F> {
             fold_prefix: (!self.fold_prefix.is_empty()).then(|| &digests[0]),
             suffix_acc: (!self.suffix_peaks.is_empty()).then(|| &digests[suffix_start]),
         })
-    }
-
-    /// Map the original `inactive_peaks` count to the count for the reconstructed peak list,
-    /// where `fold_prefix.len()` peaks have been collapsed into one leading accumulator entry.
-    ///
-    /// The accumulator counts as 1 inactive peak; any inactive peaks beyond `fold_prefix.len()`
-    /// remain unfolded after it. Under `ForwardFold` the accumulator may absorb active peaks too
-    /// (`fold_prefix.len() > inactive_peaks`); `saturating_sub` clamps and the result is 1.
-    const fn inactive_peaks_after_prefix_fold(&self, inactive_peaks: usize) -> usize {
-        if self.fold_prefix.is_empty() {
-            return inactive_peaks;
-        }
-        inactive_peaks.saturating_sub(self.fold_prefix.len()) + 1
     }
 
     /// Build a range proof from this blueprint and a node-fetching closure.
