@@ -6,12 +6,21 @@
 //! proves that the claims return `true`.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
-#![allow(clippy::option_if_let_else, clippy::question_mark, clippy::manual_map)]
+#![allow(
+    clippy::option_if_let_else,
+    clippy::question_mark,
+    clippy::manual_map,
+    clippy::len_zero
+)]
 
 use super::{
-    super::proof::element::{Nodes, fold_peaks, opened_peaks},
+    super::proof::{
+        element::{Nodes, fold_peaks, opened_peaks},
+        range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
+    },
     Collision, bytes_eq, same,
 };
+use alloc::vec::Vec;
 
 /// One step of [`walk`]: the digests both openings give for a subtree, the indices of their
 /// first unread siblings, and the lowest collision found on the way up.
@@ -382,4 +391,313 @@ pub(crate) fn extract_commit<N: Nodes>(
         return None;
     }
     Some(Collision::Commit(na, ia, fa, nb, ib, fb))
+}
+
+/// One step of [`walk_range`]: the digests both proofs give for a subtree, the indices of their
+/// first unread siblings, and the lowest collision found on the way up.
+type RangeWalk<D> = (D, usize, D, usize, Option<Collision<D>>);
+
+/// Rebuilds, as `rebuild` does for each, the subtree at `position` with `2^height` leaves, the
+/// first at location `first`, from two range proofs whose ranges both hold `location`, a leaf of
+/// the subtree: `a` from its siblings at `cursor_a` onward, and `b` likewise. Returns `None` if a
+/// proof is rejected. If the elements the two proofs give for `location` differ, the walk
+/// records the lowest node or leaf on the path to `location` where they agree on the digest,
+/// which is a collision.
+#[allow(clippy::too_many_arguments)]
+fn walk_range<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    position: u64,
+    height: u32,
+    first: u64,
+    location: u64,
+    a: &Inputs<'_, E, N::Digest>,
+    cursor_a: usize,
+    b: &Inputs<'_, E, N::Digest>,
+    cursor_b: usize,
+) -> Option<RangeWalk<N::Digest>>
+where
+    N::Digest: AsRef<[u8]>,
+{
+    if height >= 64 {
+        return None;
+    }
+    if height == 0 {
+        if location < a.start
+            || location - a.start >= a.elements.len() as u64
+            || location < b.start
+            || location - b.start >= b.elements.len() as u64
+        {
+            return None;
+        }
+        let ea = a.elements[(location - a.start) as usize].as_ref();
+        let eb = b.elements[(location - b.start) as usize].as_ref();
+        let da = nodes.leaf_digest(position, ea);
+        let db = nodes.leaf_digest(position, eb);
+        let found = if !bytes_eq(ea, eb) && same(&da, &db) {
+            Some(Collision::Leaf(position))
+        } else {
+            None
+        };
+        return Some((da, cursor_a, db, cursor_b, found));
+    }
+    let (left, right) = nodes.children(position, height);
+    let half = 1u64 << (height - 1);
+    if half > u64::MAX - first {
+        return None;
+    }
+    let mut unused = Vec::new();
+    if location < first || location - first < half {
+        let (la, cursor_a, lb, cursor_b, found) = match walk_range(
+            nodes, left, height - 1, first, location, a, cursor_a, b, cursor_b,
+        ) {
+            Some(result) => result,
+            None => return None,
+        };
+        let (ra, cursor_a) = match rebuild(
+            nodes,
+            right,
+            height - 1,
+            first + half,
+            a,
+            cursor_a,
+            false,
+            &mut unused,
+        ) {
+            Ok(result) => result,
+            Err(_) => return None,
+        };
+        let (rb, cursor_b) = match rebuild(
+            nodes,
+            right,
+            height - 1,
+            first + half,
+            b,
+            cursor_b,
+            false,
+            &mut unused,
+        ) {
+            Ok(result) => result,
+            Err(_) => return None,
+        };
+        let da = nodes.node_digest(position, &la, &ra);
+        let db = nodes.node_digest(position, &lb, &rb);
+        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
+            Collision::Node(position, la, ra, lb, rb)
+        });
+        Some((da, cursor_a, db, cursor_b, found))
+    } else {
+        let (la, cursor_a) =
+            match rebuild(nodes, left, height - 1, first, a, cursor_a, false, &mut unused) {
+                Ok(result) => result,
+                Err(_) => return None,
+            };
+        let (lb, cursor_b) =
+            match rebuild(nodes, left, height - 1, first, b, cursor_b, false, &mut unused) {
+                Ok(result) => result,
+                Err(_) => return None,
+            };
+        let (ra, cursor_a, rb, cursor_b, found) = match walk_range(
+            nodes,
+            right,
+            height - 1,
+            first + half,
+            location,
+            a,
+            cursor_a,
+            b,
+            cursor_b,
+        ) {
+            Some(result) => result,
+            None => return None,
+        };
+        let da = nodes.node_digest(position, &la, &ra);
+        let db = nodes.node_digest(position, &lb, &rb);
+        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
+            Collision::Node(position, la, ra, lb, rb)
+        });
+        Some((da, cursor_a, db, cursor_b, found))
+    }
+}
+
+/// The peak list of a range proof cut to fold its first `cut` peaks into the leading
+/// accumulator and to bag the peaks from `tail` onward into the trailing one, as its own fold
+/// does: `cut` is at least the peaks its leading accumulator stands for and at most `first`,
+/// and `tail` is at least `last` and at most where its trailing accumulator starts. Returns
+/// `None` if the list is too short for the cut.
+fn recut<N: Nodes>(
+    nodes: &N,
+    listed: &Listed<N::Digest>,
+    cut: usize,
+    tail: usize,
+) -> Option<Vec<N::Digest>> {
+    // Entry `g - offset` of the list holds peak `g` for the peaks listed or rebuilt.
+    let offset = if listed.folded > 0 { listed.folded - 1 } else { 0 };
+    let list = &listed.list;
+    if list.len() == 0 || cut < offset || tail < offset || tail - offset > list.len() {
+        return None;
+    }
+    let mut out = Vec::new();
+    let mut i = 0;
+    if cut > 0 {
+        if cut - offset > list.len() {
+            return None;
+        }
+        let mut acc = list[0];
+        let mut j = 1;
+        while j < cut - offset {
+            acc = nodes.fold(&acc, &list[j]);
+            j += 1;
+        }
+        out.push(acc);
+        i = cut - offset;
+    }
+    while i < tail - offset {
+        out.push(list[i]);
+        i += 1;
+    }
+    if tail - offset < list.len() {
+        out.push(bag_tail(nodes, list, tail - offset));
+    }
+    Some(out)
+}
+
+/// Bags `list[i..]`, which is not empty, from the newest to the oldest, as `fold_peaks` does.
+fn bag_tail<N: Nodes>(nodes: &N, list: &[N::Digest], i: usize) -> N::Digest {
+    if i + 1 >= list.len() {
+        return list[i];
+    }
+    let rest = bag_tail(nodes, list, i + 1);
+    nodes.fold(&list[i], &rest)
+}
+
+/// The number of entries to fold oldest first in a peak list whose leading accumulator stands
+/// for `cut` peaks, for a proof that commits `inactive` peaks as inactive, as `range_list`
+/// computes it.
+const fn fold_count(cut: usize, inactive: usize) -> usize {
+    if cut == 0 {
+        inactive
+    } else if inactive > cut {
+        inactive - cut + 1
+    } else {
+        1
+    }
+}
+
+/// Given two range proofs whose ranges both hold `location`, of the elements `ea` from `sa`
+/// with `na` leaves, `ia` inactive peaks and digests `da`, and of `eb` from `sb` with `nb`, `ib`
+/// and `db`, finds where their computations of the root first agree on different inputs: the
+/// commitment to the size, the folding of the peaks, or the peak that holds `location`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn extract_range<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    location: u64,
+    na: u64,
+    ia: usize,
+    sa: u64,
+    ea: &[E],
+    da: &[N::Digest],
+    nb: u64,
+    ib: usize,
+    sb: u64,
+    eb: &[E],
+    db: &[N::Digest],
+) -> Option<Collision<N::Digest>>
+where
+    N::Digest: AsRef<[u8]>,
+{
+    let mut unused = Vec::new();
+    let la = match range_list(nodes, na, ia, sa, ea.len() as u64, ea, da, false, &mut unused) {
+        Ok(listed) => listed,
+        Err(_) => return None,
+    };
+    let lb = match range_list(nodes, nb, ib, sb, eb.len() as u64, eb, db, false, &mut unused) {
+        Ok(listed) => listed,
+        Err(_) => return None,
+    };
+    let fa = match fold_peaks(nodes, la.to_fold, &la.list) {
+        Some(folded) => folded,
+        None => return None,
+    };
+    let fb = match fold_peaks(nodes, lb.to_fold, &lb.list) {
+        Some(folded) => folded,
+        None => return None,
+    };
+    // Different sizes or folds: the commitments collide.
+    if !(na == nb && ia == ib && same(&fa, &fb)) {
+        return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
+    }
+    // The same size gives the same peaks. Cut both lists alike, then compare them.
+    let cut = if la.folded > lb.folded { la.folded } else { lb.folded };
+    let tail = if la.tail < lb.tail { la.tail } else { lb.tail };
+    let pa = match recut(nodes, &la, cut, tail) {
+        Some(list) => list,
+        None => return None,
+    };
+    let pb = match recut(nodes, &lb, cut, tail) {
+        Some(list) => list,
+        None => return None,
+    };
+    match walk_peaks(nodes, fold_count(cut, ia), &pa, &pb) {
+        None => return None,
+        Some((_, _, Some(collision))) => return Some(collision),
+        Some((_, _, None)) => {}
+    }
+    // The peak lists agree, so the peak that holds `location` does: walk into it.
+    let peaks = match nodes.peaks(na) {
+        Some(peaks) => peaks,
+        None => return None,
+    };
+    let mut k = 0;
+    while k < peaks.len()
+        && !(peaks[k].height < 64
+            && peaks[k].start <= location
+            && location - peaks[k].start < 1u64 << peaks[k].height)
+    {
+        k += 1;
+    }
+    if k >= peaks.len() || k < la.first || k < lb.first {
+        return None;
+    }
+    if ea.len() as u64 > u64::MAX - sa || eb.len() as u64 > u64::MAX - sb {
+        return None;
+    }
+    let inputs_a = Inputs {
+        start: sa,
+        end: sa + ea.len() as u64,
+        elements: ea,
+        siblings: &da[la.head..],
+    };
+    let inputs_b = Inputs {
+        start: sb,
+        end: sb + eb.len() as u64,
+        elements: eb,
+        siblings: &db[lb.head..],
+    };
+    let mut list = Vec::new();
+    let cursor_a = match rebuild_peaks(
+        nodes, &peaks, la.first, k, &inputs_a, 0, false, &mut unused, &mut list,
+    ) {
+        Ok(cursor) => cursor,
+        Err(_) => return None,
+    };
+    let cursor_b = match rebuild_peaks(
+        nodes, &peaks, lb.first, k, &inputs_b, 0, false, &mut unused, &mut list,
+    ) {
+        Ok(cursor) => cursor,
+        Err(_) => return None,
+    };
+    match walk_range(
+        nodes,
+        peaks[k].position,
+        peaks[k].height,
+        peaks[k].start,
+        location,
+        &inputs_a,
+        cursor_a,
+        &inputs_b,
+        cursor_b,
+    ) {
+        None => None,
+        Some((_, _, _, _, found)) => found,
+    }
 }

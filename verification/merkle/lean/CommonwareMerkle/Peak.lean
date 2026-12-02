@@ -38,6 +38,8 @@ structure Lawful (H : element.Nodes N D) (A : core.convert.AsRef D (Slice Std.U8
   commit_ok : ∀ n i f, ∃ d, H.commit nodes n i f = ok d
   /-- `backward` returns. -/
   backward_ok : ∃ o, H.backward nodes = ok o
+  /-- `peaks` returns. -/
+  peaks_ok : ∀ n, ∃ o, H.peaks nodes n = ok o
   /-- `as_ref` returns. -/
   as_ref_ok : ∀ d, ∃ s, A.as_ref d = ok s
 

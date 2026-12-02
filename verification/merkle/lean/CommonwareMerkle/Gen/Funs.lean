@@ -436,7 +436,7 @@ def range.range_layout
       else ok (some { first, last, folded := first, listed_after := after })
 
 /-- [commonware_verification_merkle::range::sibling_count]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 84:0-98:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 84:0-104:1 -/
 def range.sibling_count
   (height : Std.U32) (first : Std.U64) (start : Std.U64) («end» : Std.U64) :
   RustM Std.Usize
@@ -459,33 +459,75 @@ def range.sibling_count
           else
             let i2 ← height - 1#u32
             let half ← 1#u64 <<< i2
-            let left ← range.sibling_count i2 first start «end»
-            let i3 ← first + half
-            let right ← range.sibling_count i2 i3 start «end»
-            left + right
+            let i3 ← core.num.U64.MAX - first
+            if half > i3
+            then ok 0#usize
+            else
+              let left ← range.sibling_count i2 first start «end»
+              let i4 ← first + half
+              let right ← range.sibling_count i2 i4 start «end»
+              let i5 ← core.num.Usize.MAX - right
+              if left > i5
+              then ok core.num.Usize.MAX
+              else left + right
       else
         if height = 0#u32
         then ok 0#usize
         else
           let i ← height - 1#u32
           let half ← 1#u64 <<< i
-          let left ← range.sibling_count i first start «end»
-          let i1 ← first + half
-          let right ← range.sibling_count i i1 start «end»
-          left + right
+          let i1 ← core.num.U64.MAX - first
+          if half > i1
+          then ok 0#usize
+          else
+            let left ← range.sibling_count i first start «end»
+            let i2 ← first + half
+            let right ← range.sibling_count i i2 start «end»
+            let i3 ← core.num.Usize.MAX - right
+            if left > i3
+            then ok core.num.Usize.MAX
+            else left + right
+partial_fixpoint
+
+/-- [commonware_verification_merkle::range::total_siblings]:
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 128:0-147:1 -/
+def range.total_siblings
+  (peaks : Slice element.Peak) (k : Std.Usize) (last : Std.Usize)
+  (start : Std.U64) («end» : Std.U64) :
+  RustM (Option Std.Usize)
+  := do
+  if k >= last
+  then ok (some 0#usize)
+  else
+    let i := Slice.len peaks
+    if k >= i
+    then ok (some 0#usize)
+    else
+      let p ← Slice.index_usize peaks k
+      let count ← range.sibling_count p.height p.start start «end»
+      let i1 ← k + 1#usize
+      let o ← range.total_siblings peaks i1 last start «end»
+      match o with
+      | none => ok none
+      | some rest =>
+        let i2 ← core.num.Usize.MAX - rest
+        if count > i2
+        then ok none
+        else let i3 ← count + rest
+             ok (some i3)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::rebuild]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 135:0-203:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 167:0-237:1 -/
 def range.rebuild
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
   core.convert.AsRef E (Slice Std.U8)) (nodes : N) (position : Std.U64)
   (height : Std.U32) (first : Std.U64) (inputs : range.Inputs E Clause0_Digest)
-  (next : Std.Usize) (cursor : Std.Usize) (collect : Bool)
+  (cursor : Std.Usize) (collect : Bool)
   (collected : alloc.vec.Vec (Std.U64 × Clause0_Digest)) :
-  RustM ((core.result.Result (Clause0_Digest × Std.Usize × Std.Usize)
-    element.Error) × (alloc.vec.Vec (Std.U64 × Clause0_Digest)))
+  RustM ((core.result.Result (Clause0_Digest × Std.Usize) element.Error) ×
+    (alloc.vec.Vec (Std.U64 × Clause0_Digest)))
   := do
   if height >= 64#u32
   then ok (core.result.Result.Err element.Error.InvalidSize, collected)
@@ -498,7 +540,7 @@ def range.rebuild
       else
         let t ← Slice.index_usize inputs.siblings cursor
         let i1 ← cursor + 1#usize
-        ok (core.result.Result.Ok (t, next, i1), collected)
+        ok (core.result.Result.Ok (t, i1), collected)
     else
       if first < inputs.start
       then
@@ -513,39 +555,100 @@ def range.rebuild
           else
             let t ← Slice.index_usize inputs.siblings cursor
             let i3 ← cursor + 1#usize
-            ok (core.result.Result.Ok (t, next, i3), collected)
+            ok (core.result.Result.Ok (t, i3), collected)
         else
           if height = 0#u32
           then
+            let index ← first - inputs.start
             let i2 := Slice.len inputs.elements
-            if next >= i2
+            let i3 ← lift (UScalar.cast .U64 i2)
+            if index >= i3
             then
               ok (core.result.Result.Err element.Error.MissingElements,
                 collected)
             else
-              let t ← Slice.index_usize inputs.elements next
+              let i4 ← lift (UScalar.cast .Usize index)
+              let t ← Slice.index_usize inputs.elements i4
               let s ← coreconvertAsRefESliceU8Inst.as_ref t
               let digest ← elementNodesInst.leaf_digest nodes position s
-              let i3 ← next + 1#usize
-              ok (core.result.Result.Ok (digest, i3, cursor), collected)
+              ok (core.result.Result.Ok (digest, cursor), collected)
           else
             let (left, right) ←
               elementNodesInst.children nodes position height
             let i2 ← height - 1#u32
             let half ← 1#u64 <<< i2
+            let i3 ← core.num.U64.MAX - first
+            if half > i3
+            then
+              ok (core.result.Result.Err element.Error.InvalidSize, collected)
+            else
+              let (r, collected1) ←
+                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                  nodes left i2 first inputs cursor collect collected
+              match r with
+              | core.result.Result.Ok result =>
+                let (left_digest, cursor1) := result
+                let i4 ← first + half
+                let (r1, collected2) ←
+                  range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                    nodes right i2 i4 inputs cursor1 collect collected1
+                match r1 with
+                | core.result.Result.Ok result1 =>
+                  let (right_digest, cursor2) := result1
+                  if collect
+                  then
+                    let collected3 ←
+                      alloc.vec.Vec.push collected2 (left, left_digest)
+                    let collected4 ←
+                      alloc.vec.Vec.push collected3 (right, right_digest)
+                    let t ←
+                      elementNodesInst.node_digest nodes position left_digest
+                        right_digest
+                    ok (core.result.Result.Ok (t, cursor2), collected4)
+                  else
+                    let t ←
+                      elementNodesInst.node_digest nodes position left_digest
+                        right_digest
+                    ok (core.result.Result.Ok (t, cursor2), collected2)
+                | core.result.Result.Err _ => ok (r1, collected2)
+              | core.result.Result.Err _ => ok (r, collected1)
+      else
+        if height = 0#u32
+        then
+          let index ← first - inputs.start
+          let i := Slice.len inputs.elements
+          let i1 ← lift (UScalar.cast .U64 i)
+          if index >= i1
+          then
+            ok (core.result.Result.Err element.Error.MissingElements,
+              collected)
+          else
+            let i2 ← lift (UScalar.cast .Usize index)
+            let t ← Slice.index_usize inputs.elements i2
+            let s ← coreconvertAsRefESliceU8Inst.as_ref t
+            let digest ← elementNodesInst.leaf_digest nodes position s
+            ok (core.result.Result.Ok (digest, cursor), collected)
+        else
+          let (left, right) ← elementNodesInst.children nodes position height
+          let i ← height - 1#u32
+          let half ← 1#u64 <<< i
+          let i1 ← core.num.U64.MAX - first
+          if half > i1
+          then ok (core.result.Result.Err element.Error.InvalidSize, collected)
+          else
             let (r, collected1) ←
               range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
-                left i2 first inputs next cursor collect collected
+                left i first inputs cursor collect collected
             match r with
             | core.result.Result.Ok result =>
-              let (left_digest, next1, cursor1) := result
-              let i3 ← first + half
+              let (left_digest, cursor1) := result
+              let i2 ← first + half
               let (r1, collected2) ←
                 range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
-                  nodes right i2 i3 inputs next1 cursor1 collect collected1
+                  nodes right i i2 inputs cursor1 collect collected1
               match r1 with
               | core.result.Result.Ok result1 =>
-                let (right_digest, next2, cursor2) := result1
+                let (right_digest, cursor2) := result1
                 if collect
                 then
                   let collected3 ←
@@ -555,93 +658,43 @@ def range.rebuild
                   let t ←
                     elementNodesInst.node_digest nodes position left_digest
                       right_digest
-                  ok (core.result.Result.Ok (t, next2, cursor2), collected4)
+                  ok (core.result.Result.Ok (t, cursor2), collected4)
                 else
                   let t ←
                     elementNodesInst.node_digest nodes position left_digest
                       right_digest
-                  ok (core.result.Result.Ok (t, next2, cursor2), collected2)
+                  ok (core.result.Result.Ok (t, cursor2), collected2)
               | core.result.Result.Err _ => ok (r1, collected2)
             | core.result.Result.Err _ => ok (r, collected1)
-      else
-        if height = 0#u32
-        then
-          let i := Slice.len inputs.elements
-          if next >= i
-          then
-            ok (core.result.Result.Err element.Error.MissingElements,
-              collected)
-          else
-            let t ← Slice.index_usize inputs.elements next
-            let s ← coreconvertAsRefESliceU8Inst.as_ref t
-            let digest ← elementNodesInst.leaf_digest nodes position s
-            let i1 ← next + 1#usize
-            ok (core.result.Result.Ok (digest, i1, cursor), collected)
-        else
-          let (left, right) ← elementNodesInst.children nodes position height
-          let i ← height - 1#u32
-          let half ← 1#u64 <<< i
-          let (r, collected1) ←
-            range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
-              left i first inputs next cursor collect collected
-          match r with
-          | core.result.Result.Ok result =>
-            let (left_digest, next1, cursor1) := result
-            let i1 ← first + half
-            let (r1, collected2) ←
-              range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
-                right i i1 inputs next1 cursor1 collect collected1
-            match r1 with
-            | core.result.Result.Ok result1 =>
-              let (right_digest, next2, cursor2) := result1
-              if collect
-              then
-                let collected3 ←
-                  alloc.vec.Vec.push collected2 (left, left_digest)
-                let collected4 ←
-                  alloc.vec.Vec.push collected3 (right, right_digest)
-                let t ←
-                  elementNodesInst.node_digest nodes position left_digest
-                    right_digest
-                ok (core.result.Result.Ok (t, next2, cursor2), collected4)
-              else
-                let t ←
-                  elementNodesInst.node_digest nodes position left_digest
-                    right_digest
-                ok (core.result.Result.Ok (t, next2, cursor2), collected2)
-            | core.result.Result.Err _ => ok (r1, collected2)
-          | core.result.Result.Err _ => ok (r, collected1)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::rebuild_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 210:0-256:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 244:0-279:1 -/
 def range.rebuild_peaks
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
   core.convert.AsRef E (Slice Std.U8)) (nodes : N) (peaks : Slice element.Peak)
   (k : Std.Usize) (last : Std.Usize) (inputs : range.Inputs E Clause0_Digest)
-  (next : Std.Usize) (cursor : Std.Usize) (collect : Bool)
+  (cursor : Std.Usize) (collect : Bool)
   (collected : alloc.vec.Vec (Std.U64 × Clause0_Digest))
   (list : alloc.vec.Vec Clause0_Digest) :
-  RustM ((core.result.Result (Std.Usize × Std.Usize) element.Error) ×
-    (alloc.vec.Vec (Std.U64 × Clause0_Digest)) × (alloc.vec.Vec
-    Clause0_Digest))
+  RustM ((core.result.Result Std.Usize element.Error) × (alloc.vec.Vec
+    (Std.U64 × Clause0_Digest)) × (alloc.vec.Vec Clause0_Digest))
   := do
   if k >= last
-  then ok (core.result.Result.Ok (next, cursor), collected, list)
+  then ok (core.result.Result.Ok cursor, collected, list)
   else
     let i := Slice.len peaks
     if k >= i
-    then ok (core.result.Result.Ok (next, cursor), collected, list)
+    then ok (core.result.Result.Ok cursor, collected, list)
     else
       let peak ← Slice.index_usize peaks k
       let (r, collected1) ←
         range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
-          peak.position peak.height peak.start inputs next cursor collect
-          collected
+          peak.position peak.height peak.start inputs cursor collect collected
       match r with
       | core.result.Result.Ok result =>
-        let (digest, next1, cursor1) := result
+        let (digest, cursor1) := result
         if collect
         then
           let collected2 ←
@@ -649,40 +702,48 @@ def range.rebuild_peaks
           let list1 ← alloc.vec.Vec.push list digest
           let i1 ← k + 1#usize
           range.rebuild_peaks elementNodesInst coreconvertAsRefESliceU8Inst
-            nodes peaks i1 last inputs next1 cursor1 collect collected2 list1
+            nodes peaks i1 last inputs cursor1 collect collected2 list1
         else
           let list1 ← alloc.vec.Vec.push list digest
           let i1 ← k + 1#usize
           range.rebuild_peaks elementNodesInst coreconvertAsRefESliceU8Inst
-            nodes peaks i1 last inputs next1 cursor1 collect collected1 list1
+            nodes peaks i1 last inputs cursor1 collect collected1 list1
       | core.result.Result.Err error =>
         ok (core.result.Result.Err error, collected1, list)
 partial_fixpoint
 
-/-- [commonware_verification_merkle::range::range_list]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 298:4-301:5 -/
-@[rust_loop]
-def range.range_list_loop0
-  (start : Std.U64) («end» : Std.U64) (peaks : alloc.vec.Vec element.Peak)
-  (i : Std.Usize) (siblings : Std.Usize) (k : Std.Usize) :
-  RustM Std.Usize
+/-- [commonware_verification_merkle::range::valid_peaks]:
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 283:0-296:1 -/
+def range.valid_peaks
+  (peaks : Slice element.Peak) (k : Std.Usize) (expected : Std.U64)
+  (leaves : Std.U64) :
+  RustM Bool
   := do
-  if k < i
-  then
-    let p ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice element.Peak)
-        peaks k
-    let i1 ← range.sibling_count p.height p.start start «end»
-    let siblings1 ← siblings + i1
-    let k1 ← k + 1#usize
-    range.range_list_loop0 start «end» peaks i siblings1 k1
-  else ok siblings
+  let i := Slice.len peaks
+  if k >= i
+  then ok (expected = leaves)
+  else
+    let peak ← Slice.index_usize peaks k
+    if peak.start != expected
+    then ok false
+    else
+      if peak.height >= 64#u32
+      then ok false
+      else
+        let width ← 1#u64 <<< peak.height
+        let i1 ← core.num.U64.MAX - expected
+        if width > i1
+        then ok false
+        else
+          let i2 ← k + 1#usize
+          let i3 ← expected + width
+          range.valid_peaks peaks i2 i3 leaves
 partial_fixpoint
 
-/-- [commonware_verification_merkle::range::range_list]: loop 1:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 311:4-317:5 -/
+/-- [commonware_verification_merkle::range::range_list]: loop 0:
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 353:4-359:5 -/
 @[rust_loop]
-def range.range_list_loop1
+def range.range_list_loop0
   {Clause0_Digest : Type _} (digests : Slice Clause0_Digest) (collect : Bool)
   (collected : alloc.vec.Vec (Std.U64 × Clause0_Digest))
   (peaks : alloc.vec.Vec element.Peak) (i : Std.Usize) (leading : Std.Usize)
@@ -711,15 +772,15 @@ def range.range_list_loop1
         else ok collected
       else ok collected
     let i3 ← i1 + 1#usize
-    range.range_list_loop1 digests collect collected1 peaks i leading
+    range.range_list_loop0 digests collect collected1 peaks i leading
       listed_before list1 i3
   else ok (collected, list)
 partial_fixpoint
 
-/-- [commonware_verification_merkle::range::range_list]: loop 2:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 340:4-347:5 -/
+/-- [commonware_verification_merkle::range::range_list]: loop 1:
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 381:4-388:5 -/
 @[rust_loop]
-def range.range_list_loop2
+def range.range_list_loop1
   {Clause0_Digest : Type _} (digests : Slice Clause0_Digest) (collect : Bool)
   (collected : alloc.vec.Vec (Std.U64 × Clause0_Digest))
   (peaks : alloc.vec.Vec element.Peak) (i : Std.Usize) (i1 : Std.Usize)
@@ -745,13 +806,13 @@ def range.range_list_loop2
       else ok collected
     let list1 ← alloc.vec.Vec.push list digest
     let j1 ← j + 1#usize
-    range.range_list_loop2 digests collect collected1 peaks i i1 leading
+    range.range_list_loop1 digests collect collected1 peaks i i1 leading
       listed_before list1 j1
   else ok (collected, list)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::range_list]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 265:0-374:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 305:0-416:1 -/
 def range.range_list
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -778,121 +839,134 @@ def range.range_list
         | none =>
           ok (core.result.Result.Err element.Error.InvalidSize, collected)
         | some peaks =>
-          let s := alloc.vec.Vec.deref peaks
-          let b ← elementNodesInst.backward nodes
-          let o1 ← range.range_layout s inactive b start «end»
-          match o1 with
-          | none =>
-            ok (core.result.Result.Err element.Error.InvalidSize, collected)
-          | some layout =>
-            let leading ←
-              if layout.folded > 0#usize
-              then ok 1#usize
-              else ok 0#usize
-            let i1 := alloc.vec.Vec.len peaks
-            let after ← i1 - layout.last
-            let trailing ←
-              if layout.listed_after < after
-              then ok 1#usize
-              else ok 0#usize
-            let listed_before ← layout.first - layout.folded
-            let i2 ← leading + listed_before
-            let i3 ← i2 + layout.listed_after
-            let head ← i3 + trailing
-            let siblings ←
-              range.range_list_loop0 start «end» peaks layout.last 0#usize
-                layout.first
-            let i4 := Slice.len digests
-            let i5 ← head + siblings
-            if i4 < i5
+          let i1 := alloc.vec.Vec.len peaks
+          if i1 > 64#usize
+          then ok (core.result.Result.Err element.Error.InvalidSize, collected)
+          else
+            let s := alloc.vec.Vec.deref peaks
+            let b ← range.valid_peaks s 0#usize 0#u64 leaves
+            if b
             then
-              ok (core.result.Result.Err element.Error.MissingDigests,
-                collected)
-            else
-              let i6 := Slice.len digests
-              if i6 > i5
-              then
-                ok (core.result.Result.Err element.Error.ExtraDigests,
+              let s1 := alloc.vec.Vec.deref peaks
+              let b1 ← elementNodesInst.backward nodes
+              let o1 ← range.range_layout s1 inactive b1 start «end»
+              match o1 with
+              | none =>
+                ok (core.result.Result.Err element.Error.InvalidSize,
                   collected)
-              else
-                let (collected1, list) ←
-                  range.range_list_loop1 digests collect collected peaks
-                    layout.folded leading listed_before (alloc.vec.Vec.new
-                    Clause0_Digest) 0#usize
-                let s1 ←
-                  core.slice.index.Slice.index
-                    (core.slice.index.SliceIndexRangeFromUsizeSlice
-                    Clause0_Digest) digests { start := head }
+              | some layout =>
+                let leading ←
+                  if layout.folded > 0#usize
+                  then ok 1#usize
+                  else ok 0#usize
+                let i2 := alloc.vec.Vec.len peaks
+                let after ← i2 - layout.last
+                let trailing ←
+                  if layout.listed_after < after
+                  then ok 1#usize
+                  else ok 0#usize
+                let listed_before ← layout.first - layout.folded
+                let i3 ← leading + listed_before
+                let i4 ← i3 + layout.listed_after
+                let head ← i4 + trailing
                 let s2 := alloc.vec.Vec.deref peaks
-                let (r, collected2, list1) ←
-                  range.rebuild_peaks elementNodesInst
-                    coreconvertAsRefESliceU8Inst nodes s2 layout.first
-                    layout.last { start, «end», elements, siblings := s1 }
-                    0#usize 0#usize collect collected1 list
-                match r with
-                | core.result.Result.Ok result =>
-                  let (next, cursor) := result
-                  let (collected3, list2) ←
-                    range.range_list_loop2 digests collect collected2 peaks
-                      layout.last layout.listed_after leading listed_before
-                      list1 0#usize
-                  let list3 ←
-                    if trailing = 1#usize
-                    then
-                      do
-                      let i7 ← head - 1#usize
-                      let t ← Slice.index_usize digests i7
-                      alloc.vec.Vec.push list2 t
-                    else ok list2
-                  let i7 := Slice.len elements
-                  if next != i7
+                let o2 ←
+                  range.total_siblings s2 layout.first layout.last start
+                    «end»
+                match o2 with
+                | none =>
+                  ok (core.result.Result.Err element.Error.MissingDigests,
+                    collected)
+                | some siblings =>
+                  let i5 := Slice.len digests
+                  if i5 < head
                   then
-                    ok (core.result.Result.Err element.Error.ExtraDigests,
-                      collected3)
+                    ok (core.result.Result.Err element.Error.MissingDigests,
+                      collected)
                   else
-                    let i8 := Slice.len s1
-                    if cursor != i8
+                    let i6 := Slice.len digests
+                    let i7 ← i6 - head
+                    if i7 < siblings
                     then
-                      ok (core.result.Result.Err element.Error.ExtraDigests,
-                        collected3)
+                      ok (core.result.Result.Err element.Error.MissingDigests,
+                        collected)
                     else
-                      if layout.folded = 0#usize
+                      let i8 := Slice.len digests
+                      let i9 ← i8 - head
+                      if i9 > siblings
                       then
-                        ok (core.result.Result.Ok
-                          {
-                            list := list3,
-                            to_fold := inactive,
-                            folded := layout.folded,
-                            first := layout.first,
-                            last := layout.last
-                          }, collected3)
+                        ok (core.result.Result.Err element.Error.ExtraDigests,
+                          collected)
                       else
-                        if inactive > layout.folded
-                        then
-                          let i9 ← inactive - layout.folded
-                          let to_fold ← i9 + 1#usize
-                          ok (core.result.Result.Ok
-                            {
-                              list := list3,
-                              to_fold,
-                              folded := layout.folded,
-                              first := layout.first,
-                              last := layout.last
-                            }, collected3)
-                        else
-                          ok (core.result.Result.Ok
-                            {
-                              list := list3,
-                              to_fold := 1#usize,
-                              folded := layout.folded,
-                              first := layout.first,
-                              last := layout.last
-                            }, collected3)
-                | core.result.Result.Err error =>
-                  ok (core.result.Result.Err error, collected2)
+                        let (collected1, list) ←
+                          range.range_list_loop0 digests collect collected
+                            peaks layout.folded leading listed_before
+                            (alloc.vec.Vec.new Clause0_Digest) 0#usize
+                        let s3 ←
+                          core.slice.index.Slice.index
+                            (core.slice.index.SliceIndexRangeFromUsizeSlice
+                            Clause0_Digest) digests { start := head }
+                        let s4 := alloc.vec.Vec.deref peaks
+                        let (r, collected2, list1) ←
+                          range.rebuild_peaks elementNodesInst
+                            coreconvertAsRefESliceU8Inst nodes s4 layout.first
+                            layout.last
+                            { start, «end», elements, siblings := s3 }
+                            0#usize collect collected1 list
+                        match r with
+                        | core.result.Result.Ok result =>
+                          let (collected3, list2) ←
+                            range.range_list_loop1 digests collect collected2
+                              peaks layout.last layout.listed_after leading
+                              listed_before list1 0#usize
+                          let list3 ←
+                            if trailing = 1#usize
+                            then
+                              do
+                              let i10 ← head - 1#usize
+                              let t ← Slice.index_usize digests i10
+                              alloc.vec.Vec.push list2 t
+                            else ok list2
+                          let i10 := Slice.len elements
+                          let i11 ← lift (UScalar.cast .U64 i10)
+                          if i11 > count
+                          then
+                            ok (core.result.Result.Err
+                              element.Error.ExtraDigests, collected3)
+                          else
+                            let i12 := Slice.len s3
+                            if result != i12
+                            then
+                              ok (core.result.Result.Err
+                                element.Error.ExtraDigests, collected3)
+                            else
+                              let to_fold ←
+                                if layout.folded = 0#usize
+                                then ok inactive
+                                else
+                                  if inactive > layout.folded
+                                  then
+                                    do
+                                    let i13 ← inactive - layout.folded
+                                    i13 + 1#usize
+                                  else ok 1#usize
+                              let i13 ← layout.last + layout.listed_after
+                              ok (core.result.Result.Ok
+                                {
+                                  list := list3,
+                                  to_fold,
+                                  folded := layout.folded,
+                                  first := layout.first,
+                                  tail := i13,
+                                  head
+                                }, collected3)
+                        | core.result.Result.Err error =>
+                          ok (core.result.Result.Err error, collected2)
+            else
+              ok (core.result.Result.Err element.Error.InvalidSize, collected)
 
 /-- [commonware_verification_merkle::range::range_root]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 381:0-402:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 423:0-444:1 -/
 def range.range_root
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1061,7 +1135,7 @@ def spec.peak_digest
           else ok (core.result.Result.Err element.Error.ExtraDigests)
 
 /-- [commonware_verification_merkle::spec::claims::completeness]:
-    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 16:0-45:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 19:0-48:1 -/
 def spec.claims.completeness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1166,7 +1240,7 @@ def spec.is_collision
       spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
 
 /-- [commonware_verification_merkle::spec::extract::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 116:73-118:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 125:73-127:9 -/
 def
   spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1179,7 +1253,7 @@ def
   ok (spec.Collision.Node i t t1 t2 t3)
 
 /-- Trait implementation: [commonware_verification_merkle::spec::extract::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 116:73-118:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 125:73-127:9 -/
 @[reducible]
 def spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
   Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1193,7 +1267,7 @@ def spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
 }
 
 /-- [commonware_verification_merkle::spec::extract::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk::{closure}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 89:73-91:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 98:73-100:9 -/
 def
   spec.extract.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1206,7 +1280,7 @@ def
   ok (spec.Collision.Node i t t1 t2 t3)
 
 /-- Trait implementation: [commonware_verification_merkle::spec::extract::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk::{closure}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 89:73-91:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 98:73-100:9 -/
 @[reducible]
 def spec.extract.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
   Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1220,7 +1294,7 @@ def spec.extract.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
 }
 
 /-- [commonware_verification_merkle::spec::extract::lowest]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 27:0-42:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 36:0-51:1 -/
 def spec.extract.lowest
   {D : Type _} {T1 : Type _} (coreopsfunctionFnOnceT1TupleCollisionInst :
   core.ops.function.FnOnce T1 Unit (spec.Collision D))
@@ -1238,7 +1312,7 @@ def spec.extract.lowest
   | some _ => ok below
 
 /-- [commonware_verification_merkle::spec::extract::differs]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 22:0-24:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 31:0-33:1 -/
 def spec.extract.differs
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (da : D) (db : D) (la : D) (ra : D) (lb : D) (rb : D) :
@@ -1256,7 +1330,7 @@ def spec.extract.differs
   else ok false
 
 /-- [commonware_verification_merkle::spec::extract::walk]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 49:0-121:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 58:0-130:1 -/
 def spec.extract.walk
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1352,7 +1426,7 @@ def spec.extract.walk
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::extract::extract]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 127:0-159:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 136:0-168:1 -/
 def spec.extract.extract
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1383,7 +1457,7 @@ def spec.extract.extract
                     ok found
 
 /-- [commonware_verification_merkle::spec::claims::binding]:
-    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 52:0-84:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 55:0-87:1 -/
 def spec.claims.binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1424,7 +1498,7 @@ def spec.claims.binding
     | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::spec::extract::either]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 162:0-167:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 171:0-176:1 -/
 def spec.extract.either
   {D : Type _} (first : Option (spec.Collision D))
   (second : Option (spec.Collision D)) :
@@ -1435,7 +1509,7 @@ def spec.extract.either
   | some _ => ok first
 
 /-- [commonware_verification_merkle::spec::extract::walk_bag]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 208:0-224:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 217:0-233:1 -/
 def spec.extract.walk_bag
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1471,7 +1545,7 @@ def spec.extract.walk_bag
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::extract::walk_fold]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 175:0-204:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 184:0-213:1 -/
 def spec.extract.walk_fold
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1517,7 +1591,7 @@ def spec.extract.walk_fold
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::extract::walk_peaks]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 229:0-264:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 238:0-273:1 -/
 def spec.extract.walk_peaks
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1585,7 +1659,7 @@ def spec.extract.walk_peaks
             i3
 
 /-- [commonware_verification_merkle::spec::extract::extract_root]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 271:0-337:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 280:0-346:1 -/
 def spec.extract.extract_root
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1665,7 +1739,7 @@ def spec.extract.extract_root
       | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::spec::claims::root_binding]:
-    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 91:0-126:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 94:0-129:1 -/
 def spec.claims.root_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1713,7 +1787,7 @@ def spec.claims.root_binding
         | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::spec::claims::in_range]:
-    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 130:0-146:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 133:0-149:1 -/
 def spec.claims.in_range
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
@@ -1733,7 +1807,7 @@ def spec.claims.in_range
     | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::spec::claims::size_binding]:
-    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 152:0-185:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 155:0-188:1 -/
 def spec.claims.size_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1815,8 +1889,731 @@ def spec.claims.size_binding
           | core.result.Result.Err _ => ok true
         | core.result.Result.Err _ => ok true
 
+/-- [commonware_verification_merkle::spec::extract::fold_count]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 576:0-584:1 -/
+def spec.extract.fold_count
+  (cut : Std.Usize) (inactive : Std.Usize) : RustM Std.Usize := do
+  if cut = 0#usize
+  then ok inactive
+  else
+    if inactive > cut
+    then let i ← inactive - cut
+         i + 1#usize
+    else ok 1#usize
+
+/-- [commonware_verification_merkle::spec::extract::bag_tail]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 565:0-571:1 -/
+def spec.extract.bag_tail
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (list : Slice Clause0_Digest) (i : Std.Usize) :
+  RustM Clause0_Digest
+  := do
+  let i1 ← i + 1#usize
+  let i2 := Slice.len list
+  if i1 >= i2
+  then Slice.index_usize list i
+  else
+    let rest ← spec.extract.bag_tail elementNodesInst nodes list i1
+    let t ← Slice.index_usize list i
+    elementNodesInst.fold nodes t rest
+partial_fixpoint
+
+/-- [commonware_verification_merkle::spec::extract::recut]: loop 0:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 547:8-550:9 -/
+@[rust_loop]
+def spec.extract.recut_loop0
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (list : alloc.vec.Vec Clause0_Digest)
+  (cut : Std.Usize) (offset : Std.Usize) (acc : Clause0_Digest) (j : Std.Usize)
+  :
+  RustM Clause0_Digest
+  := do
+  let i ← cut - offset
+  if j < i
+  then
+    let t ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        Clause0_Digest) list j
+    let acc1 ← elementNodesInst.fold nodes acc t
+    let j1 ← j + 1#usize
+    spec.extract.recut_loop0 elementNodesInst nodes list cut offset acc1 j1
+  else ok acc
+partial_fixpoint
+
+/-- [commonware_verification_merkle::spec::extract::recut]: loop 1:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 554:4-557:5 -/
+@[rust_loop]
+def spec.extract.recut_loop1
+  {Clause0_Digest : Type _} (list : alloc.vec.Vec Clause0_Digest)
+  (tail : Std.Usize) (offset : Std.Usize) (out : alloc.vec.Vec Clause0_Digest)
+  (i : Std.Usize) :
+  RustM (alloc.vec.Vec Clause0_Digest)
+  := do
+  let i1 ← tail - offset
+  if i < i1
+  then
+    let t ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        Clause0_Digest) list i
+    let out1 ← alloc.vec.Vec.push out t
+    let i2 ← i + 1#usize
+    spec.extract.recut_loop1 list tail offset out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [commonware_verification_merkle::spec::extract::recut]: loop 2:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 554:4-557:5 -/
+@[rust_loop]
+def spec.extract.recut_loop2
+  {Clause0_Digest : Type _} (list : alloc.vec.Vec Clause0_Digest)
+  (tail : Std.Usize) (offset : Std.Usize) (out : alloc.vec.Vec Clause0_Digest)
+  (i : Std.Usize) :
+  RustM (alloc.vec.Vec Clause0_Digest)
+  := do
+  let i1 ← tail - offset
+  if i < i1
+  then
+    let t ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        Clause0_Digest) list i
+    let out1 ← alloc.vec.Vec.push out t
+    let i2 ← i + 1#usize
+    spec.extract.recut_loop2 list tail offset out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [commonware_verification_merkle::spec::extract::recut]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 527:0-562:1 -/
+def spec.extract.recut
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (listed : range.Listed Clause0_Digest)
+  (cut : Std.Usize) (tail : Std.Usize) :
+  RustM (Option (alloc.vec.Vec Clause0_Digest))
+  := do
+  let offset ←
+    if listed.folded > 0#usize
+    then listed.folded - 1#usize
+    else ok 0#usize
+  let i := alloc.vec.Vec.len listed.list
+  if i = 0#usize
+  then ok none
+  else
+    if cut < offset
+    then ok none
+    else
+      if tail < offset
+      then ok none
+      else
+        let i1 ← tail - offset
+        let i2 := alloc.vec.Vec.len listed.list
+        if i1 > i2
+        then ok none
+        else
+          if cut > 0#usize
+          then
+            let i3 ← cut - offset
+            let i4 := alloc.vec.Vec.len listed.list
+            if i3 > i4
+            then ok none
+            else
+              let acc ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  Clause0_Digest) listed.list 0#usize
+              let acc1 ←
+                spec.extract.recut_loop0 elementNodesInst nodes listed.list cut
+                  offset acc 1#usize
+              let out ←
+                alloc.vec.Vec.push (alloc.vec.Vec.new Clause0_Digest) acc1
+              let i5 ← cut - offset
+              let out1 ←
+                spec.extract.recut_loop1 listed.list tail offset out i5
+              let i6 ← tail - offset
+              let i7 := alloc.vec.Vec.len listed.list
+              if i6 < i7
+              then
+                let s := alloc.vec.Vec.deref listed.list
+                let t ← spec.extract.bag_tail elementNodesInst nodes s i6
+                let out2 ← alloc.vec.Vec.push out1 t
+                ok (some out2)
+              else ok (some out1)
+          else
+            let out ←
+              spec.extract.recut_loop2 listed.list tail offset
+                (alloc.vec.Vec.new Clause0_Digest) 0#usize
+            let i3 ← tail - offset
+            let i4 := alloc.vec.Vec.len listed.list
+            if i3 < i4
+            then
+              let s := alloc.vec.Vec.deref listed.list
+              let t ← spec.extract.bag_tail elementNodesInst nodes s i3
+              let out1 ← alloc.vec.Vec.push out t
+              ok (some out1)
+            else ok (some out)
+
+/-- [commonware_verification_merkle::spec::extract::walk_range::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk_range::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, E, Clause0_Digest>}::call_once]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 515:73-517:9 -/
+def
+  spec.extract.walk_range.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (c : spec.extract.walk_range.closure_1 N E Clause0_Digest) (_ : Unit) :
+  RustM (spec.Collision Clause0_Digest)
+  := do
+  let (i, t, t1, t2, t3) := c
+  ok (spec.Collision.Node i t t1 t2 t3)
+
+/-- Trait implementation: [commonware_verification_merkle::spec::extract::walk_range::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk_range::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, E, Clause0_Digest>}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 515:73-517:9 -/
+@[reducible]
+def spec.extract.walk_range.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) : core.ops.function.FnOnce
+  (spec.extract.walk_range.closure_1 N E Clause0_Digest) Unit (spec.Collision
+  Clause0_Digest) := {
+  call_once :=
+    spec.extract.walk_range.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+    elementNodesInst coreconvertAsRefESliceU8Inst
+    coreconvertAsRefClause0_DigestSliceU8Inst
+}
+
+/-- [commonware_verification_merkle::spec::extract::walk_range::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk_range::{closure}<'_0, '_1, '_2, '_3, '_4, N, E, Clause0_Digest>}::call_once]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 484:73-486:9 -/
+def
+  spec.extract.walk_range.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (c : spec.extract.walk_range.closure N E Clause0_Digest) (_ : Unit) :
+  RustM (spec.Collision Clause0_Digest)
+  := do
+  let (i, t, t1, t2, t3) := c
+  ok (spec.Collision.Node i t t1 t2 t3)
+
+/-- Trait implementation: [commonware_verification_merkle::spec::extract::walk_range::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk_range::{closure}<'_0, '_1, '_2, '_3, '_4, N, E, Clause0_Digest>}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 484:73-486:9 -/
+@[reducible]
+def spec.extract.walk_range.closure.Insts.CoreOpsFunctionFnOnceTupleCollision
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) : core.ops.function.FnOnce
+  (spec.extract.walk_range.closure N E Clause0_Digest) Unit (spec.Collision
+  Clause0_Digest) := {
+  call_once :=
+    spec.extract.walk_range.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
+    elementNodesInst coreconvertAsRefESliceU8Inst
+    coreconvertAsRefClause0_DigestSliceU8Inst
+}
+
+/-- [commonware_verification_merkle::spec::extract::walk_range]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 407:0-520:1 -/
+def spec.extract.walk_range
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (nodes : N) (position : Std.U64)
+  (height : Std.U32) (first : Std.U64) (location : Std.U64)
+  (a : range.Inputs E Clause0_Digest) (cursor_a : Std.Usize)
+  (b : range.Inputs E Clause0_Digest) (cursor_b : Std.Usize) :
+  RustM (Option (Clause0_Digest × Std.Usize × Clause0_Digest × Std.Usize ×
+    (Option (spec.Collision Clause0_Digest))))
+  := do
+  if height >= 64#u32
+  then ok none
+  else
+    if height = 0#u32
+    then
+      if location < a.start
+      then ok none
+      else
+        let i ← location - a.start
+        let i1 := Slice.len a.elements
+        let i2 ← lift (UScalar.cast .U64 i1)
+        if i >= i2
+        then ok none
+        else
+          if location < b.start
+          then ok none
+          else
+            let i3 ← location - b.start
+            let i4 := Slice.len b.elements
+            let i5 ← lift (UScalar.cast .U64 i4)
+            if i3 >= i5
+            then ok none
+            else
+              let i6 ← lift (UScalar.cast .Usize i)
+              let t ← Slice.index_usize a.elements i6
+              let ea ← coreconvertAsRefESliceU8Inst.as_ref t
+              let i7 ← lift (UScalar.cast .Usize i3)
+              let t1 ← Slice.index_usize b.elements i7
+              let eb ← coreconvertAsRefESliceU8Inst.as_ref t1
+              let da ← elementNodesInst.leaf_digest nodes position ea
+              let db ← elementNodesInst.leaf_digest nodes position eb
+              let b1 ← spec.bytes_eq ea eb
+              if b1
+              then ok (some (da, cursor_a, db, cursor_b, none))
+              else
+                let b2 ←
+                  spec.same coreconvertAsRefClause0_DigestSliceU8Inst da db
+                if b2
+                then
+                  ok (some (da, cursor_a, db, cursor_b, some
+                    (spec.Collision.Leaf position)))
+                else ok (some (da, cursor_a, db, cursor_b, none))
+    else
+      let (left, right) ← elementNodesInst.children nodes position height
+      let i ← height - 1#u32
+      let half ← 1#u64 <<< i
+      let i1 ← core.num.U64.MAX - first
+      if half > i1
+      then ok none
+      else
+        if location < first
+        then
+          let o ←
+            spec.extract.walk_range elementNodesInst
+              coreconvertAsRefESliceU8Inst
+              coreconvertAsRefClause0_DigestSliceU8Inst nodes left i first
+              location a cursor_a b cursor_b
+          match o with
+          | none => ok none
+          | some result =>
+            let (la, cursor_a1, lb, cursor_b1, found) := result
+            let i2 ← first + half
+            let (r, unused) ←
+              range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
+                right i i2 a cursor_a1 false (alloc.vec.Vec.new (Std.U64 ×
+                Clause0_Digest))
+            match r with
+            | core.result.Result.Ok result1 =>
+              let (ra, cursor_a2) := result1
+              let (r1, _) ←
+                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                  nodes right i i2 b cursor_b1 false unused
+              match r1 with
+              | core.result.Result.Ok result2 =>
+                let (rb, cursor_b2) := result2
+                let da ← elementNodesInst.node_digest nodes position la ra
+                let db ← elementNodesInst.node_digest nodes position lb rb
+                let b1 ←
+                  spec.extract.differs
+                    coreconvertAsRefClause0_DigestSliceU8Inst da db la ra lb rb
+                let found1 ←
+                  spec.extract.lowest
+                    (spec.extract.walk_range.closure.Insts.CoreOpsFunctionFnOnceTupleCollision
+                    elementNodesInst coreconvertAsRefESliceU8Inst
+                    coreconvertAsRefClause0_DigestSliceU8Inst) found b1
+                    (position, la, ra, lb, rb)
+                ok (some (da, cursor_a2, db, cursor_b2, found1))
+              | core.result.Result.Err _ => ok none
+            | core.result.Result.Err _ => ok none
+        else
+          let i2 ← location - first
+          if i2 < half
+          then
+            let o ←
+              spec.extract.walk_range elementNodesInst
+                coreconvertAsRefESliceU8Inst
+                coreconvertAsRefClause0_DigestSliceU8Inst nodes left i first
+                location a cursor_a b cursor_b
+            match o with
+            | none => ok none
+            | some result =>
+              let (la, cursor_a1, lb, cursor_b1, found) := result
+              let i3 ← first + half
+              let (r, unused) ←
+                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                  nodes right i i3 a cursor_a1 false (alloc.vec.Vec.new
+                  (Std.U64 × Clause0_Digest))
+              match r with
+              | core.result.Result.Ok result1 =>
+                let (ra, cursor_a2) := result1
+                let (r1, _) ←
+                  range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                    nodes right i i3 b cursor_b1 false unused
+                match r1 with
+                | core.result.Result.Ok result2 =>
+                  let (rb, cursor_b2) := result2
+                  let da ← elementNodesInst.node_digest nodes position la ra
+                  let db ← elementNodesInst.node_digest nodes position lb rb
+                  let b1 ←
+                    spec.extract.differs
+                      coreconvertAsRefClause0_DigestSliceU8Inst da db la ra lb
+                      rb
+                  let found1 ←
+                    spec.extract.lowest
+                      (spec.extract.walk_range.closure.Insts.CoreOpsFunctionFnOnceTupleCollision
+                      elementNodesInst coreconvertAsRefESliceU8Inst
+                      coreconvertAsRefClause0_DigestSliceU8Inst) found b1
+                      (position, la, ra, lb, rb)
+                  ok (some (da, cursor_a2, db, cursor_b2, found1))
+                | core.result.Result.Err _ => ok none
+              | core.result.Result.Err _ => ok none
+          else
+            let (r, unused) ←
+              range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
+                left i first a cursor_a false (alloc.vec.Vec.new (Std.U64 ×
+                Clause0_Digest))
+            match r with
+            | core.result.Result.Ok result =>
+              let (la, cursor_a1) := result
+              let (r1, _) ←
+                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                  nodes left i first b cursor_b false unused
+              match r1 with
+              | core.result.Result.Ok result1 =>
+                let (lb, cursor_b1) := result1
+                let i3 ← first + half
+                let o ←
+                  spec.extract.walk_range elementNodesInst
+                    coreconvertAsRefESliceU8Inst
+                    coreconvertAsRefClause0_DigestSliceU8Inst nodes right i i3
+                    location a cursor_a1 b cursor_b1
+                match o with
+                | none => ok none
+                | some result2 =>
+                  let (ra, cursor_a2, rb, cursor_b2, found) := result2
+                  let da ← elementNodesInst.node_digest nodes position la ra
+                  let db ← elementNodesInst.node_digest nodes position lb rb
+                  let b1 ←
+                    spec.extract.differs
+                      coreconvertAsRefClause0_DigestSliceU8Inst da db la ra lb
+                      rb
+                  let found1 ←
+                    spec.extract.lowest
+                      (spec.extract.walk_range.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision
+                      elementNodesInst coreconvertAsRefESliceU8Inst
+                      coreconvertAsRefClause0_DigestSliceU8Inst) found b1
+                      (position, la, ra, lb, rb)
+                  ok (some (da, cursor_a2, db, cursor_b2, found1))
+              | core.result.Result.Err _ => ok none
+            | core.result.Result.Err _ => ok none
+partial_fixpoint
+
+/-- [commonware_verification_merkle::spec::extract::extract_range]: loop 0:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 651:4-657:5 -/
+@[rust_loop]
+def spec.extract.extract_range_loop
+  (location : Std.U64) (peaks : alloc.vec.Vec element.Peak) (k : Std.Usize) :
+  RustM Std.Usize
+  := do
+  let i := alloc.vec.Vec.len peaks
+  if k < i
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice element.Peak)
+        peaks k
+    if p.height < 64#u32
+    then
+      if p.start <= location
+      then
+        let i1 ← location - p.start
+        let i2 ← 1#u64 <<< p.height
+        if i1 < i2
+        then ok k
+        else
+          let k1 ← k + 1#usize
+          spec.extract.extract_range_loop location peaks k1
+      else
+        let k1 ← k + 1#usize
+        spec.extract.extract_range_loop location peaks k1
+    else
+      let k1 ← k + 1#usize
+      spec.extract.extract_range_loop location peaks k1
+  else ok k
+partial_fixpoint
+
+/-- [commonware_verification_merkle::spec::extract::extract_range]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 591:0-703:1 -/
+def spec.extract.extract_range
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (nodes : N) (location : Std.U64)
+  (na : Std.U64) (ia : Std.Usize) (sa : Std.U64) (ea : Slice E)
+  (da : Slice Clause0_Digest) (nb : Std.U64) (ib : Std.Usize) (sb : Std.U64)
+  (eb : Slice E) (db : Slice Clause0_Digest) :
+  RustM (Option (spec.Collision Clause0_Digest))
+  := do
+  let i := Slice.len ea
+  let i1 ← lift (UScalar.cast .U64 i)
+  let (r, unused) ←
+    range.range_list elementNodesInst coreconvertAsRefESliceU8Inst nodes na ia
+      sa i1 ea da false (alloc.vec.Vec.new (Std.U64 × Clause0_Digest))
+  match r with
+  | core.result.Result.Ok listed =>
+    let i2 := Slice.len eb
+    let i3 ← lift (UScalar.cast .U64 i2)
+    let (r1, unused1) ←
+      range.range_list elementNodesInst coreconvertAsRefESliceU8Inst nodes nb
+        ib sb i3 eb db false unused
+    match r1 with
+    | core.result.Result.Ok listed1 =>
+      let s := alloc.vec.Vec.deref listed.list
+      let o ← element.fold_peaks elementNodesInst nodes listed.to_fold s
+      match o with
+      | none => ok none
+      | some folded =>
+        let s1 := alloc.vec.Vec.deref listed1.list
+        let o1 ← element.fold_peaks elementNodesInst nodes listed1.to_fold s1
+        match o1 with
+        | none => ok none
+        | some folded1 =>
+          if na = nb
+          then
+            if ia = ib
+            then
+              let b ←
+                spec.same coreconvertAsRefClause0_DigestSliceU8Inst folded
+                  folded1
+              if b
+              then
+                let cut ←
+                  if listed.folded > listed1.folded
+                  then ok listed.folded
+                  else ok listed1.folded
+                let tail ←
+                  if listed.tail < listed1.tail
+                  then ok listed.tail
+                  else ok listed1.tail
+                let o2 ←
+                  spec.extract.recut elementNodesInst nodes listed cut tail
+                match o2 with
+                | none => ok none
+                | some list =>
+                  let o3 ←
+                    spec.extract.recut elementNodesInst nodes listed1 cut tail
+                  match o3 with
+                  | none => ok none
+                  | some list1 =>
+                    let i4 ← spec.extract.fold_count cut ia
+                    let s2 := alloc.vec.Vec.deref list
+                    let s3 := alloc.vec.Vec.deref list1
+                    let o4 ←
+                      spec.extract.walk_peaks elementNodesInst
+                        coreconvertAsRefClause0_DigestSliceU8Inst nodes i4 s2
+                        s3
+                    match o4 with
+                    | none => ok none
+                    | some t =>
+                      let (_, _, o5) := t
+                      match o5 with
+                      | none =>
+                        let o6 ← elementNodesInst.peaks nodes na
+                        match o6 with
+                        | none => ok none
+                        | some peaks =>
+                          let k ←
+                            spec.extract.extract_range_loop location peaks
+                              0#usize
+                          let i5 := alloc.vec.Vec.len peaks
+                          if k >= i5
+                          then ok none
+                          else
+                            if k < listed.first
+                            then ok none
+                            else
+                              if k < listed1.first
+                              then ok none
+                              else
+                                let i6 := Slice.len ea
+                                let i7 ← lift (UScalar.cast .U64 i6)
+                                let i8 ← core.num.U64.MAX - sa
+                                if i7 > i8
+                                then ok none
+                                else
+                                  let i9 := Slice.len eb
+                                  let i10 ← lift (UScalar.cast .U64 i9)
+                                  let i11 ← core.num.U64.MAX - sb
+                                  if i10 > i11
+                                  then ok none
+                                  else
+                                    let i12 := Slice.len ea
+                                    let i13 ← lift (UScalar.cast .U64 i12)
+                                    let i14 ← sa + i13
+                                    let s4 ←
+                                      core.slice.index.Slice.index
+                                        (core.slice.index.SliceIndexRangeFromUsizeSlice
+                                        Clause0_Digest) da
+                                        { start := listed.head }
+                                    let i15 := Slice.len eb
+                                    let i16 ← lift (UScalar.cast .U64 i15)
+                                    let i17 ← sb + i16
+                                    let s5 ←
+                                      core.slice.index.Slice.index
+                                        (core.slice.index.SliceIndexRangeFromUsizeSlice
+                                        Clause0_Digest) db
+                                        { start := listed1.head }
+                                    let s6 := alloc.vec.Vec.deref peaks
+                                    let (r2, unused2, list2) ←
+                                      range.rebuild_peaks elementNodesInst
+                                        coreconvertAsRefESliceU8Inst nodes s6
+                                        listed.first k
+                                        {
+                                          start := sa,
+                                          «end» := i14,
+                                          elements := ea,
+                                          siblings := s4
+                                        } 0#usize false unused1
+                                        (alloc.vec.Vec.new Clause0_Digest)
+                                    match r2 with
+                                    | core.result.Result.Ok cursor =>
+                                      let s7 := alloc.vec.Vec.deref peaks
+                                      let (r3, _, _) ←
+                                        range.rebuild_peaks elementNodesInst
+                                          coreconvertAsRefESliceU8Inst nodes s7
+                                          listed1.first k
+                                          {
+                                            start := sb,
+                                            «end» := i17,
+                                            elements := eb,
+                                            siblings := s5
+                                          } 0#usize false unused2 list2
+                                      match r3 with
+                                      | core.result.Result.Ok cursor1 =>
+                                        let p ←
+                                          alloc.vec.Vec.index
+                                            (core.slice.index.SliceIndexUsizeSlice
+                                            element.Peak) peaks k
+                                        let o7 ←
+                                          spec.extract.walk_range
+                                            elementNodesInst
+                                            coreconvertAsRefESliceU8Inst
+                                            coreconvertAsRefClause0_DigestSliceU8Inst
+                                            nodes p.position p.height 
+                                            p.start location
+                                            {
+                                              start := sa,
+                                              «end» := i14,
+                                              elements := ea,
+                                              siblings := s4
+                                            } cursor
+                                            {
+                                              start := sb,
+                                              «end» := i17,
+                                              elements := eb,
+                                              siblings := s5
+                                            } cursor1
+                                        match o7 with
+                                        | none => ok none
+                                        | some t1 =>
+                                          let (_, _, _, _, found) := t1
+                                          ok found
+                                      | core.result.Result.Err _ => ok none
+                                    | core.result.Result.Err _ => ok none
+                      | some _ => ok o5
+              else ok (some (spec.Collision.Commit na ia folded nb ib folded1))
+            else ok (some (spec.Collision.Commit na ia folded nb ib folded1))
+          else ok (some (spec.Collision.Commit na ia folded nb ib folded1))
+    | core.result.Result.Err _ => ok none
+  | core.result.Result.Err _ => ok none
+
+/-- [commonware_verification_merkle::spec::claims::range_binding]:
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 197:0-250:1 -/
+def spec.claims.range_binding
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (nodes : N) (location : Std.U64)
+  (na : Std.U64) (ia : Std.Usize) (sa : Std.U64) (ea : Slice E)
+  (da : Slice Clause0_Digest) (nb : Std.U64) (ib : Std.Usize) (sb : Std.U64)
+  (eb : Slice E) (db : Slice Clause0_Digest) :
+  RustM Bool
+  := do
+  let i := Slice.len da
+  if i = core.num.Usize.MAX
+  then ok true
+  else
+    let i1 := Slice.len db
+    if i1 = core.num.Usize.MAX
+    then ok true
+    else
+      let i2 := Slice.len ea
+      if i2 = core.num.Usize.MAX
+      then ok true
+      else
+        let i3 := Slice.len eb
+        if i3 = core.num.Usize.MAX
+        then ok true
+        else
+          if location < sa
+          then ok true
+          else
+            let i4 ← location - sa
+            let i5 := Slice.len ea
+            let i6 ← lift (UScalar.cast .U64 i5)
+            if i4 >= i6
+            then ok true
+            else
+              if location < sb
+              then ok true
+              else
+                let i7 ← location - sb
+                let i8 := Slice.len eb
+                let i9 ← lift (UScalar.cast .U64 i8)
+                if i7 >= i9
+                then ok true
+                else
+                  let i10 ← lift (UScalar.cast .Usize i4)
+                  let t ← Slice.index_usize ea i10
+                  let a ← coreconvertAsRefESliceU8Inst.as_ref t
+                  let i11 ← lift (UScalar.cast .Usize i7)
+                  let t1 ← Slice.index_usize eb i11
+                  let b ← coreconvertAsRefESliceU8Inst.as_ref t1
+                  let b1 ← spec.bytes_eq a b
+                  if b1
+                  then ok true
+                  else
+                    let i12 := Slice.len ea
+                    let i13 ← lift (UScalar.cast .U64 i12)
+                    let (r, unused) ←
+                      range.range_root elementNodesInst
+                        coreconvertAsRefESliceU8Inst nodes na ia sa i13 ea da
+                        false (alloc.vec.Vec.new (Std.U64 × Clause0_Digest))
+                    let i14 := Slice.len eb
+                    let i15 ← lift (UScalar.cast .U64 i14)
+                    let (r1, _) ←
+                      range.range_root elementNodesInst
+                        coreconvertAsRefESliceU8Inst nodes nb ib sb i15 eb db
+                        false unused
+                    match r with
+                    | core.result.Result.Ok ra =>
+                      match r1 with
+                      | core.result.Result.Ok rb =>
+                        let b2 ←
+                          spec.same coreconvertAsRefClause0_DigestSliceU8Inst
+                            ra rb
+                        if b2
+                        then
+                          let o ←
+                            spec.extract.extract_range elementNodesInst
+                              coreconvertAsRefESliceU8Inst
+                              coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                              location na ia sa ea da nb ib sb eb db
+                          match o with
+                          | none => ok false
+                          | some collision =>
+                            spec.is_collision elementNodesInst
+                              coreconvertAsRefClause0_DigestSliceU8Inst nodes a
+                              b collision
+                        else ok true
+                      | core.result.Result.Err _ => ok true
+                    | core.result.Result.Err _ => ok true
+
 /-- [commonware_verification_merkle::spec::extract::extract_commit]:
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 344:0-385:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 353:0-394:1 -/
 def spec.extract.extract_commit
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (la : Std.U64) (a : Slice Std.U8) (na : Std.U64)

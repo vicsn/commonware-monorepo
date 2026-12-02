@@ -55,6 +55,13 @@ Only Rust:
   - `size_binding`: two proofs at the same location, of any elements, that `root_digest`
     accepts with the same root but that claim different leaf counts or inactive peaks yield a
     collision of `commit`. The root commits to the size.
+  - `range_binding`: two range proofs whose ranges both hold a location, that give different
+    elements there and that production's `range_root` accepts with the same root, yield a hash
+    collision, which `extract_range` finds. Both proofs are the adversary's, including their
+    ranges, leaf counts and inactive peaks. `range_root` runs
+    [`range.rs`](../../storage/src/merkle/proof/range.rs), the reconstruction production's
+    `verify_range_inclusion` uses, so this binds every location that a range or
+    single-element proof opens.
 What is proved follows from one rule: **every function of `spec::claims` returns `true` on
 every input, for every implementation of its traits whose functions return.** The traits are
 `Nodes`, whose geometry (`children`, `layout`, `backward`) and hash (`leaf_digest`,

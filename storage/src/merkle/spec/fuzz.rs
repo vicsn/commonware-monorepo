@@ -114,3 +114,35 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
     }
     panic!("the peaks of {leaves} leaves end at {start}");
 }
+
+/// Run the formally verified range binding claim on two range proofs of the structure of family
+/// `F`: `honest` of `honest_elements` from `honest_start`, and `other` of `other_elements` from
+/// `other_start`, at `location`, which both ranges must hold. Returns `false` if the claim
+/// fails, which with SHA-256 would show a hash collision.
+#[allow(clippy::too_many_arguments)]
+pub fn check_range_claims<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    location: u64,
+    honest_start: u64,
+    honest_elements: &[Vec<u8>],
+    honest: &Proof<F, H::Digest>,
+    other_start: u64,
+    other_elements: &[Vec<u8>],
+    other: &Proof<F, H::Digest>,
+) -> bool {
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    super::claims::range_binding(
+        &nodes,
+        location,
+        *honest.leaves,
+        honest.inactive_peaks,
+        honest_start,
+        honest_elements,
+        &honest.digests,
+        *other.leaves,
+        other.inactive_peaks,
+        other_start,
+        other_elements,
+        &other.digests,
+    )
+}

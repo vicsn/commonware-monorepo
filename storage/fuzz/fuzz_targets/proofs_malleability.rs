@@ -7,6 +7,7 @@ use commonware_storage::{
     bmt::Builder as BmtBuilder,
     merkle::{
         Bagging, Bagging::ForwardFold, Family as MerkleFamily, Location, check_element_claims,
+        check_range_claims,
         hasher::Standard, mem::Mem, mmb, mmr, verification,
     },
 };
@@ -229,6 +230,39 @@ fn fuzz_range_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
     };
     let range_elements: Vec<Digest> = digests[start_idx..start_idx + range_len].to_vec();
     assert!(original_proof.verify_range_inclusion(&hasher, start_loc, &range_elements, &root));
+
+    // The formally verified range binding claim, at every location of the range, against the
+    // original proof with one element changed and against each mutated proof.
+    let bytes: Vec<Vec<u8>> = range_elements.iter().map(|d| d.as_ref().to_vec()).collect();
+    for offset in 0..range_len {
+        let location = start_idx as u64 + offset as u64;
+        let mut changed = bytes.clone();
+        changed[offset][0] ^= 1;
+        assert!(check_range_claims::<F, _>(
+            &hasher,
+            location,
+            start_idx as u64,
+            &bytes,
+            &original_proof,
+            start_idx as u64,
+            &changed,
+            &original_proof,
+        ));
+        for mutation in &input.mutations {
+            let mut mutated_proof = original_proof.clone();
+            mutate_proof_bytes(&mut mutated_proof, mutation, &256);
+            assert!(check_range_claims::<F, _>(
+                &hasher,
+                location,
+                start_idx as u64,
+                &bytes,
+                &original_proof,
+                start_idx as u64,
+                &changed,
+                &mutated_proof,
+            ));
+        }
+    }
 
     let mut mutated_proof = original_proof.clone();
     mutated_proof.inactive_peaks ^= input.inactive_peaks_mask.get();
