@@ -62,7 +62,25 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
                 location - start,
                 &mut path,
             );
-            return super::claims::root_binding(
+            return super::claims::in_range(
+                &nodes,
+                *other.leaves,
+                other.inactive_peaks,
+                location,
+                element,
+                &other.digests,
+            ) && super::claims::size_binding(
+                &nodes,
+                location,
+                stored,
+                *honest.leaves,
+                honest.inactive_peaks,
+                &honest.digests,
+                element,
+                *other.leaves,
+                other.inactive_peaks,
+                &other.digests,
+            ) && super::claims::root_binding(
                 &nodes,
                 location,
                 stored,

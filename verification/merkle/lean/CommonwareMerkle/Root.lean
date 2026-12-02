@@ -765,7 +765,7 @@ elements that are accepted with the same root. -/
     (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
     (db : Slice D) (rooma : da.length < Usize.max) (roomb : db.length < Usize.max) :
     extract_root H A nodes location a na ia da b nb ib db ⦃ r =>
-      a ≠ b → ∀ ra rb, Accepts law na ia location a da ra →
+      (a ≠ b ∨ na ≠ nb ∨ ia ≠ ib) → ∀ ra rb, Accepts law na ia location a da ra →
         Accepts law nb ib location b db rb → viewF law ra = viewF law rb →
         ∃ c, r = some c ∧ Collides law a b c ⦄ := by
   unfold extract_root
@@ -879,6 +879,7 @@ elements that are accepted with the same root. -/
     change (ok found : Result _) ⦃ _ ⦄
     rw [Std.WP.spec_ok]
     intro differ _ _ _ _ _
+    replace differ : a ≠ b := by simpa using differ
     simp only at o6_post
     obtain ⟨ha, hb, coll', needs'⟩ := o6_post
     rw [← i_post, ← cursor_post, ha] at hra

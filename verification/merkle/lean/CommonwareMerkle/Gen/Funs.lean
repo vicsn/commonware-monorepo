@@ -321,7 +321,7 @@ def element.opened_peaks
                 ok (core.result.Result.Ok v)
 
 /-- [commonware_verification_merkle::element::root_digest]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 252:0-272:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 252:0-275:1 -/
 def element.root_digest
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
@@ -329,22 +329,25 @@ def element.root_digest
   (digests : Slice Clause0_Digest) :
   RustM (core.result.Result Clause0_Digest element.Error)
   := do
-  let o ← NodesInst.layout nodes leaves inactive location
-  match o with
-  | none => ok (core.result.Result.Err element.Error.InvalidSize)
-  | some layout =>
-    let r ←
-      element.opened_peaks NodesInst nodes layout location element1 digests
-    match r with
-    | core.result.Result.Ok peaks =>
-      let s := alloc.vec.Vec.deref peaks
-      let o1 ← element.fold_peaks NodesInst nodes layout.to_fold s
-      match o1 with
-      | none => ok (core.result.Result.Err element.Error.InvalidProof)
-      | some folded =>
-        let t ← NodesInst.commit nodes leaves inactive folded
-        ok (core.result.Result.Ok t)
-    | core.result.Result.Err error => ok (core.result.Result.Err error)
+  if location >= leaves
+  then ok (core.result.Result.Err element.Error.Outside)
+  else
+    let o ← NodesInst.layout nodes leaves inactive location
+    match o with
+    | none => ok (core.result.Result.Err element.Error.InvalidSize)
+    | some layout =>
+      let r ←
+        element.opened_peaks NodesInst nodes layout location element1 digests
+      match r with
+      | core.result.Result.Ok peaks =>
+        let s := alloc.vec.Vec.deref peaks
+        let o1 ← element.fold_peaks NodesInst nodes layout.to_fold s
+        match o1 with
+        | none => ok (core.result.Result.Err element.Error.InvalidProof)
+        | some folded =>
+          let t ← NodesInst.commit nodes leaves inactive folded
+          ok (core.result.Result.Ok t)
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [commonware_verification_merkle::spec::bytes_eq]: loop 0:
     Source: 'src/../../../storage/src/merkle/spec.rs', lines 149:4-156:1 -/
@@ -1125,6 +1128,109 @@ def spec.claims.root_binding
             let b2 ←
               spec.same coreconvertAsRefClause0_DigestSliceU8Inst ra rb
             if b2
+            then
+              let o ←
+                spec.extract.extract_root elementNodesInst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes location a na
+                  ia da b nb ib db
+              match o with
+              | none => ok false
+              | some collision =>
+                spec.is_collision elementNodesInst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes a b collision
+            else ok true
+          | core.result.Result.Err _ => ok true
+        | core.result.Result.Err _ => ok true
+
+/-- [commonware_verification_merkle::spec::claims::in_range]:
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 130:0-146:1 -/
+def spec.claims.in_range
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
+  (location : Std.U64) (element1 : Slice Std.U8)
+  (digests : Slice Clause0_Digest) :
+  RustM Bool
+  := do
+  let i := Slice.len digests
+  if i = core.num.Usize.MAX
+  then ok true
+  else
+    let r ←
+      element.root_digest elementNodesInst nodes leaves inactive location
+        element1 digests
+    match r with
+    | core.result.Result.Ok _ => ok (location < leaves)
+    | core.result.Result.Err _ => ok true
+
+/-- [commonware_verification_merkle::spec::claims::size_binding]:
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 152:0-185:1 -/
+def spec.claims.size_binding
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (location : Std.U64) (a : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
+  (da : Slice Clause0_Digest) (b : Slice Std.U8) (nb : Std.U64)
+  (ib : Std.Usize) (db : Slice Clause0_Digest) :
+  RustM Bool
+  := do
+  if na = nb
+  then
+    if ia = ib
+    then ok true
+    else
+      let i := Slice.len da
+      if i = core.num.Usize.MAX
+      then ok true
+      else
+        let i1 := Slice.len db
+        if i1 = core.num.Usize.MAX
+        then ok true
+        else
+          let r ←
+            element.root_digest elementNodesInst nodes na ia location a da
+          let r1 ←
+            element.root_digest elementNodesInst nodes nb ib location b db
+          match r with
+          | core.result.Result.Ok ra =>
+            match r1 with
+            | core.result.Result.Ok rb =>
+              let b1 ←
+                spec.same coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+              if b1
+              then
+                let o ←
+                  spec.extract.extract_root elementNodesInst
+                    coreconvertAsRefClause0_DigestSliceU8Inst nodes location a
+                    na ia da b nb ib db
+                match o with
+                | none => ok false
+                | some collision =>
+                  spec.is_collision elementNodesInst
+                    coreconvertAsRefClause0_DigestSliceU8Inst nodes a b
+                    collision
+              else ok true
+            | core.result.Result.Err _ => ok true
+          | core.result.Result.Err _ => ok true
+  else
+    let i := Slice.len da
+    if i = core.num.Usize.MAX
+    then ok true
+    else
+      let i1 := Slice.len db
+      if i1 = core.num.Usize.MAX
+      then ok true
+      else
+        let r ←
+          element.root_digest elementNodesInst nodes na ia location a da
+        let r1 ←
+          element.root_digest elementNodesInst nodes nb ib location b db
+        match r with
+        | core.result.Result.Ok ra =>
+          match r1 with
+          | core.result.Result.Ok rb =>
+            let b1 ←
+              spec.same coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+            if b1
             then
               let o ←
                 spec.extract.extract_root elementNodesInst
