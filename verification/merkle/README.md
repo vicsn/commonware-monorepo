@@ -164,5 +164,9 @@ and Lean `v4.36.0-rc2` with the Aeneas library at `8f4466db`.
 verification/merkle/check.sh   # fuzzing of the claims, reproducible extraction, Lean proofs
 ```
 
+The fuzz targets run in the background while the extraction and the Lean build run. For a quick
+loop on the proofs, `FAST=1 verification/merkle/check.sh CommonwareMerkle.Claims` skips the fuzz
+targets and builds only the named Lean targets. Run the full script before each commit.
+
 `lean/extract.sh` regenerates `lean/CommonwareMerkle/Gen` after a change to `element.rs` or
 `spec.rs`; commit the result.
