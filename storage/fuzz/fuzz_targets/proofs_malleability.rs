@@ -6,9 +6,12 @@ use commonware_cryptography::{Hasher as _, Sha256, sha256::Digest};
 use commonware_storage::{
     bmt::Builder as BmtBuilder,
     merkle::{
-        Bagging, Bagging::ForwardFold, Family as MerkleFamily, Location, check_element_claims,
-        check_range_claims,
-        hasher::Standard, mem::Mem, mmb, mmr, verification,
+        Bagging, Bagging::ForwardFold, Family as MerkleFamily, Location,
+        hasher::Standard,
+        mem::Mem,
+        mmb, mmr,
+        spec::{check_element_claims, check_range_claims},
+        verification,
     },
 };
 use futures::executor::block_on;
