@@ -10,7 +10,7 @@
 
 use super::{
     super::proof::element::{Nodes, fold_peaks, opened_peaks},
-    Collision, bytes_eq,
+    Collision, bytes_eq, same,
 };
 
 /// One step of [`walk`]: the digests both openings give for a subtree, the indices of their
@@ -18,9 +18,9 @@ use super::{
 type Walk<D> = (D, usize, D, usize, Option<Collision<D>>);
 
 /// Whether two node inputs `(la, ra)` and `(lb, rb)` differ while their digests `da` and `db`
-/// agree.
-fn differs<D: PartialEq>(da: &D, db: &D, la: &D, ra: &D, lb: &D, rb: &D) -> bool {
-    *da == *db && !(*la == *lb && *ra == *rb)
+/// agree, all compared by bytes.
+fn differs<D: AsRef<[u8]>>(da: &D, db: &D, la: &D, ra: &D, lb: &D, rb: &D) -> bool {
+    same(da, db) && !(same(la, lb) && same(ra, rb))
 }
 
 /// `below` if a collision was found there, otherwise the collision at this node if `here`.
@@ -59,12 +59,12 @@ fn walk<N: Nodes>(
     cb: usize,
 ) -> Option<Walk<N::Digest>>
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     if height == 0 {
         let da = nodes.leaf_digest(position, a);
         let db = nodes.leaf_digest(position, b);
-        let found = if !bytes_eq(a, b) && da == db {
+        let found = if !bytes_eq(a, b) && same(&da, &db) {
             Some(Collision::Leaf(position))
         } else {
             None
@@ -136,7 +136,7 @@ pub(crate) fn extract<N: Nodes>(
     pb: &[N::Digest],
 ) -> Option<Collision<N::Digest>>
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     if height >= 64 || location < start || location - start >= 1u64 << height {
         return None;
@@ -182,7 +182,7 @@ fn walk_fold<N: Nodes>(
     end: usize,
 ) -> Option<Folded<N::Digest>>
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     if i >= end {
         return Some((acc_a, acc_b, None));
@@ -207,7 +207,7 @@ where
 /// and records the lowest fold whose digests agree on different inputs.
 fn walk_bag<N: Nodes>(nodes: &N, pa: &[N::Digest], pb: &[N::Digest], i: usize) -> Folded<N::Digest>
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     if i + 1 >= pa.len() {
         return (pa[i], pb[i], None);
@@ -233,7 +233,7 @@ fn walk_peaks<N: Nodes>(
     pb: &[N::Digest],
 ) -> Option<Folded<N::Digest>>
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     if pa.is_empty() || pa.len() != pb.len() {
         return None;
@@ -281,7 +281,7 @@ pub(crate) fn extract_root<N: Nodes>(
     db: &[N::Digest],
 ) -> Option<Collision<N::Digest>>
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     let la = match nodes.layout(na, ia, location) {
         Some(layout) => layout,
@@ -308,7 +308,7 @@ where
         None => return None,
     };
     // Different leaf counts, inactive boundaries or folded peaks: the commitments collide.
-    if !(na == nb && ia == ib && fa == fb) {
+    if !(na == nb && ia == ib && same(&fa, &fb)) {
         return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
     }
     // The same leaf count and boundary give the same layout, so the peak lists line up.

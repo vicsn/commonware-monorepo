@@ -54,8 +54,10 @@ Rust, and three Lean statements:
   `true` on every input.
 - [`lean/CommonwareMerkle/Assumptions.lean`](lean/CommonwareMerkle/Assumptions.lean): `Lawful`,
   the only assumption of those theorems. The geometry (`children`, `layout`, `backward`) and the
-  hash (`leaf_digest`, `node_digest`, `fold`, `commit`) return, and `==` on digests is equality.
-  In particular the hash is not assumed collision resistant.
+  hash (`leaf_digest`, `node_digest`, `fold`, `commit`) return, and so does `as_ref` on digests.
+  The claims compare digests by their bytes (`same`), so nothing is assumed about `==`, and a
+  collision is two different inputs whose digests have the same bytes. In particular the hash is
+  not assumed collision resistant.
 
 The claims hold for every geometry and every digest type, so for every Merkle family.
 
@@ -70,7 +72,7 @@ library's result monad as the pinned Aeneas build expects (a few lines), and Lea
 - `FamilyNodes` in `proof.rs` gives `element.rs` its geometry and hash: the family's
   `children`, the layout of the proof's digests from `Blueprint`, and the hasher's
   `leaf_digest`, `node_digest`, `fold` and `root_with_folded_peaks` (for `commit`, with one
-  folded peak). It is outside the proof; `lawful` is all the proof needs of it.
+  folded peak). It is outside the proof; `Lawful` is all the proof needs of it.
 - `check_element_claims` (below) checks, besides the claims, that `root_digest` returns exactly
   what the general range reconstruction returns, result or error, for the honest and the
   adversarial proof.
