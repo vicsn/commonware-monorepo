@@ -56,7 +56,7 @@ inductive element.Error where
 | InvalidProof : element.Error
 
 /-- [commonware_verification_merkle::spec::Collision]
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 166:0-178:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 165:0-177:1 -/
 @[discriminant isize]
 inductive spec.Collision (D : Type _) where
 | Leaf : Std.U64 → spec.Collision D

@@ -19,7 +19,8 @@ namespace commonware_verification_merkle.spec
 
 open extract
 
-variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
+  {nodes : N}
 
 section Models
 

@@ -1,11 +1,12 @@
 module
 
-public import CommonwareMerkle.Assumptions
+public import CommonwareMerkle.Gen.Funs
 
 /-! # What the extracted functions compute
 
 Specs of the extracted Rust: `subtree` and `siblings` return within their bounds, production's
-`element.reconstruct` rebuilds the honest digest from the honest siblings (completeness). Everything here is checked; nothing is trusted.
+`element.reconstruct` rebuilds the honest digest from the honest siblings (completeness).
+Everything here is checked; nothing is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -16,7 +17,29 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.spec
 
-variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
+  {nodes : N}
+
+/-- The operations of `nodes` and `as_ref` on digests return. The proofs work from this; the
+hypotheses of `claim%` are its fields, in this order (`Holds.lean`). -/
+structure Lawful (H : element.Nodes N D) (A : core.convert.AsRef D (Slice Std.U8)) (nodes : N) :
+    Prop where
+  /-- `children` returns. -/
+  children_ok : ∀ p h, ∃ c, H.children nodes p h = ok c
+  /-- `leaf_digest` returns. -/
+  leaf_ok : ∀ p e, ∃ d, H.leaf_digest nodes p e = ok d
+  /-- `node_digest` returns. -/
+  node_ok : ∀ p a b, ∃ d, H.node_digest nodes p a b = ok d
+  /-- `layout` returns. -/
+  layout_ok : ∀ n i l, ∃ o, H.layout nodes n i l = ok o
+  /-- `fold` returns. -/
+  fold_ok : ∀ a b, ∃ d, H.fold nodes a b = ok d
+  /-- `commit` returns. -/
+  commit_ok : ∀ n i f, ∃ d, H.commit nodes n i f = ok d
+  /-- `backward` returns. -/
+  backward_ok : ∃ o, H.backward nodes = ok o
+  /-- `as_ref` returns. -/
+  as_ref_ok : ∀ d, ∃ s, A.as_ref d = ok s
 
 /-! ## The lawful operations as pure functions -/
 

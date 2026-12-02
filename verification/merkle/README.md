@@ -25,7 +25,7 @@ the claims on production's MMR and MMB.
 
 ## What an auditor reads
 
-Rust, and three Lean statements:
+Only Rust:
 
 - [`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs): the code
   under proof.
@@ -50,21 +50,26 @@ Rust, and three Lean statements:
     inactive peaks each claims, so the claim holds whatever size the verifier is told: nothing
     about the structure is trusted. It excludes proofs with `usize::MAX` digests, which cannot
     exist in memory.
-- [`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean): `completeness_holds`,
-  `binding_holds` and `root_binding_holds` say that each claim, extracted by Aeneas, returns
-  `true` on every input.
-- [`lean/CommonwareMerkle/Assumptions.lean`](lean/CommonwareMerkle/Assumptions.lean): `Lawful`,
-  the only assumption of those theorems. The geometry (`children`, `layout`, `backward`) and the
-  hash (`leaf_digest`, `node_digest`, `fold`, `commit`) return, and so does `as_ref` on digests.
-  The claims compare digests by their bytes (`same`), so nothing is assumed about `==`, and a
-  collision is two different inputs whose digests have the same bytes. In particular the hash is
-  not assumed collision resistant.
+What is proved follows from one rule: **every function of `spec::claims` returns `true` on
+every input, for every implementation of its traits whose functions return.** The traits are
+`Nodes`, whose geometry (`children`, `layout`, `backward`) and hash (`leaf_digest`,
+`node_digest`, `fold`, `commit`) must return, and `AsRef<[u8]>` on digests. Nothing else is
+assumed: the claims compare digests by their bytes (`same`), so not even that `==` is equality,
+and a collision is two different inputs whose digests have the same bytes. In particular the
+hash is not assumed collision resistant. The claims hold for every geometry and every digest
+type, so for every Merkle family.
 
-The claims hold for every geometry and every digest type, so for every Merkle family.
+[`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean) applies that rule with one command,
+`#check_claims commonware_verification_merkle.spec.claims`. It fails unless every definition
+Aeneas extracts from `spec::claims` has a theorem stating exactly the rule for it (`claim%`),
+proved with only `propext`, `Classical.choice` and `Quot.sound`. A function added to the module
+without a proof therefore fails the build. The command lives in
+[`lean/CommonwareMerkle/Check.lean`](lean/CommonwareMerkle/Check.lean), about 60 lines of
+code that know nothing about Merkle structures; it is part of the trusted base and can serve other
+components. The rest of the Lean is checked proof and needs no review.
 
-`#print axioms` checks that the three theorems use only `propext`, `Classical.choice` and
-`Quot.sound`. The rest of the Lean is checked proof and needs no review. The trusted base is
-Charon, Aeneas and its Lean library (the translation of Rust and its standard library),
+The trusted base is Charon, Aeneas and its Lean library (the translation of Rust and its
+standard library), `Check.lean`,
 [`lean/CommonwareMerkle/Prelude.lean`](lean/CommonwareMerkle/Prelude.lean), which names the
 library's result monad as the pinned Aeneas build expects (a few lines), and Lean.
 
@@ -73,7 +78,7 @@ library's result monad as the pinned Aeneas build expects (a few lines), and Lea
 - `FamilyNodes` in `proof.rs` gives `element.rs` its geometry and hash: the family's
   `children`, the layout of the proof's digests from `Blueprint`, and the hasher's
   `leaf_digest`, `node_digest`, `fold` and `root_with_folded_peaks` (for `commit`, with one
-  folded peak). It is outside the proof; `Lawful` is all the proof needs of it.
+  folded peak). It is outside the proof, which needs only that its functions return.
 - `check_element_claims` (below) checks, besides the claims, that `root_digest` returns exactly
   what the general range reconstruction returns, result or error, for the honest and the
   adversarial proof.

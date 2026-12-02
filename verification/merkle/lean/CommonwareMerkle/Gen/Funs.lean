@@ -347,7 +347,7 @@ def element.root_digest
     | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [commonware_verification_merkle::spec::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 150:4-157:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 149:4-156:1 -/
 @[rust_loop]
 def spec.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -364,7 +364,7 @@ def spec.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 145:0-157:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 144:0-156:1 -/
 def spec.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
   let i1 := Slice.len b
@@ -373,7 +373,7 @@ def spec.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   else spec.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::spec::same]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 160:0-162:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 159:0-161:1 -/
 def spec.same
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (a : D) (b : D) :
@@ -384,7 +384,7 @@ def spec.same
   spec.bytes_eq s s1
 
 /-- [commonware_verification_merkle::spec::fills]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 139:0-142:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 138:0-141:1 -/
 def spec.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -402,7 +402,7 @@ def spec.fills
   else ok false
 
 /-- [commonware_verification_merkle::spec::subtree]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 86:0-101:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 85:0-100:1 -/
 def spec.subtree
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -426,7 +426,7 @@ def spec.subtree
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::siblings]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 106:0-135:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 105:0-134:1 -/
 def spec.siblings
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -456,7 +456,7 @@ def spec.siblings
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::peak_digest]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 52:0-82:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 51:0-81:1 -/
 def spec.peak_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -523,7 +523,7 @@ def spec.claims.completeness
   else ok true
 
 /-- [commonware_verification_merkle::spec::is_collision]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 181:0-206:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 180:0-205:1 -/
 def spec.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
