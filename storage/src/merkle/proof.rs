@@ -241,82 +241,6 @@ impl<F: Family, D: Digest> Proof<F, D> {
         .is_some_and(|reconstructed| reconstructed == *root)
     }
 
-    /// The reconstruction that `multi.rs` replaced, kept to test that they agree.
-    #[cfg(test)]
-    fn verify_multi_inclusion_blueprint<H, E>(
-        &self,
-        hasher: &H,
-        elements: &[(Location<F>, E)],
-        root: &D,
-    ) -> bool
-    where
-        H: Hasher<F, Digest = D>,
-        E: AsRef<[u8]>,
-    {
-        // Empty proof is valid only for an empty tree with no extra digest data.
-        if elements.is_empty() {
-            return self.digests.is_empty()
-                && self.leaves == Location::new(0)
-                && self.inactive_peaks == 0
-                && *root
-                    == hasher
-                        .root(Location::new(0), 0, core::iter::empty())
-                        .expect("zero inactive peaks is always valid");
-        }
-
-        // The proof must hold exactly one digest for each position in `positions`, in the same
-        // order. Computing `positions` also rejects invalid locations.
-        let locations: Vec<_> = elements.iter().map(|(loc, _)| *loc).collect();
-        let Ok(positions) = multi_proof_positions(self.leaves, &locations) else {
-            return false;
-        };
-        if positions.len() != self.digests.len() {
-            return false;
-        }
-        let witness = |pos: Position<F>| {
-            positions
-                .binary_search(&pos)
-                .ok()
-                .map(|index| self.digests[index])
-        };
-
-        // Compute the digest of each peak that holds selected elements, and take the other peaks'
-        // digests from the proof. If a peak holds only some of the selected elements, its digest is
-        // also in the proof and must equal the computed one.
-        let Ok(size) = Position::try_from(self.leaves) else {
-            return false;
-        };
-        let mut peaks = Vec::new();
-        let mut remaining = elements;
-        let mut leaf_start = Location::new(0);
-        for (pos, height) in F::peaks(size) {
-            let peak = Subtree {
-                pos,
-                height,
-                leaf_start,
-            };
-            leaf_start = peak.leaf_end();
-            let (selected, rest) =
-                remaining.split_at(remaining.partition_point(|(loc, _)| *loc < leaf_start));
-            remaining = rest;
-            let digest = if selected.is_empty() {
-                witness(pos)
-            } else {
-                peak.reconstruct_multi(hasher, selected, &witness)
-                    .filter(|digest| {
-                        selected.len() == elements.len() || witness(pos) == Some(*digest)
-                    })
-            };
-            let Some(digest) = digest else {
-                return false;
-            };
-            peaks.push(digest);
-        }
-        hasher
-            .root(self.leaves, self.inactive_peaks, peaks.iter())
-            .is_ok_and(|reconstructed| reconstructed == *root)
-    }
-
     /// Reconstruct the root digest from this proof and `elements` using the bagging carried by
     /// `hasher`, or return a `ReconstructionError` if the input data is invalid. `elements` must
     /// yield consecutive elements from `start_loc`, and a `len()` that differs from the number
@@ -656,128 +580,6 @@ impl<F: Family, D: Digest> Proof<F, D> {
         }
         Ok(root)
     }
-
-    #[cfg(test)]
-    /// [Self::reconstruct_root_inner] as it was before `range.rs`, reconstructing from the
-    /// [Blueprint] directly. Kept to compare the two.
-    /// `elements` must yield consecutive elements from `start_loc`, and a `len()` that differs
-    /// from the number yielded is rejected.
-    ///
-    /// Reads the bagging policy from `hasher`. When `collected` is supplied, the verifier records
-    /// the intermediate node digests it authenticates while reconstructing the range.
-    pub(crate) fn reconstruct_root_blueprint<H, E>(
-        &self,
-        hasher: &H,
-        start_loc: Location<F>,
-        elements: impl IntoIterator<Item = E, IntoIter: ExactSizeIterator>,
-        collected: Option<&mut Vec<(Position<F>, D)>>,
-    ) -> Result<D, ReconstructionError>
-    where
-        H: Hasher<F, Digest = D>,
-        E: AsRef<[u8]>,
-    {
-        let mut elements = elements.into_iter();
-        let elements_len = elements.len();
-        let bagging = hasher.root_bagging();
-        let mut collected = collected;
-        if elements_len == 0 {
-            if elements.next().is_some() {
-                return Err(ReconstructionError::ExtraDigests);
-            }
-            if start_loc == 0 {
-                if self.inactive_peaks != 0 {
-                    return Err(ReconstructionError::InvalidProof);
-                }
-                if self.leaves != Location::new(0) {
-                    return Err(ReconstructionError::MissingElements);
-                }
-                return if self.digests.is_empty() {
-                    Ok(hasher
-                        .root(self.leaves, 0, core::iter::empty())
-                        .expect("zero inactive peaks is always valid"))
-                } else {
-                    Err(ReconstructionError::ExtraDigests)
-                };
-            }
-            return Err(ReconstructionError::MissingElements);
-        }
-        if !start_loc.is_valid_index() {
-            return Err(ReconstructionError::InvalidStartLoc);
-        }
-        let end_loc = start_loc
-            .checked_add(elements_len as u64)
-            .ok_or(ReconstructionError::InvalidEndLoc)?;
-        if end_loc > self.leaves {
-            return Err(ReconstructionError::InvalidEndLoc);
-        }
-        let range = start_loc..end_loc;
-
-        let bp = Blueprint::new(self.leaves, self.inactive_peaks, bagging, range)
-            .map_err(|_| ReconstructionError::InvalidSize)?;
-
-        let proof_digests = bp.split_proof_digests(&self.digests)?;
-
-        // Collect all peak digests to provide to hasher.root().
-        let mut peak_digests = Vec::new();
-        if let Some(&digest) = proof_digests.fold_prefix {
-            peak_digests.push(digest);
-        }
-        for (sub, &digest) in bp
-            .prefix_active_peaks
-            .iter()
-            .zip(proof_digests.prefix_active_peaks)
-        {
-            peak_digests.push(digest);
-            if let Some(ref mut cd) = collected {
-                cd.push((sub.pos, digest));
-            }
-        }
-
-        let mut sibling_cursor = 0usize;
-        for peak in &bp.range_peaks {
-            let peak_digest = peak.reconstruct_digest(
-                hasher,
-                &bp.range,
-                &mut elements,
-                proof_digests.siblings,
-                &mut sibling_cursor,
-                collected.as_deref_mut(),
-            )?;
-            if let Some(ref mut cd) = collected {
-                cd.push((peak.pos, peak_digest));
-            }
-            peak_digests.push(peak_digest);
-        }
-
-        for (&after_peak_pos, &digest) in bp.after_peaks.iter().zip(proof_digests.after_peaks) {
-            if let Some(ref mut cd) = collected {
-                cd.push((after_peak_pos, digest));
-            }
-            peak_digests.push(digest);
-        }
-        if let Some(&digest) = proof_digests.suffix_acc {
-            peak_digests.push(digest);
-        }
-
-        // Verify all elements were consumed.
-        if elements.next().is_some() {
-            return Err(ReconstructionError::ExtraDigests);
-        }
-
-        // Verify all siblings were consumed.
-        if sibling_cursor != proof_digests.siblings.len() {
-            return Err(ReconstructionError::ExtraDigests);
-        }
-
-        hasher
-            .root_with_folded_peaks(
-                self.leaves,
-                bp.inactive_peaks_after_prefix_fold(self.inactive_peaks),
-                self.inactive_peaks,
-                peak_digests.iter(),
-            )
-            .ok_or(ReconstructionError::InvalidProof)
-    }
 }
 
 /// The reconstruction error for an error of `element.rs` or `range.rs`.
@@ -969,48 +771,6 @@ impl<F: Family> Subtree<F> {
         }
     }
 
-    /// Compute the digest of this subtree's root from its selected `elements` and the proof digests
-    /// that `witness` looks up by position. `elements` must be in strictly ascending location
-    /// order. Returns `None` if a needed digest is missing or does not match the computed one.
-    #[cfg(test)]
-    fn reconstruct_multi<H, E>(
-        &self,
-        hasher: &H,
-        elements: &[(Location<F>, E)],
-        witness: &impl Fn(Position<F>) -> Option<H::Digest>,
-    ) -> Option<H::Digest>
-    where
-        H: Hasher<F>,
-        E: AsRef<[u8]>,
-    {
-        if self.height == 0 {
-            let [(_, element)] = elements else {
-                return None;
-            };
-            return Some(hasher.leaf_digest(self.pos, element.as_ref()));
-        }
-
-        // A child's digest comes from the proof if it holds no selected elements, and is computed
-        // otherwise. If both children hold selected elements, their digests are also in the proof
-        // and must equal the computed ones.
-        let (left, right) = self.children();
-        let (left_elements, right_elements) =
-            elements.split_at(elements.partition_point(|(loc, _)| *loc < right.leaf_start));
-        let child = |node: Self, selected: &[(Location<F>, E)], sibling_selected: bool| {
-            if selected.is_empty() {
-                return witness(node.pos);
-            }
-            let digest = node.reconstruct_multi(hasher, selected, witness)?;
-            if sibling_selected && witness(node.pos)? != digest {
-                return None;
-            }
-            Some(digest)
-        };
-        let left_digest = child(left, left_elements, !right_elements.is_empty())?;
-        let right_digest = child(right, right_elements, !left_elements.is_empty())?;
-        Some(hasher.node_digest(self.pos, &left_digest, &right_digest))
-    }
-
     /// Collect sibling subtrees that lie wholly before the proven range, in the same
     /// left-first DFS order as [`collect_siblings`](Self::collect_siblings).
     ///
@@ -1056,74 +816,6 @@ impl<F: Family> Subtree<F> {
         let left_d = left.reconstruct_from_pins(hasher, pinned_map)?;
         let right_d = right.reconstruct_from_pins(hasher, pinned_map)?;
         Some(hasher.node_digest(self.pos, &left_d, &right_d))
-    }
-
-    /// Reconstruct the digest of this subtree from a range of elements and sibling digests,
-    /// consuming both in left-first DFS order.
-    ///
-    /// At each node:
-    /// - If the subtree is entirely outside the range: consume a sibling digest.
-    /// - If it's a leaf in the range: hash the next element.
-    /// - Otherwise: recurse into children via [`Family::children`] and compute the node digest.
-    ///
-    /// If `collected` is `Some`, every child `(position, digest)` pair encountered during
-    /// reconstruction is appended to the vector.
-    #[cfg(test)]
-    fn reconstruct_digest<H, E>(
-        &self,
-        hasher: &H,
-        range: &Range<Location<F>>,
-        elements: &mut E,
-        siblings: &[H::Digest],
-        cursor: &mut usize,
-        mut collected: Option<&mut Vec<(Position<F>, H::Digest)>>,
-    ) -> Result<H::Digest, ReconstructionError>
-    where
-        H: Hasher<F>,
-        E: Iterator<Item: AsRef<[u8]>>,
-    {
-        // Entirely outside the range: consume a sibling digest.
-        if self.is_outside(range) {
-            let Some(digest) = siblings.get(*cursor).copied() else {
-                return Err(ReconstructionError::MissingDigests);
-            };
-            *cursor += 1;
-            return Ok(digest);
-        }
-
-        // Leaf in range: hash the next element.
-        if self.height == 0 {
-            let elem = elements
-                .next()
-                .ok_or(ReconstructionError::MissingElements)?;
-            return Ok(hasher.leaf_digest(self.pos, elem.as_ref()));
-        }
-
-        // Recurse into children.
-        let (left, right) = self.children();
-        let left_d = left.reconstruct_digest(
-            hasher,
-            range,
-            elements,
-            siblings,
-            cursor,
-            collected.as_deref_mut(),
-        )?;
-        let right_d = right.reconstruct_digest(
-            hasher,
-            range,
-            elements,
-            siblings,
-            cursor,
-            collected.as_deref_mut(),
-        )?;
-
-        if let Some(ref mut cd) = collected {
-            cd.push((left.pos, left_d));
-            cd.push((right.pos, right_d));
-        }
-
-        Ok(hasher.node_digest(self.pos, &left_d, &right_d))
     }
 }
 
@@ -1317,13 +1009,9 @@ pub(crate) struct Blueprint<F: Family> {
     pub(crate) siblings: Vec<Position<F>>,
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) struct ProofDigestLayout<'a, D> {
     pub(crate) fold_prefix: Option<&'a D>,
-    pub(crate) prefix_active_peaks: &'a [D],
-    pub(crate) after_peaks: &'a [D],
     pub(crate) suffix_acc: Option<&'a D>,
-    pub(crate) siblings: &'a [D],
 }
 
 impl<F: Family> Blueprint<F> {
@@ -1430,9 +1118,7 @@ impl<F: Family> Blueprint<F> {
     ) -> Result<ProofDigestLayout<'a, D>, ReconstructionError> {
         let fold_count = usize::from(!self.fold_prefix.is_empty());
         let suffix_count = usize::from(!self.suffix_peaks.is_empty());
-        let prefix_start = fold_count;
-        let after_start = prefix_start + self.prefix_active_peaks.len();
-        let suffix_start = after_start + self.after_peaks.len();
+        let suffix_start = fold_count + self.prefix_active_peaks.len() + self.after_peaks.len();
         let suffix_end = suffix_start + suffix_count;
         let required = suffix_end + self.siblings.len();
         if digests.len() < required {
@@ -1444,10 +1130,7 @@ impl<F: Family> Blueprint<F> {
 
         Ok(ProofDigestLayout {
             fold_prefix: (!self.fold_prefix.is_empty()).then(|| &digests[0]),
-            prefix_active_peaks: &digests[prefix_start..after_start],
-            after_peaks: &digests[after_start..suffix_start],
             suffix_acc: (!self.suffix_peaks.is_empty()).then(|| &digests[suffix_start]),
-            siblings: &digests[suffix_end..],
         })
     }
 
@@ -2251,185 +1934,6 @@ mod tests {
             return Location::new(start);
         }
         leaves - width
-    }
-
-    /// Compare the range reconstruction of `range.rs` with the [Blueprint] reconstruction it
-    /// replaced, result and collected digests, for every range of small structures, both
-    /// baggings, every inactive count, and honest and tampered proofs and elements.
-    fn range_reconstruction_matches_blueprint<F: Family>() {
-        for bagging in [ForwardFold, BackwardFold] {
-            let hasher = H::new(bagging);
-            for n in 1u64..=20 {
-                let mem = build_raw::<F>(&hasher, n);
-                let leaves = mem.leaves();
-                let peaks = F::peaks(Position::try_from(leaves).unwrap()).count();
-                for inactive in 0..=peaks + 1 {
-                    for start in 0..n {
-                        for end in start + 1..=n {
-                            let range = Location::new(start)..Location::new(end);
-                            let Ok(proof) = RangePlan::new(leaves, range.clone()).unwrap().build(
-                                &hasher,
-                                inactive,
-                                |pos| mem.get_node(pos),
-                            ) else {
-                                continue;
-                            };
-                            let elements: Vec<_> = (start..end).map(|i| i.to_be_bytes()).collect();
-                            let mut cases = vec![(proof.clone(), elements.clone())];
-                            let mut changed = elements.clone();
-                            changed[0][7] ^= 1;
-                            cases.push((proof.clone(), changed));
-                            cases.push((proof.clone(), elements[1..].to_vec()));
-                            let mut extra = elements.clone();
-                            extra.push(0u64.to_be_bytes());
-                            cases.push((proof.clone(), extra));
-                            if !proof.digests.is_empty() {
-                                let mut fewer = proof.clone();
-                                fewer.digests.pop();
-                                cases.push((fewer, elements.clone()));
-                                let mut flipped = proof.clone();
-                                flipped.digests[0].0[0] ^= 1;
-                                cases.push((flipped, elements.clone()));
-                            }
-                            let mut more = proof.clone();
-                            more.digests.push(D::EMPTY);
-                            cases.push((more, elements.clone()));
-                            let mut other_inactive = proof.clone();
-                            other_inactive.inactive_peaks += 1;
-                            cases.push((other_inactive, elements.clone()));
-                            let mut other_leaves = proof.clone();
-                            other_leaves.leaves = Location::new(n + 1);
-                            cases.push((other_leaves, elements));
-                            for (proof, elements) in cases {
-                                let new = proof.reconstruct_root_inner(
-                                    &hasher,
-                                    range.start,
-                                    elements.iter(),
-                                    None,
-                                );
-                                let old = proof.reconstruct_root_blueprint(
-                                    &hasher,
-                                    range.start,
-                                    elements.iter(),
-                                    None,
-                                );
-                                assert_eq!(format!("{new:?}"), format!("{old:?}"));
-                                let (mut new_nodes, mut old_nodes) = (Vec::new(), Vec::new());
-                                let new = proof.reconstruct_root_inner(
-                                    &hasher,
-                                    range.start,
-                                    elements.iter(),
-                                    Some(&mut new_nodes),
-                                );
-                                let old = proof.reconstruct_root_blueprint(
-                                    &hasher,
-                                    range.start,
-                                    elements.iter(),
-                                    Some(&mut old_nodes),
-                                );
-                                assert_eq!(format!("{new:?}"), format!("{old:?}"));
-                                if new.is_ok() {
-                                    assert_eq!(new_nodes, old_nodes);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Compare the multi-proof verification of `multi.rs` with the reconstruction it replaced,
-    /// for every selection of locations in small structures, both baggings, every inactive count,
-    /// and honest and tampered proofs and elements.
-    fn multi_verification_matches_blueprint<F: Family>() {
-        for bagging in [ForwardFold, BackwardFold] {
-            let hasher = H::new(bagging);
-            for n in 1u64..=9 {
-                let mem = build_raw::<F>(&hasher, n);
-                let leaves = mem.leaves();
-                let peaks = F::peaks(Position::try_from(leaves).unwrap()).count();
-                for inactive in 0..=peaks + 1 {
-                    let Ok(root) = mem.root(&hasher, inactive) else {
-                        continue;
-                    };
-                    for mask in 1u64..(1 << n) {
-                        let locations: Vec<_> = (0..n)
-                            .filter(|i| mask >> i & 1 == 1)
-                            .map(Location::<F>::new)
-                            .collect();
-                        let proof = Proof {
-                            leaves,
-                            inactive_peaks: inactive,
-                            digests: multi_proof_positions(leaves, &locations)
-                                .unwrap()
-                                .into_iter()
-                                .map(|pos| mem.get_node(pos).unwrap())
-                                .collect(),
-                        };
-                        let elements: Vec<_> = locations
-                            .iter()
-                            .map(|loc| (*loc, loc.to_be_bytes()))
-                            .collect();
-                        let mut cases = vec![(proof.clone(), elements.clone())];
-                        let mut changed = elements.clone();
-                        changed[0].1[7] ^= 1;
-                        cases.push((proof.clone(), changed));
-                        if elements.len() > 1 {
-                            let mut unsorted = elements.clone();
-                            unsorted.swap(0, 1);
-                            cases.push((proof.clone(), unsorted));
-                        }
-                        if !proof.digests.is_empty() {
-                            let mut fewer = proof.clone();
-                            fewer.digests.pop();
-                            cases.push((fewer, elements.clone()));
-                            for i in 0..proof.digests.len() {
-                                let mut flipped = proof.clone();
-                                flipped.digests[i].0[0] ^= 1;
-                                cases.push((flipped, elements.clone()));
-                            }
-                        }
-                        let mut more = proof.clone();
-                        more.digests.push(D::EMPTY);
-                        cases.push((more, elements.clone()));
-                        let mut other_inactive = proof.clone();
-                        other_inactive.inactive_peaks += 1;
-                        cases.push((other_inactive, elements.clone()));
-                        let mut other_leaves = proof.clone();
-                        other_leaves.leaves = Location::new(n + 1);
-                        cases.push((other_leaves, elements));
-                        for (proof, elements) in cases {
-                            assert_eq!(
-                                proof.verify_multi_inclusion(&hasher, &elements, &root),
-                                proof.verify_multi_inclusion_blueprint(&hasher, &elements, &root),
-                                "n={n} inactive={inactive} mask={mask:b}"
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn multi_verification_matches_blueprint_mmr() {
-        multi_verification_matches_blueprint::<mmr::Family>();
-    }
-
-    #[test]
-    fn multi_verification_matches_blueprint_mmb() {
-        multi_verification_matches_blueprint::<mmb::Family>();
-    }
-
-    #[test]
-    fn range_reconstruction_matches_blueprint_mmr() {
-        range_reconstruction_matches_blueprint::<mmr::Family>();
-    }
-
-    #[test]
-    fn range_reconstruction_matches_blueprint_mmb() {
-        range_reconstruction_matches_blueprint::<mmb::Family>();
     }
 
     fn range_proofs_verify_for_supported_root_shapes<F: Family>() {
