@@ -22,7 +22,7 @@ mod fuzz;
 use crate::qmdb::operation::frame::{self, Part, Sink};
 use alloc::vec::Vec;
 #[cfg(feature = "fuzzing")]
-pub use fuzz::{check_keyless_encoding, check_keyless_fixed_encoding};
+pub use fuzz::{check_keyless_encoding, check_keyless_fixed_encoding, check_keyless_proof};
 
 /// A sink that collects the bytes written to it.
 pub(crate) struct Bytes {
@@ -151,4 +151,22 @@ pub(crate) const fn same_operation(
     present_a == present_b
         && (!present_a || bytes_eq(value_a, value_b))
         && bytes_eq(floor_a, floor_b)
+}
+
+/// Whether two commits carry metadata encodings of which one is a proper prefix of the other: a
+/// value codec that is not prefix-free.
+#[allow(clippy::too_many_arguments)]
+pub(crate) const fn prefix_conflict(
+    append_a: bool,
+    value_a: &[u8],
+    present_a: bool,
+    append_b: bool,
+    value_b: &[u8],
+    present_b: bool,
+) -> bool {
+    !append_a
+        && !append_b
+        && present_a
+        && present_b
+        && (is_prefix(value_a, value_b) || is_prefix(value_b, value_a))
 }

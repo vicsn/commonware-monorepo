@@ -1360,7 +1360,7 @@ def frame.commit_fixed
     value_size floor
 
 /-- [commonware_verification_merkle::qmdb_spec::claims::tags_differ]:
-    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 9:0-20:1 -/
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 16:0-27:1 -/
 def qmdb_spec.claims.tags_differ : RustM Bool := do
   if frame.COMMIT != frame.UPDATE
   then
@@ -1389,6 +1389,57 @@ def qmdb_spec.claims.tags_differ : RustM Bool := do
       else ok false
     else ok false
   else ok false
+
+/-- [commonware_verification_merkle::qmdb_spec::is_prefix]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 126:4-133:1 -/
+@[rust_loop]
+def qmdb_spec.is_prefix_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         qmdb_spec.is_prefix_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_merkle::qmdb_spec::is_prefix]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 121:0-133:1 -/
+def qmdb_spec.is_prefix
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i > i1
+  then ok false
+  else qmdb_spec.is_prefix_loop a b 0#usize
+
+/-- [commonware_verification_merkle::qmdb_spec::prefix_conflict]:
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 159:0-172:1 -/
+def qmdb_spec.prefix_conflict
+  (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
+  (append_b : Bool) (value_b : Slice Std.U8) (present_b : Bool) :
+  RustM Bool
+  := do
+  if append_a
+  then ok false
+  else
+    if append_b
+    then ok false
+    else
+      if present_a
+      then
+        if present_b
+        then
+          let b ← qmdb_spec.is_prefix value_a value_b
+          if b
+          then ok true
+          else qmdb_spec.is_prefix value_b value_a
+        else ok false
+      else ok false
 
 /-- [commonware_verification_merkle::qmdb_spec::bytes_eq]: loop 0:
     Source: 'src/../../../storage/src/qmdb/spec.rs', lines 111:4-118:1 -/
@@ -1450,33 +1501,6 @@ def qmdb_spec.same_operation
           else ok false
         else qmdb_spec.bytes_eq floor_a floor_b
       else ok false
-
-/-- [commonware_verification_merkle::qmdb_spec::is_prefix]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 126:4-133:1 -/
-@[rust_loop]
-def qmdb_spec.is_prefix_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok false
-    else let i4 ← i + 1#usize
-         qmdb_spec.is_prefix_loop a b i4
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_merkle::qmdb_spec::is_prefix]:
-    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 121:0-133:1 -/
-def qmdb_spec.is_prefix
-  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i > i1
-  then ok false
-  else qmdb_spec.is_prefix_loop a b 0#usize
 
 /-- [commonware_verification_merkle::qmdb_spec::fits]:
     Source: 'src/../../../storage/src/qmdb/spec.rs', lines 101:0-103:1 -/
@@ -1610,7 +1634,7 @@ def qmdb_spec.variable
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_spec::claims::variable_injective]:
-    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 27:0-55:1 -/
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 34:0-58:1 -/
 def qmdb_spec.claims.variable_injective
   (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
   (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
@@ -1636,22 +1660,8 @@ def qmdb_spec.claims.variable_injective
         let b4 ← qmdb_spec.bytes_eq s s1
         if b4
         then
-          if append_a
-          then ok false
-          else
-            if append_b
-            then ok false
-            else
-              if present_a
-              then
-                if present_b
-                then
-                  let b5 ← qmdb_spec.is_prefix value_a value_b
-                  if b5
-                  then ok true
-                  else qmdb_spec.is_prefix value_b value_a
-                else ok false
-              else ok false
+          qmdb_spec.prefix_conflict append_a value_a present_a append_b value_b
+            present_b
         else ok true
     else ok true
   else ok true
@@ -1691,7 +1701,7 @@ def qmdb_spec.fixed
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_spec::claims::fixed_injective]:
-    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 60:0-88:1 -/
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 63:0-91:1 -/
 def qmdb_spec.claims.fixed_injective
   (value_size : Std.Usize) (append_a : Bool) (value_a : Slice Std.U8)
   (present_a : Bool) (floor_a : Slice Std.U8) (append_b : Bool)
@@ -1734,6 +1744,83 @@ def qmdb_spec.claims.fixed_injective
                 let s1 := alloc.vec.Vec.deref b3
                 let b4 ← qmdb_spec.bytes_eq s s1
                 ok (¬ b4)
+    else ok true
+  else ok true
+
+/-- [commonware_verification_merkle::qmdb_spec::claims::value_binding]:
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 100:0-154:1 -/
+def qmdb_spec.claims.value_binding
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (location : Std.U64) (append_a : Bool) (value_a : Slice Std.U8)
+  (present_a : Bool) (floor_a : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
+  (da : Slice Clause0_Digest) (append_b : Bool) (value_b : Slice Std.U8)
+  (present_b : Bool) (floor_b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
+  (db : Slice Clause0_Digest) :
+  RustM Bool
+  := do
+  let b ← qmdb_spec.fits value_a floor_a
+  if b
+  then
+    let b1 ← qmdb_spec.fits value_b floor_b
+    if b1
+    then
+      let i := Slice.len da
+      if i = core.num.Usize.MAX
+      then ok true
+      else
+        let i1 := Slice.len db
+        if i1 = core.num.Usize.MAX
+        then ok true
+        else
+          let b2 ←
+            qmdb_spec.same_operation append_a value_a present_a floor_a
+              append_b value_b present_b floor_b
+          if b2
+          then ok true
+          else
+            let a ← qmdb_spec.variable append_a value_a present_a floor_a
+            let b3 ← qmdb_spec.variable append_b value_b present_b floor_b
+            let s := alloc.vec.Vec.deref a
+            let r ←
+              element.root_digest elementNodesInst nodes na ia location s da
+            let s1 := alloc.vec.Vec.deref b3
+            let r1 ←
+              element.root_digest elementNodesInst nodes nb ib location s1 db
+            match r with
+            | core.result.Result.Ok ra =>
+              match r1 with
+              | core.result.Result.Ok rb =>
+                let b4 ←
+                  spec.same coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+                if b4
+                then
+                  let s2 := alloc.vec.Vec.deref a
+                  let s3 := alloc.vec.Vec.deref b3
+                  let b5 ← qmdb_spec.bytes_eq s2 s3
+                  if b5
+                  then
+                    qmdb_spec.prefix_conflict append_a value_a present_a
+                      append_b value_b present_b
+                  else
+                    let s4 := alloc.vec.Vec.deref a
+                    let s5 := alloc.vec.Vec.deref b3
+                    let o ←
+                      spec.extract.extract_root elementNodesInst
+                        coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                        location s4 na ia da s5 nb ib db
+                    match o with
+                    | none => ok false
+                    | some collision =>
+                      let s6 := alloc.vec.Vec.deref a
+                      let s7 := alloc.vec.Vec.deref b3
+                      spec.is_collision elementNodesInst
+                        coreconvertAsRefClause0_DigestSliceU8Inst nodes s6 s7
+                        collision
+                else ok true
+              | core.result.Result.Err _ => ok true
+            | core.result.Result.Err _ => ok true
     else ok true
   else ok true
 

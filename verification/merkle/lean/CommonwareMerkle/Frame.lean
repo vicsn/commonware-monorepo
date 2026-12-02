@@ -223,6 +223,18 @@ theorem slice_eq_iff (a b : Slice Std.U8) : a = b ↔ a.val = b.val :=
     Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte] <;> (try step*) <;>
     simp_all [SameOp, slice_eq_iff]
 
+/-- `prefix_conflict` decides whether two commits carry metadata of which one is a prefix of
+the other. -/
+@[step] theorem prefix_conflict.spec (aa : Bool) (va : Slice Std.U8) (pa ab : Bool)
+    (vb : Slice Std.U8) (pb : Bool) :
+    prefix_conflict aa va pa ab vb pb ⦃ r =>
+      (r = true ↔ (aa = false ∧ ab = false ∧ pa = true ∧ pb = true ∧
+        (va.val <+: vb.val ∨ vb.val <+: va.val))) ⦄ := by
+  unfold prefix_conflict
+  cases aa <;> cases ab <;> cases pa <;> cases pb <;> simp only [if_true, if_false,
+    Bool.false_eq_true, Bool.true_eq_false, Bool.not_true, Bool.not_false, Bool.and_false,
+    Bool.false_and, Bool.and_true, Bool.true_and, ↓reduceIte] <;> (try step*) <;> simp_all
+
 /-! ## The claims -/
 
 theorem tags_differ_true : claims.tags_differ ⦃ r => r = true ⦄ := by

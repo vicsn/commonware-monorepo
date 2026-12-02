@@ -3,14 +3,16 @@
 
 use super::{claims, fixed, variable};
 use crate::{
-    merkle::Family,
+    merkle::{Family, Location, Proof, proof::FamilyNodes},
     qmdb::{
+        self,
         keyless::Operation,
         value::{FixedEncoding, FixedValue, VariableEncoding, VariableValue},
     },
 };
 use alloc::{vec, vec::Vec};
 use commonware_codec::Encode as _;
+use commonware_cryptography::Hasher;
 
 /// An operation's variant and the encodings of its parts, as [`super::variable`] takes them.
 type Parts = (bool, Vec<u8>, bool, Vec<u8>);
@@ -66,4 +68,23 @@ pub fn check_keyless_fixed_encoding<F: Family, V: FixedValue>(
     a.encode()[..] == fixed(pa.0, &pa.1, pa.2, V::SIZE, &pa.3)[..]
         && b.encode()[..] == fixed(pb.0, &pb.1, pb.2, V::SIZE, &pb.3)[..]
         && claims::fixed_injective(V::SIZE, pa.0, &pa.1, pa.2, &pa.3, pb.0, &pb.1, pb.2, &pb.3)
+}
+
+/// Run the formally verified binding claims on `proof`, a single-operation proof of `op` at
+/// `location` from a keyless database, against `other`, an operation the adversary claims at
+/// `location` with the same proof. Runs `claims::value_binding`. Returns `false` if the claim
+/// fails, which with SHA-256 would show a hash collision.
+pub fn check_keyless_proof<F: Family, H: Hasher, V: VariableValue>(
+    location: Location<F>,
+    op: &Operation<F, VariableEncoding<V>>,
+    proof: &Proof<F, H::Digest>,
+    other: &Operation<F, VariableEncoding<V>>,
+) -> bool {
+    let hasher = qmdb::hasher::<H>();
+    let nodes = FamilyNodes::<F, _>::new(&hasher);
+    let (a, b) = (variable_parts(op), variable_parts(other));
+    let (n, i, d) = (*proof.leaves, proof.inactive_peaks, &proof.digests[..]);
+    claims::value_binding(
+        &nodes, *location, a.0, &a.1, a.2, &a.3, n, i, d, b.0, &b.1, b.2, &b.3, n, i, d,
+    )
 }

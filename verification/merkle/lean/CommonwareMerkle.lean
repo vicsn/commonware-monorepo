@@ -19,7 +19,7 @@ of commonware_verification_merkle.spec.claims
 #check_claims commonware_verification_merkle.spec.claims
 
 /--
-info: checked the claims [fixed_injective, tags_differ, variable_injective]
+info: checked the claims [fixed_injective, tags_differ, value_binding, variable_injective]
 of commonware_verification_merkle.qmdb_spec.claims
 -/
 #guard_msgs in

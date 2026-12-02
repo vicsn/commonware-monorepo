@@ -1,6 +1,7 @@
 import CommonwareMerkle.Check
 import CommonwareMerkle.Claims
 import CommonwareMerkle.Frame
+import CommonwareMerkle.Keyless
 
 /-! # The theorems that `#check_claims` requires
 
@@ -63,5 +64,12 @@ theorem variable_injective.holds : claim% variable_injective := by
 theorem fixed_injective.holds : claim% fixed_injective := by
   intro n aa va pa fa ab vb pb fb
   exact spec.ok_true (fixed_injective_true n aa va pa fa ab vb pb fb)
+
+theorem value_binding.holds : claim% value_binding := by
+  intro N D H A nodes location aa va pa fa na ia da ab vb pb fb nb ib db
+    children leaf node layout fold commit backward as_ref
+  exact spec.ok_true (value_binding_true
+    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
+      backward nodes, as_ref⟩ location aa va pa fa na ia da ab vb pb fb nb ib db)
 
 end commonware_verification_merkle.qmdb_spec.claims
