@@ -11,14 +11,15 @@ Everything added to verify it lives in one module at the top of the Merkle compo
 [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs), compiled only with the
 `fuzzing` feature:
 
-- `spec.rs`: the Rust an auditor reads (below).
+- `spec.rs`: the Rust an auditor reads (below), with the claims in
+  [`spec/claims.rs`](../../storage/src/merkle/spec/claims.rs).
 - [`spec/extract.rs`](../../storage/src/merkle/spec/extract.rs): the searches that find the
   collisions the claims report. They need no review: a claim returns `true` only if
   `is_collision` accepts what they find.
 - [`spec/fuzz.rs`](../../storage/src/merkle/spec/fuzz.rs): `check_element_claims`, the glue
   that runs the claims on production's structures for the fuzzer. It is not extracted.
 
- This crate compiles both files unchanged through `#[path]`,
+This crate compiles both files unchanged through `#[path]`,
 Lean proves that each claim returns `true`, and the fuzz target `proofs_malleability` runs
 the claims on production's MMR and MMB.
 
@@ -28,8 +29,8 @@ Rust, and three Lean statements:
 
 - [`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs): the code
   under proof.
-- [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs): the assumption, the honest
-  structure, what a collision is, and the claims.
+- [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs): the honest structure, what a
+  collision is, and in [`spec/claims.rs`](../../storage/src/merkle/spec/claims.rs) the claims.
   - `subtree` and `siblings`: the honest peak digest and the honest opening, by the same
     geometry as production. `peak_digest` runs production's `reconstruct` on one peak.
   - `Collision` and `is_collision`: two different inputs that one of `leaf_digest`,

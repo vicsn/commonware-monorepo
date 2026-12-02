@@ -13,8 +13,8 @@ use alloc::{format, vec::Vec};
 ///
 /// `honest` is the structure's proof of `location`, and `element` with `other` is an
 /// adversarial proof at the same location. Finds the peak that holds `location` with `F::peaks`
-/// and runs `super::root_binding` on the two proofs and `super::completeness` and
-/// `super::binding` on that peak, which Lean proves true. Also checks that the single-element
+/// and runs `super::claims::root_binding` on the two proofs and `super::claims::completeness` and
+/// `super::claims::binding` on that peak, which Lean proves true. Also checks that the single-element
 /// path through `element.rs` returns what the general range reconstruction returns for both
 /// proofs, result or error, which ties the proved code to the rest of the verifier. Returns
 /// `false` if either check fails.
@@ -62,7 +62,7 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
                 location - start,
                 &mut path,
             );
-            return super::root_binding(
+            return super::claims::root_binding(
                 &nodes,
                 location,
                 stored,
@@ -73,14 +73,14 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
                 *other.leaves,
                 other.inactive_peaks,
                 &other.digests,
-            ) && super::completeness(
+            ) && super::claims::completeness(
                 &nodes,
                 *position,
                 height,
                 start,
                 elements,
                 location - start,
-            ) && super::binding(
+            ) && super::claims::binding(
                 &nodes,
                 *position,
                 height,

@@ -4,8 +4,8 @@ public import CommonwareMerkle.Root
 
 /-! # The Rust claims hold
 
-Proves that `completeness`, `binding` and `root_binding` of `storage/src/merkle/spec.rs` return
-`true` for a lawful `Nodes`. Checked; nothing here is trusted.
+Proves that `completeness`, `binding` and `root_binding` of
+`storage/src/merkle/spec/claims.rs` return `true` for a lawful `Nodes`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.spec
 
-open extract
+open extract claims
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
 
