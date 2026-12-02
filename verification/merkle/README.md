@@ -1,11 +1,15 @@
 # Single-element Merkle proof verification, proved in Lean
 
-Production verifies one element of a Merkle structure (MMR or MMB) with
-[`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs):
-`root_digest` takes the proof's layout from the family's geometry, rebuilds the peak that holds
-the element (`reconstruct`), bags the peak list as `Hasher::root_with_folded_peaks` does
-(`fold_peaks`) and commits the leaf count and inactive peaks (`commit`). `Proof::verify_element_inclusion`
-(and every single-element verification that does not collect nodes) runs that file.
+Production verifies every range of a Merkle structure (MMR or MMB), a single element included,
+with [`storage/src/merkle/proof/range.rs`](../../storage/src/merkle/proof/range.rs), and
+multi-proofs with [`storage/src/merkle/proof/multi.rs`](../../storage/src/merkle/proof/multi.rs).
+The claims about single-element verification are stated over `root_digest` in
+[`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs), which takes
+the proof's layout from the geometry, rebuilds the peak that holds the element
+(`reconstruct`), bags the peak list as `Hasher::root_with_folded_peaks` does (`fold_peaks`) and
+commits the leaf count and inactive peaks (`commit`). The claim `single_range` ties it to
+production: `range_root` accepts a one-element proof only with the root `root_digest` gives
+over `Ranged`, whose layout is `range.rs`'s `single_layout`.
 
 Everything added to verify it lives in one module at the top of the Merkle component,
 [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs), compiled only with the
@@ -62,6 +66,10 @@ Only Rust:
     [`range.rs`](../../storage/src/merkle/proof/range.rs), the reconstruction production's
     `verify_range_inclusion` uses, so this binds every location that a range or
     single-element proof opens.
+  - `single_range`: a range proof of one element that production's `range_root` accepts gives
+    the same root under `root_digest` over `Ranged`, the nodes whose layout is production's
+    `single_layout`. Every claim above about `root_digest` holds for every `Nodes`, `Ranged`
+    included, so it holds for single-element verification as production runs it.
   - `multi_binding`: two multi-proofs that both select a location, that give different
     elements there and that production's `multi_root` accepts with the same root, yield a hash
     collision, which `extract_multi` finds. Both proofs are the adversary's, including their

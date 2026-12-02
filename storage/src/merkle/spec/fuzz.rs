@@ -6,7 +6,7 @@ use crate::merkle::{
     hasher::Hasher,
     proof::{FamilyNodes, Proof},
 };
-use alloc::{format, vec::Vec};
+use alloc::vec::Vec;
 
 /// Run the formally verified claims about single-element verification on the structure of
 /// family `F` whose leaf at each location `i` holds `elements[i]`.
@@ -14,10 +14,9 @@ use alloc::{format, vec::Vec};
 /// `honest` is the structure's proof of `location`, and `element` with `other` is an
 /// adversarial proof at the same location. Finds the peak that holds `location` with `F::peaks`
 /// and runs `super::claims::root_binding` on the two proofs and `super::claims::completeness` and
-/// `super::claims::binding` on that peak, which Lean proves true. Also checks that the single-element
-/// path through `element.rs` returns what the general range reconstruction returns for both
-/// proofs, result or error, which ties the proved code to the rest of the verifier. Returns
-/// `false` if either check fails.
+/// `super::claims::binding` on that peak, and `super::claims::single_range` on both proofs, which
+/// ties `root_digest` to the `range_root` production verifies with. Lean proves every claim true.
+/// Returns `false` if one fails.
 ///
 /// # Panics
 ///
@@ -35,15 +34,19 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
         location < leaves,
         "location {location} is not a leaf of {leaves}"
     );
-    let loc = Location::<F>::new(location);
     let stored = &elements[location as usize];
-    let same_as_range = |proof: &Proof<F, H::Digest>, element: &[u8]| {
-        let single = proof.reconstruct_root(hasher, loc, [element]);
-        let mut collected = Vec::new();
-        let range = proof.reconstruct_root_inner(hasher, loc, [element], Some(&mut collected));
-        format!("{single:?}") == format!("{range:?}")
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    let single = |proof: &Proof<F, H::Digest>, element: &[u8]| {
+        super::claims::single_range(
+            &nodes,
+            *proof.leaves,
+            proof.inactive_peaks,
+            location,
+            &[element],
+            &proof.digests,
+        )
     };
-    if !same_as_range(honest, stored) || !same_as_range(other, element) {
+    if !single(honest, stored) || !single(other, element) {
         return false;
     }
     let size = Position::<F>::try_from(Location::<F>::new(leaves)).expect("invalid leaf count");
@@ -51,7 +54,6 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
     for (position, height) in F::peaks(size) {
         let width = 1u64 << height;
         if location < start + width {
-            let nodes = FamilyNodes::<F, H>::new(hasher);
             let mut path = Vec::new();
             super::siblings(
                 &nodes,

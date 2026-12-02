@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace commonware_verification_merkle
 
 /-- [commonware_verification_merkle::element::Layout]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 66:0-79:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 72:0-85:1 -/
 structure element.Layout where
   before : Std.Usize
   after : Std.Usize
@@ -32,14 +32,14 @@ structure element.Layout where
   to_fold : Std.Usize
 
 /-- [commonware_verification_merkle::element::Peak]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 52:0-59:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 58:0-65:1 -/
 structure element.Peak where
   position : Std.U64
   height : Std.U32
   start : Std.U64
 
 /-- Trait declaration: [commonware_verification_merkle::element::Nodes]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 15:0-48:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 21:0-54:1 -/
 structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
   coremarkerCopyInst : core.marker.Copy Self_Digest
   children : Self → Std.U64 → Std.U32 → RustM (Std.U64 × Std.U64)
@@ -54,7 +54,7 @@ structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
   peaks : Self → Std.U64 → RustM (Option (alloc.vec.Vec element.Peak))
 
 /-- [commonware_verification_merkle::element::Error]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 83:0-96:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 89:0-102:1 -/
 @[discriminant isize]
 inductive element.Error where
 | Outside : element.Error
@@ -73,7 +73,7 @@ structure multi.Multi (E : Type _) (D : Type _) where
   digests : Slice D
 
 /-- [commonware_verification_merkle::range::RangeLayout]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 26:0-35:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 27:0-36:1 -/
 structure range.RangeLayout where
   first : Std.Usize
   last : Std.Usize
@@ -81,7 +81,7 @@ structure range.RangeLayout where
   listed_after : Std.Usize
 
 /-- [commonware_verification_merkle::range::Listed]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 109:0-124:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 110:0-125:1 -/
 structure range.Listed (D : Type _) where
   list : alloc.vec.Vec D
   to_fold : Std.Usize
@@ -91,7 +91,7 @@ structure range.Listed (D : Type _) where
   head : Std.Usize
 
 /-- [commonware_verification_merkle::range::Inputs]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 150:0-159:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 151:0-160:1 -/
 structure range.Inputs (E : Type _) (D : Type _) where
   start : Std.U64
   «end» : Std.U64
@@ -99,7 +99,7 @@ structure range.Inputs (E : Type _) (D : Type _) where
   siblings : Slice D
 
 /-- [commonware_verification_merkle::spec::Collision]
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 165:0-177:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 214:0-226:1 -/
 @[discriminant isize]
 inductive spec.Collision (D : Type _) where
 | Leaf : Std.U64 → spec.Collision D
@@ -125,6 +125,11 @@ def spec.extract.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
 def spec.extract.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::Ranged]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 56:0-59:1 -/
+structure spec.Ranged (N : Type _) where
+  nodes : N
 
 /-- [commonware_verification_merkle::spec::extract::walk_range::{closure#1}]
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 516:73-518:9 -/

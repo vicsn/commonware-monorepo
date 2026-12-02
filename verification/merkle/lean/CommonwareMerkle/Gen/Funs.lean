@@ -23,28 +23,28 @@ set_option maxRecDepth 2048
 namespace commonware_verification_merkle
 
 /-- [commonware_verification_merkle::element::{impl core::clone::Clone for commonware_verification_merkle::element::Error}::clone]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:9-82:14
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:9-88:14
     Visibility: public -/
 def element.Error.Insts.CoreCloneClone.clone
   (self : element.Error) : RustM element.Error := do
   ok self
 
 /-- Trait implementation: [commonware_verification_merkle::element::{impl core::clone::Clone for commonware_verification_merkle::element::Error}]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:9-82:14 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:9-88:14 -/
 @[reducible]
 def element.Error.Insts.CoreCloneClone : core.clone.Clone element.Error := {
   clone := element.Error.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [commonware_verification_merkle::element::{impl core::marker::Copy for commonware_verification_merkle::element::Error}]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:16-82:20 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:16-88:20 -/
 @[reducible]
 def element.Error.Insts.CoreMarkerCopy : core.marker.Copy element.Error := {
   cloneInst := element.Error.Insts.CoreCloneClone
 }
 
 /-- [commonware_verification_merkle::element::{impl core::fmt::Debug for commonware_verification_merkle::element::Error}::fmt]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:22-82:27
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:22-88:27
     Visibility: public -/
 def element.Error.Insts.CoreFmtDebug.fmt
   (self : element.Error) (f : core.fmt.Formatter) :
@@ -64,21 +64,21 @@ def element.Error.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "MissingElements")
 
 /-- Trait implementation: [commonware_verification_merkle::element::{impl core::fmt::Debug for commonware_verification_merkle::element::Error}]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:22-82:27 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:22-88:27 -/
 @[reducible]
 def element.Error.Insts.CoreFmtDebug : core.fmt.Debug element.Error := {
   fmt := element.Error.Insts.CoreFmtDebug.fmt
 }
 
 /-- Trait implementation: [commonware_verification_merkle::element::{impl core::marker::StructuralPartialEq for commonware_verification_merkle::element::Error}]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:29-82:38 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:29-88:38 -/
 @[reducible]
 def element.Error.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq element.Error := {
 }
 
 /-- [commonware_verification_merkle::element::{impl core::cmp::PartialEq<commonware_verification_merkle::element::Error> for commonware_verification_merkle::element::Error}::eq]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:29-82:38
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:29-88:38
     Visibility: public -/
 def element.Error.Insts.CoreCmpPartialEqError.eq
   (self : element.Error) (other : element.Error) : RustM Bool := do
@@ -87,7 +87,7 @@ def element.Error.Insts.CoreCmpPartialEqError.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [commonware_verification_merkle::element::{impl core::cmp::PartialEq<commonware_verification_merkle::element::Error> for commonware_verification_merkle::element::Error}]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:29-82:38 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:29-88:38 -/
 @[reducible]
 def element.Error.Insts.CoreCmpPartialEqError : core.cmp.PartialEq
   element.Error element.Error := {
@@ -95,14 +95,14 @@ def element.Error.Insts.CoreCmpPartialEqError : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [commonware_verification_merkle::element::{impl core::cmp::Eq for commonware_verification_merkle::element::Error}]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 82:40-82:42 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 88:40-88:42 -/
 @[reducible]
 def element.Error.Insts.CoreCmpEq : core.cmp.Eq element.Error := {
   partialEqInst := element.Error.Insts.CoreCmpPartialEqError
 }
 
 /-- [commonware_verification_merkle::element::reconstruct]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 105:0-151:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 111:0-157:1 -/
 def element.reconstruct
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -154,7 +154,7 @@ def element.reconstruct
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element::fold_from]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 154:0-169:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 160:0-175:1 -/
 def element.fold_from
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (acc : Clause0_Digest)
@@ -175,7 +175,7 @@ def element.fold_from
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element::bag_back]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 172:0-178:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 178:0-184:1 -/
 def element.bag_back
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (peaks : Slice Clause0_Digest) (i : Std.Usize) :
@@ -192,7 +192,7 @@ def element.bag_back
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element::fold_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 184:0-208:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 190:0-214:1 -/
 def element.fold_peaks
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (to_fold : Std.Usize)
@@ -231,7 +231,7 @@ def element.fold_peaks
         element.fold_from NodesInst nodes t peaks 1#usize i1
 
 /-- [commonware_verification_merkle::element::peak_list]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 216:4-219:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 222:4-225:5 -/
 @[rust_loop]
 def element.peak_list_loop0
   {D : Type _} (digests : Slice D) (before : Std.Usize)
@@ -248,7 +248,7 @@ def element.peak_list_loop0
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element::peak_list]: loop 1:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 221:4-224:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 227:4-230:5 -/
 @[rust_loop]
 def element.peak_list_loop1
   {D : Type _} (digests : Slice D) (before : Std.Usize) (after : Std.Usize)
@@ -266,7 +266,7 @@ def element.peak_list_loop1
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element::peak_list]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 213:0-226:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 219:0-232:1 -/
 def element.peak_list
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D) (digests : Slice D)
   (before : Std.Usize) (after : Std.Usize) (peak : D) :
@@ -278,7 +278,7 @@ def element.peak_list
   element.peak_list_loop1 digests before after peaks1 i
 
 /-- [commonware_verification_merkle::element::opened_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 231:0-264:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 237:0-270:1 -/
 def element.opened_peaks
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (layout : element.Layout) (location : Std.U64)
@@ -323,7 +323,7 @@ def element.opened_peaks
                 ok (core.result.Result.Ok v)
 
 /-- [commonware_verification_merkle::element::root_digest]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 269:0-292:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 275:0-298:1 -/
 def element.root_digest
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
@@ -606,7 +606,7 @@ def multi.ascending (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::valid_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 283:0-296:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 284:0-297:1 -/
 def range.valid_peaks
   (peaks : Slice element.Peak) (k : Std.Usize) (expected : Std.U64)
   (leaves : Std.U64) :
@@ -715,7 +715,7 @@ def multi.multi_root
       ok (some t)
 
 /-- [commonware_verification_merkle::range::ends_before]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 38:0-40:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 39:0-41:1 -/
 def range.ends_before
   (peak : element.Peak) (start : Std.U64) : RustM Bool := do
   if peak.height < 64#u32
@@ -729,7 +729,7 @@ def range.ends_before
   else ok false
 
 /-- [commonware_verification_merkle::range::range_layout]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 55:4-57:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 56:4-58:5 -/
 @[rust_loop]
 def range.range_layout_loop0
   (peaks : Slice element.Peak) (start : Std.U64) (first : Std.Usize) :
@@ -749,7 +749,7 @@ def range.range_layout_loop0
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::range_layout]: loop 1:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 59:4-61:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 60:4-62:5 -/
 @[rust_loop]
 def range.range_layout_loop1
   (peaks : Slice element.Peak) («end» : Std.U64) (last : Std.Usize) :
@@ -768,7 +768,7 @@ def range.range_layout_loop1
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::range_layout]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 47:0-79:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 48:0-80:1 -/
 def range.range_layout
   (peaks : Slice element.Peak) (inactive : Std.Usize) (backward : Bool)
   (start : Std.U64) («end» : Std.U64) :
@@ -799,7 +799,7 @@ def range.range_layout
       else ok (some { first, last, folded := first, listed_after := after })
 
 /-- [commonware_verification_merkle::range::sibling_count]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 84:0-104:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 85:0-105:1 -/
 def range.sibling_count
   (height : Std.U32) (first : Std.U64) (start : Std.U64) («end» : Std.U64) :
   RustM Std.Usize
@@ -853,7 +853,7 @@ def range.sibling_count
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::total_siblings]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 128:0-147:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 129:0-148:1 -/
 def range.total_siblings
   (peaks : Slice element.Peak) (k : Std.Usize) (last : Std.Usize)
   (start : Std.U64) («end» : Std.U64) :
@@ -881,7 +881,7 @@ def range.total_siblings
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::rebuild]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 167:0-237:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 168:0-238:1 -/
 def range.rebuild
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1032,7 +1032,7 @@ def range.rebuild
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::rebuild_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 244:0-279:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 245:0-280:1 -/
 def range.rebuild_peaks
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1075,8 +1075,74 @@ def range.rebuild_peaks
         ok (core.result.Result.Err error, collected1, list)
 partial_fixpoint
 
+/-- [commonware_verification_merkle::range::single_layout]:
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 305:0-344:1 -/
+def range.single_layout
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
+  (location : Std.U64) :
+  RustM (Option element.Layout)
+  := do
+  if location >= leaves
+  then ok none
+  else
+    let o ← elementNodesInst.peaks nodes leaves
+    match o with
+    | none => ok none
+    | some peaks =>
+      let i := alloc.vec.Vec.len peaks
+      if i > 64#usize
+      then ok none
+      else
+        let s := alloc.vec.Vec.deref peaks
+        let b ← range.valid_peaks s 0#usize 0#u64 leaves
+        if b
+        then
+          let s1 := alloc.vec.Vec.deref peaks
+          let b1 ← elementNodesInst.backward nodes
+          let i1 ← location + 1#u64
+          let o1 ← range.range_layout s1 inactive b1 location i1
+          match o1 with
+          | none => ok none
+          | some layout =>
+            let leading ←
+              if layout.folded > 0#usize
+              then ok 1#usize
+              else ok 0#usize
+            let i2 := alloc.vec.Vec.len peaks
+            let after ← i2 - layout.last
+            let trailing ←
+              if layout.listed_after < after
+              then ok 1#usize
+              else ok 0#usize
+            let to_fold ←
+              if layout.folded = 0#usize
+              then ok inactive
+              else
+                if inactive > layout.folded
+                then do
+                     let i3 ← inactive - layout.folded
+                     i3 + 1#usize
+                else ok 1#usize
+            let peak ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                element.Peak) peaks layout.first
+            let i3 ← leading + layout.first
+            let i4 ← i3 - layout.folded
+            let i5 ← layout.listed_after + trailing
+            ok (some
+              {
+                before := i4,
+                after := i5,
+                position := peak.position,
+                height := peak.height,
+                start := peak.start,
+                to_fold
+              })
+        else ok none
+
 /-- [commonware_verification_merkle::range::range_list]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 353:4-359:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 401:4-407:5 -/
 @[rust_loop]
 def range.range_list_loop0
   {Clause0_Digest : Type _} (digests : Slice Clause0_Digest) (collect : Bool)
@@ -1113,7 +1179,7 @@ def range.range_list_loop0
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::range_list]: loop 1:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 381:4-388:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 429:4-436:5 -/
 @[rust_loop]
 def range.range_list_loop1
   {Clause0_Digest : Type _} (digests : Slice Clause0_Digest) (collect : Bool)
@@ -1147,7 +1213,7 @@ def range.range_list_loop1
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::range_list]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 305:0-416:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 353:0-464:1 -/
 def range.range_list
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1301,7 +1367,7 @@ def range.range_list
               ok (core.result.Result.Err element.Error.InvalidSize, collected)
 
 /-- [commonware_verification_merkle::range::range_root]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 423:0-444:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 471:0-492:1 -/
 def range.range_root
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1329,7 +1395,7 @@ def range.range_root
     ok (core.result.Result.Err error, collected1)
 
 /-- [commonware_verification_merkle::spec::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 149:4-156:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 198:4-205:1 -/
 @[rust_loop]
 def spec.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -1346,7 +1412,7 @@ def spec.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 144:0-156:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 193:0-205:1 -/
 def spec.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
   let i1 := Slice.len b
@@ -1355,7 +1421,7 @@ def spec.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   else spec.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::spec::same]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 159:0-161:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 208:0-210:1 -/
 def spec.same
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (a : D) (b : D) :
@@ -1366,7 +1432,7 @@ def spec.same
   spec.bytes_eq s s1
 
 /-- [commonware_verification_merkle::spec::fills]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 138:0-141:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 187:0-190:1 -/
 def spec.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -1384,7 +1450,7 @@ def spec.fills
   else ok false
 
 /-- [commonware_verification_merkle::spec::subtree]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 85:0-100:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 134:0-149:1 -/
 def spec.subtree
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -1408,7 +1474,7 @@ def spec.subtree
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::siblings]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 105:0-134:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 154:0-183:1 -/
 def spec.siblings
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -1438,7 +1504,7 @@ def spec.siblings
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::peak_digest]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 51:0-81:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 100:0-130:1 -/
 def spec.peak_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -1505,7 +1571,7 @@ def spec.claims.completeness
   else ok true
 
 /-- [commonware_verification_merkle::spec::is_collision]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 180:0-205:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 229:0-254:1 -/
 def spec.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -2224,6 +2290,152 @@ def spec.claims.size_binding
           | core.result.Result.Err _ => ok true
         | core.result.Result.Err _ => ok true
 
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::peaks]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 92:4-94:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.peaks
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) (leaves : Std.U64) :
+  RustM (Option (alloc.vec.Vec element.Peak))
+  := do
+  elementNodesInst.peaks self.nodes leaves
+
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::backward]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 88:4-90:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.backward
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) :
+  RustM Bool
+  := do
+  elementNodesInst.backward self.nodes
+
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::commit]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 84:4-86:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.commit
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) (leaves : Std.U64)
+  (inactive : Std.Usize) (folded : Clause0_Digest) :
+  RustM Clause0_Digest
+  := do
+  elementNodesInst.commit self.nodes leaves inactive folded
+
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::fold]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 80:4-82:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.fold
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) (acc : Clause0_Digest)
+  (peak : Clause0_Digest) :
+  RustM Clause0_Digest
+  := do
+  elementNodesInst.fold self.nodes acc peak
+
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::layout]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 76:4-78:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.layout
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) (leaves : Std.U64)
+  (inactive : Std.Usize) (location : Std.U64) :
+  RustM (Option element.Layout)
+  := do
+  range.single_layout elementNodesInst self.nodes leaves inactive location
+
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::node_digest]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 72:4-74:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.node_digest
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) (position : Std.U64)
+  (left : Clause0_Digest) (right : Clause0_Digest) :
+  RustM Clause0_Digest
+  := do
+  elementNodesInst.node_digest self.nodes position left right
+
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::leaf_digest]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 68:4-70:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.leaf_digest
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) (position : Std.U64)
+  (element1 : Slice Std.U8) :
+  RustM Clause0_Digest
+  := do
+  elementNodesInst.leaf_digest self.nodes position element1
+
+/-- [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}::children]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 64:4-66:5 -/
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes.children
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (self : spec.Ranged N) (position : Std.U64)
+  (height : Std.U32) :
+  RustM (Std.U64 × Std.U64)
+  := do
+  elementNodesInst.children self.nodes position height
+
+/-- Trait implementation: [commonware_verification_merkle::spec::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::spec::Ranged<'_0, N>}]
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 61:0-95:1 -/
+@[reducible]
+def spec.Ranged.Insts.Commonware_verification_merkleElementNodes {N : Type _}
+  {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N Clause0_Digest)
+  : element.Nodes (spec.Ranged N) Clause0_Digest := {
+  coremarkerCopyInst := elementNodesInst.coremarkerCopyInst
+  children :=
+    spec.Ranged.Insts.Commonware_verification_merkleElementNodes.children
+    elementNodesInst
+  leaf_digest :=
+    spec.Ranged.Insts.Commonware_verification_merkleElementNodes.leaf_digest
+    elementNodesInst
+  node_digest :=
+    spec.Ranged.Insts.Commonware_verification_merkleElementNodes.node_digest
+    elementNodesInst
+  layout := spec.Ranged.Insts.Commonware_verification_merkleElementNodes.layout
+    elementNodesInst
+  fold := spec.Ranged.Insts.Commonware_verification_merkleElementNodes.fold
+    elementNodesInst
+  commit := spec.Ranged.Insts.Commonware_verification_merkleElementNodes.commit
+    elementNodesInst
+  backward :=
+    spec.Ranged.Insts.Commonware_verification_merkleElementNodes.backward
+    elementNodesInst
+  peaks := spec.Ranged.Insts.Commonware_verification_merkleElementNodes.peaks
+    elementNodesInst
+}
+
+/-- [commonware_verification_merkle::spec::claims::single_range]:
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 195:0-221:1 -/
+def spec.claims.single_range
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (nodes : N) (leaves : Std.U64)
+  (inactive : Std.Usize) (location : Std.U64) (elements : Slice E)
+  (digests : Slice Clause0_Digest) :
+  RustM Bool
+  := do
+  let i := Slice.len elements
+  if i != 1#usize
+  then ok true
+  else
+    let i1 := Slice.len digests
+    if i1 = core.num.Usize.MAX
+    then ok true
+    else
+      let (r, _) ←
+        range.range_root elementNodesInst coreconvertAsRefESliceU8Inst nodes
+          leaves inactive location 1#u64 elements digests false
+          (alloc.vec.Vec.new (Std.U64 × Clause0_Digest))
+      match r with
+      | core.result.Result.Ok range1 =>
+        let t ← Slice.index_usize elements 0#usize
+        let element1 ← coreconvertAsRefESliceU8Inst.as_ref t
+        let r1 ←
+          element.root_digest
+            (spec.Ranged.Insts.Commonware_verification_merkleElementNodes
+            elementNodesInst) { nodes } leaves inactive location element1
+            digests
+        match r1 with
+        | core.result.Result.Ok single =>
+          spec.same coreconvertAsRefClause0_DigestSliceU8Inst range1 single
+        | core.result.Result.Err _ => ok false
+      | core.result.Result.Err _ => ok true
+
 /-- [commonware_verification_merkle::spec::extract::fold_count]:
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 577:0-585:1 -/
 def spec.extract.fold_count
@@ -2855,7 +3067,7 @@ def spec.extract.extract_range
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::spec::claims::range_binding]:
-    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 198:0-251:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 230:0-283:1 -/
 def spec.claims.range_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3403,7 +3615,7 @@ def spec.extract.extract_multi
           else ok (some (spec.Collision.Commit na ia folded nb ib folded1))
 
 /-- [commonware_verification_merkle::spec::claims::multi_binding]:
-    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 259:0-333:1 -/
+    Source: 'src/../../../storage/src/merkle/spec/claims.rs', lines 291:0-365:1 -/
 def spec.claims.multi_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :

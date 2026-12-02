@@ -1,13 +1,19 @@
 //! Reconstruction of the root from one element, the sibling digests on its path and the digests
 //! of the other peaks.
 //!
-//! Single-element verification runs this instead of the general range reconstruction. The file
-//! depends on nothing else in the crate, so that `verification/merkle` can compile it unchanged
-//! and extract it to Lean with Aeneas. It uses plain integers, explicit matches instead of `?`,
-//! and no iterator adapters, which Aeneas translates without hand-written models.
+//! Production verifies every range, a single element included, with `range.rs`, which shares
+//! this file's [`Nodes`], [`Peak`] and [`fold_peaks`]. [`root_digest`] reads a one-element proof
+//! directly; the claims about single-element verification are stated over it, and the claim
+//! `single_range` proves that `range_root` accepts a one-element proof only with the root
+//! `root_digest` gives. The file depends on nothing else in the crate, so that
+//! `verification/merkle` can compile it unchanged and extract it to Lean with Aeneas. It uses
+//! plain integers, explicit matches instead of `?`, and no iterator adapters, which Aeneas
+//! translates without hand-written models.
 
-// Explicit matches keep the code in the subset Aeneas translates.
+// Explicit matches keep the code in the subset Aeneas translates. Only the claims read
+// `root_digest` and its helpers.
 #![allow(clippy::option_if_let_else, clippy::question_mark)]
+#![cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
 
 use alloc::vec::Vec;
 

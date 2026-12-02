@@ -511,6 +511,7 @@ def Listing (n : Std.U64) (i : Std.Usize) (s count : Std.U64) (els : Slice E) (d
     0 < count.val ∧ s.val + count.val ≤ n.val ∧ els.length ≤ count.val ∧
     i.val ≤ peaks.length ∧ L.first.val < last ∧ last ≤ peaks.length ∧
     (∀ j (h : j < peaks.length), j < L.first.val → EndsBefore peaks.val[j] s.val) ∧
+    (∀ h : L.first.val < peaks.length, ¬EndsBefore peaks.val[L.first.val] s.val) ∧
     (∀ j (h : j < peaks.length), L.first.val ≤ j → j < last →
       peaks.val[j].start.val < s.val + count.val) ∧
     (∀ h : last < peaks.length, s.val + count.val ≤ peaks.val[last].start.val) ∧
@@ -573,7 +574,7 @@ include law ae in
       rw [this]; simp
     simp only [b1_post] at hl8 hl9
     refine ⟨peaks, layout.last.val, ds, by rw [← o_post]; assumption, h64, by simpa using hv,
-      by scalar_tac, by scalar_tac, by scalar_tac, hl3, hl1, hl2, hl4,
+      by scalar_tac, by scalar_tac, by scalar_tac, hl3, hl1, hl2, hl4, hl5,
       fun j h a b => by have := hl6 j h a b; scalar_tac,
       fun h => by have := hl7 h; scalar_tac, hl8,
       by simp only; rw [i13_post, hl9],
