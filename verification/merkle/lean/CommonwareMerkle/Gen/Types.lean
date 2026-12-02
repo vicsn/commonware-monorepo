@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace commonware_verification_merkle
 
 /-- [commonware_verification_merkle::element::Layout]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 51:0-64:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 66:0-79:1 -/
 structure element.Layout where
   before : Std.Usize
   after : Std.Usize
@@ -31,8 +31,15 @@ structure element.Layout where
   start : Std.U64
   to_fold : Std.Usize
 
+/-- [commonware_verification_merkle::element::Peak]
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 52:0-59:1 -/
+structure element.Peak where
+  position : Std.U64
+  height : Std.U32
+  start : Std.U64
+
 /-- Trait declaration: [commonware_verification_merkle::element::Nodes]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 15:0-44:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 15:0-48:1 -/
 structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
   coremarkerCopyInst : core.marker.Copy Self_Digest
   children : Self → Std.U64 → Std.U32 → RustM (Std.U64 × Std.U64)
@@ -44,9 +51,10 @@ structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
   fold : Self → Self_Digest → Self_Digest → RustM Self_Digest
   commit : Self → Std.U64 → Std.Usize → Self_Digest → RustM Self_Digest
   backward : Self → RustM Bool
+  peaks : Self → Std.U64 → RustM (Option (alloc.vec.Vec element.Peak))
 
 /-- [commonware_verification_merkle::element::Error]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 68:0-79:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 83:0-96:1 -/
 @[discriminant isize]
 inductive element.Error where
 | Outside : element.Error
@@ -54,6 +62,32 @@ inductive element.Error where
 | ExtraDigests : element.Error
 | InvalidSize : element.Error
 | InvalidProof : element.Error
+| MissingElements : element.Error
+
+/-- [commonware_verification_merkle::range::RangeLayout]
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 26:0-35:1 -/
+structure range.RangeLayout where
+  first : Std.Usize
+  last : Std.Usize
+  folded : Std.Usize
+  listed_after : Std.Usize
+
+/-- [commonware_verification_merkle::range::Listed]
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 103:0-115:1 -/
+structure range.Listed (D : Type _) where
+  list : alloc.vec.Vec D
+  to_fold : Std.Usize
+  folded : Std.Usize
+  first : Std.Usize
+  last : Std.Usize
+
+/-- [commonware_verification_merkle::range::Inputs]
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 118:0-127:1 -/
+structure range.Inputs (E : Type _) (D : Type _) where
+  start : Std.U64
+  «end» : Std.U64
+  elements : Slice E
+  siblings : Slice D
 
 /-- [commonware_verification_merkle::spec::Collision]
     Source: 'src/../../../storage/src/merkle/spec.rs', lines 165:0-177:1 -/

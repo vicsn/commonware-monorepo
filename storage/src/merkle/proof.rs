@@ -15,6 +15,7 @@ use commonware_cryptography::Digest;
 use core::{marker::PhantomData, ops::Range};
 
 pub(crate) mod element;
+pub(crate) mod range;
 
 /// Errors that can occur when reconstructing a digest from a proof due to invalid input.
 #[derive(thiserror::Error, Debug)]
@@ -512,14 +513,7 @@ impl<F: Family, D: Digest> Proof<F, D> {
             element.as_ref().map_or(&[][..], AsRef::as_ref),
             &self.digests,
         );
-        let map = |error| match error {
-            element::Error::InvalidSize => ReconstructionError::InvalidSize,
-            element::Error::MissingDigests => ReconstructionError::MissingDigests,
-            element::Error::ExtraDigests => ReconstructionError::ExtraDigests,
-            element::Error::Outside | element::Error::InvalidProof => {
-                ReconstructionError::InvalidProof
-            }
-        };
+        let map = element_error;
         if let Err(error) = result
             && error != element::Error::InvalidProof
         {
@@ -541,6 +535,86 @@ impl<F: Family, D: Digest> Proof<F, D> {
     /// Reads the bagging policy from `hasher`. When `collected` is supplied, the verifier records
     /// the intermediate node digests it authenticates while reconstructing the range.
     pub(crate) fn reconstruct_root_inner<H, E>(
+        &self,
+        hasher: &H,
+        start_loc: Location<F>,
+        elements: impl IntoIterator<Item = E, IntoIter: ExactSizeIterator>,
+        collected: Option<&mut Vec<(Position<F>, D)>>,
+    ) -> Result<D, ReconstructionError>
+    where
+        H: Hasher<F, Digest = D>,
+        E: AsRef<[u8]>,
+    {
+        let mut elements = elements.into_iter();
+        let elements_len = elements.len();
+        if elements_len == 0 {
+            if elements.next().is_some() {
+                return Err(ReconstructionError::ExtraDigests);
+            }
+            if start_loc == 0 {
+                if self.inactive_peaks != 0 {
+                    return Err(ReconstructionError::InvalidProof);
+                }
+                if self.leaves != Location::new(0) {
+                    return Err(ReconstructionError::MissingElements);
+                }
+                return if self.digests.is_empty() {
+                    Ok(hasher
+                        .root(self.leaves, 0, core::iter::empty())
+                        .expect("zero inactive peaks is always valid"))
+                } else {
+                    Err(ReconstructionError::ExtraDigests)
+                };
+            }
+            return Err(ReconstructionError::MissingElements);
+        }
+        if !start_loc.is_valid_index() {
+            return Err(ReconstructionError::InvalidStartLoc);
+        }
+        let end_loc = start_loc
+            .checked_add(elements_len as u64)
+            .ok_or(ReconstructionError::InvalidEndLoc)?;
+        if end_loc > self.leaves {
+            return Err(ReconstructionError::InvalidEndLoc);
+        }
+        // One element, with nothing to collect, takes the formally verified path in `element.rs`.
+        if elements_len == 1 && collected.is_none() {
+            return self.reconstruct_element_root(hasher, start_loc, elements);
+        }
+        // Every other range takes the formally verified path in `range.rs`.
+        let items: Vec<E> = elements.take(elements_len.saturating_add(1)).collect();
+        let mut nodes = Vec::new();
+        let root = range::range_root(
+            &FamilyNodes::<F, H>::new(hasher),
+            *self.leaves,
+            self.inactive_peaks,
+            *start_loc,
+            elements_len as u64,
+            &items,
+            &self.digests,
+            collected.is_some(),
+            &mut nodes,
+        )
+        .map_err(element_error)?;
+        if let Some(collected) = collected {
+            collected.extend(
+                nodes
+                    .into_iter()
+                    .map(|(position, digest)| (Position::new(position), digest)),
+            );
+        }
+        Ok(root)
+    }
+
+    #[cfg(test)]
+    /// [Self::reconstruct_root_inner] as it was before `range.rs`, reconstructing from the
+    /// [Blueprint] directly. Kept to compare the two.
+    /// `elements` must yield consecutive elements from `start_loc`, and a `len()` that differs
+    /// from the number yielded is rejected.
+    ///
+    /// Reads the bagging policy from `hasher`. When `collected` is supplied, the verifier records
+    /// the intermediate node digests it authenticates while reconstructing the range.
+    pub(crate) fn reconstruct_root_blueprint<H, E>(
         &self,
         hasher: &H,
         start_loc: Location<F>,
@@ -584,10 +658,6 @@ impl<F: Family, D: Digest> Proof<F, D> {
             .ok_or(ReconstructionError::InvalidEndLoc)?;
         if end_loc > self.leaves {
             return Err(ReconstructionError::InvalidEndLoc);
-        }
-        // One element, with nothing to collect, takes the formally verified path in `element.rs`.
-        if elements_len == 1 && collected.is_none() {
-            return self.reconstruct_element_root(hasher, start_loc, elements);
         }
         let range = start_loc..end_loc;
 
@@ -656,6 +726,17 @@ impl<F: Family, D: Digest> Proof<F, D> {
                 peak_digests.iter(),
             )
             .ok_or(ReconstructionError::InvalidProof)
+    }
+}
+
+/// The reconstruction error for an error of `element.rs` or `range.rs`.
+const fn element_error(error: element::Error) -> ReconstructionError {
+    match error {
+        element::Error::InvalidSize => ReconstructionError::InvalidSize,
+        element::Error::MissingDigests => ReconstructionError::MissingDigests,
+        element::Error::ExtraDigests => ReconstructionError::ExtraDigests,
+        element::Error::MissingElements => ReconstructionError::MissingElements,
+        element::Error::Outside | element::Error::InvalidProof => ReconstructionError::InvalidProof,
     }
 }
 
@@ -728,6 +809,21 @@ impl<F: Family, H: Hasher<F>> element::Nodes for FamilyNodes<'_, F, H> {
 
     fn backward(&self) -> bool {
         self.hasher.root_bagging() == Bagging::BackwardFold
+    }
+
+    fn peaks(&self, leaves: u64) -> Option<Vec<element::Peak>> {
+        let size = Position::<F>::try_from(Location::<F>::new(leaves)).ok()?;
+        let mut start = 0u64;
+        let mut peaks = Vec::new();
+        for (position, height) in F::peaks(size) {
+            peaks.push(element::Peak {
+                position: *position,
+                height,
+                start,
+            });
+            start += 1u64 << height;
+        }
+        Some(peaks)
     }
 }
 
@@ -920,6 +1016,7 @@ impl<F: Family> Subtree<F> {
     ///
     /// If `collected` is `Some`, every child `(position, digest)` pair encountered during
     /// reconstruction is appended to the vector.
+    #[cfg(test)]
     fn reconstruct_digest<H, E>(
         &self,
         hasher: &H,
@@ -1168,6 +1265,7 @@ pub(crate) struct Blueprint<F: Family> {
     pub(crate) siblings: Vec<Position<F>>,
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) struct ProofDigestLayout<'a, D> {
     pub(crate) fold_prefix: Option<&'a D>,
     pub(crate) prefix_active_peaks: &'a [D],
@@ -2101,6 +2199,102 @@ mod tests {
             return Location::new(start);
         }
         leaves - width
+    }
+
+    /// Compare the range reconstruction of `range.rs` with the [Blueprint] reconstruction it
+    /// replaced, result and collected digests, for every range of small structures, both
+    /// baggings, every inactive count, and honest and tampered proofs and elements.
+    fn range_reconstruction_matches_blueprint<F: Family>() {
+        for bagging in [ForwardFold, BackwardFold] {
+            let hasher = H::new(bagging);
+            for n in 1u64..=20 {
+                let mem = build_raw::<F>(&hasher, n);
+                let leaves = mem.leaves();
+                let peaks = F::peaks(Position::try_from(leaves).unwrap()).count();
+                for inactive in 0..=peaks + 1 {
+                    for start in 0..n {
+                        for end in start + 1..=n {
+                            let range = Location::new(start)..Location::new(end);
+                            let Ok(proof) = RangePlan::new(leaves, range.clone()).unwrap().build(
+                                &hasher,
+                                inactive,
+                                |pos| mem.get_node(pos),
+                            ) else {
+                                continue;
+                            };
+                            let elements: Vec<_> = (start..end).map(|i| i.to_be_bytes()).collect();
+                            let mut cases = vec![(proof.clone(), elements.clone())];
+                            let mut changed = elements.clone();
+                            changed[0][7] ^= 1;
+                            cases.push((proof.clone(), changed));
+                            cases.push((proof.clone(), elements[1..].to_vec()));
+                            let mut extra = elements.clone();
+                            extra.push(0u64.to_be_bytes());
+                            cases.push((proof.clone(), extra));
+                            if !proof.digests.is_empty() {
+                                let mut fewer = proof.clone();
+                                fewer.digests.pop();
+                                cases.push((fewer, elements.clone()));
+                                let mut flipped = proof.clone();
+                                flipped.digests[0].0[0] ^= 1;
+                                cases.push((flipped, elements.clone()));
+                            }
+                            let mut more = proof.clone();
+                            more.digests.push(D::EMPTY);
+                            cases.push((more, elements.clone()));
+                            let mut other_inactive = proof.clone();
+                            other_inactive.inactive_peaks += 1;
+                            cases.push((other_inactive, elements.clone()));
+                            let mut other_leaves = proof.clone();
+                            other_leaves.leaves = Location::new(n + 1);
+                            cases.push((other_leaves, elements));
+                            for (proof, elements) in cases {
+                                let new = proof.reconstruct_root_inner(
+                                    &hasher,
+                                    range.start,
+                                    elements.iter(),
+                                    None,
+                                );
+                                let old = proof.reconstruct_root_blueprint(
+                                    &hasher,
+                                    range.start,
+                                    elements.iter(),
+                                    None,
+                                );
+                                assert_eq!(format!("{new:?}"), format!("{old:?}"));
+                                let (mut new_nodes, mut old_nodes) = (Vec::new(), Vec::new());
+                                let new = proof.reconstruct_root_inner(
+                                    &hasher,
+                                    range.start,
+                                    elements.iter(),
+                                    Some(&mut new_nodes),
+                                );
+                                let old = proof.reconstruct_root_blueprint(
+                                    &hasher,
+                                    range.start,
+                                    elements.iter(),
+                                    Some(&mut old_nodes),
+                                );
+                                assert_eq!(format!("{new:?}"), format!("{old:?}"));
+                                if new.is_ok() {
+                                    assert_eq!(new_nodes, old_nodes);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn range_reconstruction_matches_blueprint_mmr() {
+        range_reconstruction_matches_blueprint::<mmr::Family>();
+    }
+
+    #[test]
+    fn range_reconstruction_matches_blueprint_mmb() {
+        range_reconstruction_matches_blueprint::<mmb::Family>();
     }
 
     fn range_proofs_verify_for_supported_root_shapes<F: Family>() {
