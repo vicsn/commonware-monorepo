@@ -449,7 +449,7 @@ fn fuzz_family<F: Family, S: Strategy>(
                     // The formally verified binding claims, on a single-operation proof and an
                     // operation that differs from the proved one.
                     if let Ok((proof, ops)) = db.proof(start_loc, NZU64!(1)).await {
-                        use commonware_storage::qmdb::{check_keyless_proof, keyless::Operation as Op};
+                        use commonware_storage::qmdb::{keyless::Operation as Op, spec::check_keyless_proof};
                         let op = &ops[0];
                         let other = match op {
                             Op::Append(value) => {
@@ -577,8 +577,8 @@ fn fuzz_family<F: Family, S: Strategy>(
 /// in the variable and the fixed encoding.
 fn check_encodings(input: &FuzzInput) {
     use commonware_storage::qmdb::{
-        check_keyless_encoding, check_keyless_fixed_encoding,
         keyless::Operation as Op,
+        spec::{check_keyless_encoding, check_keyless_fixed_encoding},
         value::{FixedEncoding, VariableEncoding},
     };
     use commonware_utils::sequence::U64;

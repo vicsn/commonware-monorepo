@@ -138,7 +138,7 @@ single-operation proofs from the database and an operation that differs from the
 
 ## Fuzzing
 
-With the `fuzzing` feature, `commonware_storage::merkle::check_element_claims` takes the leaves of
+With the `fuzzing` feature, `commonware_storage::merkle::spec::check_element_claims` takes the leaves of
 an MMR or MMB, the honest proof of a location and an adversarial proof of another element there.
 It finds the peak that holds the location with `Family::peaks`, runs `completeness` and
 `binding` on it and `root_binding` on the two proofs, and compares the single-element path with the range reconstruction for both proofs. The fuzz target
