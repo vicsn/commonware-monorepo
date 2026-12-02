@@ -33,4 +33,19 @@ theorem root_binding.holds : claim% root_binding := by
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, as_ref⟩ location a na ia da b nb ib db)
 
+theorem size_binding.holds : claim% size_binding := by
+  intro N D H A nodes location a na ia da b nb ib db
+    children leaf node layout fold commit backward as_ref
+  exact ok_true (size_binding_true
+    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
+      backward nodes, as_ref⟩ location a na ia da b nb ib db)
+
+/-- `in_range` compares no digests, so any `as_ref` that returns completes `Lawful`. -/
+theorem in_range.holds : claim% in_range := by
+  intro N D H nodes leaves inactive location e digests
+    children leaf node layout fold commit backward
+  exact ok_true (in_range_true (A := ⟨fun _ => ok e⟩)
+    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
+      backward nodes, fun _ => ⟨_, rfl⟩⟩ leaves inactive location e digests)
+
 end commonware_verification_merkle.spec.claims

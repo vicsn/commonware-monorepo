@@ -248,7 +248,7 @@ pub(crate) fn opened_peaks<N: Nodes>(
 
 /// The root that a single-element proof gives for `element` at `location`, in a structure with
 /// `leaves` leaves of which the proof commits `inactive` peaks as inactive, from the proof's
-/// `digests`.
+/// `digests`. A location outside the leaves is rejected whatever the geometry.
 pub(crate) fn root_digest<N: Nodes>(
     nodes: &N,
     leaves: u64,
@@ -257,6 +257,9 @@ pub(crate) fn root_digest<N: Nodes>(
     element: &[u8],
     digests: &[N::Digest],
 ) -> Result<N::Digest, Error> {
+    if location >= leaves {
+        return Err(Error::Outside);
+    }
     let layout = match nodes.layout(leaves, inactive, location) {
         Some(layout) => layout,
         None => return Err(Error::InvalidSize),

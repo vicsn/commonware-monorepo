@@ -11,7 +11,7 @@ need no review.
 -/
 
 /--
-info: checked the claims [binding, completeness, root_binding]
+info: checked the claims [binding, completeness, in_range, root_binding, size_binding]
 of commonware_verification_merkle.spec.claims
 -/
 #guard_msgs in

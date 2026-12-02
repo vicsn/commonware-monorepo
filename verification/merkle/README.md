@@ -50,6 +50,11 @@ Only Rust:
     inactive peaks each claims, so the claim holds whatever size the verifier is told: nothing
     about the structure is trusted. It excludes proofs with `usize::MAX` digests, which cannot
     exist in memory.
+  - `in_range`: a proof that `root_digest` accepts is for a location below the leaf count it
+    claims. `root_digest` checks this itself, so it holds for every geometry.
+  - `size_binding`: two proofs at the same location, of any elements, that `root_digest`
+    accepts with the same root but that claim different leaf counts or inactive peaks yield a
+    collision of `commit`. The root commits to the size.
 What is proved follows from one rule: **every function of `spec::claims` returns `true` on
 every input, for every implementation of its traits whose functions return.** The traits are
 `Nodes`, whose geometry (`children`, `layout`, `backward`) and hash (`leaf_digest`,

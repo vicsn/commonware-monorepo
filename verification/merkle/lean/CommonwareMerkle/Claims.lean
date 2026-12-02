@@ -72,6 +72,41 @@ theorem root_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Sli
   unfold root_binding
   step*
 
+/-- `root_digest` accepts only a location below the leaf count. -/
+theorem root_digest_inside {n : Std.U64} {i : Std.Usize} {location : Std.U64}
+    {e : Slice Std.U8} {digests : Slice D} {root : D}
+    (h : element.root_digest H nodes n i location e digests = ok (.Ok root)) :
+    location.val < n.val := by
+  unfold element.root_digest at h
+  split at h
+  · simp at h
+  · scalar_tac
+
+theorem in_range_true (law : Lawful H A nodes) (leaves : Std.U64) (inactive : Std.Usize)
+    (location : Std.U64) (e : Slice Std.U8) (digests : Slice D) :
+    in_range H nodes leaves inactive location e digests ⦃ r => r = true ⦄ := by
+  unfold in_range
+  simp only []
+  split
+  · simp
+  · rename_i room
+    have room : digests.length < Usize.max := by
+      have := digests.property
+      have : digests.len.val ≠ Usize.max := fun h => room (UScalar.eq_of_val_eq (by simpa using h))
+      simp only [Slice.length]; scalar_tac
+    obtain ⟨r, hr, _⟩ := spec_exists (root_digest.spec law leaves inactive location e digests room)
+    rw [hr]
+    cases r with
+    | Ok root => simpa using root_digest_inside hr
+    | Err _ => simp
+
+theorem size_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Slice Std.U8)
+    (na : Std.U64) (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64)
+    (ib : Std.Usize) (db : Slice D) :
+    size_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
+  unfold size_binding
+  step*
+
 theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
   cases m <;> simp_all
 
