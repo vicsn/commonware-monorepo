@@ -6,7 +6,7 @@ import CommonwareMerkle.Claims
 /-! # What is proved
 
 For every `Nodes` implementation that is `Lawful` (`CommonwareMerkle/Assumptions.lean`), every
-digest type and every input, the three claims of `storage/src/merkle/spec.rs`, extracted by
+digest type and every input, the three claims of `storage/src/merkle/spec/claims.rs`, extracted by
 Aeneas, return `true`. `#print axioms` checks that only Lean's standard axioms are used. An
 auditor reads the Rust, `Lawful` and these statements; the proofs they import are checked by
 Lean.
@@ -17,6 +17,8 @@ public section
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.spec
+
+open claims
 
 private theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
   cases m <;> simp_all

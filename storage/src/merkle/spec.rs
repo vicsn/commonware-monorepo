@@ -8,21 +8,21 @@
 //! compared by their bytes, so nothing is assumed about their `==`, and the hash is not assumed
 //! collision resistant.
 //!
-//! An auditor reads this file, `element.rs` and the Lean statements in
+//! An auditor reads this file, [`claims`], `element.rs` and the Lean statements in
 //! `verification/merkle/lean/CommonwareMerkle.lean`:
 //!
 //! - The honest structure: [`subtree`] and [`siblings`] give the honest peak digest and opening,
 //!   by the same geometry as production. [`peak_digest`] runs production's `reconstruct` on one
 //!   peak.
 //! - What a collision is: [`Collision`] and [`is_collision`].
-//! - The claims:
-//!   - [`completeness`]: the honest opening of every leaf of every peak is accepted and yields
-//!     the peak's digest.
-//!   - [`binding`]: two openings of different elements at the same location that yield the same
-//!     peak digest give a hash collision.
-//!   - [`root_binding`]: two single-element proofs of different elements at the same location
-//!     that production's `root_digest` accepts with the same root give a hash collision, even if
-//!     the proofs claim different leaf counts or inactive peaks.
+//! - The claims, each function of [`claims`]:
+//!   - [`claims::completeness`]: the honest opening of every leaf of every peak is accepted and
+//!     yields the peak's digest.
+//!   - [`claims::binding`]: two openings of different elements at the same location that yield
+//!     the same peak digest give a hash collision.
+//!   - [`claims::root_binding`]: two single-element proofs of different elements at the same
+//!     location that production's `root_digest` accepts with the same root give a hash
+//!     collision, even if the proofs claim different leaf counts or inactive peaks.
 //!
 //! The claims find collisions with [`extract`], whose functions need no review: a claim returns
 //! `true` only if `is_collision` accepts what they find. With the `fuzzing` feature, `fuzz`
@@ -33,15 +33,16 @@
 // Explicit matches and loops keep the code in the subset Aeneas translates.
 #![allow(clippy::option_if_let_else, clippy::question_mark, clippy::manual_map)]
 
+#[path = "spec/claims.rs"]
+pub(crate) mod claims;
 #[path = "spec/extract.rs"]
 pub(crate) mod extract;
 #[cfg(feature = "fuzzing")]
 #[path = "spec/fuzz.rs"]
 mod fuzz;
 
-use super::proof::element::{Error, Nodes, reconstruct, root_digest};
+use super::proof::element::{Error, Nodes, reconstruct};
 use alloc::vec::Vec;
-use extract::{extract, extract_root};
 #[cfg(feature = "fuzzing")]
 pub use fuzz::check_element_claims;
 
@@ -82,7 +83,7 @@ pub(crate) fn peak_digest<N: Nodes>(
 
 /// The digest of the honest subtree at `position` with `2^height` leaves, whose elements are
 /// `elements[first..first + 2^height]`.
-fn subtree<N: Nodes>(
+pub(crate) fn subtree<N: Nodes>(
     nodes: &N,
     position: u64,
     height: u32,
@@ -201,120 +202,5 @@ where
             !(n == m && i == j && same(&f, &g))
                 && same(&nodes.commit(n, i, &f), &nodes.commit(m, j, &g))
         }
-    }
-}
-
-/// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
-/// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
-/// the peak's leaf at `index` is accepted and yields the peak's digest.
-pub(crate) fn completeness<N: Nodes>(
-    nodes: &N,
-    position: u64,
-    height: u32,
-    start: u64,
-    elements: &[Vec<u8>],
-    index: u64,
-) -> bool
-where
-    N::Digest: AsRef<[u8]>,
-{
-    if !fills(height, start, elements) || index >= 1u64 << height {
-        return true;
-    }
-    let peak = subtree(nodes, position, height, elements, start);
-    let mut path = Vec::new();
-    siblings(nodes, position, height, elements, start, index, &mut path);
-    match peak_digest(
-        nodes,
-        position,
-        height,
-        start,
-        start + index,
-        &elements[(start + index) as usize],
-        &path,
-    ) {
-        Ok(digest) => same(&digest, &peak),
-        Err(_) => false,
-    }
-}
-
-/// **Binding.** Two openings of different elements `a` and `b` at the same `location` of the
-/// peak at `position` with `2^height` leaves from location `start`, which `peak_digest` accepts
-/// with the same digest, yield a collision in the hash. Both openings are chosen by the
-/// adversary; the peak's shape is trusted.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn binding<N: Nodes>(
-    nodes: &N,
-    position: u64,
-    height: u32,
-    start: u64,
-    location: u64,
-    a: &[u8],
-    pa: &[N::Digest],
-    b: &[u8],
-    pb: &[N::Digest],
-) -> bool
-where
-    N::Digest: AsRef<[u8]>,
-{
-    if bytes_eq(a, b) {
-        return true;
-    }
-    match (
-        peak_digest(nodes, position, height, start, location, a, pa),
-        peak_digest(nodes, position, height, start, location, b, pb),
-    ) {
-        (Ok(da), Ok(db)) => {
-            if !same(&da, &db) {
-                return true;
-            }
-            match extract(nodes, position, height, start, location, a, pa, b, pb) {
-                None => false,
-                Some(collision) => is_collision(nodes, a, b, collision),
-            }
-        }
-        _ => true,
-    }
-}
-
-/// **Root binding.** Two single-element proofs of different elements `a` and `b` at the same
-/// `location` that production's `root_digest` accepts with the same root yield a collision in
-/// the hash. Both proofs are chosen by the adversary, including the leaf counts `na` and `nb`
-/// and the inactive peaks `ia` and `ib` they claim; nothing about the structure is trusted.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn root_binding<N: Nodes>(
-    nodes: &N,
-    location: u64,
-    a: &[u8],
-    na: u64,
-    ia: usize,
-    da: &[N::Digest],
-    b: &[u8],
-    nb: u64,
-    ib: usize,
-    db: &[N::Digest],
-) -> bool
-where
-    N::Digest: AsRef<[u8]>,
-{
-    // A slice of `usize::MAX` digests cannot exist; excluding it keeps the peak list's length
-    // representable.
-    if bytes_eq(a, b) || da.len() == usize::MAX || db.len() == usize::MAX {
-        return true;
-    }
-    match (
-        root_digest(nodes, na, ia, location, a, da),
-        root_digest(nodes, nb, ib, location, b, db),
-    ) {
-        (Ok(ra), Ok(rb)) => {
-            if !same(&ra, &rb) {
-                return true;
-            }
-            match extract_root(nodes, location, a, na, ia, da, b, nb, ib, db) {
-                None => false,
-                Some(collision) => is_collision(nodes, a, b, collision),
-            }
-        }
-        _ => true,
     }
 }
