@@ -15,6 +15,7 @@ use commonware_cryptography::Digest;
 use core::{marker::PhantomData, ops::Range};
 
 pub(crate) mod element;
+pub(crate) mod multi;
 pub(crate) mod range;
 
 /// Errors that can occur when reconstructing a digest from a proof due to invalid input.
@@ -193,6 +194,56 @@ impl<F: Family, D: Digest> Proof<F, D> {
     /// Multi-proofs keep every witness tied to a concrete node position, so this path may include
     /// extra backward-bagged suffix peaks that range proofs can collapse into a suffix accumulator.
     pub fn verify_multi_inclusion<H, E>(
+        &self,
+        hasher: &H,
+        elements: &[(Location<F>, E)],
+        root: &D,
+    ) -> bool
+    where
+        H: Hasher<F, Digest = D>,
+        E: AsRef<[u8]>,
+    {
+        // Empty proof is valid only for an empty tree with no extra digest data.
+        if elements.is_empty() {
+            return self.digests.is_empty()
+                && self.leaves == Location::new(0)
+                && self.inactive_peaks == 0
+                && *root
+                    == hasher
+                        .root(Location::new(0), 0, core::iter::empty())
+                        .expect("zero inactive peaks is always valid");
+        }
+
+        // The proof must hold exactly one digest for each position in `positions`, in the same
+        // order. Computing `positions` also rejects invalid locations.
+        let locations: Vec<_> = elements.iter().map(|(loc, _)| *loc).collect();
+        let Ok(positions) = multi_proof_positions(self.leaves, &locations) else {
+            return false;
+        };
+        if positions.len() != self.digests.len() {
+            return false;
+        }
+        let locations: Vec<u64> = locations.iter().map(|loc| **loc).collect();
+        let positions: Vec<u64> = positions.iter().map(|pos| **pos).collect();
+        let selected: Vec<&[u8]> = elements.iter().map(|(_, element)| element.as_ref()).collect();
+        let inputs = multi::Multi {
+            locations: &locations,
+            elements: &selected,
+            positions: &positions,
+            digests: &self.digests,
+        };
+        multi::multi_root(
+            &FamilyNodes::new(hasher),
+            *self.leaves,
+            self.inactive_peaks,
+            &inputs,
+        )
+        .is_some_and(|reconstructed| reconstructed == *root)
+    }
+
+    /// The reconstruction that `multi.rs` replaced, kept to test that they agree.
+    #[cfg(test)]
+    fn verify_multi_inclusion_blueprint<H, E>(
         &self,
         hasher: &H,
         elements: &[(Location<F>, E)],
@@ -921,6 +972,7 @@ impl<F: Family> Subtree<F> {
     /// Compute the digest of this subtree's root from its selected `elements` and the proof digests
     /// that `witness` looks up by position. `elements` must be in strictly ascending location
     /// order. Returns `None` if a needed digest is missing or does not match the computed one.
+    #[cfg(test)]
     fn reconstruct_multi<H, E>(
         &self,
         hasher: &H,
@@ -2285,6 +2337,89 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Compare the multi-proof verification of `multi.rs` with the reconstruction it replaced,
+    /// for every selection of locations in small structures, both baggings, every inactive count,
+    /// and honest and tampered proofs and elements.
+    fn multi_verification_matches_blueprint<F: Family>() {
+        for bagging in [ForwardFold, BackwardFold] {
+            let hasher = H::new(bagging);
+            for n in 1u64..=9 {
+                let mem = build_raw::<F>(&hasher, n);
+                let leaves = mem.leaves();
+                let peaks = F::peaks(Position::try_from(leaves).unwrap()).count();
+                for inactive in 0..=peaks + 1 {
+                    let Ok(root) = mem.root(&hasher, inactive) else {
+                        continue;
+                    };
+                    for mask in 1u64..(1 << n) {
+                        let locations: Vec<_> = (0..n)
+                            .filter(|i| mask >> i & 1 == 1)
+                            .map(Location::<F>::new)
+                            .collect();
+                        let proof = Proof {
+                            leaves,
+                            inactive_peaks: inactive,
+                            digests: multi_proof_positions(leaves, &locations)
+                                .unwrap()
+                                .into_iter()
+                                .map(|pos| mem.get_node(pos).unwrap())
+                                .collect(),
+                        };
+                        let elements: Vec<_> = locations
+                            .iter()
+                            .map(|loc| (*loc, loc.to_be_bytes()))
+                            .collect();
+                        let mut cases = vec![(proof.clone(), elements.clone())];
+                        let mut changed = elements.clone();
+                        changed[0].1[7] ^= 1;
+                        cases.push((proof.clone(), changed));
+                        if elements.len() > 1 {
+                            let mut unsorted = elements.clone();
+                            unsorted.swap(0, 1);
+                            cases.push((proof.clone(), unsorted));
+                        }
+                        if !proof.digests.is_empty() {
+                            let mut fewer = proof.clone();
+                            fewer.digests.pop();
+                            cases.push((fewer, elements.clone()));
+                            for i in 0..proof.digests.len() {
+                                let mut flipped = proof.clone();
+                                flipped.digests[i].0[0] ^= 1;
+                                cases.push((flipped, elements.clone()));
+                            }
+                        }
+                        let mut more = proof.clone();
+                        more.digests.push(D::EMPTY);
+                        cases.push((more, elements.clone()));
+                        let mut other_inactive = proof.clone();
+                        other_inactive.inactive_peaks += 1;
+                        cases.push((other_inactive, elements.clone()));
+                        let mut other_leaves = proof.clone();
+                        other_leaves.leaves = Location::new(n + 1);
+                        cases.push((other_leaves, elements));
+                        for (proof, elements) in cases {
+                            assert_eq!(
+                                proof.verify_multi_inclusion(&hasher, &elements, &root),
+                                proof.verify_multi_inclusion_blueprint(&hasher, &elements, &root),
+                                "n={n} inactive={inactive} mask={mask:b}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn multi_verification_matches_blueprint_mmr() {
+        multi_verification_matches_blueprint::<mmr::Family>();
+    }
+
+    #[test]
+    fn multi_verification_matches_blueprint_mmb() {
+        multi_verification_matches_blueprint::<mmb::Family>();
     }
 
     #[test]

@@ -43,7 +43,7 @@ mod fuzz;
 use super::proof::element::{Error, Nodes, reconstruct};
 use alloc::vec::Vec;
 #[cfg(feature = "fuzzing")]
-pub use fuzz::{check_element_claims, check_range_claims};
+pub use fuzz::{check_element_claims, check_multi_claims, check_range_claims};
 
 /// The digest of the peak at `position` with `2^height` leaves, the first at `start`, when
 /// `element` is the leaf at `location` and `siblings` are the digests of the other subtrees on

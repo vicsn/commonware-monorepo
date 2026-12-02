@@ -146,3 +146,45 @@ pub fn check_range_claims<F: Family, H: Hasher<F>>(
         &other.digests,
     )
 }
+
+/// Run the formally verified multi-proof binding claim on two multi-proofs of the structure of
+/// family `F`: `honest` of `honest_elements` at `honest_locations`, and `other` of
+/// `other_elements` at `other_locations`, at `location`, which both must select. The digest
+/// positions are those [`super::super::multi_proof_positions`] gives each proof, or none if it
+/// rejects the locations. Returns `false` if the claim fails, which with SHA-256 would show a
+/// hash collision.
+#[allow(clippy::too_many_arguments)]
+pub fn check_multi_claims<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    location: u64,
+    honest_locations: &[u64],
+    honest_elements: &[Vec<u8>],
+    honest: &Proof<F, H::Digest>,
+    other_locations: &[u64],
+    other_elements: &[Vec<u8>],
+    other: &Proof<F, H::Digest>,
+) -> bool {
+    let positions = |proof: &Proof<F, H::Digest>, locations: &[u64]| -> Vec<u64> {
+        let locations: Vec<Location<F>> = locations.iter().map(|l| Location::new(*l)).collect();
+        super::super::multi_proof_positions(proof.leaves, &locations)
+            .map(|positions| positions.iter().map(|p| **p).collect())
+            .unwrap_or_default()
+    };
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    super::claims::multi_binding(
+        &nodes,
+        location,
+        *honest.leaves,
+        honest.inactive_peaks,
+        honest_locations,
+        honest_elements,
+        &positions(honest, honest_locations),
+        &honest.digests,
+        *other.leaves,
+        other.inactive_peaks,
+        other_locations,
+        other_elements,
+        &positions(other, other_locations),
+        &other.digests,
+    )
+}

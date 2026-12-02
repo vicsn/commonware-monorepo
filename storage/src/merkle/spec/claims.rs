@@ -5,10 +5,11 @@
 use super::{
     super::proof::{
         element::{Nodes, root_digest},
+        multi::{Multi, find, multi_root},
         range::range_root,
     },
     bytes_eq,
-    extract::{extract, extract_range, extract_root},
+    extract::{extract, extract_multi, extract_range, extract_root},
     fills, is_collision, peak_digest, same, siblings, subtree,
 };
 use alloc::vec::Vec;
@@ -241,6 +242,88 @@ where
                 return true;
             }
             match extract_range(nodes, location, na, ia, sa, ea, da, nb, ib, sb, eb, db) {
+                None => false,
+                Some(collision) => is_collision(nodes, a, b, collision),
+            }
+        }
+        _ => true,
+    }
+}
+
+/// **Multi-proof binding.** Two multi-proofs that both select `location`, `a` of the elements
+/// `ea` at the locations `la` with the digests `da` at the positions `pa`, and `b` likewise, that
+/// give different elements there and that production's `multi_root` accepts with the same root
+/// yield a collision in the hash. Both proofs are the adversary's, including the selected
+/// locations, the positions, the leaf counts and the inactive peaks they claim.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    location: u64,
+    na: u64,
+    ia: usize,
+    la: &[u64],
+    ea: &[E],
+    pa: &[u64],
+    da: &[N::Digest],
+    nb: u64,
+    ib: usize,
+    lb: &[u64],
+    eb: &[E],
+    pb: &[u64],
+    db: &[N::Digest],
+) -> bool
+where
+    N::Digest: AsRef<[u8]>,
+{
+    // Slices of `usize::MAX` entries cannot exist.
+    if la.len() == usize::MAX
+        || ea.len() == usize::MAX
+        || pa.len() == usize::MAX
+        || da.len() == usize::MAX
+        || lb.len() == usize::MAX
+        || eb.len() == usize::MAX
+        || pb.len() == usize::MAX
+        || db.len() == usize::MAX
+    {
+        return true;
+    }
+    let ka = match find(la, location, 0, la.len()) {
+        Some(index) => index,
+        None => return true,
+    };
+    let kb = match find(lb, location, 0, lb.len()) {
+        Some(index) => index,
+        None => return true,
+    };
+    if ka >= ea.len() || kb >= eb.len() {
+        return true;
+    }
+    let a = ea[ka].as_ref();
+    let b = eb[kb].as_ref();
+    if bytes_eq(a, b) {
+        return true;
+    }
+    let inputs_a = Multi {
+        locations: la,
+        elements: ea,
+        positions: pa,
+        digests: da,
+    };
+    let inputs_b = Multi {
+        locations: lb,
+        elements: eb,
+        positions: pb,
+        digests: db,
+    };
+    match (
+        multi_root(nodes, na, ia, &inputs_a),
+        multi_root(nodes, nb, ib, &inputs_b),
+    ) {
+        (Some(ra), Some(rb)) => {
+            if !same(&ra, &rb) {
+                return true;
+            }
+            match extract_multi(nodes, location, na, ia, &inputs_a, nb, ib, &inputs_b) {
                 None => false,
                 Some(collision) => is_collision(nodes, a, b, collision),
             }

@@ -62,6 +62,12 @@ Only Rust:
     [`range.rs`](../../storage/src/merkle/proof/range.rs), the reconstruction production's
     `verify_range_inclusion` uses, so this binds every location that a range or
     single-element proof opens.
+  - `multi_binding`: two multi-proofs that both select a location, that give different
+    elements there and that production's `multi_root` accepts with the same root, yield a hash
+    collision, which `extract_multi` finds. Both proofs are the adversary's, including their
+    selected locations, digest positions, leaf counts and inactive peaks. `multi_root` runs
+    [`multi.rs`](../../storage/src/merkle/proof/multi.rs), the reconstruction production's
+    `verify_multi_inclusion` uses.
 What is proved follows from one rule: **every function of `spec::claims` returns `true` on
 every input, for every implementation of its traits whose functions return.** The traits are
 `Nodes`, whose geometry (`children`, `layout`, `backward`) and hash (`leaf_digest`,
