@@ -41,6 +41,21 @@ pub(crate) trait Nodes {
 
     /// Whether the peaks after the folded prefix are bagged from the newest to the oldest.
     fn backward(&self) -> bool;
+
+    /// The peaks of a structure with `leaves` leaves, oldest first, or `None` if there is no such
+    /// structure.
+    fn peaks(&self, leaves: u64) -> Option<Vec<Peak>>;
+}
+
+/// A peak of a structure: the subtree at `position` with `2^height` leaves, the first at location
+/// `start`.
+pub(crate) struct Peak {
+    /// Position of the peak.
+    pub(crate) position: u64,
+    /// Height of the peak.
+    pub(crate) height: u32,
+    /// Location of the peak's first leaf.
+    pub(crate) start: u64,
 }
 
 /// Where the digests of a single-element proof go.
@@ -76,6 +91,8 @@ pub(crate) enum Error {
     InvalidSize,
     /// The peak list is too short to fold.
     InvalidProof,
+    /// A range proof has fewer elements than its range.
+    MissingElements,
 }
 
 /// The digest of the perfect subtree at `position` with `2^height` leaves, when `element` is
