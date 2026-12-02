@@ -100,6 +100,21 @@ The claims exclude parts longer than `usize::MAX / 4` bytes, which cannot exist 
 `qmdb_keyless_operations`, and check that production's `encode` writes the bytes the spec
 renders.
 
+## What a proof of a keyless operation binds
+
+A keyless database's root is the Merkle root over its encoded operations, hashed as
+`qmdb::hasher` does, and a single-operation `verify` runs `element.rs`. The claims combine root
+binding with the injectivity of the encoding:
+
+- `value_binding`: two keyless operations at the same location whose proofs `root_digest`
+  accepts with the same root are the same operation. So if a proof verifies `Append(v)` at a
+  location under a root, the operation there is `Append(v)`. Both proofs are the adversary's,
+  including the sizes they claim.
+
+Otherwise the proofs give a hash collision, or the metadata of two commits show that the value
+codec is not prefix-free. `check_keyless_proof` runs the claim in `qmdb_keyless_operations`, on
+single-operation proofs from the database and an operation that differs from the proved one.
+
 ## How the Rust ties to production
 
 - `FamilyNodes` in `proof.rs` gives `element.rs` its geometry and hash: the family's

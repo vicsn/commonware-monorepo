@@ -446,6 +446,26 @@ fn fuzz_family<F: Family, S: Strategy>(
                                 "Failed to verify proof for start loc{start_loc} with ops {max_ops} ops",
                             );
                     }
+                    // The formally verified binding claims, on a single-operation proof and an
+                    // operation that differs from the proved one.
+                    if let Ok((proof, ops)) = db.proof(start_loc, NZU64!(1)).await {
+                        use commonware_storage::qmdb::{check_keyless_proof, keyless::Operation as Op};
+                        let op = &ops[0];
+                        let other = match op {
+                            Op::Append(value) => {
+                                let mut value = value.clone();
+                                value.push(0);
+                                Op::Append(value)
+                            }
+                            Op::Commit(metadata, floor) => {
+                                Op::Commit(metadata.clone(), Location::new(floor.as_u64() + 1))
+                            }
+                        };
+                        assert!(
+                            check_keyless_proof::<F, Sha256, Vec<u8>>(start_loc, op, &proof, &other),
+                            "binding claim failed at {start_loc}",
+                        );
+                    }
                     db
                 }
 

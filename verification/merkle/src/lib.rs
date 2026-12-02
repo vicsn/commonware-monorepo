@@ -22,6 +22,11 @@ mod spec;
 #[path = "../../../storage/src/qmdb/operation/frame.rs"]
 mod frame;
 
+/// Mirrors `storage::merkle`, so that `crate::merkle::{proof, spec}` resolve in both crates.
+mod merkle {
+    pub(crate) use crate::{proof, spec};
+}
+
 /// Mirrors `storage::qmdb`, so that `crate::qmdb::operation::frame` resolves in both crates.
 mod qmdb {
     pub(crate) mod operation {
