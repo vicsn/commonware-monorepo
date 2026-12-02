@@ -83,4 +83,26 @@ def spec.extract.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
+/-- Trait declaration: [commonware_verification_merkle::frame::Sink]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 22:0-28:1 -/
+structure frame.Sink (Self : Type _) where
+  put_u8 : Self → Std.U8 → RustM Self
+  put_zeros : Self → Std.Usize → RustM Self
+
+/-- Trait declaration: [commonware_verification_merkle::frame::Part]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 31:0-34:1 -/
+structure frame.Part (Self : Type _) (S : Type _) where
+  SinkInst : frame.Sink S
+  write_to : Self → S → RustM S
+
+/-- [commonware_verification_merkle::qmdb_spec::Raw]
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 48:0-48:47 -/
+@[reducible]
+def qmdb_spec.Raw := Slice Std.U8
+
+/-- [commonware_verification_merkle::qmdb_spec::Bytes]
+    Source: 'src/../../../storage/src/qmdb/spec.rs', lines 28:0-31:1 -/
+structure qmdb_spec.Bytes where
+  bytes : alloc.vec.Vec Std.U8
+
 end commonware_verification_merkle

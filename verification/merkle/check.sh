@@ -4,8 +4,10 @@
 set -eu
 cd "$(dirname "$0")"
 nightly=$(sed -n 's/^nightly = "\(.*\)"/\1/p' ../../.github/toolchains.toml)
-(cd ../../storage/fuzz && cargo "+$nightly" fuzz run proofs_malleability --fuzz-dir . -- \
-  -max_total_time="${FUZZ_SECONDS:-60}" -rss_limit_mb=4000)
+for target in proofs_malleability qmdb_keyless_operations; do
+  (cd ../../storage/fuzz && cargo "+$nightly" fuzz run "$target" --fuzz-dir . -- \
+    -max_total_time="${FUZZ_SECONDS:-60}" -rss_limit_mb=4000)
+done
 cargo build --locked
 lean/extract.sh
 if [ -n "$(git status --porcelain -- lean/CommonwareMerkle/Gen)" ]; then

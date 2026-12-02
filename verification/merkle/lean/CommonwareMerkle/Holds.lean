@@ -1,5 +1,6 @@
 import CommonwareMerkle.Check
 import CommonwareMerkle.Claims
+import CommonwareMerkle.Frame
 
 /-! # The theorems that `#check_claims` requires
 
@@ -49,3 +50,18 @@ theorem in_range.holds : claim% in_range := by
       backward nodes, fun _ => ⟨_, rfl⟩⟩ leaves inactive location e digests)
 
 end commonware_verification_merkle.spec.claims
+
+namespace commonware_verification_merkle.qmdb_spec.claims
+
+theorem tags_differ.holds : claim% tags_differ :=
+  spec.ok_true tags_differ_true
+
+theorem variable_injective.holds : claim% variable_injective := by
+  intro aa va pa fa ab vb pb fb
+  exact spec.ok_true (variable_injective_true aa va pa fa ab vb pb fb)
+
+theorem fixed_injective.holds : claim% fixed_injective := by
+  intro n aa va pa fa ab vb pb fb
+  exact spec.ok_true (fixed_injective_true n aa va pa fa ab vb pb fb)
+
+end commonware_verification_merkle.qmdb_spec.claims
