@@ -889,6 +889,65 @@ elements that are accepted with the same root. -/
     | none => exact absurd h (needs' differ (by rw [hra.1, hrb.1]; exact peaks_eq))
     | some c => exact ⟨c, rfl, coll' c h⟩
 
+/-- `extract_commit` finds the collision in the commitment to the size for two proofs, at any
+locations, that claim different sizes and are accepted with roots of the same bytes. -/
+@[step] theorem extract_commit.spec (la : Std.U64) (a : Slice Std.U8) (na : Std.U64)
+    (ia : Std.Usize) (da : Slice D) (lb : Std.U64) (b : Slice Std.U8) (nb : Std.U64)
+    (ib : Std.Usize) (db : Slice D) (rooma : da.length < Usize.max)
+    (roomb : db.length < Usize.max) :
+    extract_commit H nodes la a na ia da lb b nb ib db ⦃ r =>
+      (na ≠ nb ∨ ia ≠ ib) → ∀ ra rb, Accepts law na ia la a da ra →
+        Accepts law nb ib lb b db rb → viewF law ra = viewF law rb →
+        ∃ c, r = some c ∧ Collides law a b c ⦄ := by
+  unfold extract_commit
+  step*
+  all_goals try intro differ root_a root_b acca accb same_root
+  -- Branches where a proof that `Accepts` would have been rejected.
+  all_goals first
+    | (exfalso
+       obtain ⟨l, _, _, hl, _⟩ := acca
+       rw [← o_post, ‹o = none›] at hl
+       cases hl)
+    | (exfalso
+       obtain ⟨l, _, _, hl, _⟩ := accb
+       rw [← o1_post, ‹o1 = none›] at hl
+       cases hl)
+    | (exfalso
+       obtain ⟨peak, _, op, _⟩ := accepts_at law acca (o_post.symm.trans ‹o = some layout›)
+       rw [‹r = _›] at r_post
+       exact r_post peak op)
+    | (exfalso
+       obtain ⟨peak, _, op, _⟩ := accepts_at law accb (o1_post.symm.trans ‹o1 = some layout1›)
+       rw [‹r1 = _›] at r1_post
+       exact r1_post peak op)
+    | (exfalso
+       rw [‹r = _›] at r_post
+       obtain ⟨f, hf⟩ := accepts_fold law acca (o_post.symm.trans ‹o = some layout›) peaks r_post
+       rw [← o2_post, ‹o2 = none›] at hf
+       cases hf)
+    | (exfalso
+       rw [‹r1 = _›] at r1_post
+       obtain ⟨f, hf⟩ := accepts_fold law accb (o1_post.symm.trans ‹o1 = some layout1›) peaks1
+         r1_post
+       rw [← o3_post, ‹o3 = none›] at hf
+       cases hf)
+    | skip
+  -- The same size: excluded by `differ`.
+  all_goals first
+    | (exfalso; simp_all; done)
+    | skip
+  -- Different sizes: the commitments collide.
+  all_goals try subst ‹na = nb›
+  all_goals
+    rw [‹r = _›] at r_post
+    rw [‹r1 = _›] at r1_post
+    have ra := accepts_root law acca (o_post.symm.trans ‹o = some layout›) peaks r_post
+      (o2_post.symm.trans ‹o2 = some folded›)
+    have rb := accepts_root law accb (o1_post.symm.trans ‹o1 = some layout1›) peaks1 r1_post
+      (o3_post.symm.trans ‹o3 = some folded1›)
+    refine ⟨_, rfl, ?_, by rw [← ra, ← rb]; exact same_root⟩
+    simp_all
+
 end Extract
 
 end commonware_verification_merkle.spec

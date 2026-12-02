@@ -110,9 +110,13 @@ binding with the injectivity of the encoding:
   accepts with the same root are the same operation. So if a proof verifies `Append(v)` at a
   location under a root, the operation there is `Append(v)`. Both proofs are the adversary's,
   including the sizes they claim.
+- `commit_binding`: two proofs that each show a commit as the last operation (at one less than
+  the leaf count the proof claims), accepted with the same root, carry the same metadata and
+  floor, even if they claim different sizes. `extract_commit` finds the collision in the root's
+  commitment to the size for proofs at different locations.
 
 Otherwise the proofs give a hash collision, or the metadata of two commits show that the value
-codec is not prefix-free. `check_keyless_proof` runs the claim in `qmdb_keyless_operations`, on
+codec is not prefix-free. `check_keyless_proof` runs both claims in `qmdb_keyless_operations`, on
 single-operation proofs from the database and an operation that differs from the proved one.
 
 ## How the Rust ties to production
