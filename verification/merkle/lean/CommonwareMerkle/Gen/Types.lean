@@ -64,6 +64,14 @@ inductive element.Error where
 | InvalidProof : element.Error
 | MissingElements : element.Error
 
+/-- [commonware_verification_merkle::multi::Multi]
+    Source: 'src/../../../storage/src/merkle/proof/multi.rs', lines 25:0-34:1 -/
+structure multi.Multi (E : Type _) (D : Type _) where
+  locations : Slice Std.U64
+  elements : Slice E
+  positions : Slice Std.U64
+  digests : Slice D
+
 /-- [commonware_verification_merkle::range::RangeLayout]
     Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 26:0-35:1 -/
 structure range.RangeLayout where
@@ -107,27 +115,41 @@ inductive spec.Collision (D : Type _) where
   spec.Collision D
 
 /-- [commonware_verification_merkle::spec::extract::walk::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 125:73-127:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 126:73-128:9 -/
 def spec.extract.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::spec::extract::walk::{closure}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 98:73-100:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 99:73-101:9 -/
 def spec.extract.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::spec::extract::walk_range::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 515:73-517:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 516:73-518:9 -/
 def spec.extract.walk_range.closure_1 (N : Type _) (E : Type _) (Clause0_Digest
   : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::spec::extract::walk_range::{closure}]
-    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 484:73-486:9 -/
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 485:73-487:9 -/
 def spec.extract.walk_range.closure (N : Type _) (E : Type _) (Clause0_Digest :
+  Type _) :=
+  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
+  Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::extract::walk_multi::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 843:73-845:9 -/
+def spec.extract.walk_multi.closure_1 (N : Type _) (E : Type _) (Clause0_Digest
+  : Type _) :=
+  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
+  Clause0_Digest
+
+/-- [commonware_verification_merkle::spec::extract::walk_multi::{closure}]
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 809:73-811:9 -/
+def spec.extract.walk_multi.closure (N : Type _) (E : Type _) (Clause0_Digest :
   Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest

@@ -12,11 +12,14 @@ extern crate alloc;
 #[path = "../../../storage/src/merkle/proof/element.rs"]
 mod element;
 
+#[path = "../../../storage/src/merkle/proof/multi.rs"]
+mod multi;
+
 #[path = "../../../storage/src/merkle/proof/range.rs"]
 mod range;
 
 mod proof {
-    pub(crate) use super::{element, range};
+    pub(crate) use super::{element, multi, range};
 }
 
 #[path = "../../../storage/src/merkle/spec.rs"]
