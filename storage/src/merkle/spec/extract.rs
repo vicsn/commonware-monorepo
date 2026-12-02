@@ -335,3 +335,51 @@ where
         }
     }
 }
+
+/// Given two single-element proofs, of `a` at `la` with `na` leaves, `ia` inactive peaks and
+/// digests `da`, and of `b` at `lb` with `nb`, `ib` and `db`, that claim different leaf counts or
+/// inactive peaks, returns the collision in the root's commitment to the size. The locations may
+/// differ.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn extract_commit<N: Nodes>(
+    nodes: &N,
+    la: u64,
+    a: &[u8],
+    na: u64,
+    ia: usize,
+    da: &[N::Digest],
+    lb: u64,
+    b: &[u8],
+    nb: u64,
+    ib: usize,
+    db: &[N::Digest],
+) -> Option<Collision<N::Digest>> {
+    let layout_a = match nodes.layout(na, ia, la) {
+        Some(layout) => layout,
+        None => return None,
+    };
+    let layout_b = match nodes.layout(nb, ib, lb) {
+        Some(layout) => layout,
+        None => return None,
+    };
+    let peaks_a = match opened_peaks(nodes, &layout_a, la, a, da) {
+        Ok(peaks) => peaks,
+        Err(_) => return None,
+    };
+    let peaks_b = match opened_peaks(nodes, &layout_b, lb, b, db) {
+        Ok(peaks) => peaks,
+        Err(_) => return None,
+    };
+    let fa = match fold_peaks(nodes, layout_a.to_fold, &peaks_a) {
+        Some(folded) => folded,
+        None => return None,
+    };
+    let fb = match fold_peaks(nodes, layout_b.to_fold, &peaks_b) {
+        Some(folded) => folded,
+        None => return None,
+    };
+    if na == nb && ia == ib {
+        return None;
+    }
+    Some(Collision::Commit(na, ia, fa, nb, ib, fb))
+}

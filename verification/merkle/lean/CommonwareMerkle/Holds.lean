@@ -72,4 +72,11 @@ theorem value_binding.holds : claim% value_binding := by
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, as_ref⟩ location aa va pa fa na ia da ab vb pb fb nb ib db)
 
+theorem commit_binding.holds : claim% commit_binding := by
+  intro N D H A nodes la ma pa fa na ia da lb mb pb fb nb ib db
+    children leaf node layout fold commit backward as_ref
+  exact spec.ok_true (commit_binding_true
+    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
+      backward nodes, as_ref⟩ la ma pa fa na ia da lb mb pb fb nb ib db)
+
 end commonware_verification_merkle.qmdb_spec.claims

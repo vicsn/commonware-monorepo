@@ -6,7 +6,10 @@ use super::{bytes_eq, fits, fixed, prefix_conflict, same_operation, variable};
 use crate::{
     merkle::{
         proof::element::{Nodes, root_digest},
-        spec::{extract::extract_root, is_collision, same},
+        spec::{
+            extract::{extract_commit, extract_root},
+            is_collision, same,
+        },
     },
     qmdb::operation::frame::{APPEND, COMMIT, DELETE, SET, UPDATE},
 };
@@ -145,6 +148,75 @@ where
                 return prefix_conflict(append_a, value_a, present_a, append_b, value_b, present_b);
             }
             match extract_root(nodes, location, &a, na, ia, da, &b, nb, ib, db) {
+                None => false,
+                Some(collision) => is_collision(nodes, &a, &b, collision),
+            }
+        }
+        _ => true,
+    }
+}
+
+/// **Commit binding.** Two single-operation proofs, each of a commit as the last operation (its
+/// location is one less than the leaf count the proof claims), that production's `root_digest`
+/// accepts with the same root, carry the same metadata and floor. Otherwise the proofs give a
+/// hash collision, or the metadata show that the value codec is not prefix-free. The proofs may
+/// claim different sizes, and so different locations.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn commit_binding<N: Nodes>(
+    nodes: &N,
+    la: u64,
+    metadata_a: &[u8],
+    present_a: bool,
+    floor_a: &[u8],
+    na: u64,
+    ia: usize,
+    da: &[N::Digest],
+    lb: u64,
+    metadata_b: &[u8],
+    present_b: bool,
+    floor_b: &[u8],
+    nb: u64,
+    ib: usize,
+    db: &[N::Digest],
+) -> bool
+where
+    N::Digest: AsRef<[u8]>,
+{
+    if na == 0 || nb == 0 || la != na - 1 || lb != nb - 1 {
+        return true;
+    }
+    if !fits(metadata_a, floor_a)
+        || !fits(metadata_b, floor_b)
+        || da.len() == usize::MAX
+        || db.len() == usize::MAX
+    {
+        return true;
+    }
+    if same_operation(
+        false, metadata_a, present_a, floor_a, false, metadata_b, present_b, floor_b,
+    ) {
+        return true;
+    }
+    let a = variable(false, metadata_a, present_a, floor_a);
+    let b = variable(false, metadata_b, present_b, floor_b);
+    match (
+        root_digest(nodes, na, ia, la, &a, da),
+        root_digest(nodes, nb, ib, lb, &b, db),
+    ) {
+        (Ok(ra), Ok(rb)) => {
+            if !same(&ra, &rb) {
+                return true;
+            }
+            if !(na == nb && ia == ib) {
+                return match extract_commit(nodes, la, &a, na, ia, da, lb, &b, nb, ib, db) {
+                    None => false,
+                    Some(collision) => is_collision(nodes, &a, &b, collision),
+                };
+            }
+            if bytes_eq(&a, &b) {
+                return prefix_conflict(false, metadata_a, present_a, false, metadata_b, present_b);
+            }
+            match extract_root(nodes, la, &a, na, ia, da, &b, nb, ib, db) {
                 None => false,
                 Some(collision) => is_collision(nodes, &a, &b, collision),
             }

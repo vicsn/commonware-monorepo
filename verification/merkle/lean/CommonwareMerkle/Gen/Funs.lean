@@ -1245,6 +1245,51 @@ def spec.claims.size_binding
           | core.result.Result.Err _ => ok true
         | core.result.Result.Err _ => ok true
 
+/-- [commonware_verification_merkle::spec::extract::extract_commit]:
+    Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 344:0-385:1 -/
+def spec.extract.extract_commit
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (la : Std.U64) (a : Slice Std.U8) (na : Std.U64)
+  (ia : Std.Usize) (da : Slice Clause0_Digest) (lb : Std.U64)
+  (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
+  (db : Slice Clause0_Digest) :
+  RustM (Option (spec.Collision Clause0_Digest))
+  := do
+  let o ← elementNodesInst.layout nodes na ia la
+  match o with
+  | none => ok none
+  | some layout =>
+    let o1 ← elementNodesInst.layout nodes nb ib lb
+    match o1 with
+    | none => ok none
+    | some layout1 =>
+      let r ← element.opened_peaks elementNodesInst nodes layout la a da
+      match r with
+      | core.result.Result.Ok peaks =>
+        let r1 ← element.opened_peaks elementNodesInst nodes layout1 lb b db
+        match r1 with
+        | core.result.Result.Ok peaks1 =>
+          let s := alloc.vec.Vec.deref peaks
+          let o2 ← element.fold_peaks elementNodesInst nodes layout.to_fold s
+          match o2 with
+          | none => ok none
+          | some folded =>
+            let s1 := alloc.vec.Vec.deref peaks1
+            let o3 ←
+              element.fold_peaks elementNodesInst nodes layout1.to_fold s1
+            match o3 with
+            | none => ok none
+            | some folded1 =>
+              if na = nb
+              then
+                if ia = ib
+                then ok none
+                else
+                  ok (some (spec.Collision.Commit na ia folded nb ib folded1))
+              else ok (some (spec.Collision.Commit na ia folded nb ib folded1))
+        | core.result.Result.Err _ => ok none
+      | core.result.Result.Err _ => ok none
+
 /-- [commonware_verification_merkle::frame::COMMIT]
     Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 8:0-8:32 -/
 @[global_simps, irreducible] def frame.COMMIT : Std.U8 := 0#u8
@@ -1360,7 +1405,7 @@ def frame.commit_fixed
     value_size floor
 
 /-- [commonware_verification_merkle::qmdb_spec::claims::tags_differ]:
-    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 16:0-27:1 -/
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 19:0-30:1 -/
 def qmdb_spec.claims.tags_differ : RustM Bool := do
   if frame.COMMIT != frame.UPDATE
   then
@@ -1634,7 +1679,7 @@ def qmdb_spec.variable
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_spec::claims::variable_injective]:
-    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 34:0-58:1 -/
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 37:0-61:1 -/
 def qmdb_spec.claims.variable_injective
   (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
   (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
@@ -1701,7 +1746,7 @@ def qmdb_spec.fixed
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_spec::claims::fixed_injective]:
-    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 63:0-91:1 -/
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 66:0-94:1 -/
 def qmdb_spec.claims.fixed_injective
   (value_size : Std.Usize) (append_a : Bool) (value_a : Slice Std.U8)
   (present_a : Bool) (floor_a : Slice Std.U8) (append_b : Bool)
@@ -1748,7 +1793,7 @@ def qmdb_spec.claims.fixed_injective
   else ok true
 
 /-- [commonware_verification_merkle::qmdb_spec::claims::value_binding]:
-    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 100:0-154:1 -/
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 103:0-157:1 -/
 def qmdb_spec.claims.value_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1823,5 +1868,130 @@ def qmdb_spec.claims.value_binding
             | core.result.Result.Err _ => ok true
     else ok true
   else ok true
+
+/-- [commonware_verification_merkle::qmdb_spec::claims::commit_binding]:
+    Source: 'src/../../../storage/src/qmdb/spec/claims.rs', lines 165:0-226:1 -/
+def qmdb_spec.claims.commit_binding
+  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N) (la : Std.U64)
+  (metadata_a : Slice Std.U8) (present_a : Bool) (floor_a : Slice Std.U8)
+  (na : Std.U64) (ia : Std.Usize) (da : Slice Clause0_Digest) (lb : Std.U64)
+  (metadata_b : Slice Std.U8) (present_b : Bool) (floor_b : Slice Std.U8)
+  (nb : Std.U64) (ib : Std.Usize) (db : Slice Clause0_Digest) :
+  RustM Bool
+  := do
+  if na = 0#u64
+  then ok true
+  else
+    if nb = 0#u64
+    then ok true
+    else
+      let i ← na - 1#u64
+      if la != i
+      then ok true
+      else
+        let i1 ← nb - 1#u64
+        if lb != i1
+        then ok true
+        else
+          let b ← qmdb_spec.fits metadata_a floor_a
+          if b
+          then
+            let b1 ← qmdb_spec.fits metadata_b floor_b
+            if b1
+            then
+              let i2 := Slice.len da
+              if i2 = core.num.Usize.MAX
+              then ok true
+              else
+                let i3 := Slice.len db
+                if i3 = core.num.Usize.MAX
+                then ok true
+                else
+                  let b2 ←
+                    qmdb_spec.same_operation false metadata_a present_a floor_a
+                      false metadata_b present_b floor_b
+                  if b2
+                  then ok true
+                  else
+                    let a ←
+                      qmdb_spec.variable false metadata_a present_a floor_a
+                    let b3 ←
+                      qmdb_spec.variable false metadata_b present_b floor_b
+                    let s := alloc.vec.Vec.deref a
+                    let r ←
+                      element.root_digest elementNodesInst nodes na ia la s da
+                    let s1 := alloc.vec.Vec.deref b3
+                    let r1 ←
+                      element.root_digest elementNodesInst nodes nb ib lb s1 db
+                    match r with
+                    | core.result.Result.Ok ra =>
+                      match r1 with
+                      | core.result.Result.Ok rb =>
+                        let b4 ←
+                          spec.same coreconvertAsRefClause0_DigestSliceU8Inst
+                            ra rb
+                        if b4
+                        then
+                          if na = nb
+                          then
+                            if ia = ib
+                            then
+                              let s2 := alloc.vec.Vec.deref a
+                              let s3 := alloc.vec.Vec.deref b3
+                              let b5 ← qmdb_spec.bytes_eq s2 s3
+                              if b5
+                              then
+                                qmdb_spec.prefix_conflict false metadata_a
+                                  present_a false metadata_b present_b
+                              else
+                                let s4 := alloc.vec.Vec.deref a
+                                let s5 := alloc.vec.Vec.deref b3
+                                let o ←
+                                  spec.extract.extract_root elementNodesInst
+                                    coreconvertAsRefClause0_DigestSliceU8Inst
+                                    nodes la s4 na ia da s5 nb ib db
+                                match o with
+                                | none => ok false
+                                | some collision =>
+                                  let s6 := alloc.vec.Vec.deref a
+                                  let s7 := alloc.vec.Vec.deref b3
+                                  spec.is_collision elementNodesInst
+                                    coreconvertAsRefClause0_DigestSliceU8Inst
+                                    nodes s6 s7 collision
+                            else
+                              let s2 := alloc.vec.Vec.deref a
+                              let s3 := alloc.vec.Vec.deref b3
+                              let o ←
+                                spec.extract.extract_commit elementNodesInst
+                                  nodes la s2 na ia da lb s3 nb ib db
+                              match o with
+                              | none => ok false
+                              | some collision =>
+                                let s4 := alloc.vec.Vec.deref a
+                                let s5 := alloc.vec.Vec.deref b3
+                                spec.is_collision elementNodesInst
+                                  coreconvertAsRefClause0_DigestSliceU8Inst
+                                  nodes s4 s5 collision
+                          else
+                            let s2 := alloc.vec.Vec.deref a
+                            let s3 := alloc.vec.Vec.deref b3
+                            let o ←
+                              spec.extract.extract_commit elementNodesInst
+                                nodes la s2 na ia da lb s3 nb ib db
+                            match o with
+                            | none => ok false
+                            | some collision =>
+                              let s4 := alloc.vec.Vec.deref a
+                              let s5 := alloc.vec.Vec.deref b3
+                              spec.is_collision elementNodesInst
+                                coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                                s4 s5 collision
+                        else ok true
+                      | core.result.Result.Err _ => ok true
+                    | core.result.Result.Err _ => ok true
+            else ok true
+          else ok true
 
 end commonware_verification_merkle

@@ -72,8 +72,9 @@ pub fn check_keyless_fixed_encoding<F: Family, V: FixedValue>(
 
 /// Run the formally verified binding claims on `proof`, a single-operation proof of `op` at
 /// `location` from a keyless database, against `other`, an operation the adversary claims at
-/// `location` with the same proof. Runs `claims::value_binding`. Returns `false` if the claim
-/// fails, which with SHA-256 would show a hash collision.
+/// `location` with the same proof. Runs `claims::value_binding`, and `claims::commit_binding`
+/// when both are commits. Returns `false` if a claim fails, which with SHA-256 would show a hash
+/// collision.
 pub fn check_keyless_proof<F: Family, H: Hasher, V: VariableValue>(
     location: Location<F>,
     op: &Operation<F, VariableEncoding<V>>,
@@ -84,7 +85,13 @@ pub fn check_keyless_proof<F: Family, H: Hasher, V: VariableValue>(
     let nodes = FamilyNodes::<F, _>::new(&hasher);
     let (a, b) = (variable_parts(op), variable_parts(other));
     let (n, i, d) = (*proof.leaves, proof.inactive_peaks, &proof.digests[..]);
-    claims::value_binding(
+    let value = claims::value_binding(
         &nodes, *location, a.0, &a.1, a.2, &a.3, n, i, d, b.0, &b.1, b.2, &b.3, n, i, d,
-    )
+    );
+    let commit = a.0
+        || b.0
+        || claims::commit_binding(
+            &nodes, *location, &a.1, a.2, &a.3, n, i, d, *location, &b.1, b.2, &b.3, n, i, d,
+        );
+    value && commit
 }
