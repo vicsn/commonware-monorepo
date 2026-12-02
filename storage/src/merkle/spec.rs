@@ -2,14 +2,13 @@
 //!
 //! Production verifies one element with `proof/element.rs`. This module states what holds
 //! about it as Rust functions that return `true`; `verification/merkle` compiles this module
-//! and `element.rs` unchanged, extracts them to Lean with Aeneas and proves that each claim
-//! returns `true` on every input, for every [`Nodes`] whose operations return
-//! (`Lawful` in `verification/merkle/lean/CommonwareMerkle/Assumptions.lean`). Digests are
-//! compared by their bytes, so nothing is assumed about their `==`, and the hash is not assumed
-//! collision resistant.
+//! and `element.rs` unchanged, extracts them to Lean with Aeneas and proves that every function
+//! of [`claims`] returns `true` on every input, for every implementation of its traits
+//! ([`Nodes`], and `AsRef<[u8]>` for digests) whose functions return. Digests are compared by
+//! their bytes, so nothing is assumed about their `==`, and the hash is not assumed collision
+//! resistant.
 //!
-//! An auditor reads this file, [`claims`], `element.rs` and the Lean statements in
-//! `verification/merkle/lean/CommonwareMerkle.lean`:
+//! An auditor reads only Rust: this file, [`claims`] and `element.rs`.
 //!
 //! - The honest structure: [`subtree`] and [`siblings`] give the honest peak digest and opening,
 //!   by the same geometry as production. [`peak_digest`] runs production's `reconstruct` on one

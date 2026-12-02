@@ -5,7 +5,9 @@ public import CommonwareMerkle.Root
 /-! # The Rust claims hold
 
 Proves that `completeness`, `binding` and `root_binding` of
-`storage/src/merkle/spec/claims.rs` return `true` for a lawful `Nodes`. Checked; nothing here is trusted.
+`storage/src/merkle/spec/claims.rs` return `true` for a lawful `Nodes`; `Holds.lean` states
+them as `#check_claims` requires.
+Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -18,7 +20,8 @@ namespace commonware_verification_merkle.spec
 
 open extract claims
 
-variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
+  {nodes : N}
 
 theorem completeness_true (law : Lawful H A nodes) (p : Std.U64) (height : Std.U32)
     (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) :
@@ -68,5 +71,8 @@ theorem root_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Sli
     root_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
   unfold root_binding
   step*
+
+theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
+  cases m <;> simp_all
 
 end commonware_verification_merkle.spec

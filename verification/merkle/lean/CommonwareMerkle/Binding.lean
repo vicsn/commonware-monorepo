@@ -18,7 +18,8 @@ namespace commonware_verification_merkle.spec
 
 open extract
 
-variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
+  {nodes : N}
 
 /-- `bytes_eq_loop` from index `i` decides equality, given equal lengths and equal prefixes. -/
 theorem bytes_eq_loop.spec (a b : Slice Std.U8) (i : Std.Usize) (len : a.length = b.length)
