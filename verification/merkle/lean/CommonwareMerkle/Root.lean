@@ -19,11 +19,11 @@ namespace commonware_verification_merkle.spec
 
 open extract
 
-variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
 
 section Models
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 
 /-- What `fold_from` computes: `l[i..e]` folded into `acc`, oldest first. -/
 noncomputable def foldFromN (l : List D) (acc : D) (i e : Nat) : Option D :=
@@ -54,7 +54,7 @@ end Models
 
 section Production
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 include law
 
 @[step] theorem fold_from.spec (acc : D) (peaks : Slice D) (i e : Std.Usize) :
@@ -168,7 +168,7 @@ end PeakList
 
 section Opened
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 
 /-- The peak list of a layout, with `peak` between the first `before` digests and the next
 `after`. -/
@@ -231,19 +231,19 @@ end Opened
 
 section Walks
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 
 /-- The lists differ at some index in `[i, e)`. -/
-def Diff (pa pb : List D) (i e : Nat) : Prop := ∃ k, i ≤ k ∧ k < e ∧ pa[k]? ≠ pb[k]?
+def Diff {α : Type _} (pa pb : List α) (i e : Nat) : Prop := ∃ k, i ≤ k ∧ k < e ∧ pa[k]? ≠ pb[k]?
 
-theorem diff_step {pa pb : List D} {i e : Nat} (d : Diff pa pb i e) :
+theorem diff_step {α : Type _} {pa pb : List α} {i e : Nat} (d : Diff pa pb i e) :
     (i < e ∧ pa[i]? ≠ pb[i]?) ∨ Diff pa pb (i + 1) e := by
   obtain ⟨k, le, lt, ne⟩ := d
   by_cases h : k = i
   · subst h; exact Or.inl ⟨lt, ne⟩
   · exact Or.inr ⟨k, by omega, lt, ne⟩
 
-theorem diff_of_ne {pa pb : List D} (len : pa.length = pb.length) (ne : pa ≠ pb) :
+theorem diff_of_ne {α : Type _} {pa pb : List α} (len : pa.length = pb.length) (ne : pa ≠ pb) :
     Diff pa pb 0 pa.length := by
   by_contra h
   apply ne
@@ -254,7 +254,7 @@ theorem diff_of_ne {pa pb : List D} (len : pa.length = pb.length) (ne : pa ≠ p
     exact h ⟨k, Nat.zero_le _, lt, hk⟩
   · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
 
-theorem diff_split {pa pb : List D} {i e : Nat} (d : Diff pa pb i e) (m : Nat) :
+theorem diff_split {α : Type _} {pa pb : List α} {i e : Nat} (d : Diff pa pb i e) (m : Nat) :
     Diff pa pb i m ∨ Diff pa pb m e := by
   obtain ⟨k, le, lt, ne⟩ := d
   by_cases h : k < m
@@ -267,18 +267,21 @@ theorem diff_split {pa pb : List D} {i e : Nat} (d : Diff pa pb i e) (m : Nat) :
 
 include law
 
-attribute [local step] eq.spec
+attribute [local step] same.spec
 
 /-- One fold of `walk_fold`: keep a collision at this fold, or the one found later. -/
 theorem fold_found (acc_a acc_b x y : D) (here : Bool)
     (here_post : here = true ↔
-      (foldF law acc_a x = foldF law acc_b y ∧ ¬(acc_a = acc_b ∧ x = y)))
+      (viewF law (foldF law acc_a x) = viewF law (foldF law acc_b y) ∧
+        ¬(viewF law acc_a = viewF law acc_b ∧ viewF law x = viewF law y)))
     (found : Option (Collision D)) (later : Prop) (fa fb : D)
     (ih1 : ∀ c, found = some c → ∀ a b, Collides law a b c)
-    (ih2 : (foldF law acc_a x ≠ foldF law acc_b y ∨ later) → fa = fb → found ≠ none) :
+    (ih2 : (viewF law (foldF law acc_a x) ≠ viewF law (foldF law acc_b y) ∨ later) →
+      viewF law fa = viewF law fb → found ≠ none) :
     (∀ c, (match (if here = true then some (Collision.Fold acc_a x acc_b y) else none) with
         | some c => some c | none => found) = some c → ∀ a b, Collides law a b c) ∧
-      ((acc_a ≠ acc_b ∨ x ≠ y ∨ later) → fa = fb →
+      ((viewF law acc_a ≠ viewF law acc_b ∨ viewF law x ≠ viewF law y ∨ later) →
+        viewF law fa = viewF law fb →
         (match (if here = true then some (Collision.Fold acc_a x acc_b y) else none) with
           | some c => some c | none => found) ≠ none) := by
   by_cases h : here = true
@@ -288,7 +291,7 @@ theorem fold_found (acc_a acc_b x y : D) (here : Bool)
     exact ⟨(here_post.mp h).2, (here_post.mp h).1⟩
   · simp only [h, Bool.false_eq_true, ↓reduceIte]
     refine ⟨ih1, fun differ same => ih2 ?_ same⟩
-    by_cases inputs : acc_a = acc_b ∧ x = y
+    by_cases inputs : viewF law acc_a = viewF law acc_b ∧ viewF law x = viewF law y
     · rcases differ with d | d | d
       · exact absurd inputs.1 d
       · exact absurd inputs.2 d
@@ -299,7 +302,7 @@ theorem fold_found (acc_a acc_b x y : D) (here : Bool)
 differ and the outputs agree. -/
 @[step] theorem walk_fold.spec (acc_a acc_b : D) (pa pb : Slice D)
     (i e : Std.Usize) :
-    walk_fold H E nodes acc_a acc_b pa pb i e ⦃ r =>
+    walk_fold H A nodes acc_a acc_b pa pb i e ⦃ r =>
       match r with
       | none => foldFromN law pa.val acc_a i.val e.val = none ∨
           foldFromN law pb.val acc_b i.val e.val = none
@@ -307,7 +310,9 @@ differ and the outputs agree. -/
         foldFromN law pa.val acc_a i.val e.val = some fa ∧
           foldFromN law pb.val acc_b i.val e.val = some fb ∧
           (∀ c, found = some c → ∀ a b, Collides law a b c) ∧
-          ((acc_a ≠ acc_b ∨ Diff pa.val pb.val i.val e.val) → fa = fb → found ≠ none) ⦄ := by
+          ((viewF law acc_a ≠ viewF law acc_b ∨
+            Diff (pa.val.map (viewF law)) (pb.val.map (viewF law)) i.val e.val) →
+            viewF law fa = viewF law fb → found ≠ none) ⦄ := by
   unfold walk_fold
   step*
   all_goals try (split <;> step*)
@@ -354,15 +359,16 @@ differ and the outputs agree. -/
   · intro differ same
     rw [o1_post]
     apply ih2 _ same
-    by_cases inputs : acc_a = acc_b ∧ t = t1
+    by_cases inputs : viewF law acc_a = viewF law acc_b ∧ viewF law t = viewF law t1
     · right
       rcases differ with d | d
       · exact absurd inputs.1 d
       · rcases diff_step d with ⟨_, ne⟩ | d
         · exfalso
           apply ne
-          rw [List.getElem?_eq_getElem lta, List.getElem?_eq_getElem ltb, ← t_post, ← t1_post,
-            inputs.2]
+          rw [List.getElem?_map, List.getElem?_map, List.getElem?_eq_getElem lta,
+            List.getElem?_eq_getElem ltb, ← t_post, ← t1_post]
+          simp [inputs.2]
         · rw [i3_post]; exact d
     · left
       intro eq
@@ -374,11 +380,12 @@ decreasing_by all_goals scalar_decr_tac
 from `i` on and the bags agree. -/
 @[step] theorem walk_bag.spec (pa pb : Slice D) (i : Std.Usize) (inside : i.val < pa.length)
     (len : pa.length = pb.length) :
-    walk_bag H E nodes pa pb i ⦃ r =>
+    walk_bag H A nodes pa pb i ⦃ r =>
       r.1 = bagBackN law pa.val i.val inside ∧
         r.2.1 = bagBackN law pb.val i.val (lt_of_lt_of_eq inside len) ∧
         (∀ c, r.2.2 = some c → ∀ a b, Collides law a b c) ∧
-        (Diff pa.val pb.val i.val pa.length → r.1 = r.2.1 → r.2.2 ≠ none) ⦄ := by
+        (Diff (pa.val.map (viewF law)) (pb.val.map (viewF law)) i.val pa.length →
+          viewF law r.1 = viewF law r.2.1 → r.2.2 ≠ none) ⦄ := by
   unfold walk_bag
   step*
   all_goals try (split <;> step*)
@@ -392,7 +399,9 @@ from `i` on and the bags agree. -/
     have : k = i.val := by simp only [Slice.length] at lt; omega
     subst this
     apply ne
-    rw [List.getElem?_eq_getElem inside, List.getElem?_eq_getElem ltb, ← t_post, ← t1_post, same]
+    rw [List.getElem?_map, List.getElem?_map, List.getElem?_eq_getElem inside,
+      List.getElem?_eq_getElem ltb, ← t_post, ← t1_post]
+    simp [same]
   all_goals
     have more : i.val + 1 < pa.val.length := by scalar_tac
     have moreb : i.val + 1 < pb.val.length := by simp only [Slice.length] at len; omega
@@ -423,12 +432,13 @@ from `i` on and the bags agree. -/
     | none => simp at hc
   · intro d same
     rw [o_post]
-    by_cases inputs : t = t1 ∧ ra = rb
+    by_cases inputs : viewF law t = viewF law t1 ∧ viewF law ra = viewF law rb
     · rcases diff_step d with ⟨_, ne⟩ | d
       · exfalso
         apply ne
-        rw [List.getElem?_eq_getElem inside, List.getElem?_eq_getElem ltb, ← t_post, ← t1_post,
-          inputs.1]
+        rw [List.getElem?_map, List.getElem?_map, List.getElem?_eq_getElem inside,
+          List.getElem?_eq_getElem ltb, ← t_post, ← t1_post]
+        simp [inputs.1]
       · have := ra_post2 (by rw [i1_post]; exact d) inputs.2
         cases found <;> simp_all
     · exact absurd (b_post.mpr ⟨same, inputs⟩) ‹¬b = true›
@@ -436,16 +446,21 @@ termination_by pa.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
 omit law in
-theorem ne_split {pa pb : List D} (len : pa.length = pb.length) (h0 : 0 < pa.length)
-    (ne : pa ≠ pb) (m : Nat) :
-    pa[0] ≠ pb[0]'(len ▸ h0) ∨ Diff pa pb 1 m ∨ Diff pa pb m pa.length := by
-  rcases diff_step (diff_of_ne len ne) with ⟨_, d⟩ | d
+theorem ne_split {β : Type _} (f : D → β) {pa pb : List D} (len : pa.length = pb.length)
+    (h0 : 0 < pa.length) (ne : pa.map f ≠ pb.map f) (m : Nat) :
+    f pa[0] ≠ f (pb[0]'(len ▸ h0)) ∨ Diff (pa.map f) (pb.map f) 1 m ∨
+      Diff (pa.map f) (pb.map f) m pa.length := by
+  have lenm : (pa.map f).length = (pb.map f).length := by simpa using len
+  rcases diff_step (diff_of_ne lenm ne) with ⟨_, d⟩ | d
   · left
     intro eq
     apply d
-    rw [List.getElem?_eq_getElem h0, List.getElem?_eq_getElem (len ▸ h0), eq]
+    rw [List.getElem?_map, List.getElem?_map, List.getElem?_eq_getElem h0,
+      List.getElem?_eq_getElem (len ▸ h0)]
+    simp [eq]
   · right
-    exact diff_split d m
+    have := diff_split d m
+    rwa [List.length_map] at this
 
 omit law in
 /-- A prefix of `toFold` peaks, at least one. -/
@@ -485,9 +500,10 @@ theorem walk_peaks.spec (toFold : Std.Usize) (pa pb : Slice D) (fa fb : D)
     (len : pa.length = pb.length)
     (ha : foldPeaksN law pa.val toFold.val = some fa)
     (hb : foldPeaksN law pb.val toFold.val = some fb) :
-    walk_peaks H E nodes toFold pa pb ⦃ r => ∃ found, r = some (fa, fb, found) ∧
+    walk_peaks H A nodes toFold pa pb ⦃ r => ∃ found, r = some (fa, fb, found) ∧
       (∀ c, found = some c → ∀ a b, Collides law a b c) ∧
-      (pa.val ≠ pb.val → fa = fb → found ≠ none) ⦄ := by
+      (pa.val.map (viewF law) ≠ pb.val.map (viewF law) → viewF law fa = viewF law fb →
+        found ≠ none) ⦄ := by
   have ne : 0 < pa.val.length := by
     rcases Nat.eq_zero_or_pos pa.val.length with h | h
     · rw [List.length_eq_zero_iff.mp h] at ha; simp [foldPeaksN] at ha
@@ -534,7 +550,7 @@ theorem walk_peaks.spec (toFold : Std.Usize) (pa pb : Slice D) (fa fb : D)
          simp only [Option.some.injEq] at h1 h2
          subst h1 h2
          refine ⟨found, rfl, h3, fun differ same => h4 ?_ same⟩
-         rcases ne_split len ne differ pa.val.length with d | d | ⟨k, le, lt, -⟩
+         rcases ne_split (viewF law) len ne differ pa.val.length with d | d | ⟨k, le, lt, -⟩
          · exact Or.inl d
          · exact Or.inr d
          · omega)
@@ -572,7 +588,7 @@ theorem walk_peaks.spec (toFold : Std.Usize) (pa pb : Slice D) (fa fb : D)
        change (ok (some (aa, ab, pf)) : Result _) ⦃ _ ⦄
        rw [Std.WP.spec_ok]
        refine ⟨pf, rfl, ih1, fun differ same => ih2 ?_ same⟩
-       rcases ne_split len ne differ pa.val.length with d | d | ⟨k, le, lt, -⟩
+       rcases ne_split (viewF law) len ne differ pa.val.length with d | d | ⟨k, le, lt, -⟩
        · exact Or.inl d
        · exact Or.inr ⟨d.choose, d.choose_spec.1, by have := d.choose_spec.2.1; scalar_tac,
            d.choose_spec.2.2⟩
@@ -625,14 +641,14 @@ theorem walk_peaks.spec (toFold : Std.Usize) (pa pb : Slice D) (fa fb : D)
       | some g => simp
       | none =>
         simp only
-        by_cases inputs : aa = ab ∧ ba = bb
+        by_cases inputs : viewF law aa = viewF law ab ∧ viewF law ba = viewF law bb
         · exfalso
           first
-            | (rcases ne_split len ne differ 1 with d | d | d
+            | (rcases ne_split (viewF law) len ne differ 1 with d | d | d
                · exact ih2 (Or.inl d) inputs.1 rfl
                · exact ih2 (Or.inr d) inputs.1 rfl
                · exact ba_post2 d inputs.2 rfl)
-            | (rcases ne_split len ne differ toFold.val with d | d | d
+            | (rcases ne_split (viewF law) len ne differ toFold.val with d | d | d
                · exact ih2 (Or.inl d) inputs.1 rfl
                · exact ih2 (Or.inr d) inputs.1 rfl
                · exact ba_post2 d inputs.2 rfl)
@@ -644,7 +660,7 @@ end Walks
 
 section RootDigest
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 
 /-- A single-element proof of `e` at `location`, with `n` leaves, `i` inactive peaks and
 `digests`, gives `root`. -/
@@ -676,7 +692,7 @@ end RootDigest
 
 section Extract
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 
 theorem accepts_at {n : Std.U64} {i : Std.Usize} {location : Std.U64} {e : Slice Std.U8}
     {digests : Slice D} {root : D} (acc : Accepts law n i location e digests root)
@@ -726,11 +742,6 @@ theorem accepts_fold {n : Std.U64} {i : Std.Usize} {location : Std.U64} {e : Sli
   exact ⟨folded', by rw [deref, hp, hf']⟩
 
 omit law in
-theorem spec_exists {α : Type _} {m : Result α} {P : α → Prop} (h : m ⦃ x => P x ⦄) :
-    ∃ x, m = ok x ∧ P x := by
-  cases m <;> simp_all
-
-omit law in
 theorem peakListN_at (l : element.Layout) (digests : List D) (peak : D)
     (fits : l.before.val ≤ digests.length) :
     (peakListN l digests peak)[l.before.val]? = some peak := by
@@ -745,19 +756,20 @@ theorem peakListN_length (l : element.Layout) (digests : List D) (peak : D)
 
 include law
 
-attribute [local step] eq.spec
+attribute [local step] same.spec
 
 /-- `extract_root` returns only real collisions, and finds one for two proofs of different
 elements that are accepted with the same root. -/
 @[step] theorem extract_root.spec (location : Std.U64) (a : Slice Std.U8) (na : Std.U64)
     (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
     (db : Slice D) (rooma : da.length < Usize.max) (roomb : db.length < Usize.max) :
-    extract_root H E nodes location a na ia da b nb ib db ⦃ r =>
-      a ≠ b → ∀ root, Accepts law na ia location a da root →
-        Accepts law nb ib location b db root → ∃ c, r = some c ∧ Collides law a b c ⦄ := by
+    extract_root H A nodes location a na ia da b nb ib db ⦃ r =>
+      a ≠ b → ∀ ra rb, Accepts law na ia location a da ra →
+        Accepts law nb ib location b db rb → viewF law ra = viewF law rb →
+        ∃ c, r = some c ∧ Collides law a b c ⦄ := by
   unfold extract_root
   step*
-  all_goals try intro differ root acca accb
+  all_goals try intro differ root_a root_b acca accb same_root
   -- Branches where a proof that `Accepts` would have been rejected.
   all_goals first
     | (exfalso
@@ -798,7 +810,7 @@ elements that are accepted with the same root. -/
          (o2_post.symm.trans ‹o2 = some folded›)
        have rb := accepts_root law accb (o1_post.symm.trans ‹o1 = some layout1›) peaks1 r1_post
          (o3_post.symm.trans ‹o3 = some folded1›)
-       refine ⟨_, rfl, ?_, ra.symm.trans rb⟩
+       refine ⟨_, rfl, ?_, by rw [← ra, ← rb]; exact same_root⟩
        simp_all)
     | skip
   -- The same leaf count and boundary: the same layout, so the peak lists line up.
@@ -809,8 +821,7 @@ elements that are accepted with the same root. -/
       (o_post.symm.trans ‹o = some layout›)
     simpa using this
   subst same_layout
-  have same_fold : folded = folded1 := b1_post.mp ‹b1 = true›
-  subst same_fold
+  have same_fold : viewF law folded = viewF law folded1 := b1_post.mp ‹b1 = true›
   obtain ⟨peak_a, opa, hpa⟩ := r_post
   obtain ⟨peak_b, opb, hpb⟩ := r1_post
   have deref_a : (alloc.vec.Vec.deref peaks).val = peaks.val := by simp [alloc.vec.Vec.deref]
@@ -819,8 +830,8 @@ elements that are accepted with the same root. -/
     simp only [Slice.length, deref_a, deref_b, hpa, hpb]
     rw [peakListN_length _ _ _ opa.2.2.2.1, peakListN_length _ _ _ opb.2.2.2.1]
   have W := walk_peaks.spec law layout1.to_fold (alloc.vec.Vec.deref peaks)
-    (alloc.vec.Vec.deref peaks1) folded folded len (o2_post.symm.trans ‹o2 = some folded›)
-    (o3_post.symm.trans ‹o3 = some folded›)
+    (alloc.vec.Vec.deref peaks1) folded folded1 len (o2_post.symm.trans ‹o2 = some folded›)
+    (o3_post.symm.trans ‹o3 = some folded1›)
   obtain ⟨w, hw, found, rfl, coll, needs⟩ := spec_exists W
   rw [hw]
   simp only [bind_ok]
@@ -828,25 +839,26 @@ elements that are accepted with the same root. -/
   | some c =>
     change (ok (some c) : Result _) ⦃ _ ⦄
     rw [Std.WP.spec_ok]
-    intro _ _ _ _
+    intro _ _ _ _ _ _
     exact ⟨c, rfl, coll c rfl a b⟩
   | none =>
     -- No fold collides, so the peak lists and the opened peaks agree.
-    have lists : (alloc.vec.Vec.deref peaks).val = (alloc.vec.Vec.deref peaks1).val := by
+    have lists : (alloc.vec.Vec.deref peaks).val.map (viewF law) =
+        (alloc.vec.Vec.deref peaks1).val.map (viewF law) := by
       by_contra h
-      exact needs h rfl rfl
+      exact needs h same_fold rfl
     rw [deref_a, deref_b, hpa, hpb] at lists
-    have peaks_eq : peak_a = peak_b := by
+    have peaks_eq : viewF law peak_a = viewF law peak_b := by
       have := congrArg (fun l => l[layout1.before.val]?) lists
+      simp only [List.getElem?_map] at this
       rw [peakListN_at _ _ _ (by have := opa.2.2.2.1; simp only [Slice.length] at this; omega),
         peakListN_at _ _ _ (by have := opb.2.2.2.1; simp only [Slice.length] at this; omega)]
         at this
       simpa using this
-    subst peaks_eq
     change (do
       let cursor ← layout1.before + layout1.after
       let i ← location - layout1.start
-      let o6 ← walk H E nodes layout1.position layout1.height i a da cursor b db cursor
+      let o6 ← walk H A nodes layout1.position layout1.height i a da cursor b db cursor
       match o6 with
         | none => ok none
         | some t1 => let (_, _, _, _, found) := t1; ok found) ⦃ _ ⦄
@@ -854,7 +866,7 @@ elements that are accepted with the same root. -/
     obtain ⟨_, _, _, hfb, hrb⟩ := opb
     step*
     all_goals first
-      | (intro _ _ _ _
+      | (intro _ _ _ _ _ _
          rw [← i_post, ← cursor_post] at hra hrb
          rcases o6_post with h | h
          · rw [h] at hra; cases hra
@@ -865,14 +877,14 @@ elements that are accepted with the same root. -/
     rcases t1 with ⟨da', ca', db', cb', found⟩
     change (ok found : Result _) ⦃ _ ⦄
     rw [Std.WP.spec_ok]
-    intro differ _ _ _
+    intro differ _ _ _ _ _
     simp only at o6_post
     obtain ⟨ha, hb, coll', needs'⟩ := o6_post
     rw [← i_post, ← cursor_post, ha] at hra
     rw [← i_post, ← cursor_post, hb] at hrb
     simp only [Option.some.injEq, Prod.mk.injEq] at hra hrb
     cases h : found with
-    | none => exact absurd h (needs' differ (hra.1.trans hrb.1.symm))
+    | none => exact absurd h (needs' differ (by rw [hra.1, hrb.1]; exact peaks_eq))
     | some c => exact ⟨c, rfl, coll' c h⟩
 
 end Extract

@@ -16,49 +16,56 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.spec
 
-variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
 
 /-! ## The lawful operations as pure functions -/
 
 /-- `children` as a pure function. -/
-noncomputable def childrenF (law : Lawful H E nodes) (p : Std.U64) (h : Std.U32) :
+noncomputable def childrenF (law : Lawful H A nodes) (p : Std.U64) (h : Std.U32) :
     Std.U64 × Std.U64 :=
   Classical.choose (law.children_ok p h)
 
 /-- `leaf_digest` as a pure function. -/
-noncomputable def leafF (law : Lawful H E nodes) (p : Std.U64) (e : Slice Std.U8) : D :=
+noncomputable def leafF (law : Lawful H A nodes) (p : Std.U64) (e : Slice Std.U8) : D :=
   Classical.choose (law.leaf_ok p e)
 
 /-- `node_digest` as a pure function. -/
-noncomputable def nodeF (law : Lawful H E nodes) (p : Std.U64) (a b : D) : D :=
+noncomputable def nodeF (law : Lawful H A nodes) (p : Std.U64) (a b : D) : D :=
   Classical.choose (law.node_ok p a b)
 
 /-- `fold` as a pure function. -/
-noncomputable def foldF (law : Lawful H E nodes) (a b : D) : D :=
+noncomputable def foldF (law : Lawful H A nodes) (a b : D) : D :=
   Classical.choose (law.fold_ok a b)
 
 /-- `commit` as a pure function. -/
-noncomputable def commitF (law : Lawful H E nodes) (n : Std.U64) (i : Std.Usize) (f : D) : D :=
+noncomputable def commitF (law : Lawful H A nodes) (n : Std.U64) (i : Std.Usize) (f : D) : D :=
   Classical.choose (law.commit_ok n i f)
 
 /-- `layout` as a pure function. -/
-noncomputable def layoutF (law : Lawful H E nodes) (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
+noncomputable def layoutF (law : Lawful H A nodes) (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
     Option element.Layout :=
   Classical.choose (law.layout_ok n i l)
 
 /-- `backward` as a pure value. -/
-noncomputable def backwardF (law : Lawful H E nodes) : Bool :=
+noncomputable def backwardF (law : Lawful H A nodes) : Bool :=
   Classical.choose law.backward_ok
 
-theorem children_eq (law : Lawful H E nodes) (p : Std.U64) (h : Std.U32) :
+/-- The bytes of a digest, as `as_ref` returns them. -/
+noncomputable def viewF (law : Lawful H A nodes) (d : D) : Slice Std.U8 :=
+  Classical.choose (law.as_ref_ok d)
+
+theorem view_eq (law : Lawful H A nodes) (d : D) : A.as_ref d = ok (viewF law d) :=
+  Classical.choose_spec (law.as_ref_ok d)
+
+theorem children_eq (law : Lawful H A nodes) (p : Std.U64) (h : Std.U32) :
     H.children nodes p h = ok (childrenF law p h) :=
   Classical.choose_spec (law.children_ok p h)
 
-theorem leaf_eq (law : Lawful H E nodes) (p : Std.U64) (e : Slice Std.U8) :
+theorem leaf_eq (law : Lawful H A nodes) (p : Std.U64) (e : Slice Std.U8) :
     H.leaf_digest nodes p e = ok (leafF law p e) :=
   Classical.choose_spec (law.leaf_ok p e)
 
-theorem node_eq (law : Lawful H E nodes) (p : Std.U64) (a b : D) :
+theorem node_eq (law : Lawful H A nodes) (p : Std.U64) (a b : D) :
     H.node_digest nodes p a b = ok (nodeF law p a b) :=
   Classical.choose_spec (law.node_ok p a b)
 
@@ -80,7 +87,7 @@ theorem one_shl_eq (h : Std.U32) (bound : h.val < 64) :
 
 section Specs
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 include law
 
 @[step] theorem fold.spec (a b : D) : H.fold nodes a b ⦃ d => d = foldF law a b ⦄ := by
@@ -368,7 +375,7 @@ end Specs
 
 section Models
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 
 /-- From the honest siblings of the leaf at offset `o`, `reconN` rebuilds the honest digest
 and reads exactly those siblings. -/

@@ -346,20 +346,58 @@ def element.root_digest
         ok (core.result.Result.Ok t)
     | core.result.Result.Err error => ok (core.result.Result.Err error)
 
+/-- [commonware_verification_merkle::spec::bytes_eq]: loop 0:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 149:4-156:1 -/
+@[rust_loop]
+def spec.bytes_eq_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         spec.bytes_eq_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_merkle::spec::bytes_eq]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 144:0-156:1 -/
+def spec.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else spec.bytes_eq_loop a b 0#usize
+
+/-- [commonware_verification_merkle::spec::same]:
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 159:0-161:1 -/
+def spec.same
+  {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
+  Std.U8)) (a : D) (b : D) :
+  RustM Bool
+  := do
+  let s ← coreconvertAsRefDSliceU8Inst.as_ref a
+  let s1 ← coreconvertAsRefDSliceU8Inst.as_ref b
+  spec.bytes_eq s s1
+
 /-- [commonware_verification_merkle::spec::extract::differs]:
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 22:0-24:1 -/
 def spec.extract.differs
-  {D : Type _} (corecmpPartialEqInst : core.cmp.PartialEq D D) (da : D)
-  (db : D) (la : D) (ra : D) (lb : D) (rb : D) :
+  {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
+  Std.U8)) (da : D) (db : D) (la : D) (ra : D) (lb : D) (rb : D) :
   RustM Bool
   := do
-  let b ← corecmpPartialEqInst.eq da db
+  let b ← spec.same coreconvertAsRefDSliceU8Inst da db
   if b
   then
-    let b1 ← corecmpPartialEqInst.eq la lb
-    let b2 ← if b1
-               then corecmpPartialEqInst.eq ra rb
-               else ok false
+    let b1 ← spec.same coreconvertAsRefDSliceU8Inst la lb
+    let b2 ←
+      if b1
+      then spec.same coreconvertAsRefDSliceU8Inst ra rb
+      else ok false
     ok (¬ b2)
   else ok false
 
@@ -381,40 +419,14 @@ def spec.extract.lowest
     else ok none
   | some _ => ok below
 
-/-- [commonware_verification_merkle::spec::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 148:4-155:1 -/
-@[rust_loop]
-def spec.bytes_eq_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok false
-    else let i4 ← i + 1#usize
-         spec.bytes_eq_loop a b i4
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_merkle::spec::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 143:0-155:1 -/
-def spec.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i != i1
-  then ok false
-  else spec.bytes_eq_loop a b 0#usize
-
 /-- [commonware_verification_merkle::spec::extract::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk::{closure#1}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 116:73-118:9 -/
 def
   spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (c : spec.extract.walk.closure_1 N Clause0_Digest) 
-  (_ : Unit) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8))
+  (c : spec.extract.walk.closure_1 N Clause0_Digest) (_ : Unit) :
   RustM (spec.Collision Clause0_Digest)
   := do
   let (i, t, t1, t2, t3) := c
@@ -425,12 +437,13 @@ def
 @[reducible]
 def spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
   Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) : core.ops.function.FnOnce (spec.extract.walk.closure_1 N
-  Clause0_Digest) Unit (spec.Collision Clause0_Digest) := {
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) : core.ops.function.FnOnce
+  (spec.extract.walk.closure_1 N Clause0_Digest) Unit (spec.Collision
+  Clause0_Digest) := {
   call_once :=
     spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
-    elementNodesInst corecmpPartialEqInst
+    elementNodesInst coreconvertAsRefClause0_DigestSliceU8Inst
 }
 
 /-- [commonware_verification_merkle::spec::extract::walk::{impl core::ops::function::FnOnce<(), commonware_verification_merkle::spec::Collision<Clause0_Digest>> for commonware_verification_merkle::spec::extract::walk::{closure}<'_0, '_1, '_2, '_3, '_4, N, Clause0_Digest>}::call_once]:
@@ -438,8 +451,9 @@ def spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
 def
   spec.extract.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (c : spec.extract.walk.closure N Clause0_Digest) (_ : Unit) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8))
+  (c : spec.extract.walk.closure N Clause0_Digest) (_ : Unit) :
   RustM (spec.Collision Clause0_Digest)
   := do
   let (i, t, t1, t2, t3) := c
@@ -450,23 +464,24 @@ def
 @[reducible]
 def spec.extract.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision {N :
   Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) : core.ops.function.FnOnce (spec.extract.walk.closure N
-  Clause0_Digest) Unit (spec.Collision Clause0_Digest) := {
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) : core.ops.function.FnOnce
+  (spec.extract.walk.closure N Clause0_Digest) Unit (spec.Collision
+  Clause0_Digest) := {
   call_once :=
     spec.extract.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision.call_once
-    elementNodesInst corecmpPartialEqInst
+    elementNodesInst coreconvertAsRefClause0_DigestSliceU8Inst
 }
 
 /-- [commonware_verification_merkle::spec::extract::walk]:
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 49:0-121:1 -/
 def spec.extract.walk
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (offset : Std.U64) (a : Slice Std.U8) (pa : Slice Clause0_Digest)
-  (ca : Std.Usize) (b : Slice Std.U8) (pb : Slice Clause0_Digest)
-  (cb : Std.Usize) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (position : Std.U64) (height : Std.U32) (offset : Std.U64) (a : Slice Std.U8)
+  (pa : Slice Clause0_Digest) (ca : Std.Usize) (b : Slice Std.U8)
+  (pb : Slice Clause0_Digest) (cb : Std.Usize) :
   RustM (Option (Clause0_Digest × Std.Usize × Clause0_Digest × Std.Usize ×
     (Option (spec.Collision Clause0_Digest))))
   := do
@@ -478,7 +493,7 @@ def spec.extract.walk
     if b1
     then ok (some (da, ca, db, cb, none))
     else
-      let b2 ← corecmpPartialEqInst.eq da db
+      let b2 ← spec.same coreconvertAsRefClause0_DigestSliceU8Inst da db
       if b2
       then ok (some (da, ca, db, cb, some (spec.Collision.Leaf position)))
       else ok (some (da, ca, db, cb, none))
@@ -489,8 +504,9 @@ def spec.extract.walk
     if offset < half
     then
       let o ←
-        spec.extract.walk elementNodesInst corecmpPartialEqInst nodes left i
-          offset a pa ca b pb cb
+        spec.extract.walk elementNodesInst
+          coreconvertAsRefClause0_DigestSliceU8Inst nodes left i offset a pa ca
+          b pb cb
       match o with
       | none => ok none
       | some result =>
@@ -508,12 +524,13 @@ def spec.extract.walk
             let da ← elementNodesInst.node_digest nodes position la ra
             let db ← elementNodesInst.node_digest nodes position lb rb
             let b1 ←
-              spec.extract.differs corecmpPartialEqInst da db la ra lb rb
+              spec.extract.differs coreconvertAsRefClause0_DigestSliceU8Inst da
+                db la ra lb rb
             let found1 ←
               spec.extract.lowest
                 (spec.extract.walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision
-                elementNodesInst corecmpPartialEqInst) found b1 (position, la,
-                ra, lb, rb)
+                elementNodesInst coreconvertAsRefClause0_DigestSliceU8Inst)
+                found b1 (position, la, ra, lb, rb)
             let i3 ← ca1 + 1#usize
             let i4 ← cb1 + 1#usize
             ok (some (da, i3, db, i4, found1))
@@ -532,8 +549,9 @@ def spec.extract.walk
           let i4 ← ca + 1#usize
           let i5 ← cb + 1#usize
           let o ←
-            spec.extract.walk elementNodesInst corecmpPartialEqInst nodes right
-              i i3 a pa i4 b pb i5
+            spec.extract.walk elementNodesInst
+              coreconvertAsRefClause0_DigestSliceU8Inst nodes right i i3 a pa
+              i4 b pb i5
           match o with
           | none => ok none
           | some result =>
@@ -541,12 +559,13 @@ def spec.extract.walk
             let da ← elementNodesInst.node_digest nodes position la ra
             let db ← elementNodesInst.node_digest nodes position lb rb
             let b1 ←
-              spec.extract.differs corecmpPartialEqInst da db la ra lb rb
+              spec.extract.differs coreconvertAsRefClause0_DigestSliceU8Inst da
+                db la ra lb rb
             let found1 ←
               spec.extract.lowest
                 (spec.extract.walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision
-                elementNodesInst corecmpPartialEqInst) found b1 (position, la,
-                ra, lb, rb)
+                elementNodesInst coreconvertAsRefClause0_DigestSliceU8Inst)
+                found b1 (position, la, ra, lb, rb)
             ok (some (da, ca1, db, cb1, found1))
 partial_fixpoint
 
@@ -554,10 +573,11 @@ partial_fixpoint
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 127:0-159:1 -/
 def spec.extract.extract
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (start : Std.U64) (location : Std.U64) (a : Slice Std.U8)
-  (pa : Slice Clause0_Digest) (b : Slice Std.U8) (pb : Slice Clause0_Digest) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (position : Std.U64) (height : Std.U32) (start : Std.U64)
+  (location : Std.U64) (a : Slice Std.U8) (pa : Slice Clause0_Digest)
+  (b : Slice Std.U8) (pb : Slice Clause0_Digest) :
   RustM (Option (spec.Collision Clause0_Digest))
   := do
   if height >= 64#u32
@@ -572,8 +592,9 @@ def spec.extract.extract
       then ok none
       else
         let o ←
-          spec.extract.walk elementNodesInst corecmpPartialEqInst nodes
-            position height i a pa 0#usize b pb 0#usize
+          spec.extract.walk elementNodesInst
+            coreconvertAsRefClause0_DigestSliceU8Inst nodes position height i a
+            pa 0#usize b pb 0#usize
         match o with
         | none => ok none
         | some t => let (_, _, _, _, found) := t
@@ -594,10 +615,10 @@ def spec.extract.either
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 175:0-204:1 -/
 def spec.extract.walk_fold
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (acc_a : Clause0_Digest) (acc_b : Clause0_Digest)
-  (pa : Slice Clause0_Digest) (pb : Slice Clause0_Digest) (i : Std.Usize)
-  («end» : Std.Usize) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (acc_a : Clause0_Digest) (acc_b : Clause0_Digest) (pa : Slice Clause0_Digest)
+  (pb : Slice Clause0_Digest) (i : Std.Usize) («end» : Std.Usize) :
   RustM (Option (Clause0_Digest × Clause0_Digest × (Option (spec.Collision
     Clause0_Digest))))
   := do
@@ -617,16 +638,17 @@ def spec.extract.walk_fold
         let t1 ← Slice.index_usize pb i
         let next_b ← elementNodesInst.fold nodes acc_b t1
         let b ←
-          spec.extract.differs corecmpPartialEqInst next_a next_b acc_a t acc_b
-            t1
+          spec.extract.differs coreconvertAsRefClause0_DigestSliceU8Inst next_a
+            next_b acc_a t acc_b t1
         let here ←
           if b
           then ok (some (spec.Collision.Fold acc_a t acc_b t1))
           else ok none
         let i3 ← i + 1#usize
         let o ←
-          spec.extract.walk_fold elementNodesInst corecmpPartialEqInst nodes
-            next_a next_b pa pb i3 «end»
+          spec.extract.walk_fold elementNodesInst
+            coreconvertAsRefClause0_DigestSliceU8Inst nodes next_a next_b pa pb
+            i3 «end»
         match o with
         | none => ok none
         | some t2 =>
@@ -639,9 +661,9 @@ partial_fixpoint
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 208:0-224:1 -/
 def spec.extract.walk_bag
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (pa : Slice Clause0_Digest)
-  (pb : Slice Clause0_Digest) (i : Std.Usize) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (pa : Slice Clause0_Digest) (pb : Slice Clause0_Digest) (i : Std.Usize) :
   RustM (Clause0_Digest × Clause0_Digest × (Option (spec.Collision
     Clause0_Digest)))
   := do
@@ -654,13 +676,15 @@ def spec.extract.walk_bag
     ok (t, t1, none)
   else
     let (ra, rb, found) ←
-      spec.extract.walk_bag elementNodesInst corecmpPartialEqInst nodes pa pb
-        i1
+      spec.extract.walk_bag elementNodesInst
+        coreconvertAsRefClause0_DigestSliceU8Inst nodes pa pb i1
     let t ← Slice.index_usize pa i
     let da ← elementNodesInst.fold nodes t ra
     let t1 ← Slice.index_usize pb i
     let db ← elementNodesInst.fold nodes t1 rb
-    let b ← spec.extract.differs corecmpPartialEqInst da db t ra t1 rb
+    let b ←
+      spec.extract.differs coreconvertAsRefClause0_DigestSliceU8Inst da db t ra
+        t1 rb
     let here ←
       if b
       then ok (some (spec.Collision.Fold t ra t1 rb))
@@ -673,9 +697,10 @@ partial_fixpoint
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 229:0-264:1 -/
 def spec.extract.walk_peaks
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (to_fold : Std.Usize) (pa : Slice Clause0_Digest)
-  (pb : Slice Clause0_Digest) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (to_fold : Std.Usize) (pa : Slice Clause0_Digest) (pb : Slice Clause0_Digest)
+  :
   RustM (Option (Clause0_Digest × Clause0_Digest × (Option (spec.Collision
     Clause0_Digest))))
   := do
@@ -701,8 +726,9 @@ def spec.extract.walk_peaks
           let t ← Slice.index_usize pa 0#usize
           let t1 ← Slice.index_usize pb 0#usize
           let o ←
-            spec.extract.walk_fold elementNodesInst corecmpPartialEqInst nodes
-              t t1 pa pb 1#usize «prefix»
+            spec.extract.walk_fold elementNodesInst
+              coreconvertAsRefClause0_DigestSliceU8Inst nodes t t1 pa pb
+              1#usize «prefix»
           match o with
           | none => ok none
           | some result =>
@@ -712,12 +738,14 @@ def spec.extract.walk_peaks
             then ok o
             else
               let (ba, bb, bag_found) ←
-                spec.extract.walk_bag elementNodesInst corecmpPartialEqInst
-                  nodes pa pb «prefix»
+                spec.extract.walk_bag elementNodesInst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes pa pb
+                  «prefix»
               let da ← elementNodesInst.fold nodes aa ba
               let db ← elementNodesInst.fold nodes ab bb
               let b2 ←
-                spec.extract.differs corecmpPartialEqInst da db aa ba ab bb
+                spec.extract.differs coreconvertAsRefClause0_DigestSliceU8Inst
+                  da db aa ba ab bb
               let here ←
                 if b2
                 then ok (some (spec.Collision.Fold aa ba ab bb))
@@ -729,18 +757,19 @@ def spec.extract.walk_peaks
           let t ← Slice.index_usize pa 0#usize
           let t1 ← Slice.index_usize pb 0#usize
           let i3 := Slice.len pa
-          spec.extract.walk_fold elementNodesInst corecmpPartialEqInst nodes t
-            t1 pa pb 1#usize i3
+          spec.extract.walk_fold elementNodesInst
+            coreconvertAsRefClause0_DigestSliceU8Inst nodes t t1 pa pb 1#usize
+            i3
 
 /-- [commonware_verification_merkle::spec::extract::extract_root]:
     Source: 'src/../../../storage/src/merkle/spec/extract.rs', lines 271:0-337:1 -/
 def spec.extract.extract_root
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (location : Std.U64) (a : Slice Std.U8)
-  (na : Std.U64) (ia : Std.Usize) (da : Slice Clause0_Digest)
-  (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
-  (db : Slice Clause0_Digest) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (location : Std.U64) (a : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
+  (da : Slice Clause0_Digest) (b : Slice Std.U8) (nb : Std.U64)
+  (ib : Std.Usize) (db : Slice Clause0_Digest) :
   RustM (Option (spec.Collision Clause0_Digest))
   := do
   let o ← elementNodesInst.layout nodes na ia location
@@ -774,14 +803,17 @@ def spec.extract.extract_root
               then
                 if ia = ib
                 then
-                  let b1 ← corecmpPartialEqInst.eq folded folded1
+                  let b1 ←
+                    spec.same coreconvertAsRefClause0_DigestSliceU8Inst folded
+                      folded1
                   if b1
                   then
                     let s2 := alloc.vec.Vec.deref peaks
                     let s3 := alloc.vec.Vec.deref peaks1
                     let o4 ←
                       spec.extract.walk_peaks elementNodesInst
-                        corecmpPartialEqInst nodes layout.to_fold s2 s3
+                        coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                        layout.to_fold s2 s3
                     match o4 with
                     | none => ok none
                     | some t =>
@@ -792,8 +824,9 @@ def spec.extract.extract_root
                         let i ← location - layout.start
                         let o6 ←
                           spec.extract.walk elementNodesInst
-                            corecmpPartialEqInst nodes layout.position
-                            layout.height i a da cursor b db cursor
+                            coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                            layout.position layout.height i a da cursor b db
+                            cursor
                         match o6 with
                         | none => ok none
                         | some t1 => let (_, _, _, _, found) := t1
@@ -809,7 +842,7 @@ def spec.extract.extract_root
       | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::spec::peak_digest]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 50:0-80:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 51:0-81:1 -/
 def spec.peak_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -841,7 +874,7 @@ def spec.peak_digest
           else ok (core.result.Result.Err element.Error.ExtraDigests)
 
 /-- [commonware_verification_merkle::spec::subtree]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 84:0-99:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 85:0-100:1 -/
 def spec.subtree
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -865,7 +898,7 @@ def spec.subtree
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::siblings]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 104:0-133:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 105:0-134:1 -/
 def spec.siblings
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -895,7 +928,7 @@ def spec.siblings
 partial_fixpoint
 
 /-- [commonware_verification_merkle::spec::fills]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 137:0-140:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 138:0-141:1 -/
 def spec.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -913,11 +946,12 @@ def spec.fills
   else ok false
 
 /-- [commonware_verification_merkle::spec::is_collision]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 171:0-192:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 180:0-205:1 -/
 def spec.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (a : Slice Std.U8) (b : Slice Std.U8)
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (a : Slice Std.U8) (b : Slice Std.U8)
   (collision : spec.Collision Clause0_Digest) :
   RustM Bool
   := do
@@ -929,66 +963,66 @@ def spec.is_collision
     else
       let t ← elementNodesInst.leaf_digest nodes p a
       let t1 ← elementNodesInst.leaf_digest nodes p b
-      corecmpPartialEqInst.eq t t1
+      spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
   | spec.Collision.Node p w x y z =>
-    let b1 ← corecmpPartialEqInst.eq w y
+    let b1 ← spec.same coreconvertAsRefClause0_DigestSliceU8Inst w y
     if b1
     then
-      let b2 ← corecmpPartialEqInst.eq x z
+      let b2 ← spec.same coreconvertAsRefClause0_DigestSliceU8Inst x z
       if b2
       then ok false
       else
         let t ← elementNodesInst.node_digest nodes p w x
         let t1 ← elementNodesInst.node_digest nodes p y z
-        corecmpPartialEqInst.eq t t1
+        spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
     else
       let t ← elementNodesInst.node_digest nodes p w x
       let t1 ← elementNodesInst.node_digest nodes p y z
-      corecmpPartialEqInst.eq t t1
+      spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
   | spec.Collision.Fold w x y z =>
-    let b1 ← corecmpPartialEqInst.eq w y
+    let b1 ← spec.same coreconvertAsRefClause0_DigestSliceU8Inst w y
     if b1
     then
-      let b2 ← corecmpPartialEqInst.eq x z
+      let b2 ← spec.same coreconvertAsRefClause0_DigestSliceU8Inst x z
       if b2
       then ok false
       else
         let t ← elementNodesInst.fold nodes w x
         let t1 ← elementNodesInst.fold nodes y z
-        corecmpPartialEqInst.eq t t1
+        spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
     else
       let t ← elementNodesInst.fold nodes w x
       let t1 ← elementNodesInst.fold nodes y z
-      corecmpPartialEqInst.eq t t1
+      spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
   | spec.Collision.Commit n i f m j g =>
     if n = m
     then
       if i = j
       then
-        let b1 ← corecmpPartialEqInst.eq f g
+        let b1 ← spec.same coreconvertAsRefClause0_DigestSliceU8Inst f g
         if b1
         then ok false
         else
           let t ← elementNodesInst.commit nodes n i f
           let t1 ← elementNodesInst.commit nodes m j g
-          corecmpPartialEqInst.eq t t1
+          spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
       else
         let t ← elementNodesInst.commit nodes n i f
         let t1 ← elementNodesInst.commit nodes m j g
-        corecmpPartialEqInst.eq t t1
+        spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
     else
       let t ← elementNodesInst.commit nodes n i f
       let t1 ← elementNodesInst.commit nodes m j g
-      corecmpPartialEqInst.eq t t1
+      spec.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
 
 /-- [commonware_verification_merkle::spec::completeness]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 197:0-226:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 210:0-239:1 -/
 def spec.completeness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64)
-  :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (position : Std.U64) (height : Std.U32) (start : Std.U64)
+  (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) :
   RustM Bool
   := do
   let b ← spec.fills height start elements
@@ -1011,18 +1045,20 @@ def spec.completeness
       let r ←
         spec.peak_digest elementNodesInst nodes position height start i1 s s1
       match r with
-      | core.result.Result.Ok digest => corecmpPartialEqInst.eq digest peak
+      | core.result.Result.Ok digest =>
+        spec.same coreconvertAsRefClause0_DigestSliceU8Inst digest peak
       | core.result.Result.Err _ => ok false
   else ok true
 
 /-- [commonware_verification_merkle::spec::binding]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 233:0-265:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 246:0-278:1 -/
 def spec.binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (start : Std.U64) (location : Std.U64) (a : Slice Std.U8)
-  (pa : Slice Clause0_Digest) (b : Slice Std.U8) (pb : Slice Clause0_Digest) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (position : Std.U64) (height : Std.U32) (start : Std.U64)
+  (location : Std.U64) (a : Slice Std.U8) (pa : Slice Clause0_Digest)
+  (b : Slice Std.U8) (pb : Slice Clause0_Digest) :
   RustM Bool
   := do
   let b1 ← spec.bytes_eq a b
@@ -1039,30 +1075,31 @@ def spec.binding
     | core.result.Result.Ok da =>
       match r1 with
       | core.result.Result.Ok db =>
-        let b2 ← corecmpPartialEqInst.eq da db
+        let b2 ← spec.same coreconvertAsRefClause0_DigestSliceU8Inst da db
         if b2
         then
           let o ←
-            spec.extract.extract elementNodesInst corecmpPartialEqInst nodes
-              position height start location a pa b pb
+            spec.extract.extract elementNodesInst
+              coreconvertAsRefClause0_DigestSliceU8Inst nodes position height
+              start location a pa b pb
           match o with
           | none => ok false
           | some collision =>
-            spec.is_collision elementNodesInst corecmpPartialEqInst nodes a b
-              collision
+            spec.is_collision elementNodesInst
+              coreconvertAsRefClause0_DigestSliceU8Inst nodes a b collision
         else ok true
       | core.result.Result.Err _ => ok true
     | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::spec::root_binding]:
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 272:0-307:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 285:0-320:1 -/
 def spec.root_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (corecmpPartialEqInst : core.cmp.PartialEq Clause0_Digest
-  Clause0_Digest) (nodes : N) (location : Std.U64) (a : Slice Std.U8)
-  (na : Std.U64) (ia : Std.Usize) (da : Slice Clause0_Digest)
-  (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
-  (db : Slice Clause0_Digest) :
+  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
+  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (location : Std.U64) (a : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
+  (da : Slice Clause0_Digest) (b : Slice Std.U8) (nb : Std.U64)
+  (ib : Std.Usize) (db : Slice Clause0_Digest) :
   RustM Bool
   := do
   let b1 ← spec.bytes_eq a b
@@ -1085,17 +1122,19 @@ def spec.root_binding
         | core.result.Result.Ok ra =>
           match r1 with
           | core.result.Result.Ok rb =>
-            let b2 ← corecmpPartialEqInst.eq ra rb
+            let b2 ←
+              spec.same coreconvertAsRefClause0_DigestSliceU8Inst ra rb
             if b2
             then
               let o ←
-                spec.extract.extract_root elementNodesInst corecmpPartialEqInst
-                  nodes location a na ia da b nb ib db
+                spec.extract.extract_root elementNodesInst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes location a na
+                  ia da b nb ib db
               match o with
               | none => ok false
               | some collision =>
-                spec.is_collision elementNodesInst corecmpPartialEqInst nodes a
-                  b collision
+                spec.is_collision elementNodesInst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes a b collision
             else ok true
           | core.result.Result.Err _ => ok true
         | core.result.Result.Err _ => ok true

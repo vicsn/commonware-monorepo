@@ -23,29 +23,29 @@ private theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok
 
 /-- **Completeness.** The honest opening of every leaf of every peak is accepted and yields the
 peak's digest. -/
-theorem completeness_holds {N D : Type _} (H : element.Nodes N D) (E : core.cmp.PartialEq D D)
-    (nodes : N) (law : Lawful H E nodes) (position : Std.U64) (height : Std.U32)
+theorem completeness_holds {N D : Type _} (H : element.Nodes N D) (A : core.convert.AsRef D (Slice Std.U8))
+    (nodes : N) (law : Lawful H A nodes) (position : Std.U64) (height : Std.U32)
     (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) :
-    completeness H E nodes position height start elements index = ok true :=
+    completeness H A nodes position height start elements index = ok true :=
   ok_true (completeness_true law position height start elements index)
 
 /-- **Binding.** Two accepted openings of different elements at one location of a peak, with the
 same digest, give a collision that `is_collision` accepts. -/
-theorem binding_holds {N D : Type _} (H : element.Nodes N D) (E : core.cmp.PartialEq D D)
-    (nodes : N) (law : Lawful H E nodes) (position : Std.U64) (height : Std.U32)
+theorem binding_holds {N D : Type _} (H : element.Nodes N D) (A : core.convert.AsRef D (Slice Std.U8))
+    (nodes : N) (law : Lawful H A nodes) (position : Std.U64) (height : Std.U32)
     (start location : Std.U64) (a : Slice Std.U8) (pa : Slice D) (b : Slice Std.U8)
     (pb : Slice D) :
-    binding H E nodes position height start location a pa b pb = ok true :=
+    binding H A nodes position height start location a pa b pb = ok true :=
   ok_true (binding_true law position height start location a pa b pb)
 
 /-- **Root binding.** Two single-element proofs of different elements at one location that
 `root_digest` accepts with the same root, whatever leaf counts and inactive peaks they claim,
 give a collision that `is_collision` accepts. -/
-theorem root_binding_holds {N D : Type _} (H : element.Nodes N D) (E : core.cmp.PartialEq D D)
-    (nodes : N) (law : Lawful H E nodes) (location : Std.U64) (a : Slice Std.U8)
+theorem root_binding_holds {N D : Type _} (H : element.Nodes N D) (A : core.convert.AsRef D (Slice Std.U8))
+    (nodes : N) (law : Lawful H A nodes) (location : Std.U64) (a : Slice Std.U8)
     (na : Std.U64) (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64)
     (ib : Std.Usize) (db : Slice D) :
-    root_binding H E nodes location a na ia da b nb ib db = ok true :=
+    root_binding H A nodes location a na ia da b nb ib db = ok true :=
   ok_true (root_binding_true law location a na ia da b nb ib db)
 
 /-- info: 'commonware_verification_merkle.spec.completeness_holds' depends on axioms: [propext, Classical.choice, Quot.sound] -/

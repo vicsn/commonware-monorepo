@@ -18,12 +18,13 @@ namespace commonware_verification_merkle.spec
 
 open extract
 
-variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
 
-theorem completeness_true (law : Lawful H E nodes) (p : Std.U64) (height : Std.U32)
+theorem completeness_true (law : Lawful H A nodes) (p : Std.U64) (height : Std.U32)
     (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) :
-    completeness H E nodes p height start elements index ⦃ r => r = true ⦄ := by
+    completeness H A nodes p height start elements index ⦃ r => r = true ⦄ := by
   unfold completeness
+  simp only [same_eq law]
   step*
   all_goals
     obtain ⟨hh, fits⟩ := b_post.mp ‹_›
@@ -50,23 +51,21 @@ theorem completeness_true (law : Lawful H E nodes) (p : Std.U64) (height : Std.U
   · have : digest = peak := by
       rename_i hr
       rw [hr] at accept; simpa using accept
-    rw [law.eq_ok]; simp [this]
+    simp [this]
   · rename_i hr
     rw [hr] at accept; simp at accept
 
-attribute [local step] eq.spec in
-theorem binding_true (law : Lawful H E nodes) (p : Std.U64) (height : Std.U32)
+theorem binding_true (law : Lawful H A nodes) (p : Std.U64) (height : Std.U32)
     (start location : Std.U64) (a : Slice Std.U8) (pa : Slice D) (b : Slice Std.U8)
     (pb : Slice D) :
-    binding H E nodes p height start location a pa b pb ⦃ r => r = true ⦄ := by
+    binding H A nodes p height start location a pa b pb ⦃ r => r = true ⦄ := by
   unfold binding
   step*
 
-attribute [local step] eq.spec in
-theorem root_binding_true (law : Lawful H E nodes) (location : Std.U64) (a : Slice Std.U8)
+theorem root_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Slice Std.U8)
     (na : Std.U64) (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64)
     (ib : Std.Usize) (db : Slice D) :
-    root_binding H E nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
+    root_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
   unfold root_binding
   step*
 

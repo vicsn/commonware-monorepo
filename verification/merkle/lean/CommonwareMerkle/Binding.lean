@@ -18,7 +18,7 @@ namespace commonware_verification_merkle.spec
 
 open extract
 
-variable {N D : Type _} {H : element.Nodes N D} {E : core.cmp.PartialEq D D} {nodes : N}
+variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)} {nodes : N}
 
 /-- `bytes_eq_loop` from index `i` decides equality, given equal lengths and equal prefixes. -/
 theorem bytes_eq_loop.spec (a b : Slice Std.U8) (i : Std.Usize) (len : a.length = b.length)
@@ -53,34 +53,51 @@ decreasing_by scalar_decr_tac
   · rename_i same
     exact bytes_eq_loop.spec a b 0#usize (by have := UScalar.eq_of_val_eq (by simpa using same : a.len.val = b.len.val); simpa using congrArg UScalar.val this) (by simp) (by simp)
 
+theorem spec_exists {α : Type _} {m : Result α} {P : α → Prop} (h : m ⦃ x => P x ⦄) :
+    ∃ x, m = ok x ∧ P x := by
+  cases m <;> simp_all
+
 section Walk
 
-variable (law : Lawful H E nodes)
+variable (law : Lawful H A nodes)
 include law
 
-theorem eq.spec (a b : D) : E.eq a b ⦃ r => (r = true ↔ a = b) ⦄ := by
-  rw [law.eq_ok]; simp
+theorem same_eq (a b : D) : same A a b = ok (decide (viewF law a = viewF law b)) := by
+  obtain ⟨r, hr, hp⟩ := spec_exists (bytes_eq.spec (viewF law a) (viewF law b))
+  unfold same
+  rw [view_eq law a, view_eq law b]
+  simp only [bind_ok, hr]
+  cases r <;> simp_all
 
-attribute [local step] eq.spec
+/-- `same` compares the bytes of two digests. -/
+@[step] theorem same.spec (a b : D) :
+    same A a b ⦃ r => (r = true ↔ viewF law a = viewF law b) ⦄ := by
+  rw [same_eq law]; simp
 
-/-- What a collision of the elements `a` and `b` means for the lawful hash. -/
+/-- What a collision of the elements `a` and `b` means for the lawful hash: different inputs
+whose digests have the same bytes. Digest inputs differ when their bytes do. -/
 def Collides (a b : Slice Std.U8) : Collision D → Prop
-  | .Leaf p => a ≠ b ∧ leafF law p a = leafF law p b
-  | .Node p w x y z => ¬(w = y ∧ x = z) ∧ nodeF law p w x = nodeF law p y z
-  | .Fold w x y z => ¬(w = y ∧ x = z) ∧ foldF law w x = foldF law y z
-  | .Commit n i f m j g => ¬(n = m ∧ i = j ∧ f = g) ∧ commitF law n i f = commitF law m j g
+  | .Leaf p => a ≠ b ∧ viewF law (leafF law p a) = viewF law (leafF law p b)
+  | .Node p w x y z => ¬(viewF law w = viewF law y ∧ viewF law x = viewF law z) ∧
+      viewF law (nodeF law p w x) = viewF law (nodeF law p y z)
+  | .Fold w x y z => ¬(viewF law w = viewF law y ∧ viewF law x = viewF law z) ∧
+      viewF law (foldF law w x) = viewF law (foldF law y z)
+  | .Commit n i f m j g => ¬(n = m ∧ i = j ∧ viewF law f = viewF law g) ∧
+      viewF law (commitF law n i f) = viewF law (commitF law m j g)
 
 @[step] theorem differs.spec (da db la ra lb rb : D) :
-    differs E da db la ra lb rb ⦃ r =>
-      (r = true ↔ (da = db ∧ ¬(la = lb ∧ ra = rb))) ⦄ := by
+    differs A da db la ra lb rb ⦃ r =>
+      (r = true ↔ (viewF law da = viewF law db ∧
+        ¬(viewF law la = viewF law lb ∧ viewF law ra = viewF law rb))) ⦄ := by
   unfold differs
-  simp only [law.eq_ok]
-  by_cases h1 : da = db <;> by_cases h2 : la = lb <;> by_cases h3 : ra = rb <;> simp [h1, h2, h3]
+  simp only [same_eq law]
+  by_cases h1 : viewF law da = viewF law db <;> by_cases h2 : viewF law la = viewF law lb <;>
+    by_cases h3 : viewF law ra = viewF law rb <;> simp [h1, h2, h3]
 
 omit law in
 @[step] theorem lowest.spec (found : Option (Collision D)) (here : Bool) (p : Std.U64)
     (la ra lb rb : D) :
-    lowest (walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision H E) found here
+    lowest (walk.closure.Insts.CoreOpsFunctionFnOnceTupleCollision H A) found here
       (p, la, ra, lb, rb) ⦃ r =>
       r = match found with
         | some c => some c
@@ -93,7 +110,7 @@ omit law in
 omit law in
 @[step] theorem lowest_1.spec (found : Option (Collision D)) (here : Bool) (p : Std.U64)
     (la ra lb rb : D) :
-    lowest (walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision H E) found here
+    lowest (walk.closure_1.Insts.CoreOpsFunctionFnOnceTupleCollision H A) found here
       (p, la, ra, lb, rb) ⦃ r =>
       r = match found with
         | some c => some c
@@ -108,14 +125,17 @@ differ while its digests agree. Either way a collision is found when the element
 the digests agree, given that equal child digests on the path below already force one. -/
 theorem found_step (a b : Slice Std.U8) (r5 : Option (Collision D)) (p : Std.U64)
     (w x y z u v : D)
-    (ih1 : ∀ c, r5 = some c → Collides law a b c) (ih2 : a ≠ b → u = v → r5 ≠ none)
-    (hu : w = y ∧ x = z → u = v) (here : Bool)
-    (here_post : here = true ↔ (nodeF law p w x = nodeF law p y z ∧ ¬(w = y ∧ x = z))) :
+    (ih1 : ∀ c, r5 = some c → Collides law a b c)
+    (ih2 : a ≠ b → viewF law u = viewF law v → r5 ≠ none)
+    (hu : viewF law w = viewF law y ∧ viewF law x = viewF law z → viewF law u = viewF law v)
+    (here : Bool)
+    (here_post : here = true ↔ (viewF law (nodeF law p w x) = viewF law (nodeF law p y z) ∧
+      ¬(viewF law w = viewF law y ∧ viewF law x = viewF law z))) :
     (∀ c, (match r5 with
         | some c => some c
         | none => if here = true then some (Collision.Node p w x y z) else none) = some c →
         Collides law a b c) ∧
-      (a ≠ b → nodeF law p w x = nodeF law p y z →
+      (a ≠ b → viewF law (nodeF law p w x) = viewF law (nodeF law p y z) →
         (match r5 with
           | some c => some c
           | none => if here = true then some (Collision.Node p w x y z) else none) ≠ none) := by
@@ -130,7 +150,7 @@ theorem found_step (a b : Slice Std.U8) (r5 : Option (Collision D)) (p : Std.U64
         exact ⟨(here_post.mp h).2, (here_post.mp h).1⟩
       · simp [h] at hc
     · intro differ same
-      by_cases inputs : w = y ∧ x = z
+      by_cases inputs : viewF law w = viewF law y ∧ viewF law x = viewF law z
       · exact absurd rfl (ih2 differ (hu inputs))
       · simp [here_post.mpr ⟨same, inputs⟩]
 
@@ -140,7 +160,7 @@ agree it has found a collision. -/
     (a : Slice Std.U8) (pa : Slice D) (ca : Std.Usize)
     (b : Slice Std.U8) (pb : Slice D) (cb : Std.Usize)
     (bound : height.val < 64) (offb : offset.val < 2 ^ height.val) :
-    walk H E nodes p height offset a pa ca b pb cb ⦃ r =>
+    walk H A nodes p height offset a pa ca b pb cb ⦃ r =>
       match r with
       | none =>
         reconN law a pa.val p height.val offset.val ca.val = none ∨
@@ -149,7 +169,7 @@ agree it has found a collision. -/
         reconN law a pa.val p height.val offset.val ca.val = some (da, ca'.val) ∧
           reconN law b pb.val p height.val offset.val cb.val = some (db, cb'.val) ∧
           (∀ c, found = some c → Collides law a b c) ∧
-          (a ≠ b → da = db → found ≠ none) ⦄ := by
+          (a ≠ b → viewF law da = viewF law db → found ≠ none) ⦄ := by
   unfold walk
   step*
   all_goals first
@@ -194,13 +214,13 @@ decreasing_by all_goals scalar_decr_tac
 same digest of a peak through openings that `reconN` accepts in full. -/
 @[step] theorem extract.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
     (a : Slice Std.U8) (pa : Slice D) (b : Slice Std.U8) (pb : Slice D) :
-    extract H E nodes p height start location a pa b pb ⦃ r =>
+    extract H A nodes p height start location a pa b pb ⦃ r =>
       (∀ c, r = some c → Collides law a b c) ∧
       (a ≠ b → height.val < 64 → start.val ≤ location.val →
         location.val - start.val < 2 ^ height.val →
-        ∀ d, reconN law a pa.val p height.val (location.val - start.val) 0 = some (d, pa.length) →
-          reconN law b pb.val p height.val (location.val - start.val) 0 = some (d, pb.length) →
-          r ≠ none) ⦄ := by
+        ∀ d e, reconN law a pa.val p height.val (location.val - start.val) 0 = some (d, pa.length) →
+          reconN law b pb.val p height.val (location.val - start.val) 0 = some (e, pb.length) →
+          viewF law d = viewF law e → r ≠ none) ⦄ := by
   unfold extract
   step*
   · rename_i hs
@@ -210,17 +230,17 @@ same digest of a peak through openings that `reconN` accepts in full. -/
     change (ok t5 : Result _) ⦃ _ ⦄
     rw [Std.WP.spec_ok]
     obtain ⟨ha, hb, ih1, ih2⟩ := o_post
-    refine ⟨ih1, fun differ _ _ _ d ra rb => ?_⟩
+    refine ⟨ih1, fun differ _ _ _ d e ra rb same => ?_⟩
     rw [← i_post] at ra rb
     rw [ha] at ra
     rw [hb] at rb
     simp only [Option.some.injEq, Prod.mk.injEq] at ra rb
-    exact ih2 differ (ra.1.trans rb.1.symm)
+    exact ih2 differ (by simpa [ra.1, rb.1] using same)
 
 /-- `is_collision` accepts every real collision. -/
 @[step] theorem is_collision.spec (a b : Slice Std.U8) (c : Collision D)
     (real : Collides law a b c) :
-    is_collision H E nodes a b c ⦃ r => r = true ⦄ := by
+    is_collision H A nodes a b c ⦃ r => r = true ⦄ := by
   unfold is_collision
   cases c <;> simp only [Collides] at real <;> step*
   all_goals simp_all

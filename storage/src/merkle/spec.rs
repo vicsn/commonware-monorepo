@@ -3,9 +3,10 @@
 //! Production verifies one element with `proof/element.rs`. This module states what holds
 //! about it as Rust functions that return `true`; `verification/merkle` compiles this module
 //! and `element.rs` unchanged, extracts them to Lean with Aeneas and proves that each claim
-//! returns `true` on every input, for every [`Nodes`] whose operations return and whose `==` on
-//! digests is equality (`Lawful` in `verification/merkle/lean/CommonwareMerkle/Assumptions.lean`).
-//! The hash is not assumed collision resistant.
+//! returns `true` on every input, for every [`Nodes`] whose operations return
+//! (`Lawful` in `verification/merkle/lean/CommonwareMerkle/Assumptions.lean`). Digests are
+//! compared by their bytes, so nothing is assumed about their `==`, and the hash is not assumed
+//! collision resistant.
 //!
 //! An auditor reads this file, `element.rs` and the Lean statements in
 //! `verification/merkle/lean/CommonwareMerkle.lean`:
@@ -154,16 +155,24 @@ pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
     true
 }
 
+/// Whether digests `a` and `b` have the same bytes.
+pub(crate) fn same<D: AsRef<[u8]>>(a: &D, b: &D) -> bool {
+    bytes_eq(a.as_ref(), b.as_ref())
+}
+
 /// Two different inputs that one hash operation maps to the same digest, for the two elements
 /// `a` and `b` that [`extract`] was given.
 pub(crate) enum Collision<D> {
-    /// `leaf_digest(p, a) == leaf_digest(p, b)` with `a != b`.
+    /// `leaf_digest(p, a)` and `leaf_digest(p, b)` have the same bytes, with `a != b`.
     Leaf(u64),
-    /// `node_digest(p, w, x) == node_digest(p, y, z)` with `(w, x) != (y, z)`.
+    /// `node_digest(p, w, x)` and `node_digest(p, y, z)` have the same bytes, with `(w, x)` and
+    /// `(y, z)` differing in bytes.
     Node(u64, D, D, D, D),
-    /// `fold(w, x) == fold(y, z)` with `(w, x) != (y, z)`.
+    /// `fold(w, x)` and `fold(y, z)` have the same bytes, with `(w, x)` and `(y, z)` differing in
+    /// bytes.
     Fold(D, D, D, D),
-    /// `commit(n, i, f) == commit(m, j, g)` with `(n, i, f) != (m, j, g)`.
+    /// `commit(n, i, f)` and `commit(m, j, g)` have the same bytes, with `(n, i, f)` and
+    /// `(m, j, g)` differing.
     Commit(u64, usize, D, u64, usize, D),
 }
 
@@ -175,18 +184,22 @@ pub(crate) fn is_collision<N: Nodes>(
     collision: Collision<N::Digest>,
 ) -> bool
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     match collision {
-        Collision::Leaf(p) => !bytes_eq(a, b) && nodes.leaf_digest(p, a) == nodes.leaf_digest(p, b),
+        Collision::Leaf(p) => {
+            !bytes_eq(a, b) && same(&nodes.leaf_digest(p, a), &nodes.leaf_digest(p, b))
+        }
         Collision::Node(p, w, x, y, z) => {
-            !(w == y && x == z) && nodes.node_digest(p, &w, &x) == nodes.node_digest(p, &y, &z)
+            !(same(&w, &y) && same(&x, &z))
+                && same(&nodes.node_digest(p, &w, &x), &nodes.node_digest(p, &y, &z))
         }
         Collision::Fold(w, x, y, z) => {
-            !(w == y && x == z) && nodes.fold(&w, &x) == nodes.fold(&y, &z)
+            !(same(&w, &y) && same(&x, &z)) && same(&nodes.fold(&w, &x), &nodes.fold(&y, &z))
         }
         Collision::Commit(n, i, f, m, j, g) => {
-            !(n == m && i == j && f == g) && nodes.commit(n, i, &f) == nodes.commit(m, j, &g)
+            !(n == m && i == j && same(&f, &g))
+                && same(&nodes.commit(n, i, &f), &nodes.commit(m, j, &g))
         }
     }
 }
@@ -203,7 +216,7 @@ pub(crate) fn completeness<N: Nodes>(
     index: u64,
 ) -> bool
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     if !fills(height, start, elements) || index >= 1u64 << height {
         return true;
@@ -220,7 +233,7 @@ where
         &elements[(start + index) as usize],
         &path,
     ) {
-        Ok(digest) => digest == peak,
+        Ok(digest) => same(&digest, &peak),
         Err(_) => false,
     }
 }
@@ -242,7 +255,7 @@ pub(crate) fn binding<N: Nodes>(
     pb: &[N::Digest],
 ) -> bool
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     if bytes_eq(a, b) {
         return true;
@@ -252,7 +265,7 @@ where
         peak_digest(nodes, position, height, start, location, b, pb),
     ) {
         (Ok(da), Ok(db)) => {
-            if !(da == db) {
+            if !same(&da, &db) {
                 return true;
             }
             match extract(nodes, position, height, start, location, a, pa, b, pb) {
@@ -282,7 +295,7 @@ pub(crate) fn root_binding<N: Nodes>(
     db: &[N::Digest],
 ) -> bool
 where
-    N::Digest: PartialEq,
+    N::Digest: AsRef<[u8]>,
 {
     // A slice of `usize::MAX` digests cannot exist; excluding it keeps the peak list's length
     // representable.
@@ -294,7 +307,7 @@ where
         root_digest(nodes, nb, ib, location, b, db),
     ) {
         (Ok(ra), Ok(rb)) => {
-            if !(ra == rb) {
+            if !same(&ra, &rb) {
                 return true;
             }
             match extract_root(nodes, location, a, na, ia, da, b, nb, ib, db) {
