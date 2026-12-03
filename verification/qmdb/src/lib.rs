@@ -13,3 +13,11 @@ pub(crate) use walk::Walk;
 
 #[path = "../../../storage/src/qmdb/floor/spec.rs"]
 mod spec;
+
+extern crate alloc;
+
+#[path = "../../../storage/src/index/chain.rs"]
+mod chain;
+
+#[path = "../../../storage/src/index/spec.rs"]
+mod index_spec;
