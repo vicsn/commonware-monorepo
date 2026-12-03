@@ -6,6 +6,10 @@ use crate::merkle::{
     hasher::Hasher,
     proof::{FamilyNodes, Proof},
 };
+use crate::merkle::proof::{
+    element::Nodes,
+    multi::{Multi, multi_root},
+};
 use alloc::vec::Vec;
 
 /// Run the formally verified claims about single-element verification on the structure of
@@ -189,4 +193,141 @@ pub fn check_multi_claims<F: Family, H: Hasher<F>>(
         &positions(other, other_locations),
         &other.digests,
     )
+}
+
+/// Run the formally verified multi-proof strictness claim on a multi-proof of the structure of
+/// family `F`, and compare production's `verify_multi_inclusion` with the `multi_root` that Lean
+/// proves the claims about: it accepts `elements` at `locations` with `proof` under `root` exactly
+/// when `multi_root` gives `root` over the digest positions that
+/// [`super::super::multi_proof_positions`] reads for `locations`. `locations` and `elements` are
+/// the adversary's, so they may repeat, descend or differ in length; the proof's digests are not
+/// checked against the positions here. Returns `false` if the claim fails or the two disagree.
+pub fn check_multi_verifier<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    locations: &[u64],
+    elements: &[Vec<u8>],
+    proof: &Proof<F, H::Digest>,
+    root: &H::Digest,
+) -> bool {
+    let typed: Vec<Location<F>> = locations.iter().map(|l| Location::new(*l)).collect();
+    let positions: Option<Vec<u64>> = super::super::multi_proof_positions(proof.leaves, &typed)
+        .ok()
+        .map(|positions| positions.iter().map(|p| **p).collect());
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    if !super::claims::multi_rejects(
+        &nodes,
+        *proof.leaves,
+        proof.inactive_peaks,
+        locations,
+        elements,
+        positions.as_deref().unwrap_or(&[]),
+        &proof.digests,
+    ) {
+        return false;
+    }
+    // Production reads the elements as a list of pairs, so it needs one for each location.
+    if locations.len() != elements.len() || locations.is_empty() {
+        return true;
+    }
+    let pairs: Vec<(Location<F>, &Vec<u8>)> = typed.iter().copied().zip(elements).collect();
+    let accepted = proof.verify_multi_inclusion(hasher, &pairs, root);
+    let expected = positions.is_some_and(|positions| {
+        positions.len() == proof.digests.len()
+            && multi_root(
+                &nodes,
+                *proof.leaves,
+                proof.inactive_peaks,
+                &Multi {
+                    locations,
+                    elements,
+                    positions: &positions,
+                    digests: &proof.digests,
+                },
+            )
+            .is_some_and(|reconstructed| reconstructed == *root)
+    });
+    accepted == expected
+}
+
+/// Whether [`check_multi_completeness`] says something about the structure of family `F` whose
+/// leaf at each location `i` holds `elements[i]`: its peaks tile the leaves and its nodes, sorted
+/// by position, have distinct positions. The claim returns `true` without a check
+/// otherwise, so the fuzzer asserts this to keep it from passing vacuously.
+pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(hasher: &H, elements: &[Vec<u8>]) -> bool {
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    let leaves = elements.len() as u64;
+    let Some(peaks) = nodes.peaks(leaves) else {
+        return false;
+    };
+    if peaks.len() > 64 || !crate::merkle::proof::range::valid_peaks(&peaks, 0, 0, leaves) {
+        return false;
+    }
+    let (mut positions, mut digests, mut list) = (Vec::new(), Vec::new(), Vec::new());
+    super::peak_nodes(
+        &nodes,
+        &peaks,
+        0,
+        elements,
+        &mut positions,
+        &mut digests,
+        &mut list,
+    );
+    let (mut sorted_positions, mut sorted_digests) = (Vec::new(), Vec::new());
+    super::sort_nodes(
+        &positions,
+        &digests,
+        0,
+        &mut sorted_positions,
+        &mut sorted_digests,
+    );
+    !super::descends(&sorted_positions, 0)
+}
+
+/// Run the formally verified multi-proof completeness claim on the structure of family `F` whose
+/// leaf at each location `i` holds `elements[i]`, with no inactive peaks, for the strictly
+/// ascending `locations`: the proof that lists every node is accepted with the honest root.
+/// Returns `false` if the claim fails. Lean proves it true; a `false` would mean the
+/// extracted `multi.rs` is not the code that runs.
+pub fn check_multi_completeness<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    elements: &[Vec<u8>],
+    locations: &[u64],
+) -> bool {
+    let chosen: Vec<&Vec<u8>> = locations
+        .iter()
+        .filter_map(|l| elements.get(*l as usize))
+        .collect();
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    super::claims::multi_completeness(&nodes, 0, elements, locations, &chosen)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{check_multi_completeness, multi_completeness_applies};
+    use crate::merkle::{Bagging::ForwardFold, Family, hasher::Standard, mmb, mmr};
+    use commonware_cryptography::Sha256;
+
+    fn check<F: Family>() {
+        let hasher = Standard::<Sha256>::new(ForwardFold);
+        for leaves in 1..70u8 {
+            let elements: Vec<Vec<u8>> = (0..leaves).map(|i| vec![i, i ^ 0x5a]).collect();
+            assert!(multi_completeness_applies::<F, _>(&hasher, &elements));
+            let n = u64::from(leaves);
+            for locations in [vec![0], vec![n - 1], vec![0, n - 1], (0..n).collect()] {
+                assert!(check_multi_completeness::<F, _>(
+                    &hasher, &elements, &locations
+                ));
+            }
+        }
+    }
+
+    #[test]
+    fn multi_completeness_applies_to_mmr() {
+        check::<mmr::Family>();
+    }
+
+    #[test]
+    fn multi_completeness_applies_to_mmb() {
+        check::<mmb::Family>();
+    }
 }

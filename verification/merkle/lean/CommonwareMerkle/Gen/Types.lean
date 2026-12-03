@@ -99,7 +99,7 @@ structure range.Inputs (E : Type _) (D : Type _) where
   siblings : Slice D
 
 /-- [commonware_verification_merkle::spec::Collision]
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 214:0-226:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 343:0-355:1 -/
 @[discriminant isize]
 inductive spec.Collision (D : Type _) where
 | Leaf : Std.U64 → spec.Collision D
@@ -127,7 +127,7 @@ def spec.extract.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
   Clause0_Digest
 
 /-- [commonware_verification_merkle::spec::Ranged]
-    Source: 'src/../../../storage/src/merkle/spec.rs', lines 56:0-59:1 -/
+    Source: 'src/../../../storage/src/merkle/spec.rs', lines 60:0-63:1 -/
 structure spec.Ranged (N : Type _) where
   nodes : N
 
