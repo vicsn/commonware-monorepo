@@ -4,11 +4,11 @@
 
 use super::{
     super::proof::{
-        element::{Nodes, root_digest},
+        element::{Nodes, fold_peaks, root_digest},
         multi::{Multi, find, multi_root},
-        range::range_root,
+        range::{range_root, valid_peaks},
     },
-    Ranged, bytes_eq,
+    Ranged, bytes_eq, descends, peak_nodes, selects, sort_nodes,
     extract::{extract, extract_multi, extract_range, extract_root},
     fills, is_collision, peak_digest, same, siblings, subtree,
 };
@@ -361,5 +361,128 @@ where
             }
         }
         _ => true,
+    }
+}
+
+/// **Multi-proof strictness.** A multi-proof that production's `multi_root` accepts selects at
+/// least one element and gives one element for each selected location and one digest for each
+/// position; its locations and its positions are strictly ascending, so no location repeats and
+/// none is out of order. Equivalently, `multi_root` rejects every input that lacks one of these.
+/// Both sequences are the adversary's, as are the leaf count and the inactive peaks.
+///
+/// `multi_binding` needs this: it looks a location up in a sorted list, which finds the only
+/// entry for it only if no location repeats.
+pub(crate) fn multi_rejects<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    leaves: u64,
+    inactive: usize,
+    locations: &[u64],
+    elements: &[E],
+    positions: &[u64],
+    digests: &[N::Digest],
+) -> bool
+where
+    N::Digest: AsRef<[u8]>,
+{
+    let malformed = locations.len() == 0
+        || locations.len() != elements.len()
+        || positions.len() != digests.len()
+        || descends(locations, 0)
+        || descends(positions, 0);
+    if !malformed {
+        return true;
+    }
+    let inputs = Multi {
+        locations,
+        elements,
+        positions,
+        digests,
+    };
+    match multi_root(nodes, leaves, inactive, &inputs) {
+        None => true,
+        Some(_) => false,
+    }
+}
+
+/// **Multi-proof completeness.** For a structure whose leaf at each location `i` holds
+/// `elements[i]`, every set of locations that `chosen` holds the elements of, strictly
+/// ascending, is accepted by production's `multi_root` with the honest root, when the proof lists
+/// every node of the structure with its honest digest, by position, in ascending order.
+///
+/// The claim holds for every geometry, but speaks only of those whose nodes have distinct
+/// positions: it sorts the honest nodes by position with `sort_nodes` and returns `true` without a
+/// check if they do not ascend strictly then, if the peaks do not tile the leaves, or if the honest
+/// root does not exist for `inactive`. The honest root is the
+/// one `fold_peaks` and `commit` make of the honest peak digests, as `multi_root` makes its own.
+/// Listing every node, not only the witnesses that `multi_proof_positions` selects, shows that
+/// `multi.rs` rejects no honest proof; that those witnesses suffice is not proved, and the fuzzer
+/// checks it. The claim excludes structures of more than `usize::MAX / 4` leaves, which cannot
+/// exist in memory.
+pub(crate) fn multi_completeness<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    inactive: usize,
+    elements: &[Vec<u8>],
+    locations: &[u64],
+    chosen: &[E],
+) -> bool
+where
+    N::Digest: AsRef<[u8]>,
+{
+    if elements.len() > usize::MAX / 4 {
+        return true;
+    }
+    let leaves = elements.len() as u64;
+    if locations.len() == 0
+        || chosen.len() != locations.len()
+        || descends(locations, 0)
+        || !selects(chosen, locations, elements, 0)
+    {
+        return true;
+    }
+    let peaks = match nodes.peaks(leaves) {
+        Some(peaks) => peaks,
+        None => return true,
+    };
+    if peaks.len() > 64 || !valid_peaks(&peaks, 0, 0, leaves) {
+        return true;
+    }
+    let mut positions = Vec::new();
+    let mut digests = Vec::new();
+    let mut list = Vec::new();
+    peak_nodes(
+        nodes,
+        &peaks,
+        0,
+        elements,
+        &mut positions,
+        &mut digests,
+        &mut list,
+    );
+    let mut sorted_positions = Vec::new();
+    let mut sorted_digests = Vec::new();
+    sort_nodes(
+        &positions,
+        &digests,
+        0,
+        &mut sorted_positions,
+        &mut sorted_digests,
+    );
+    if descends(&sorted_positions, 0) {
+        return true;
+    }
+    let folded = match fold_peaks(nodes, inactive, &list) {
+        Some(folded) => folded,
+        None => return true,
+    };
+    let honest = nodes.commit(leaves, inactive, &folded);
+    let inputs = Multi {
+        locations,
+        elements: chosen,
+        positions: &sorted_positions,
+        digests: &sorted_digests,
+    };
+    match multi_root(nodes, leaves, inactive, &inputs) {
+        None => false,
+        Some(root) => same(&root, &honest),
     }
 }

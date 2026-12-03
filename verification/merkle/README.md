@@ -76,6 +76,24 @@ Only Rust:
     selected locations, digest positions, leaf counts and inactive peaks. `multi_root` runs
     [`multi.rs`](../../storage/src/merkle/proof/multi.rs), the reconstruction production's
     `verify_multi_inclusion` uses.
+  - `multi_rejects`: `multi_root` rejects every multi-proof that selects nothing, that does not
+    give one element for each selected location and one digest for each position, or whose
+    locations or positions are not strictly ascending, so no location repeats or is out of
+    order. `multi_binding` finds a location in the sorted list, which is sound only because of
+    this; the claim states it, so reintroducing duplicate locations fails the Lean build, not
+    only a test. `descends` in `spec.rs`, which the claim uses to say "not strictly ascending",
+    is written independently of `multi.rs`'s `ascending`.
+  - `multi_completeness`: for a structure whose leaf at each location holds `elements[i]`, and any
+    strictly ascending set of locations with their elements, `multi_root` accepts a proof that
+    lists every node of the structure with its honest digest, by position and in ascending order,
+    and gives the honest root: the one `fold_peaks` and `commit` make of the honest peak
+    digests. `nodes_of` and `peak_nodes` in `spec.rs` list the honest nodes and `sort_nodes`
+    orders them by position; the claim returns `true` unchecked if the sorted positions do not
+    ascend strictly, if the peaks do not tile the leaves, or if the honest root does not exist,
+    and the fuzzer asserts that it applies to production's MMR and MMB. Listing every node, not
+    only the witnesses `multi_proof_positions` selects, shows that `multi.rs` rejects no honest
+    proof; that the selected witnesses suffice is checked by the fuzzer, not proved. The claim
+    excludes structures of more than `usize::MAX / 4` leaves.
 What is proved follows from one rule: **every function of `spec::claims` returns `true` on
 every input, for every implementation of its traits whose functions return.** The traits are
 `Nodes`, whose geometry (`children`, `layout`, `backward`) and hash (`leaf_digest`,
@@ -162,6 +180,16 @@ inactive-peak count it supports, and the original and each byte-mutated proof. W
 divergence between the proved path and the rest of the verifier. The peak lookup is not proved;
 the claims hold for every peak, so a wrong lookup can only make the check weaker.
 
+`commonware_storage::merkle::spec::check_multi_verifier` runs `multi_rejects` on a multi-proof
+and its locations and elements, which the adversary may repeat, reorder or truncate, and checks
+that production's `Proof::verify_multi_inclusion` accepts exactly when `multi_root` gives the
+root over the digest positions `multi_proof_positions` reads. That ties the glue in `proof.rs`,
+which is not extracted, to the proved reconstruction. The fuzz target calls it on the honest
+multi-proof, which production must accept (`multi_completeness` proves it for the proof that
+lists every node, the fuzzer for the proof of `multi_proof_positions`),
+on proofs with a repeated or reversed location, which production must reject, and on mutated
+proofs.
+
 ## Not covered
 
 - The geometry: that `Blueprint` lays out a family's proof and its peaks correctly. Binding does
@@ -173,6 +201,9 @@ the claims hold for every peak, so a wrong lookup can only make the check weaker
   `leaf_digest`, `node_digest`, `fold` or `commit`; with the standard encodings, which prefix
   positions and commit the leaf count, each is a collision of the underlying hash.
 - Range and multi-element proofs, and single-element verification that collects nodes.
+- That the witnesses `multi_proof_positions` selects are enough for an honest multi-proof, and
+  that the proof `Proof::verify_multi_inclusion` builds from them is accepted: `multi_completeness`
+  lists every node. The fuzzer checks it on production's structures.
 
 ## Running
 

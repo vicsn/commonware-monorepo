@@ -4,6 +4,8 @@ import CommonwareMerkle.Frame
 import CommonwareMerkle.Keyless
 import CommonwareMerkle.RangeClaim
 import CommonwareMerkle.MultiClaim
+import CommonwareMerkle.MultiReject
+import CommonwareMerkle.MultiComplete
 import CommonwareMerkle.Single
 
 /-! # The theorems that `#check_claims` requires
@@ -64,6 +66,20 @@ theorem multi_binding.holds : claim% multi_binding := by
   exact ok_true (multi_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, peaks nodes, as_ref⟩ ae location na ia la ea pa da nb ib lb eb pb db)
+
+theorem multi_completeness.holds : claim% multi_completeness := by
+  intro N E D H AE A nodes inactive elements locations chosen
+    children leaf node layout fold commit backward peaks ae as_ref
+  exact ok_true (multi_completeness_true
+    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
+      backward nodes, peaks nodes, as_ref⟩ ae inactive elements locations chosen)
+
+theorem multi_rejects.holds : claim% multi_rejects := by
+  intro N E D H AE A nodes leaves inactive locations elements positions digests
+    children leaf node layout fold commit backward peaks ae as_ref
+  exact ok_true (multi_rejects_true
+    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
+      backward nodes, peaks nodes, as_ref⟩ ae leaves inactive locations elements positions digests)
 
 /-- `in_range` compares no digests, so any `as_ref` that returns completes `Lawful`. -/
 theorem in_range.holds : claim% in_range := by

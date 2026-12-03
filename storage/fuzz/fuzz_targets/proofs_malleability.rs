@@ -12,7 +12,10 @@ use commonware_storage::{
         hasher::Standard,
         mem::Mem,
         mmb, mmr, multi_proof_positions,
-        spec::{check_element_claims, check_multi_claims, check_range_claims},
+        spec::{
+            check_element_claims, check_multi_claims, check_multi_completeness,
+            check_multi_verifier, check_range_claims, multi_completeness_applies,
+        },
         verification,
     },
 };
@@ -245,6 +248,72 @@ fn fuzz_multi_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
         .map(|l| digests[*l as usize].as_ref().to_vec())
         .collect();
     let proof = prove(&selected);
+
+    // The formally verified completeness claim: the proof that lists every node is accepted with
+    // the honest root. The claim says nothing for a geometry whose postorder does not ascend, so
+    // the fuzzer checks that it applies to production's.
+    let leaf_bytes: Vec<Vec<u8>> = digests.iter().map(|d| d.as_ref().to_vec()).collect();
+    assert!(multi_completeness_applies::<F, _>(&hasher, &leaf_bytes));
+    assert!(check_multi_completeness::<F, _>(
+        &hasher,
+        &leaf_bytes,
+        &selected
+    ));
+
+    // Completeness: the honest multi-proof is accepted, as the proved reconstruction reads it.
+    let root = merkle.root(&hasher, 0).unwrap();
+    let pairs: Vec<_> = selected
+        .iter()
+        .zip(&bytes)
+        .map(|(l, b)| (Location::<F>::new(*l), b))
+        .collect();
+    assert!(proof.verify_multi_inclusion(&hasher, &pairs, &root));
+    assert!(check_multi_verifier::<F, _>(
+        &hasher, &selected, &bytes, &proof, &root
+    ));
+
+    // Strictness: locations that repeat or descend are rejected, however the elements and
+    // digests are arranged, and the proved reconstruction agrees.
+    let mut repeated_locations = selected.clone();
+    let mut repeated_bytes = bytes.clone();
+    repeated_locations.insert(0, selected[0]);
+    repeated_bytes.insert(0, bytes[0].clone());
+    let mut changed_repeat = repeated_bytes.clone();
+    changed_repeat[0][0] ^= 1;
+    let mut reversed_locations = selected.clone();
+    reversed_locations.reverse();
+    let mut reversed_bytes = bytes.clone();
+    reversed_bytes.reverse();
+    let mut cases = vec![
+        (repeated_locations, repeated_bytes),
+        (selected.iter().chain(&selected[..1]).copied().collect(), {
+            let mut b = bytes.clone();
+            b.push(bytes[0].clone());
+            b
+        }),
+    ];
+    cases.push((cases[0].0.clone(), changed_repeat));
+    if selected.len() > 1 {
+        cases.push((reversed_locations, reversed_bytes));
+    }
+    for (locations, elements) in &cases {
+        let pairs: Vec<_> = locations
+            .iter()
+            .zip(elements)
+            .map(|(l, b)| (Location::<F>::new(*l), b))
+            .collect();
+        assert!(!proof.verify_multi_inclusion(&hasher, &pairs, &root));
+        assert!(check_multi_verifier::<F, _>(
+            &hasher, locations, elements, &proof, &root
+        ));
+    }
+    for mutation in &input.mutations {
+        let mut mutated = proof.clone();
+        mutate_proof_bytes(&mut mutated, mutation, &256);
+        assert!(check_multi_verifier::<F, _>(
+            &hasher, &selected, &bytes, &mutated, &root
+        ));
+    }
 
     // The formally verified multi-proof binding claim, at every selected location, against the
     // proof with that element changed, a proof of that location alone, and each mutated proof.
