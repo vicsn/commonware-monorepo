@@ -3,8 +3,9 @@
 
 use super::{
     harness::{Bytes, excluded_by, excluding},
-    model::{active, linked},
+    model::linked,
 };
+use terms::active;
 
 /// **Exclusion soundness.** In a database whose active updates are linked, an active update that
 /// production's `excludes` accepts for `query` proves `query` is not active.
@@ -23,4 +24,22 @@ pub(crate) fn exclusion_complete(updates: &[(Bytes, Bytes)], query: &Bytes) -> b
         return true;
     }
     excluding(updates, query) == 1
+}
+
+/// The terms the claims are stated in. Lean checks every function of [`super`] as a claim, so
+/// these live in a module of their own.
+pub(crate) mod terms {
+    use super::super::harness::{Bytes, bytes_eq};
+
+    /// Whether `key` is the key of one of `updates`, the active updates as `(key, next key)`.
+    pub(crate) fn active(updates: &[(Bytes, Bytes)], key: &Bytes) -> bool {
+        let mut i = 0;
+        while i < updates.len() {
+            if bytes_eq(&updates[i].0.0, &key.0) {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
 }

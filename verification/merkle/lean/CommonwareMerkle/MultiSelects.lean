@@ -23,11 +23,11 @@ variable {N D E : Type _}
 @[step] theorem selects.spec {AE : core.convert.AsRef E (Slice Std.U8)}
     (ae : ∀ e, ∃ s, AE.as_ref e = ok s) (chosen : Slice E) (locations : Slice Std.U64)
     (elements : Slice (alloc.vec.Vec Std.U8)) (k : Std.Usize) :
-    formal.model.selects AE chosen locations elements k ⦃ r =>
+    formal.claims.terms.selects AE chosen locations elements k ⦃ r =>
       (r = true ↔ ∀ j (hj : j < locations.length), k.val ≤ j →
         ∃ hc : j < chosen.length, locations.val[j].val < elements.length ∧
           elemF ae chosen.val[j] = elemAt elements.val locations.val[j].val) ⦄ := by
-  unfold formal.model.selects
+  unfold formal.claims.terms.selects
   step*
   · -- chosen is too short
     constructor

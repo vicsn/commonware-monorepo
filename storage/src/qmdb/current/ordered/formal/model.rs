@@ -1,19 +1,8 @@
-//! What the active updates of an ordered database and their links are, which the claims in
-//! [`super::claims`] are stated over.
+//! What a linked set of active updates is: the invariant that production's link repair
+//! (`any::batch::repair_links`, async and not extracted) maintains, which the claims in
+//! [`super::claims`] assume.
 
 use super::harness::{Bytes, bytes_eq, bytes_lt};
-
-/// Whether `key` is the key of one of `updates`, the active updates as `(key, next key)`.
-pub(crate) fn active(updates: &[(Bytes, Bytes)], key: &Bytes) -> bool {
-    let mut i = 0;
-    while i < updates.len() {
-        if bytes_eq(&updates[i].0.0, &key.0) {
-            return true;
-        }
-        i += 1;
-    }
-    false
-}
 
 /// The index of the update with the next key, cyclically, after `key` among the keys of `updates`:
 /// the smallest key above `key`, or the smallest of all when none is. `None` if there are none.

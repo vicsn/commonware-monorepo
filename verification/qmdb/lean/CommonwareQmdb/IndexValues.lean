@@ -18,7 +18,7 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unusedSimpArgs false
 
 namespace commonware_verification_qmdb.index_formal
-open claims.terms model harness
+open claims.terms harness
 
 
 theorem iv_take_succ_eq (l : List Std.U64) (i : Nat) (h : i < l.length) :
@@ -39,28 +39,6 @@ theorem chains_spec (chain : alloc.vec.Vec Std.U64) :
     simp [alloc.vec.Vec.len] at this
     exact this
   · simp [chainsList]
-
-theorem order_loop_spec (s : Slice Std.U64) (out : alloc.vec.Vec Std.U64) (i : Std.Usize)
-    (hi : i.val ≤ s.val.length) (hf : out.val.length + i.val ≤ Usize.max) :
-    order_loop s out i ⦃ r => r.val = out.val ++ (s.val.take i.val).reverse ⦄ := by
-  unfold order_loop
-  step*
-  · scalar_tac
-  · have ht := iv_take_succ_eq s.val i1.val (by omega)
-    rw [r_post, out1_post, i2_post, show i.val = i1.val + 1 by omega, ]
-    rw [ht]; simp [-List.take_append_getElem]
-  · have : i.val = 0 := by scalar_tac
-    simp [this]
-termination_by i.val
-decreasing_by scalar_decr_tac
-
-theorem order_spec (head : Std.U64) (s : Slice Std.U64) (h : s.val.length + 1 ≤ Usize.max) :
-    order head s ⦃ r => r.val = orderM head s.val ⦄ := by
-  unfold order
-  step*
-  · step with order_loop_spec
-    simp_all [orderM]
-
 
 theorem iv_rev_take_succ (l : List Std.U64) (i : Nat) (h : i < l.length) :
     (l.take (i + 1)).reverse = l[i] :: (l.take i).reverse := by

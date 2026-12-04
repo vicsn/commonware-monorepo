@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result
 set_option linter.dupNamespace false
 
 namespace commonware_verification_qmdb.index_formal
-open claims.terms model harness
+open claims.terms harness
 
 /-- The chain as a list: the inline value, then the overflow values newest first. -/
 def orderM (head : Std.U64) (chain : List Std.U64) : List Std.U64 := head :: chain.reverse

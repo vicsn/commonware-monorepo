@@ -8,7 +8,8 @@
 //! unchanged, extracts them with Aeneas and proves that every function of [`claims`] returns
 //! `true` on every input.
 //!
-//! An auditor reads [`claims`] and [`model`], what an active and a linked set of updates are;
+//! An auditor reads [`claims`], with what an active key is, and [`model`], what a linked set of
+//! updates is, the invariant production's link repair maintains but which is not extracted;
 //! [`harness`] holds keys as byte strings in byte-lexicographic order, as production's keys are,
 //! and runs `excludes` on them. That the database keeps its updates linked is not proved here; the
 //! ordered fuzz target checks it.

@@ -17,7 +17,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 namespace commonware_verification_qmdb.index_formal
-open claims.terms model harness
+open claims.terms harness
 abbrev SI := index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
 abbrev OI := index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
 abbrev TI := index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally

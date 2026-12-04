@@ -12,9 +12,9 @@
 //! `index_build::find_update_op` and `index_build::update_at_cursor`) choose those steps by
 //! reading the operation at each location; that choice is not proved.
 //!
-//! An auditor reads [`claims`] and [`model`], the order in which a chain holds its values;
-//! [`harness`] only runs production's code. The code uses explicit loops and matches, which
-//! Aeneas translates without hand-written models.
+//! The claims compare production's cursor with production's iterator, so there is no model of
+//! the chain: an auditor reads [`claims`]; [`harness`] only runs production's code. The code uses
+//! explicit loops and matches, which Aeneas translates without hand-written models.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
 #![allow(
@@ -28,8 +28,6 @@
 pub(crate) mod claims;
 #[path = "formal/harness.rs"]
 pub(crate) mod harness;
-#[path = "formal/model.rs"]
-pub(crate) mod model;
 
 #[cfg(test)]
 mod tests {

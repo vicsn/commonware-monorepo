@@ -50,8 +50,11 @@ and tree maps and the metrics implement them in `storage.rs`. [`index/formal/har
 runs the cursor and iterator on one chain held by simple maps, and
 [`formal/claims.rs`](../../storage/src/index/formal/claims.rs) states, for every chain:
 
-- **`chain_visits`:** the cursor visits every value once, inline value first, then overflow values
-  newest first, and writes the inline value back; `Values` yields the same values.
+- **`chain_visits`:** the cursor visits exactly the values `Values` yields, in the same order and
+  starting with the inline value, and writes the inline value back.
+
+The claims compare production's cursor with production's iterator, so no model of the chain is
+needed.
 - **`update_replaces`:** a cursor that steps to the `steps`-th value, for any `steps`, and updates it
   leaves the same chain with that value replaced, as `Values` yields it.
 - **`insert_appends`:** a cursor that steps past the last value and inserts leaves the same chain with

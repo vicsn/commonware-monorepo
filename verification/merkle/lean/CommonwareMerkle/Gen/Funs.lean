@@ -22,26 +22,8 @@ set_option maxRecDepth 2048
 
 namespace commonware_verification_merkle
 
-/-- [commonware_verification_merkle::formal::model::fills]:
-    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 70:0-73:1 -/
-def formal.model.fills
-  (height : Std.U32) (start : Std.U64)
-  (elements : Slice (alloc.vec.Vec Std.U8)) :
-  RustM Bool
-  := do
-  let i := Slice.len elements
-  let len ← lift (UScalar.cast .U64 i)
-  if height < 64#u32
-  then
-    if start <= len
-    then let i1 ← 1#u64 <<< height
-         let i2 ← len - start
-         ok (i1 <= i2)
-    else ok false
-  else ok false
-
 /-- [commonware_verification_merkle::formal::model::subtree]:
-    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 17:0-32:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 14:0-29:1 -/
 def formal.model.subtree
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -67,7 +49,7 @@ def formal.model.subtree
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::model::siblings]:
-    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 37:0-66:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 34:0-63:1 -/
 def formal.model.siblings
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -182,8 +164,26 @@ def formal.harness.peak_digest
           then ok (core.result.Result.Ok digest)
           else ok (core.result.Result.Err element.Error.ExtraDigests)
 
+/-- [commonware_verification_merkle::formal::claims::terms::fills]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 612:4-615:5 -/
+def formal.claims.terms.fills
+  (height : Std.U32) (start : Std.U64)
+  (elements : Slice (alloc.vec.Vec Std.U8)) :
+  RustM Bool
+  := do
+  let i := Slice.len elements
+  let len ← lift (UScalar.cast .U64 i)
+  if height < 64#u32
+  then
+    if start <= len
+    then let i1 ← 1#u64 <<< height
+         let i2 ← len - start
+         ok (i1 <= i2)
+    else ok false
+  else ok false
+
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 539:8-546:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 540:8-547:5 -/
 @[rust_loop]
 def formal.claims.terms.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -200,7 +200,7 @@ def formal.claims.terms.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 534:4-546:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 535:4-547:5 -/
 def formal.claims.terms.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -210,7 +210,7 @@ def formal.claims.terms.bytes_eq
   else formal.claims.terms.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::formal::claims::terms::same]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 549:4-551:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 550:4-552:5 -/
 def formal.claims.terms.same
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (a : D) (b : D) :
@@ -230,7 +230,7 @@ def formal.claims.completeness
   (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) :
   RustM Bool
   := do
-  let b ← formal.model.fills height start elements
+  let b ← formal.claims.terms.fills height start elements
   if b
   then
     let i ← 1#u64 <<< height
@@ -481,7 +481,7 @@ def formal.extract.extract
                     ok found
 
 /-- [commonware_verification_merkle::formal::claims::terms::is_collision]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 582:4-607:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 583:4-608:5 -/
 def formal.claims.terms.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -3728,7 +3728,7 @@ def formal.claims.multi_binding
                                 else ok true
 
 /-- [commonware_verification_merkle::formal::claims::terms::descends]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 555:4-563:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 556:4-564:5 -/
 def formal.claims.terms.descends
   (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
   let i1 ← i + 1#usize
@@ -3786,44 +3786,8 @@ def formal.claims.multi_rejects
     | some _ => ok false
   else ok true
 
-/-- [commonware_verification_merkle::formal::model::selects]:
-    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 166:0-186:1 -/
-def formal.model.selects
-  {E : Type _} (coreconvertAsRefESliceU8Inst : core.convert.AsRef E (Slice
-  Std.U8)) (chosen : Slice E) (locations : Slice Std.U64)
-  (elements : Slice (alloc.vec.Vec Std.U8)) (k : Std.Usize) :
-  RustM Bool
-  := do
-  let i := Slice.len locations
-  if k >= i
-  then ok true
-  else
-    let i1 := Slice.len chosen
-    if k >= i1
-    then ok false
-    else
-      let location ← Slice.index_usize locations k
-      let i2 := Slice.len elements
-      let i3 ← lift (UScalar.cast .U64 i2)
-      if location >= i3
-      then ok false
-      else
-        let t ← Slice.index_usize chosen k
-        let s ← coreconvertAsRefESliceU8Inst.as_ref t
-        let i4 ← lift (UScalar.cast .Usize location)
-        let v ← Slice.index_usize elements i4
-        let s1 := alloc.vec.Vec.deref v
-        let b ← formal.claims.terms.bytes_eq s s1
-        if b
-        then
-          let i5 ← k + 1#usize
-          formal.model.selects coreconvertAsRefESliceU8Inst chosen locations
-            elements i5
-        else ok false
-partial_fixpoint
-
 /-- [commonware_verification_merkle::formal::model::nodes_of]:
-    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 79:0-108:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 69:0-98:1 -/
 def formal.model.nodes_of
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -3862,7 +3826,7 @@ def formal.model.nodes_of
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::model::peak_nodes]:
-    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 138:0-162:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 128:0-152:1 -/
 def formal.model.peak_nodes
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (peaks : Slice element.Peak) (k : Std.Usize)
@@ -3887,7 +3851,7 @@ def formal.model.peak_nodes
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::model::sort_nodes]:
-    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 114:0-134:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 104:0-124:1 -/
 def formal.model.sort_nodes
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
   (positions : Slice Std.U64) (digests : Slice D) (i : Std.Usize)
@@ -3936,6 +3900,42 @@ def formal.model.sort_nodes
         out_positions1 out_digests1
 partial_fixpoint
 
+/-- [commonware_verification_merkle::formal::claims::terms::selects]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 619:4-639:5 -/
+def formal.claims.terms.selects
+  {E : Type _} (coreconvertAsRefESliceU8Inst : core.convert.AsRef E (Slice
+  Std.U8)) (chosen : Slice E) (locations : Slice Std.U64)
+  (elements : Slice (alloc.vec.Vec Std.U8)) (k : Std.Usize) :
+  RustM Bool
+  := do
+  let i := Slice.len locations
+  if k >= i
+  then ok true
+  else
+    let i1 := Slice.len chosen
+    if k >= i1
+    then ok false
+    else
+      let location ← Slice.index_usize locations k
+      let i2 := Slice.len elements
+      let i3 ← lift (UScalar.cast .U64 i2)
+      if location >= i3
+      then ok false
+      else
+        let t ← Slice.index_usize chosen k
+        let s ← coreconvertAsRefESliceU8Inst.as_ref t
+        let i4 ← lift (UScalar.cast .Usize location)
+        let v ← Slice.index_usize elements i4
+        let s1 := alloc.vec.Vec.deref v
+        let b ← formal.claims.terms.bytes_eq s s1
+        if b
+        then
+          let i5 ← k + 1#usize
+          formal.claims.terms.selects coreconvertAsRefESliceU8Inst chosen
+            locations elements i5
+        else ok false
+partial_fixpoint
+
 /-- [commonware_verification_merkle::formal::claims::multi_completeness]:
     Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 459:0-526:1 -/
 def formal.claims.multi_completeness
@@ -3969,8 +3969,8 @@ def formal.claims.multi_completeness
         then ok true
         else
           let b1 ←
-            formal.model.selects coreconvertAsRefESliceU8Inst chosen locations
-              elements 0#usize
+            formal.claims.terms.selects coreconvertAsRefESliceU8Inst chosen
+              locations elements 0#usize
           if b1
           then
             let o ← elementNodesInst.peaks nodes leaves

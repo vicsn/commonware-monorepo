@@ -718,32 +718,6 @@ def chain.Values.next_value
           { head := o2, overflow := t, key := t1, rest := o3, left := i1 })
   | some _ => ok (o, { self with head := o1 })
 
-/-- [commonware_verification_qmdb::index_formal::model::order]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/model.rs', lines 11:4-14:5 -/
-@[rust_loop]
-def index_formal.model.order_loop
-  (chain1 : Slice Std.U64) (out : alloc.vec.Vec Std.U64) (i : Std.Usize) :
-  RustM (alloc.vec.Vec Std.U64)
-  := do
-  if i > 0#usize
-  then
-    let i1 ← i - 1#usize
-    let i2 ← Slice.index_usize chain1 i1
-    let out1 ← alloc.vec.Vec.push out i2
-    index_formal.model.order_loop chain1 out1 i1
-  else ok out
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_formal::model::order]:
-    Source: 'src/../../../storage/src/index/formal/model.rs', lines 7:0-16:1 -/
-def index_formal.model.order
-  (head : Std.U64) (chain1 : Slice Std.U64) :
-  RustM (alloc.vec.Vec Std.U64)
-  := do
-  let out ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U64) head
-  let i := Slice.len chain1
-  index_formal.model.order_loop chain1 out i
-
 /-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::harness::Chains}::chain]:
     Source: 'src/../../../storage/src/index/formal/harness.rs', lines 50:4-55:5
     Visibility: public -/
@@ -1007,7 +981,7 @@ def index_formal.harness.visit
   | some entry => alloc.vec.Vec.push seen entry.value
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::too_long]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 80:4-82:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 76:4-78:5 -/
 def index_formal.claims.terms.too_long
   (chain1 : Slice Std.U64) : RustM Bool := do
   let i := Slice.len chain1
@@ -1015,7 +989,7 @@ def index_formal.claims.terms.too_long
   ok (i > i1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 68:8-75:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 64:8-71:5 -/
 @[rust_loop]
 def index_formal.claims.terms.same_values_loop
   (a : Slice Std.U64) (b : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
@@ -1033,7 +1007,7 @@ def index_formal.claims.terms.same_values_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 63:4-75:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 59:4-71:5 -/
 def index_formal.claims.terms.same_values
   (a : Slice Std.U64) (b : Slice Std.U64) : RustM Bool := do
   let i := Slice.len a
@@ -1043,7 +1017,7 @@ def index_formal.claims.terms.same_values
   else index_formal.claims.terms.same_values_loop a b 0#usize
 
 /-- [commonware_verification_qmdb::index_formal::claims::chain_visits]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 18:0-27:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 14:0-23:1 -/
 def index_formal.claims.chain_visits
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) : RustM Bool := do
   let s := alloc.vec.Vec.deref chain1
@@ -1051,22 +1025,24 @@ def index_formal.claims.chain_visits
   if b
   then ok true
   else
-    let s1 := alloc.vec.Vec.deref chain1
-    let expected ← index_formal.model.order head s1
     let v ← alloc.vec.CloneVec.clone core.clone.CloneU64 chain1
-    let walked ← index_formal.harness.visit head v
+    let c ← index_formal.harness.chains v
+    let expected ← index_formal.harness.values (some head) c
+    let walked ← index_formal.harness.visit head chain1
     let back ← alloc.vec.CloneVec.clone core.clone.CloneU64 expected
     let back1 ← alloc.vec.Vec.push back head
-    let s2 := alloc.vec.Vec.deref walked
-    let s3 := alloc.vec.Vec.deref back1
-    let b1 ← index_formal.claims.terms.same_values s2 s3
-    if b1
+    let i := alloc.vec.Vec.len expected
+    if i > 0#usize
     then
-      let c ← index_formal.harness.chains chain1
-      let v1 ← index_formal.harness.values (some head) c
-      let s4 := alloc.vec.Vec.deref v1
-      let s5 := alloc.vec.Vec.deref expected
-      index_formal.claims.terms.same_values s4 s5
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)
+          expected 0#usize
+      if i1 = head
+      then
+        let s1 := alloc.vec.Vec.deref walked
+        let s2 := alloc.vec.Vec.deref back1
+        index_formal.claims.terms.same_values s1 s2
+      else ok false
     else ok false
 
 /-- [commonware_verification_qmdb::index_formal::harness::updated]: loop 0:
@@ -1172,7 +1148,7 @@ def index_formal.harness.updated
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::update_replaces]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 32:0-42:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 28:0-38:1 -/
 def index_formal.claims.update_replaces
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
   (new : Std.U64) :
@@ -1191,8 +1167,9 @@ def index_formal.claims.update_replaces
       if steps > i1
       then ok true
       else
-        let s1 := alloc.vec.Vec.deref chain1
-        let expected ← index_formal.model.order head s1
+        let v ← alloc.vec.CloneVec.clone core.clone.CloneU64 chain1
+        let c ← index_formal.harness.chains v
+        let expected ← index_formal.harness.values (some head) c
         let i2 ← steps - 1#usize
         let (_, index_mut_back) ←
           alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
@@ -1202,11 +1179,11 @@ def index_formal.claims.update_replaces
         match o with
         | none => ok false
         | some _ =>
-          let v ← index_formal.harness.values o overflow
-          let s2 := alloc.vec.Vec.deref v
+          let v1 ← index_formal.harness.values o overflow
+          let s1 := alloc.vec.Vec.deref v1
           let expected1 := index_mut_back new
-          let s3 := alloc.vec.Vec.deref expected1
-          index_formal.claims.terms.same_values s2 s3
+          let s2 := alloc.vec.Vec.deref expected1
+          index_formal.claims.terms.same_values s1 s2
 
 /-- [commonware_verification_qmdb::index_formal::harness::appended]: loop 0:
     Source: 'src/../../../storage/src/index/formal/harness.rs', lines 151:8-156:9 -/
@@ -1309,7 +1286,7 @@ def index_formal.harness.appended
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::insert_appends]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 47:0-57:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 43:0-53:1 -/
 def index_formal.claims.insert_appends
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
   RustM Bool
@@ -1319,17 +1296,18 @@ def index_formal.claims.insert_appends
   if b
   then ok true
   else
-    let s1 := alloc.vec.Vec.deref chain1
-    let expected ← index_formal.model.order head s1
+    let v ← alloc.vec.CloneVec.clone core.clone.CloneU64 chain1
+    let c ← index_formal.harness.chains v
+    let expected ← index_formal.harness.values (some head) c
     let expected1 ← alloc.vec.Vec.push expected new
     let (o, overflow) ← index_formal.harness.appended head chain1 new
     match o with
     | none => ok false
     | some _ =>
-      let v ← index_formal.harness.values o overflow
-      let s2 := alloc.vec.Vec.deref v
-      let s3 := alloc.vec.Vec.deref expected1
-      index_formal.claims.terms.same_values s2 s3
+      let v1 ← index_formal.harness.values o overflow
+      let s1 := alloc.vec.Vec.deref v1
+      let s2 := alloc.vec.Vec.deref expected1
+      index_formal.claims.terms.same_values s1 s2
 
 /-- [commonware_verification_qmdb::ordered::exclusion::excludes]:
     Source: 'src/../../../storage/src/qmdb/current/ordered/exclusion.rs', lines 12:0-23:1 -/
@@ -1386,7 +1364,7 @@ def ordered.formal.harness.bytes_eq
   else ordered.formal.harness.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::model::unique_from]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 67:4-74:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 55:4-62:1 -/
 @[rust_loop]
 def ordered.formal.model.unique_from_loop
   (updates : Slice (ordered.formal.harness.Bytes ×
@@ -1410,7 +1388,7 @@ def ordered.formal.model.unique_from_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::formal::model::unique_from]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 65:0-74:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 53:0-62:1 -/
 def ordered.formal.model.unique_from
   (updates : Slice (ordered.formal.harness.Bytes ×
   ordered.formal.harness.Bytes)) (i : Std.Usize) :
@@ -1452,7 +1430,7 @@ def ordered.formal.harness.bytes_lt
   ordered.formal.harness.bytes_lt_loop a b 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::model::lower]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 43:0-54:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 31:0-42:1 -/
 def ordered.formal.model.lower
   (updates : Slice (ordered.formal.harness.Bytes ×
   ordered.formal.harness.Bytes)) (current : Option Std.Usize) (i : Std.Usize) :
@@ -1471,7 +1449,7 @@ def ordered.formal.model.lower
     else ok (some i)
 
 /-- [commonware_verification_qmdb::ordered::formal::model::is_above]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 38:0-40:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 26:0-28:1 -/
 def ordered.formal.model.is_above
   (updates : Slice (ordered.formal.harness.Bytes ×
   ordered.formal.harness.Bytes)) (i : Std.Usize)
@@ -1484,7 +1462,7 @@ def ordered.formal.model.is_above
   ordered.formal.harness.bytes_lt s s1
 
 /-- [commonware_verification_qmdb::ordered::formal::model::successor]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 24:4-30:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 12:4-18:5 -/
 @[rust_loop]
 def ordered.formal.model.successor_loop
   (updates : Slice (ordered.formal.harness.Bytes ×
@@ -1507,7 +1485,7 @@ def ordered.formal.model.successor_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::formal::model::successor]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 20:0-35:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 8:0-23:1 -/
 def ordered.formal.model.successor
   (updates : Slice (ordered.formal.harness.Bytes ×
   ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes) :
@@ -1520,7 +1498,7 @@ def ordered.formal.model.successor
   | some _ => ok above
 
 /-- [commonware_verification_qmdb::ordered::formal::model::links]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 57:0-62:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 45:0-50:1 -/
 def ordered.formal.model.links
   (updates : Slice (ordered.formal.harness.Bytes ×
   ordered.formal.harness.Bytes)) (i : Std.Usize) :
@@ -1537,7 +1515,7 @@ def ordered.formal.model.links
     ordered.formal.harness.bytes_eq s1 s2
 
 /-- [commonware_verification_qmdb::ordered::formal::model::linked]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 80:4-87:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 68:4-75:1 -/
 @[rust_loop]
 def ordered.formal.model.linked_loop
   (updates : Slice (ordered.formal.harness.Bytes ×
@@ -1560,7 +1538,7 @@ def ordered.formal.model.linked_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::formal::model::linked]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 78:0-87:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 66:0-75:1 -/
 @[reducible]
 def ordered.formal.model.linked
   (updates : Slice (ordered.formal.harness.Bytes ×
@@ -1568,39 +1546,6 @@ def ordered.formal.model.linked
   RustM Bool
   := do
   ordered.formal.model.linked_loop updates 0#usize
-
-/-- [commonware_verification_qmdb::ordered::formal::model::active]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 9:4-16:1 -/
-@[rust_loop]
-def ordered.formal.model.active_loop
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes)
-  (i : Std.Usize) :
-  RustM Bool
-  := do
-  let i1 := Slice.len updates
-  if i < i1
-  then
-    let (b, _) ← Slice.index_usize updates i
-    let s := alloc.vec.Vec.deref b
-    let s1 := alloc.vec.Vec.deref key
-    let b1 ← ordered.formal.harness.bytes_eq s s1
-    if b1
-    then ok true
-    else let i2 ← i + 1#usize
-         ordered.formal.model.active_loop updates key i2
-  else ok false
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::ordered::formal::model::active]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 7:0-16:1 -/
-@[reducible]
-def ordered.formal.model.active
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes) :
-  RustM Bool
-  := do
-  ordered.formal.model.active_loop updates key 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}::lt]:
     Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 55:4-57:5
@@ -1680,8 +1625,42 @@ def ordered.formal.harness.excluded_by
   ordered.exclusion.excludes
     ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes b b1 query
 
+/-- [commonware_verification_qmdb::ordered::formal::claims::terms::active]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 37:8-44:5 -/
+@[rust_loop]
+def ordered.formal.claims.terms.active_loop
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes)
+  (i : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len updates
+  if i < i1
+  then
+    let (b, _) ← Slice.index_usize updates i
+    let s := alloc.vec.Vec.deref b
+    let s1 := alloc.vec.Vec.deref key
+    let b1 ← ordered.formal.harness.bytes_eq s s1
+    if b1
+    then ok true
+    else
+      let i2 ← i + 1#usize
+      ordered.formal.claims.terms.active_loop updates key i2
+  else ok false
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::terms::active]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 35:4-44:5 -/
+@[reducible]
+def ordered.formal.claims.terms.active
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes) :
+  RustM Bool
+  := do
+  ordered.formal.claims.terms.active_loop updates key 0#usize
+
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_sound]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 11:0-16:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 12:0-17:1 -/
 def ordered.formal.claims.exclusion_sound
   (updates : Slice (ordered.formal.harness.Bytes ×
   ordered.formal.harness.Bytes)) (i : Std.Usize)
@@ -1697,8 +1676,9 @@ def ordered.formal.claims.exclusion_sound
     then
       let b1 ← ordered.formal.harness.excluded_by updates i query
       if b1
-      then let b2 ← ordered.formal.model.active updates query
-           ok (¬ b2)
+      then
+        let b2 ← ordered.formal.claims.terms.active updates query
+        ok (¬ b2)
       else ok true
     else ok true
 
@@ -1734,7 +1714,7 @@ def ordered.formal.harness.excluding
   ordered.formal.harness.excluding_loop updates query 0#usize 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_complete]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 21:0-26:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 22:0-27:1 -/
 def ordered.formal.claims.exclusion_complete
   (updates : Slice (ordered.formal.harness.Bytes ×
   ordered.formal.harness.Bytes)) (query : ordered.formal.harness.Bytes) :
@@ -1747,7 +1727,7 @@ def ordered.formal.claims.exclusion_complete
     let b ← ordered.formal.model.linked updates
     if b
     then
-      let b1 ← ordered.formal.model.active updates query
+      let b1 ← ordered.formal.claims.terms.active updates query
       if b1
       then ok true
       else
