@@ -22,7 +22,7 @@ open Aeneas Aeneas.Std Result
 set_option linter.dupNamespace false
 
 namespace commonware_verification_qmdb.ordered.formal
-open model harness
+open claims.terms model harness
 
 open commonware_verification_qmdb.formal (spansA IsSucc count_spans)
 

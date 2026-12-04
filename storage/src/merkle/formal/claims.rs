@@ -10,10 +10,10 @@ use super::{
     },
     extract::{extract, extract_multi, extract_range, extract_root},
     harness::{Ranged, peak_digest},
-    model::{fills, peak_nodes, selects, siblings, sort_nodes, subtree},
+    model::{peak_nodes, siblings, sort_nodes, subtree},
 };
 use alloc::vec::Vec;
-use terms::{bytes_eq, descends, is_collision, same};
+use terms::{bytes_eq, descends, fills, is_collision, same, selects};
 
 /// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
 /// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
@@ -529,6 +529,7 @@ where
 /// checks every function of [`super`] as a claim, so these live in a module of their own.
 pub(crate) mod terms {
     use super::Nodes;
+    use alloc::vec::Vec;
 
     /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
     pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
@@ -604,5 +605,36 @@ pub(crate) mod terms {
                     && same(&nodes.commit(n, i, &f), &nodes.commit(m, j, &g))
             }
         }
+    }
+
+    /// Whether the `2^height` leaves of a peak whose first leaf is at location `start` are among
+    /// `elements`, the leaves of the structure indexed by location.
+    pub(crate) const fn fills(height: u32, start: u64, elements: &[Vec<u8>]) -> bool {
+        let len = elements.len() as u64;
+        height < 64 && start <= len && 1u64 << height <= len - start
+    }
+
+    /// Whether, from index `k` on, each `chosen[k]` holds the bytes of the element of `elements` at
+    /// `locations[k]`, a location inside `elements`. A `chosen` shorter than `locations` fails.
+    pub(crate) fn selects<E: AsRef<[u8]>>(
+        chosen: &[E],
+        locations: &[u64],
+        elements: &[Vec<u8>],
+        k: usize,
+    ) -> bool {
+        if k >= locations.len() {
+            return true;
+        }
+        if k >= chosen.len() {
+            return false;
+        }
+        let location = locations[k];
+        if location >= elements.len() as u64 {
+            return false;
+        }
+        if !bytes_eq(chosen[k].as_ref(), &elements[location as usize]) {
+            return false;
+        }
+        selects(chosen, locations, elements, k + 1)
     }
 }

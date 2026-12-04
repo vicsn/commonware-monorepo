@@ -3,12 +3,9 @@
 //! geometry as production. The completeness claims in [`super::claims`] say production accepts
 //! them, so these definitions are part of what the claims mean and need review.
 
-use super::{
-    super::proof::{
-        element::{Nodes, Peak},
-        multi::split,
-    },
-    claims::terms::bytes_eq,
+use super::super::proof::{
+    element::{Nodes, Peak},
+    multi::split,
 };
 use alloc::vec::Vec;
 
@@ -63,13 +60,6 @@ pub(crate) fn siblings<N: Nodes>(
             out,
         );
     }
-}
-
-/// Whether the `2^height` leaves of a peak whose first leaf is at location `start` are among
-/// `elements`, the leaves of the structure indexed by location.
-pub(crate) const fn fills(height: u32, start: u64, elements: &[Vec<u8>]) -> bool {
-    let len = elements.len() as u64;
-    height < 64 && start <= len && 1u64 << height <= len - start
 }
 
 /// Appends to `positions` and `digests`, in postorder, every node of the honest subtree at
@@ -159,28 +149,4 @@ pub(crate) fn peak_nodes<N: Nodes>(
     );
     list.push(digest);
     peak_nodes(nodes, peaks, k + 1, elements, positions, digests, list);
-}
-
-/// Whether, from index `k` on, each `chosen[k]` holds the bytes of the element of `elements` at
-/// `locations[k]`, a location inside `elements`. A `chosen` shorter than `locations` fails.
-pub(crate) fn selects<E: AsRef<[u8]>>(
-    chosen: &[E],
-    locations: &[u64],
-    elements: &[Vec<u8>],
-    k: usize,
-) -> bool {
-    if k >= locations.len() {
-        return true;
-    }
-    if k >= chosen.len() {
-        return false;
-    }
-    let location = locations[k];
-    if location >= elements.len() as u64 {
-        return false;
-    }
-    if !bytes_eq(chosen[k].as_ref(), &elements[location as usize]) {
-        return false;
-    }
-    selects(chosen, locations, elements, k + 1)
 }
