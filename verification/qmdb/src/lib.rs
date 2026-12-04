@@ -21,3 +21,11 @@ mod chain;
 
 #[path = "../../../storage/src/index/spec.rs"]
 mod index_spec;
+
+/// Mirrors `storage::qmdb::current::ordered`, so its `spec.rs` reaches `exclusion.rs` as
+/// `super::exclusion`.
+#[path = "../../../storage/src/qmdb/current/ordered"]
+mod ordered {
+    pub(crate) mod exclusion;
+    mod spec;
+}

@@ -101,6 +101,11 @@ def index_spec.Uncounted := Unit
 structure index_spec.Slot where
   value : Std.U64
 
+/-- [commonware_verification_qmdb::ordered::spec::Bytes]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 24:0-24:44 -/
+@[reducible]
+def ordered.spec.Bytes := alloc.vec.Vec Std.U8
+
 /-- [commonware_verification_qmdb::walk::Walk]
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 9:0-18:1 -/
 structure walk.Walk where

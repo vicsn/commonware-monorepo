@@ -12,7 +12,6 @@ use crate::{
 use bytes::BufMut;
 use commonware_codec::{Buf, Encode, EncodeSize, Read, ReadExt as _, Write};
 use commonware_cryptography::{Digest, Hasher};
-use commonware_utils::range::contains_cyclic;
 
 /// Wire tag for [ExclusionProof::KeyValue].
 pub const KEY_VALUE_CONTEXT: u8 = 0;
@@ -148,7 +147,7 @@ where
     pub fn verify<H: Hasher<Digest = D>>(&self, key: &K, root: &D) -> bool {
         let (op_proof, op) = match self {
             Self::KeyValue(op_proof, data) => {
-                if data.key == *key || !contains_cyclic(&data.key..&data.next_key, key) {
+                if !super::exclusion::excludes(&data.key, &data.next_key, key) {
                     return false;
                 }
 

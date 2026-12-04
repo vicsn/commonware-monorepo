@@ -13,6 +13,9 @@
 //! - [variable]: Variant for values of variable size.
 
 pub(crate) mod db;
+mod exclusion;
+#[cfg(test)]
+mod spec;
 pub mod fixed;
 pub mod proof;
 pub mod variable;

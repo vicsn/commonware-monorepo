@@ -1,10 +1,11 @@
 import CommonwareMerkle.Check
 import CommonwareQmdb.Walk
 import CommonwareQmdb.Index
+import CommonwareQmdb.Exclusion
 
 /-! # The theorems that `#check_claims` requires
 
-`<claim>.holds` for each claim of `spec::claims`, from the proofs in `Walk.lean` and `Index.lean`. Checked;
+`<claim>.holds` for each claim of `spec::claims`, from the proofs in `Walk.lean`, `Index.lean` and `Exclusion.lean`. Checked;
 nothing here is trusted. Like `Check.lean`, which it imports, this file is not a module.
 -/
 
@@ -40,3 +41,15 @@ theorem held_after.holds : claim% held_after := by
   exact ok_true (held_after_true head chain keys key new)
 
 end commonware_verification_qmdb.index_spec.claims
+
+namespace commonware_verification_qmdb.ordered.spec.claims
+
+theorem exclusion_sound.holds : claim% exclusion_sound := by
+  intro updates i query
+  exact commonware_verification_qmdb.index_spec.ok_true (exclusion_sound_true updates i query)
+
+theorem exclusion_complete.holds : claim% exclusion_complete := by
+  intro updates query
+  exact commonware_verification_qmdb.index_spec.ok_true (exclusion_complete_true updates query)
+
+end commonware_verification_qmdb.ordered.spec.claims
