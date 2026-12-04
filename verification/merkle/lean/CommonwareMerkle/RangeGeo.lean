@@ -13,7 +13,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract
 
@@ -113,4 +114,4 @@ theorem validFrom_unique (ps : List element.Peak) (x n : Nat) (v : ValidFrom ps 
 termination_by peaks.length - k.val
 decreasing_by all_goals scalar_decr_tac
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

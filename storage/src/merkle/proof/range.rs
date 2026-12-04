@@ -105,7 +105,7 @@ pub(crate) fn sibling_count(height: u32, first: u64, start: u64, end: u64) -> us
 }
 
 /// The peak list of a range proof and how to fold it. The fields after `to_fold` are read by
-/// the claims in `spec.rs`.
+/// the claims in `formal/claims.rs`.
 #[cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
 pub(crate) struct Listed<D> {
     /// The peak list: the leading accumulator, the peaks before the range, the rebuilt peaks,

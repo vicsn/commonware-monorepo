@@ -1,7 +1,10 @@
 //! The claims about exclusion proofs. Every function here returns `true` on every input; Lean
 //! proves it for each function of this module, and fails if one is missing.
 
-use super::{Bytes, active, excluded_by, excluding, linked};
+use super::{
+    harness::{Bytes, excluded_by, excluding},
+    model::{active, linked},
+};
 
 /// **Exclusion soundness.** In a database whose active updates are linked, an active update that
 /// production's `excludes` accepts for `query` proves `query` is not active.

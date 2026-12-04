@@ -14,9 +14,9 @@
 
 pub(crate) mod db;
 mod exclusion;
-#[cfg(test)]
-mod spec;
 pub mod fixed;
+#[cfg(test)]
+mod formal;
 pub mod proof;
 pub mod variable;
 

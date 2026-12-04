@@ -4,7 +4,7 @@ public import CommonwareMerkle.MultiRebuild
 
 /-! # The honest list of nodes
 
-Pure models of `nodes_of`, `peak_nodes` and `selects` in `storage/src/merkle/spec.rs`, and the
+Pure models of `nodes_of`, `peak_nodes` and `selects` in `storage/src/merkle/formal.rs`, and the
 specs that the extracted functions compute them. Checked; nothing here is trusted.
 -/
 
@@ -14,7 +14,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -75,11 +76,11 @@ theorem entriesN_children (els : List (alloc.vec.Vec Std.U8)) (p : Std.U64) (n f
     (inside : first.val + 2 ^ height.val ≤ elements.length)
     (room : positions.length + 2 ^ (height.val + 1) ≤ Usize.max)
     (room' : digests.length + 2 ^ (height.val + 1) ≤ Usize.max) :
-    spec.nodes_of H nodes p height elements first positions digests ⦃ r =>
+    formal.model.nodes_of H nodes p height elements first positions digests ⦃ r =>
       r.1 = treeN law elements.val p height.val first.val ∧
       r.2.1.val = positions.val ++ (entriesN law elements.val p height.val first.val).map Prod.fst ∧
       r.2.2.val = digests.val ++ (entriesN law elements.val p height.val first.val).map Prod.snd ⦄ := by
-  unfold spec.nodes_of
+  unfold formal.model.nodes_of
   split
   · have h0 : height.val = 0 := by scalar_tac
     have lt : first.val < elements.length := by
@@ -150,11 +151,11 @@ theorem peak_nodes.aux (peaks : Slice element.Peak) (k : Std.Usize)
     (room : positions.length + 2 * (n - x) ≤ Usize.max)
     (room' : digests.length + 2 * (n - x) ≤ Usize.max)
     (roomL : list.length + (peaks.length - k.val) ≤ Usize.max) :
-    spec.peak_nodes H nodes peaks k elements positions digests list ⦃ r =>
+    formal.model.peak_nodes H nodes peaks k elements positions digests list ⦃ r =>
       r.1.val = positions.val ++ (peakEntriesN law elements.val (peaks.val.drop k.val)).map Prod.fst ∧
       r.2.1.val = digests.val ++ (peakEntriesN law elements.val (peaks.val.drop k.val)).map Prod.snd ∧
       r.2.2.val = list.val ++ (peaks.val.drop k.val).map (peakDigestN law elements.val) ⦄ := by
-  unfold spec.peak_nodes
+  unfold formal.model.peak_nodes
   dsimp only
   split
   · have h1 : peaks.length ≤ k.val := by scalar_tac
@@ -221,11 +222,11 @@ decreasing_by all_goals scalar_decr_tac
     (room : positions.length + 2 * (n - x) ≤ Usize.max)
     (room' : digests.length + 2 * (n - x) ≤ Usize.max)
     (roomL : list.length + 64 ≤ Usize.max) :
-    spec.peak_nodes H nodes peaks k elements positions digests list ⦃ r =>
+    formal.model.peak_nodes H nodes peaks k elements positions digests list ⦃ r =>
       r.1.val = positions.val ++ (peakEntriesN law elements.val (peaks.val.drop k.val)).map Prod.fst ∧
       r.2.1.val = digests.val ++ (peakEntriesN law elements.val (peaks.val.drop k.val)).map Prod.snd ∧
       r.2.2.val = list.val ++ (peaks.val.drop k.val).map (peakDigestN law elements.val) ⦄ := by
   exact peak_nodes.aux law peaks k elements positions digests list x n valid inside small room
     room' (by omega)
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

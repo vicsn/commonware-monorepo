@@ -4,7 +4,7 @@ Production advances a batch's inactivity floor with `Walk` in
 [`storage/src/qmdb/floor/walk.rs`](../../storage/src/qmdb/floor/walk.rs): `any`'s batches and
 `store` construct it, reach each active update, decide it and exhaust the window. This crate proves,
 in Lean, what each of those methods guarantees, from which the floor a walk reaches never passes an
-active update it did not decide, for every driver that follows the rules in `floor/spec.rs`. It follows
+active update it did not decide, for every driver that follows the rules in `floor/formal.rs`. It follows
 [`verification/merkle`](../merkle/README.md): the claim is a Rust function that returns `true`,
 Aeneas extracts it, and Lean proves it returns `true` on every input.
 
@@ -15,8 +15,8 @@ Only Rust:
 - [`floor/walk.rs`](../../storage/src/qmdb/floor/walk.rs): the code under proof, moved out of
   `floor.rs` unchanged in behaviour so it has no dependencies. It works on `u64` locations; the
   callers convert to and from `Location`.
-- [`floor/spec.rs`](../../storage/src/qmdb/floor/spec.rs): the rules a driver of the walk follows,
-  and the claims in [`spec/claims.rs`](../../storage/src/qmdb/floor/spec/claims.rs). Each claim runs
+- [`floor/formal.rs`](../../storage/src/qmdb/floor/formal.rs): the rules a driver of the walk
+  follows, and the claims in [`formal/claims.rs`](../../storage/src/qmdb/floor/formal/claims.rs). Each claim runs
   one method of `Walk` on every walk state that meets the method's precondition, so no driver loop
   is restated.
 
@@ -36,7 +36,7 @@ rely on.
 
 [`lean/CommonwareQmdb.lean`](lean/CommonwareQmdb.lean) runs `#check_claims`, the generic command of
 `verification/merkle` (a Lake path dependency), which fails unless every extracted function of
-`spec::claims` has a theorem stating exactly that, using only `propext`, `Classical.choice` and
+`formal::claims` has a theorem stating exactly that, using only `propext`, `Classical.choice` and
 `Quot.sound`. The rest of the Lean is checked proof. The trusted base is that of
 `verification/merkle`.
 
@@ -46,9 +46,9 @@ The index keys QMDB's snapshot on lossy translated keys, so different keys can s
 locations: the inline value in the map and the overflow values. Production walks it with `Cursor` and
 `Values` in [`index/chain.rs`](../../storage/src/index/chain.rs), moved out of `index/storage.rs`
 behind the traits `IndexEntry`, `OverflowMap` and `Tally` so that it has no dependencies; the hash
-and tree maps and the metrics implement them in `storage.rs`. [`index/spec.rs`](../../storage/src/index/spec.rs)
-runs the cursor and iterator on one chain held by model maps, and
-[`spec/claims.rs`](../../storage/src/index/spec/claims.rs) states, for every chain:
+and tree maps and the metrics implement them in `storage.rs`. [`index/formal/harness.rs`](../../storage/src/index/formal/harness.rs)
+runs the cursor and iterator on one chain held by simple maps, and
+[`formal/claims.rs`](../../storage/src/index/formal/claims.rs) states, for every chain:
 
 - **`chain_visits`:** the cursor visits every value once, inline value first, then overflow values
   newest first, and writes the inline value back; `Values` yields the same values.
@@ -72,9 +72,9 @@ file is trusted, like the library's models.
 `ExclusionProof::verify` accepts an update for a key only if production's `excludes`
 ([`current/ordered/exclusion.rs`](../../storage/src/qmdb/current/ordered/exclusion.rs), moved out of
 the inline `contains_cyclic` check) holds: the key differs from the update's key and lies in the
-cyclic span up to its next key. [`ordered/spec.rs`](../../storage/src/qmdb/current/ordered/spec.rs)
+cyclic span up to its next key. [`ordered/formal/model.rs`](../../storage/src/qmdb/current/ordered/formal/model.rs)
 states `linked` over a set of active updates with byte-string keys, and
-[`spec/claims.rs`](../../storage/src/qmdb/current/ordered/spec/claims.rs):
+[`formal/claims.rs`](../../storage/src/qmdb/current/ordered/formal/claims.rs):
 
 - **`exclusion_sound`:** in a linked database, an active update that `excludes` a key proves the key
   is not active. With the Merkle binding claims, a verified exclusion proof means absence.
@@ -87,7 +87,7 @@ proved; it is a hypothesis of both claims.
 ## Not covered
 
 - That the async loops in `any::batch` and `store::Db::walk` drive the walk by the rules in
-  `floor/spec.rs`; they are not extracted. The fuzz targets `qmdb_any_unordered_operations` and
+  `floor/formal.rs`; they are not extracted. The fuzz targets `qmdb_any_unordered_operations` and
   `qmdb_any_ordered_operations` check every commit's floor and the walk's decisions against
   `storage/fuzz/src/floor.rs`; breaking `Walk::decide` makes them fail.
 - That `active` really is the set of active updates (the activity bitmap and index), and replay from
@@ -96,7 +96,7 @@ proved; it is a hypothesis of both claims.
   `ordered.rs`), the map lookup of a translated key, and the async reads of each location's key.
 - That production's index callers step to the location whose key matches before they update, and
   that the snapshot holds one location per active key.
-- Unit tests in `floor.rs` and `index/spec.rs` run the claims on every small input.
+- Unit tests in `floor.rs`, `index/formal.rs` and `ordered/formal.rs` run the claims on every small input.
 
 ## Running
 
@@ -106,5 +106,5 @@ Pins as `verification/merkle`.
 verification/qmdb/check.sh   # fuzzing, reproducible extraction, Lean proofs
 ```
 
-`lean/extract.sh` regenerates `lean/CommonwareQmdb/Gen` after a change to `walk.rs` or `spec.rs`;
+`lean/extract.sh` regenerates `lean/CommonwareQmdb/Gen` after a change to the files under proof or under `formal/`;
 commit the result.

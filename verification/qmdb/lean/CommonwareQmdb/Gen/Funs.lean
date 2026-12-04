@@ -718,301 +718,10 @@ def chain.Values.next_value
           { head := o2, overflow := t, key := t1, rest := o3, left := i1 })
   | some _ => ok (o, { self with head := o1 })
 
-/-- [commonware_verification_qmdb::index_spec::too_long]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 222:0-224:1 -/
-def index_spec.too_long (chain1 : Slice Std.U64) : RustM Bool := do
-  let i := Slice.len chain1
-  let i1 ← core.num.Usize.MAX - 2#usize
-  ok (i > i1)
-
-/-- [commonware_verification_qmdb::index_spec::same_values]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 210:4-217:1 -/
+/-- [commonware_verification_qmdb::index_formal::model::order]: loop 0:
+    Source: 'src/../../../storage/src/index/formal/model.rs', lines 11:4-14:5 -/
 @[rust_loop]
-def index_spec.same_values_loop
-  (a : Slice Std.U64) (b : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok false
-    else let i4 ← i + 1#usize
-         index_spec.same_values_loop a b i4
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_spec::same_values]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 205:0-217:1 -/
-def index_spec.same_values
-  (a : Slice Std.U64) (b : Slice Std.U64) : RustM Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i != i1
-  then ok false
-  else index_spec.same_values_loop a b 0#usize
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::chain]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 75:4-80:5
-    Visibility: public -/
-def
-  index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain
-  (self : index_spec.Chains) (_ : Unit) : RustM (Slice Std.U64) := do
-  match self.chain with
-  | none => ok (Array.to_slice (Std.Array.empty Std.U64))
-  | some chain1 => ok (alloc.vec.Vec.deref chain1)
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::put]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 71:4-73:5
-    Visibility: public -/
-def
-  index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.put
-  (self : index_spec.Chains) (_ : Unit) (chain1 : alloc.vec.Vec Std.U64) :
-  RustM index_spec.Chains
-  := do
-  ok { chain := (some chain1) }
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::take]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 64:4-69:5
-    Visibility: public -/
-def
-  index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.take
-  (self : index_spec.Chains) (_ : Unit) :
-  RustM ((alloc.vec.Vec Std.U64) × index_spec.Chains)
-  := do
-  let (o, o1) := core.option.Option.take self.chain
-  match o with
-  | none => ok (alloc.vec.Vec.new Std.U64, { chain := o1 })
-  | some chain1 => ok (chain1, { chain := o1 })
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::is_empty]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 60:4-62:5
-    Visibility: public -/
-def
-  index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.is_empty
-  (self : index_spec.Chains) : RustM Bool := do
-  ok (core.option.Option.is_none self.chain)
-
-/-- Trait implementation: [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 59:0-81:1 -/
-@[reducible]
-def
-  index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-  : chain.OverflowMap index_spec.Chains Unit Std.U64 := {
-  is_empty :=
-    index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.is_empty
-  take :=
-    index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.take
-  put :=
-    index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.put
-  chain :=
-    index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain
-}
-
-/-- [commonware_verification_qmdb::index_spec::values]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 144:4-149:5 -/
-@[rust_loop]
-def index_spec.values_loop
-  (seen : alloc.vec.Vec Std.U64)
-  (values : chain.Values Unit Std.U64 index_spec.Chains) (walking : Bool) :
-  RustM (alloc.vec.Vec Std.U64)
-  := do
-  if walking
-  then
-    let (o, values1) ←
-      chain.Values.next_value
-        index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-        { values with key := () }
-    match o with
-    | none => index_spec.values_loop seen values1 false
-    | some value =>
-      let seen1 ← alloc.vec.Vec.push seen value
-      index_spec.values_loop seen1 values1 walking
-  else ok seen
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_spec::values]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 140:0-151:1 -/
-def index_spec.values
-  (head : Option Std.U64) (overflow : index_spec.Chains) :
-  RustM (alloc.vec.Vec Std.U64)
-  := do
-  let values ←
-    chain.Values.new
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      head overflow ()
-  index_spec.values_loop (alloc.vec.Vec.new Std.U64) { values with key := () }
-    true
-
-/-- [commonware_verification_qmdb::index_spec::chains]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 96:0-102:1 -/
-def index_spec.chains
-  (chain1 : alloc.vec.Vec Std.U64) : RustM index_spec.Chains := do
-  let i := alloc.vec.Vec.len chain1
-  if i = 0#usize
-  then ok { chain := none }
-  else ok { chain := (some chain1) }
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}::key_removed]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 91:4-91:28
-    Visibility: public -/
-def
-  index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.key_removed
-  (self : index_spec.Uncounted) : RustM Unit := do
-  ok ()
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}::item_removed]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 89:4-89:29
-    Visibility: public -/
-def
-  index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_removed
-  (self : index_spec.Uncounted) : RustM Unit := do
-  ok ()
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}::item_added]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 87:4-87:27
-    Visibility: public -/
-def
-  index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_added
-  (self : index_spec.Uncounted) : RustM Unit := do
-  ok ()
-
-/-- Trait implementation: [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 86:0-92:1 -/
-@[reducible]
-def index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally :
-  chain.Tally index_spec.Uncounted := {
-  item_added :=
-    index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_added
-  item_removed :=
-    index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_removed
-  key_removed :=
-    index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.key_removed
-}
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::remove]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 51:4-51:22
-    Visibility: public -/
-def
-  index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.remove
-  (self : index_spec.Slot) : RustM Unit := do
-  ok ()
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::get_mut]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 47:4-49:5
-    Visibility: public -/
-def
-  index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get_mut
-  (self : index_spec.Slot) :
-  RustM (Std.U64 × (Std.U64 → index_spec.Slot))
-  := do
-  let back := fun i => ({ value := i } : index_spec.Slot)
-  ok (self.value, back)
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::get]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 43:4-45:5
-    Visibility: public -/
-def
-  index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get
-  (self : index_spec.Slot) : RustM Std.U64 := do
-  ok self.value
-
-/-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::key]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 41:4-41:20
-    Visibility: public -/
-def
-  index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.key
-  (self : index_spec.Slot) : RustM Unit := do
-  ok ()
-
-/-- Trait implementation: [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 38:0-52:1 -/
-@[reducible]
-def index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple :
-  chain.IndexEntry index_spec.Slot Std.U64 Unit := {
-  coremarkerCopyInst := BuiltinCopy Unit
-  key :=
-    index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.key
-  get :=
-    index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get
-  get_mut :=
-    index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get_mut
-  remove :=
-    index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.remove
-}
-
-/-- [commonware_verification_qmdb::index_spec::visit]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 124:8-129:9 -/
-@[rust_loop]
-def index_spec.visit_loop
-  (back : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit → index_spec.Chains)
-  (seen : alloc.vec.Vec Std.U64)
-  (cursor : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit) (walking : Bool) :
-  RustM ((alloc.vec.Vec Std.U64) × (Option index_spec.Slot) ×
-    index_spec.Chains × (Option (alloc.vec.Vec Std.U64)) × chain.State ×
-    index_spec.Uncounted)
-  := do
-  if walking
-  then
-    let (o, cursor1, next_back) ←
-      chain.Cursor.next
-        index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-        index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-        index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
-        cursor
-    match o with
-    | none =>
-      index_spec.visit_loop
-        (fun c => back { cursor with overflow := (next_back c).overflow }) seen
-        cursor1 false
-    | some value =>
-      let seen1 ← alloc.vec.Vec.push seen value
-      index_spec.visit_loop
-        (fun c => back { cursor with overflow := (next_back c).overflow })
-        seen1 cursor1 walking
-  else
-    ok (seen, cursor.entry, cursor.overflow, cursor.taken, cursor.state,
-      cursor.tally)
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_spec::visit]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 118:0-137:1 -/
-def index_spec.visit
-  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) :
-  RustM (alloc.vec.Vec Std.U64)
-  := do
-  let overflow ← index_spec.chains chain1
-  let (cursor, _) ←
-    chain.Cursor.new
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
-      { value := head } overflow ()
-  let (seen, o, c, o1, s, u) ←
-    index_spec.visit_loop (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
-                                     c2) (alloc.vec.Vec.new Std.U64) cursor
-      true
-  let (cursor1, _) ←
-    chain.Cursor.finish
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
-      { entry := o, overflow := c, taken := o1, state := s, tally := u }
-  let (o2, _, _) ←
-    chain.Cursor.take_entry
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor1
-  match o2 with
-  | none => ok seen
-  | some entry => alloc.vec.Vec.push seen entry.value
-
-/-- [commonware_verification_qmdb::index_spec::order]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 109:4-112:5 -/
-@[rust_loop]
-def index_spec.order_loop
+def index_formal.model.order_loop
   (chain1 : Slice Std.U64) (out : alloc.vec.Vec Std.U64) (i : Std.Usize) :
   RustM (alloc.vec.Vec Std.U64)
   := do
@@ -1021,75 +730,376 @@ def index_spec.order_loop
     let i1 ← i - 1#usize
     let i2 ← Slice.index_usize chain1 i1
     let out1 ← alloc.vec.Vec.push out i2
-    index_spec.order_loop chain1 out1 i1
+    index_formal.model.order_loop chain1 out1 i1
   else ok out
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::index_spec::order]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 105:0-114:1 -/
-def index_spec.order
+/-- [commonware_verification_qmdb::index_formal::model::order]:
+    Source: 'src/../../../storage/src/index/formal/model.rs', lines 7:0-16:1 -/
+def index_formal.model.order
   (head : Std.U64) (chain1 : Slice Std.U64) :
   RustM (alloc.vec.Vec Std.U64)
   := do
   let out ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U64) head
   let i := Slice.len chain1
-  index_spec.order_loop chain1 out i
+  index_formal.model.order_loop chain1 out i
 
-/-- [commonware_verification_qmdb::index_spec::claims::chain_visits]:
-    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 14:0-24:1 -/
-def index_spec.claims.chain_visits
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::harness::Chains}::chain]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 50:4-55:5
+    Visibility: public -/
+def
+  index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain
+  (self : index_formal.harness.Chains) (_ : Unit) : RustM (Slice Std.U64) := do
+  match self.chain with
+  | none => ok (Array.to_slice (Std.Array.empty Std.U64))
+  | some chain1 => ok (alloc.vec.Vec.deref chain1)
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::harness::Chains}::put]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 46:4-48:5
+    Visibility: public -/
+def
+  index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.put
+  (self : index_formal.harness.Chains) (_ : Unit)
+  (chain1 : alloc.vec.Vec Std.U64) :
+  RustM index_formal.harness.Chains
+  := do
+  ok { chain := (some chain1) }
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::harness::Chains}::take]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 39:4-44:5
+    Visibility: public -/
+def
+  index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.take
+  (self : index_formal.harness.Chains) (_ : Unit) :
+  RustM ((alloc.vec.Vec Std.U64) × index_formal.harness.Chains)
+  := do
+  let (o, o1) := core.option.Option.take self.chain
+  match o with
+  | none => ok (alloc.vec.Vec.new Std.U64, { chain := o1 })
+  | some chain1 => ok (chain1, { chain := o1 })
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::harness::Chains}::is_empty]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 35:4-37:5
+    Visibility: public -/
+def
+  index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.is_empty
+  (self : index_formal.harness.Chains) : RustM Bool := do
+  ok (core.option.Option.is_none self.chain)
+
+/-- Trait implementation: [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::harness::Chains}]
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 34:0-56:1 -/
+@[reducible]
+def
+  index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+  : chain.OverflowMap index_formal.harness.Chains Unit Std.U64 := {
+  is_empty :=
+    index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.is_empty
+  take :=
+    index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.take
+  put :=
+    index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.put
+  chain :=
+    index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain
+}
+
+/-- [commonware_verification_qmdb::index_formal::harness::values]: loop 0:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 107:4-112:5 -/
+@[rust_loop]
+def index_formal.harness.values_loop
+  (seen : alloc.vec.Vec Std.U64)
+  (values : chain.Values Unit Std.U64 index_formal.harness.Chains)
+  (walking : Bool) :
+  RustM (alloc.vec.Vec Std.U64)
+  := do
+  if walking
+  then
+    let (o, values1) ←
+      chain.Values.next_value
+        index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+        { values with key := () }
+    match o with
+    | none => index_formal.harness.values_loop seen values1 false
+    | some value =>
+      let seen1 ← alloc.vec.Vec.push seen value
+      index_formal.harness.values_loop seen1 values1 walking
+  else ok seen
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::index_formal::harness::values]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 103:0-114:1 -/
+def index_formal.harness.values
+  (head : Option Std.U64) (overflow : index_formal.harness.Chains) :
+  RustM (alloc.vec.Vec Std.U64)
+  := do
+  let values ←
+    chain.Values.new
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      head overflow ()
+  index_formal.harness.values_loop (alloc.vec.Vec.new Std.U64)
+    { values with key := () } true
+
+/-- [commonware_verification_qmdb::index_formal::harness::chains]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 71:0-77:1 -/
+def index_formal.harness.chains
+  (chain1 : alloc.vec.Vec Std.U64) : RustM index_formal.harness.Chains := do
+  let i := alloc.vec.Vec.len chain1
+  if i = 0#usize
+  then ok { chain := none }
+  else ok { chain := (some chain1) }
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::harness::Uncounted}::key_removed]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 66:4-66:28
+    Visibility: public -/
+def
+  index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.key_removed
+  (self : index_formal.harness.Uncounted) : RustM Unit := do
+  ok ()
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::harness::Uncounted}::item_removed]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 64:4-64:29
+    Visibility: public -/
+def
+  index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_removed
+  (self : index_formal.harness.Uncounted) : RustM Unit := do
+  ok ()
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::harness::Uncounted}::item_added]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 62:4-62:27
+    Visibility: public -/
+def
+  index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_added
+  (self : index_formal.harness.Uncounted) : RustM Unit := do
+  ok ()
+
+/-- Trait implementation: [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::harness::Uncounted}]
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 61:0-67:1 -/
+@[reducible]
+def index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+  : chain.Tally index_formal.harness.Uncounted := {
+  item_added :=
+    index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_added
+  item_removed :=
+    index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_removed
+  key_removed :=
+    index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.key_removed
+}
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_formal::harness::Slot}::remove]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 26:4-26:22
+    Visibility: public -/
+def
+  index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.remove
+  (self : index_formal.harness.Slot) : RustM Unit := do
+  ok ()
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_formal::harness::Slot}::get_mut]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 22:4-24:5
+    Visibility: public -/
+def
+  index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get_mut
+  (self : index_formal.harness.Slot) :
+  RustM (Std.U64 × (Std.U64 → index_formal.harness.Slot))
+  := do
+  let back := fun i => ({ value := i } : index_formal.harness.Slot)
+  ok (self.value, back)
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_formal::harness::Slot}::get]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 18:4-20:5
+    Visibility: public -/
+def
+  index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get
+  (self : index_formal.harness.Slot) : RustM Std.U64 := do
+  ok self.value
+
+/-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_formal::harness::Slot}::key]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 16:4-16:20
+    Visibility: public -/
+def
+  index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.key
+  (self : index_formal.harness.Slot) : RustM Unit := do
+  ok ()
+
+/-- Trait implementation: [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_formal::harness::Slot}]
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 13:0-27:1 -/
+@[reducible]
+def
+  index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+  : chain.IndexEntry index_formal.harness.Slot Std.U64 Unit := {
+  coremarkerCopyInst := BuiltinCopy Unit
+  key :=
+    index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.key
+  get :=
+    index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get
+  get_mut :=
+    index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get_mut
+  remove :=
+    index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.remove
+}
+
+/-- [commonware_verification_qmdb::index_formal::harness::visit]: loop 0:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 87:8-92:9 -/
+@[rust_loop]
+def index_formal.harness.visit_loop
+  (back : chain.Cursor Std.U64 index_formal.harness.Slot
+  index_formal.harness.Chains index_formal.harness.Uncounted Unit →
+  index_formal.harness.Chains) (seen : alloc.vec.Vec Std.U64)
+  (cursor : chain.Cursor Std.U64 index_formal.harness.Slot
+  index_formal.harness.Chains index_formal.harness.Uncounted Unit)
+  (walking : Bool) :
+  RustM ((alloc.vec.Vec Std.U64) × (Option index_formal.harness.Slot) ×
+    index_formal.harness.Chains × (Option (alloc.vec.Vec Std.U64)) ×
+    chain.State × index_formal.harness.Uncounted)
+  := do
+  if walking
+  then
+    let (o, cursor1, next_back) ←
+      chain.Cursor.next
+        index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+        index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+        index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+        cursor
+    match o with
+    | none =>
+      index_formal.harness.visit_loop
+        (fun c => back { cursor with overflow := (next_back c).overflow }) seen
+        cursor1 false
+    | some value =>
+      let seen1 ← alloc.vec.Vec.push seen value
+      index_formal.harness.visit_loop
+        (fun c => back { cursor with overflow := (next_back c).overflow })
+        seen1 cursor1 walking
+  else
+    ok (seen, cursor.entry, cursor.overflow, cursor.taken, cursor.state,
+      cursor.tally)
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::index_formal::harness::visit]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 81:0-100:1 -/
+def index_formal.harness.visit
+  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) :
+  RustM (alloc.vec.Vec Std.U64)
+  := do
+  let overflow ← index_formal.harness.chains chain1
+  let (cursor, _) ←
+    chain.Cursor.new
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      { value := head } overflow ()
+  let (seen, o, c, o1, s, u) ←
+    index_formal.harness.visit_loop
+      (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
+                 c2) (alloc.vec.Vec.new Std.U64) cursor true
+  let (cursor1, _) ←
+    chain.Cursor.finish
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      { entry := o, overflow := c, taken := o1, state := s, tally := u }
+  let (o2, _, _) ←
+    chain.Cursor.take_entry
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      cursor1
+  match o2 with
+  | none => ok seen
+  | some entry => alloc.vec.Vec.push seen entry.value
+
+/-- [commonware_verification_qmdb::index_formal::claims::terms::too_long]:
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 80:4-82:5 -/
+def index_formal.claims.terms.too_long
+  (chain1 : Slice Std.U64) : RustM Bool := do
+  let i := Slice.len chain1
+  let i1 ← core.num.Usize.MAX - 2#usize
+  ok (i > i1)
+
+/-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]: loop 0:
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 68:8-75:5 -/
+@[rust_loop]
+def index_formal.claims.terms.same_values_loop
+  (a : Slice Std.U64) (b : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else
+      let i4 ← i + 1#usize
+      index_formal.claims.terms.same_values_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]:
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 63:4-75:5 -/
+def index_formal.claims.terms.same_values
+  (a : Slice Std.U64) (b : Slice Std.U64) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else index_formal.claims.terms.same_values_loop a b 0#usize
+
+/-- [commonware_verification_qmdb::index_formal::claims::chain_visits]:
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 18:0-27:1 -/
+def index_formal.claims.chain_visits
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) : RustM Bool := do
   let s := alloc.vec.Vec.deref chain1
-  let b ← index_spec.too_long s
+  let b ← index_formal.claims.terms.too_long s
   if b
   then ok true
   else
     let s1 := alloc.vec.Vec.deref chain1
-    let expected ← index_spec.order head s1
+    let expected ← index_formal.model.order head s1
     let v ← alloc.vec.CloneVec.clone core.clone.CloneU64 chain1
-    let walked ← index_spec.visit head v
+    let walked ← index_formal.harness.visit head v
     let back ← alloc.vec.CloneVec.clone core.clone.CloneU64 expected
     let back1 ← alloc.vec.Vec.push back head
     let s2 := alloc.vec.Vec.deref walked
     let s3 := alloc.vec.Vec.deref back1
-    let b1 ← index_spec.same_values s2 s3
+    let b1 ← index_formal.claims.terms.same_values s2 s3
     if b1
     then
-      let c ← index_spec.chains chain1
-      let v1 ← index_spec.values (some head) c
+      let c ← index_formal.harness.chains chain1
+      let v1 ← index_formal.harness.values (some head) c
       let s4 := alloc.vec.Vec.deref v1
       let s5 := alloc.vec.Vec.deref expected
-      index_spec.same_values s4 s5
+      index_formal.claims.terms.same_values s4 s5
     else ok false
 
-/-- [commonware_verification_qmdb::index_spec::updated]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 163:8-168:9 -/
+/-- [commonware_verification_qmdb::index_formal::harness::updated]: loop 0:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 126:8-131:9 -/
 @[rust_loop]
-def index_spec.updated_loop
-  (back : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit → index_spec.Chains) (steps : Std.Usize)
-  (cursor : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit) (stepped : Std.Usize) :
-  RustM ((Option index_spec.Slot) × index_spec.Chains × (Option
-    (alloc.vec.Vec Std.U64)) × chain.State × index_spec.Uncounted ×
-    (index_spec.Chains → index_spec.Chains))
+def index_formal.harness.updated_loop
+  (back : chain.Cursor Std.U64 index_formal.harness.Slot
+  index_formal.harness.Chains index_formal.harness.Uncounted Unit →
+  index_formal.harness.Chains) (steps : Std.Usize)
+  (cursor : chain.Cursor Std.U64 index_formal.harness.Slot
+  index_formal.harness.Chains index_formal.harness.Uncounted Unit)
+  (stepped : Std.Usize) :
+  RustM ((Option index_formal.harness.Slot) × index_formal.harness.Chains ×
+    (Option (alloc.vec.Vec Std.U64)) × chain.State ×
+    index_formal.harness.Uncounted × (index_formal.harness.Chains →
+    index_formal.harness.Chains))
   := do
   if stepped < steps
   then
     let (o, cursor1, next_back) ←
       chain.Cursor.next
-        index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-        index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-        index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+        index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+        index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+        index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
         cursor
     match o with
     | none =>
-      index_spec.updated_loop
+      index_formal.harness.updated_loop
         (fun c => back { cursor with overflow := (next_back c).overflow })
         steps cursor1 steps
     | some _ =>
       let stepped1 ← stepped + 1#usize
-      index_spec.updated_loop
+      index_formal.harness.updated_loop
         (fun c => back { cursor with overflow := (next_back c).overflow })
         steps cursor1 stepped1
   else
@@ -1097,39 +1107,42 @@ def index_spec.updated_loop
       cursor.tally, fun c => back { cursor with overflow := c })
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::index_spec::updated]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 157:0-177:1 -/
-def index_spec.updated
+/-- [commonware_verification_qmdb::index_formal::harness::updated]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 120:0-140:1 -/
+def index_formal.harness.updated
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
   (new : Std.U64) :
-  RustM ((Option Std.U64) × index_spec.Chains)
+  RustM ((Option Std.U64) × index_formal.harness.Chains)
   := do
-  let overflow ← index_spec.chains chain1
+  let overflow ← index_formal.harness.chains chain1
   let (cursor, new_back) ←
     chain.Cursor.new
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
       { value := head } overflow ()
   let (o, c, o1, s, u, back) ←
-    index_spec.updated_loop (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
-                                       c2) steps cursor 0#usize
+    index_formal.harness.updated_loop
+      (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
+                 c2) steps cursor 0#usize
   let (cursor1, update_back) ←
     chain.Cursor.update
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
       { entry := o, overflow := c, taken := o1, state := s, tally := u } new
   let (cursor2, finish_back) ←
     chain.Cursor.finish
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor1
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      cursor1
   let (o2, c1, take_entry_back) ←
     chain.Cursor.take_entry
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor2
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      cursor2
   match o2 with
   | none =>
     let c2 :=
@@ -1158,15 +1171,15 @@ def index_spec.updated
     let overflow1 := new_back { cursor with overflow := c2 }
     ok (some entry.value, overflow1)
 
-/-- [commonware_verification_qmdb::index_spec::claims::update_replaces]:
-    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 30:0-40:1 -/
-def index_spec.claims.update_replaces
+/-- [commonware_verification_qmdb::index_formal::claims::update_replaces]:
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 32:0-42:1 -/
+def index_formal.claims.update_replaces
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
   (new : Std.U64) :
   RustM Bool
   := do
   let s := alloc.vec.Vec.deref chain1
-  let b ← index_spec.too_long s
+  let b ← index_formal.claims.terms.too_long s
   if b
   then ok true
   else
@@ -1179,48 +1192,52 @@ def index_spec.claims.update_replaces
       then ok true
       else
         let s1 := alloc.vec.Vec.deref chain1
-        let expected ← index_spec.order head s1
+        let expected ← index_formal.model.order head s1
         let i2 ← steps - 1#usize
         let (_, index_mut_back) ←
           alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
             Std.U64) expected i2
-        let (o, overflow) ← index_spec.updated head chain1 steps new
+        let (o, overflow) ←
+          index_formal.harness.updated head chain1 steps new
         match o with
         | none => ok false
         | some _ =>
-          let v ← index_spec.values o overflow
+          let v ← index_formal.harness.values o overflow
           let s2 := alloc.vec.Vec.deref v
           let expected1 := index_mut_back new
           let s3 := alloc.vec.Vec.deref expected1
-          index_spec.same_values s2 s3
+          index_formal.claims.terms.same_values s2 s3
 
-/-- [commonware_verification_qmdb::index_spec::appended]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 188:8-193:9 -/
+/-- [commonware_verification_qmdb::index_formal::harness::appended]: loop 0:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 151:8-156:9 -/
 @[rust_loop]
-def index_spec.appended_loop
-  (back : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit → index_spec.Chains)
-  (cursor : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit) (walking : Bool) :
-  RustM ((Option index_spec.Slot) × index_spec.Chains × (Option
-    (alloc.vec.Vec Std.U64)) × chain.State × index_spec.Uncounted ×
-    (index_spec.Chains → index_spec.Chains))
+def index_formal.harness.appended_loop
+  (back : chain.Cursor Std.U64 index_formal.harness.Slot
+  index_formal.harness.Chains index_formal.harness.Uncounted Unit →
+  index_formal.harness.Chains)
+  (cursor : chain.Cursor Std.U64 index_formal.harness.Slot
+  index_formal.harness.Chains index_formal.harness.Uncounted Unit)
+  (walking : Bool) :
+  RustM ((Option index_formal.harness.Slot) × index_formal.harness.Chains ×
+    (Option (alloc.vec.Vec Std.U64)) × chain.State ×
+    index_formal.harness.Uncounted × (index_formal.harness.Chains →
+    index_formal.harness.Chains))
   := do
   if walking
   then
     let (o, cursor1, next_back) ←
       chain.Cursor.next
-        index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-        index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-        index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+        index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+        index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+        index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
         cursor
     match o with
     | none =>
-      index_spec.appended_loop
+      index_formal.harness.appended_loop
         (fun c => back { cursor with overflow := (next_back c).overflow })
         cursor1 false
     | some _ =>
-      index_spec.appended_loop
+      index_formal.harness.appended_loop
         (fun c => back { cursor with overflow := (next_back c).overflow })
         cursor1 walking
   else
@@ -1228,38 +1245,41 @@ def index_spec.appended_loop
       cursor.tally, fun c => back { cursor with overflow := c })
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::index_spec::appended]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 182:0-202:1 -/
-def index_spec.appended
+/-- [commonware_verification_qmdb::index_formal::harness::appended]:
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 145:0-165:1 -/
+def index_formal.harness.appended
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
-  RustM ((Option Std.U64) × index_spec.Chains)
+  RustM ((Option Std.U64) × index_formal.harness.Chains)
   := do
-  let overflow ← index_spec.chains chain1
+  let overflow ← index_formal.harness.chains chain1
   let (cursor, new_back) ←
     chain.Cursor.new
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
       { value := head } overflow ()
   let (o, c, o1, s, u, back) ←
-    index_spec.appended_loop (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
-                                        c2) cursor true
+    index_formal.harness.appended_loop
+      (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
+                 c2) cursor true
   let (cursor1, insert_back) ←
     chain.Cursor.insert
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
       { entry := o, overflow := c, taken := o1, state := s, tally := u } new
   let (cursor2, finish_back) ←
     chain.Cursor.finish
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor1
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      cursor1
   let (o2, c1, take_entry_back) ←
     chain.Cursor.take_entry
-      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor2
+      index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      cursor2
   match o2 with
   | none =>
     let c2 :=
@@ -1288,28 +1308,28 @@ def index_spec.appended
     let overflow1 := new_back { cursor with overflow := c2 }
     ok (some entry.value, overflow1)
 
-/-- [commonware_verification_qmdb::index_spec::claims::insert_appends]:
-    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 45:0-55:1 -/
-def index_spec.claims.insert_appends
+/-- [commonware_verification_qmdb::index_formal::claims::insert_appends]:
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 47:0-57:1 -/
+def index_formal.claims.insert_appends
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
   RustM Bool
   := do
   let s := alloc.vec.Vec.deref chain1
-  let b ← index_spec.too_long s
+  let b ← index_formal.claims.terms.too_long s
   if b
   then ok true
   else
     let s1 := alloc.vec.Vec.deref chain1
-    let expected ← index_spec.order head s1
+    let expected ← index_formal.model.order head s1
     let expected1 ← alloc.vec.Vec.push expected new
-    let (o, overflow) ← index_spec.appended head chain1 new
+    let (o, overflow) ← index_formal.harness.appended head chain1 new
     match o with
     | none => ok false
     | some _ =>
-      let v ← index_spec.values o overflow
+      let v ← index_formal.harness.values o overflow
       let s2 := alloc.vec.Vec.deref v
       let s3 := alloc.vec.Vec.deref expected1
-      index_spec.same_values s2 s3
+      index_formal.claims.terms.same_values s2 s3
 
 /-- [commonware_verification_qmdb::ordered::exclusion::excludes]:
     Source: 'src/../../../storage/src/qmdb/current/ordered/exclusion.rs', lines 12:0-23:1 -/
@@ -1338,10 +1358,71 @@ def ordered.exclusion.excludes
          then ok true
          else ok before_end
 
-/-- [commonware_verification_qmdb::ordered::spec::bytes_lt]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 44:4-51:1 -/
+/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_eq]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 17:4-24:1 -/
 @[rust_loop]
-def ordered.spec.bytes_lt_loop
+def ordered.formal.harness.bytes_eq_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         ordered.formal.harness.bytes_eq_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_eq]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 12:0-24:1 -/
+def ordered.formal.harness.bytes_eq
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else ordered.formal.harness.bytes_eq_loop a b 0#usize
+
+/-- [commonware_verification_qmdb::ordered::formal::model::unique_from]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 67:4-74:1 -/
+@[rust_loop]
+def ordered.formal.model.unique_from_loop
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (i : Std.Usize) (j : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len updates
+  if j < i1
+  then
+    let (b, _) ← Slice.index_usize updates i
+    let s := alloc.vec.Vec.deref b
+    let (b1, _) ← Slice.index_usize updates j
+    let s1 := alloc.vec.Vec.deref b1
+    let b2 ← ordered.formal.harness.bytes_eq s s1
+    if b2
+    then ok false
+    else
+      let j1 ← j + 1#usize
+      ordered.formal.model.unique_from_loop updates i j1
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::formal::model::unique_from]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 65:0-74:1 -/
+def ordered.formal.model.unique_from
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (i : Std.Usize) :
+  RustM Bool
+  := do
+  let j ← i + 1#usize
+  ordered.formal.model.unique_from_loop updates i j
+
+/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_lt]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 29:4-36:1 -/
+@[rust_loop]
+def ordered.formal.harness.bytes_lt_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
   let i1 := Slice.len a
   if i < i1
@@ -1354,7 +1435,7 @@ def ordered.spec.bytes_lt_loop
       if i3 != i4
       then ok (i3 < i4)
       else let i5 ← i + 1#usize
-           ordered.spec.bytes_lt_loop a b i5
+           ordered.formal.harness.bytes_lt_loop a b i5
     else let i3 := Slice.len a
          let i4 := Slice.len b
          ok (i3 < i4)
@@ -1363,145 +1444,18 @@ def ordered.spec.bytes_lt_loop
        ok (i2 < i3)
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::ordered::spec::bytes_lt]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 42:0-51:1 -/
+/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_lt]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 27:0-36:1 -/
 @[reducible]
-def ordered.spec.bytes_lt
+def ordered.formal.harness.bytes_lt
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
-  ordered.spec.bytes_lt_loop a b 0#usize
+  ordered.formal.harness.bytes_lt_loop a b 0#usize
 
-/-- [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}::lt]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 70:4-72:5
-    Visibility: public -/
-def ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.lt
-  (self : ordered.spec.Bytes) (other : ordered.spec.Bytes) : RustM Bool := do
-  let s := alloc.vec.Vec.deref self
-  let s1 := alloc.vec.Vec.deref other
-  ordered.spec.bytes_lt s s1
-
-/-- [commonware_verification_qmdb::ordered::spec::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 32:4-39:1 -/
-@[rust_loop]
-def ordered.spec.bytes_eq_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok false
-    else let i4 ← i + 1#usize
-         ordered.spec.bytes_eq_loop a b i4
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::ordered::spec::bytes_eq]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 27:0-39:1 -/
-def ordered.spec.bytes_eq
-  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i != i1
-  then ok false
-  else ordered.spec.bytes_eq_loop a b 0#usize
-
-/-- [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}::partial_cmp]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 60:4-68:5
-    Visibility: public -/
-def ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.partial_cmp
-  (self : ordered.spec.Bytes) (other : ordered.spec.Bytes) :
-  RustM (Option Ordering)
-  := do
-  let s := alloc.vec.Vec.deref self
-  let s1 := alloc.vec.Vec.deref other
-  let b ← ordered.spec.bytes_lt s s1
-  if b
-  then ok (some Ordering.lt)
-  else
-    let s2 := alloc.vec.Vec.deref self
-    let s3 := alloc.vec.Vec.deref other
-    let b1 ← ordered.spec.bytes_eq s2 s3
-    if b1
-    then ok (some Ordering.eq)
-    else ok (some Ordering.gt)
-
-/-- [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialEq<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}::eq]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 54:4-56:5
-    Visibility: public -/
-def ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes.eq
-  (self : ordered.spec.Bytes) (other : ordered.spec.Bytes) : RustM Bool := do
-  let s := alloc.vec.Vec.deref self
-  let s1 := alloc.vec.Vec.deref other
-  ordered.spec.bytes_eq s s1
-
-/-- Trait implementation: [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialEq<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}]
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 53:0-57:1 -/
-@[reducible]
-def ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes : core.cmp.PartialEq
-  ordered.spec.Bytes ordered.spec.Bytes := {
-  eq := ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes.eq
-}
-
-/-- Trait implementation: [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}]
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 59:0-73:1 -/
-@[reducible]
-def ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes : core.cmp.PartialOrd
-  ordered.spec.Bytes ordered.spec.Bytes := {
-  partialEqInst := ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes
-  partial_cmp := ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.partial_cmp
-  lt := ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.lt
-}
-
-/-- [commonware_verification_qmdb::ordered::spec::excluded_by]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 172:0-174:1 -/
-def ordered.spec.excluded_by
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
-  (query : ordered.spec.Bytes) :
-  RustM Bool
-  := do
-  let (b, b1) ← Slice.index_usize updates i
-  ordered.exclusion.excludes ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes b
-    b1 query
-
-/-- [commonware_verification_qmdb::ordered::spec::unique_from]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 136:4-143:1 -/
-@[rust_loop]
-def ordered.spec.unique_from_loop
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
-  (j : Std.Usize) :
-  RustM Bool
-  := do
-  let i1 := Slice.len updates
-  if j < i1
-  then
-    let (b, _) ← Slice.index_usize updates i
-    let s := alloc.vec.Vec.deref b
-    let (b1, _) ← Slice.index_usize updates j
-    let s1 := alloc.vec.Vec.deref b1
-    let b2 ← ordered.spec.bytes_eq s s1
-    if b2
-    then ok false
-    else let j1 ← j + 1#usize
-         ordered.spec.unique_from_loop updates i j1
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::ordered::spec::unique_from]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 134:0-143:1 -/
-def ordered.spec.unique_from
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
-  :
-  RustM Bool
-  := do
-  let j ← i + 1#usize
-  ordered.spec.unique_from_loop updates i j
-
-/-- [commonware_verification_qmdb::ordered::spec::lower]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 112:0-123:1 -/
-def ordered.spec.lower
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (current : Option Std.Usize) (i : Std.Usize) :
+/-- [commonware_verification_qmdb::ordered::formal::model::lower]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 43:0-54:1 -/
+def ordered.formal.model.lower
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (current : Option Std.Usize) (i : Std.Usize) :
   RustM (Option Std.Usize)
   := do
   match current with
@@ -1511,113 +1465,117 @@ def ordered.spec.lower
     let s := alloc.vec.Vec.deref b
     let (b1, _) ← Slice.index_usize updates i
     let s1 := alloc.vec.Vec.deref b1
-    let b2 ← ordered.spec.bytes_lt s s1
+    let b2 ← ordered.formal.harness.bytes_lt s s1
     if b2
     then ok current
     else ok (some i)
 
-/-- [commonware_verification_qmdb::ordered::spec::is_above]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 107:0-109:1 -/
-def ordered.spec.is_above
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
-  (key : ordered.spec.Bytes) :
+/-- [commonware_verification_qmdb::ordered::formal::model::is_above]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 38:0-40:1 -/
+def ordered.formal.model.is_above
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (i : Std.Usize)
+  (key : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
   let s := alloc.vec.Vec.deref key
   let (b, _) ← Slice.index_usize updates i
   let s1 := alloc.vec.Vec.deref b
-  ordered.spec.bytes_lt s s1
+  ordered.formal.harness.bytes_lt s s1
 
-/-- [commonware_verification_qmdb::ordered::spec::successor]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 93:4-99:5 -/
+/-- [commonware_verification_qmdb::ordered::formal::model::successor]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 24:4-30:5 -/
 @[rust_loop]
-def ordered.spec.successor_loop
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (key : ordered.spec.Bytes) (above : Option Std.Usize)
-  (least : Option Std.Usize) (i : Std.Usize) :
+def ordered.formal.model.successor_loop
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes)
+  (above : Option Std.Usize) (least : Option Std.Usize) (i : Std.Usize) :
   RustM ((Option Std.Usize) × (Option Std.Usize))
   := do
   let i1 := Slice.len updates
   if i < i1
   then
-    let b ← ordered.spec.is_above updates i key
-    let above1 ← if b
-                   then ordered.spec.lower updates above i
-                   else ok above
-    let least1 ← ordered.spec.lower updates least i
+    let b ← ordered.formal.model.is_above updates i key
+    let above1 ←
+      if b
+      then ordered.formal.model.lower updates above i
+      else ok above
+    let least1 ← ordered.formal.model.lower updates least i
     let i2 ← i + 1#usize
-    ordered.spec.successor_loop updates key above1 least1 i2
+    ordered.formal.model.successor_loop updates key above1 least1 i2
   else ok (above, least)
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::ordered::spec::successor]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 89:0-104:1 -/
-def ordered.spec.successor
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (key : ordered.spec.Bytes) :
+/-- [commonware_verification_qmdb::ordered::formal::model::successor]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 20:0-35:1 -/
+def ordered.formal.model.successor
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes) :
   RustM (Option Std.Usize)
   := do
   let (above, least) ←
-    ordered.spec.successor_loop updates key none none 0#usize
+    ordered.formal.model.successor_loop updates key none none 0#usize
   match above with
   | none => ok least
   | some _ => ok above
 
-/-- [commonware_verification_qmdb::ordered::spec::links]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 126:0-131:1 -/
-def ordered.spec.links
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
-  :
+/-- [commonware_verification_qmdb::ordered::formal::model::links]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 57:0-62:1 -/
+def ordered.formal.model.links
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (i : Std.Usize) :
   RustM Bool
   := do
   let (b, b1) ← Slice.index_usize updates i
-  let o ← ordered.spec.successor updates b
+  let o ← ordered.formal.model.successor updates b
   match o with
   | none => ok false
   | some s =>
     let (b2, _) ← Slice.index_usize updates s
     let s1 := alloc.vec.Vec.deref b2
     let s2 := alloc.vec.Vec.deref b1
-    ordered.spec.bytes_eq s1 s2
+    ordered.formal.harness.bytes_eq s1 s2
 
-/-- [commonware_verification_qmdb::ordered::spec::linked]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 149:4-156:1 -/
+/-- [commonware_verification_qmdb::ordered::formal::model::linked]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 80:4-87:1 -/
 @[rust_loop]
-def ordered.spec.linked_loop
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
-  :
+def ordered.formal.model.linked_loop
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (i : Std.Usize) :
   RustM Bool
   := do
   let i1 := Slice.len updates
   if i < i1
   then
-    let b ← ordered.spec.unique_from updates i
+    let b ← ordered.formal.model.unique_from updates i
     if b
     then
-      let b1 ← ordered.spec.links updates i
+      let b1 ← ordered.formal.model.links updates i
       if b1
       then let i2 ← i + 1#usize
-           ordered.spec.linked_loop updates i2
+           ordered.formal.model.linked_loop updates i2
       else ok false
     else ok false
   else ok true
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::ordered::spec::linked]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 147:0-156:1 -/
+/-- [commonware_verification_qmdb::ordered::formal::model::linked]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 78:0-87:1 -/
 @[reducible]
-def ordered.spec.linked
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) :
+def ordered.formal.model.linked
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) :
   RustM Bool
   := do
-  ordered.spec.linked_loop updates 0#usize
+  ordered.formal.model.linked_loop updates 0#usize
 
-/-- [commonware_verification_qmdb::ordered::spec::active]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 78:4-85:1 -/
+/-- [commonware_verification_qmdb::ordered::formal::model::active]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 9:4-16:1 -/
 @[rust_loop]
-def ordered.spec.active_loop
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (key : ordered.spec.Bytes) (i : Std.Usize) :
+def ordered.formal.model.active_loop
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes)
+  (i : Std.Usize) :
   RustM Bool
   := do
   let i1 := Slice.len updates
@@ -1626,94 +1584,175 @@ def ordered.spec.active_loop
     let (b, _) ← Slice.index_usize updates i
     let s := alloc.vec.Vec.deref b
     let s1 := alloc.vec.Vec.deref key
-    let b1 ← ordered.spec.bytes_eq s s1
+    let b1 ← ordered.formal.harness.bytes_eq s s1
     if b1
     then ok true
     else let i2 ← i + 1#usize
-         ordered.spec.active_loop updates key i2
+         ordered.formal.model.active_loop updates key i2
   else ok false
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::ordered::spec::active]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 76:0-85:1 -/
+/-- [commonware_verification_qmdb::ordered::formal::model::active]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 7:0-16:1 -/
 @[reducible]
-def ordered.spec.active
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (key : ordered.spec.Bytes) :
+def ordered.formal.model.active
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
-  ordered.spec.active_loop updates key 0#usize
+  ordered.formal.model.active_loop updates key 0#usize
 
-/-- [commonware_verification_qmdb::ordered::spec::claims::exclusion_sound]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec/claims.rs', lines 8:0-13:1 -/
-def ordered.spec.claims.exclusion_sound
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
-  (query : ordered.spec.Bytes) :
+/-- [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}::lt]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 55:4-57:5
+    Visibility: public -/
+def ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes.lt
+  (self : ordered.formal.harness.Bytes) (other : ordered.formal.harness.Bytes)
+  :
+  RustM Bool
+  := do
+  let s := alloc.vec.Vec.deref self
+  let s1 := alloc.vec.Vec.deref other
+  ordered.formal.harness.bytes_lt s s1
+
+/-- [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}::partial_cmp]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 45:4-53:5
+    Visibility: public -/
+def ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes.partial_cmp
+  (self : ordered.formal.harness.Bytes) (other : ordered.formal.harness.Bytes)
+  :
+  RustM (Option Ordering)
+  := do
+  let s := alloc.vec.Vec.deref self
+  let s1 := alloc.vec.Vec.deref other
+  let b ← ordered.formal.harness.bytes_lt s s1
+  if b
+  then ok (some Ordering.lt)
+  else
+    let s2 := alloc.vec.Vec.deref self
+    let s3 := alloc.vec.Vec.deref other
+    let b1 ← ordered.formal.harness.bytes_eq s2 s3
+    if b1
+    then ok (some Ordering.eq)
+    else ok (some Ordering.gt)
+
+/-- [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialEq<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}::eq]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 39:4-41:5
+    Visibility: public -/
+def ordered.formal.harness.Bytes.Insts.CoreCmpPartialEqBytes.eq
+  (self : ordered.formal.harness.Bytes) (other : ordered.formal.harness.Bytes)
+  :
+  RustM Bool
+  := do
+  let s := alloc.vec.Vec.deref self
+  let s1 := alloc.vec.Vec.deref other
+  ordered.formal.harness.bytes_eq s s1
+
+/-- Trait implementation: [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialEq<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 38:0-42:1 -/
+@[reducible]
+def ordered.formal.harness.Bytes.Insts.CoreCmpPartialEqBytes :
+  core.cmp.PartialEq ordered.formal.harness.Bytes ordered.formal.harness.Bytes
+  := {
+  eq := ordered.formal.harness.Bytes.Insts.CoreCmpPartialEqBytes.eq
+}
+
+/-- Trait implementation: [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 44:0-58:1 -/
+@[reducible]
+def ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes :
+  core.cmp.PartialOrd ordered.formal.harness.Bytes ordered.formal.harness.Bytes
+  := {
+  partialEqInst := ordered.formal.harness.Bytes.Insts.CoreCmpPartialEqBytes
+  partial_cmp :=
+    ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes.partial_cmp
+  lt := ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes.lt
+}
+
+/-- [commonware_verification_qmdb::ordered::formal::harness::excluded_by]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 74:0-76:1 -/
+def ordered.formal.harness.excluded_by
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (i : Std.Usize)
+  (query : ordered.formal.harness.Bytes) :
+  RustM Bool
+  := do
+  let (b, b1) ← Slice.index_usize updates i
+  ordered.exclusion.excludes
+    ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes b b1 query
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_sound]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 11:0-16:1 -/
+def ordered.formal.claims.exclusion_sound
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (i : Std.Usize)
+  (query : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
   let i1 := Slice.len updates
   if i >= i1
   then ok true
   else
-    let b ← ordered.spec.linked updates
+    let b ← ordered.formal.model.linked updates
     if b
     then
-      let b1 ← ordered.spec.excluded_by updates i query
+      let b1 ← ordered.formal.harness.excluded_by updates i query
       if b1
-      then let b2 ← ordered.spec.active updates query
+      then let b2 ← ordered.formal.model.active updates query
            ok (¬ b2)
       else ok true
     else ok true
 
-/-- [commonware_verification_qmdb::ordered::spec::excluding]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 162:4-167:5 -/
+/-- [commonware_verification_qmdb::ordered::formal::harness::excluding]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 64:4-69:5 -/
 @[rust_loop]
-def ordered.spec.excluding_loop
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (query : ordered.spec.Bytes) (count : Std.Usize) (i : Std.Usize) :
+def ordered.formal.harness.excluding_loop
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (query : ordered.formal.harness.Bytes)
+  (count : Std.Usize) (i : Std.Usize) :
   RustM Std.Usize
   := do
   let i1 := Slice.len updates
   if i < i1
   then
-    let b ← ordered.spec.excluded_by updates i query
+    let b ← ordered.formal.harness.excluded_by updates i query
     let count1 ← if b
                    then count + 1#usize
                    else ok count
     let i2 ← i + 1#usize
-    ordered.spec.excluding_loop updates query count1 i2
+    ordered.formal.harness.excluding_loop updates query count1 i2
   else ok count
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::ordered::spec::excluding]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 159:0-169:1 -/
+/-- [commonware_verification_qmdb::ordered::formal::harness::excluding]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 61:0-71:1 -/
 @[reducible]
-def ordered.spec.excluding
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (query : ordered.spec.Bytes) :
+def ordered.formal.harness.excluding
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (query : ordered.formal.harness.Bytes) :
   RustM Std.Usize
   := do
-  ordered.spec.excluding_loop updates query 0#usize 0#usize
+  ordered.formal.harness.excluding_loop updates query 0#usize 0#usize
 
-/-- [commonware_verification_qmdb::ordered::spec::claims::exclusion_complete]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec/claims.rs', lines 18:0-23:1 -/
-def ordered.spec.claims.exclusion_complete
-  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
-  (query : ordered.spec.Bytes) :
+/-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_complete]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 21:0-26:1 -/
+def ordered.formal.claims.exclusion_complete
+  (updates : Slice (ordered.formal.harness.Bytes ×
+  ordered.formal.harness.Bytes)) (query : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
   let i := Slice.len updates
   if i = 0#usize
   then ok true
   else
-    let b ← ordered.spec.linked updates
+    let b ← ordered.formal.model.linked updates
     if b
     then
-      let b1 ← ordered.spec.active updates query
+      let b1 ← ordered.formal.model.active updates query
       if b1
       then ok true
-      else let i1 ← ordered.spec.excluding updates query
-           ok (i1 = 1#usize)
+      else
+        let i1 ← ordered.formal.harness.excluding updates query
+        ok (i1 = 1#usize)
     else ok true
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::new]:
@@ -1729,9 +1768,9 @@ def walk.Walk.new
   then ok { floor, «end» := reach, entries, skips }
   else ok { floor, «end» := tip, entries, skips }
 
-/-- [commonware_verification_qmdb::spec::claims::walk_starts]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 11:0-21:1 -/
-def spec.claims.walk_starts
+/-- [commonware_verification_qmdb::formal::claims::walk_starts]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 11:0-21:1 -/
+def formal.claims.walk_starts
   (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
   RustM Bool
   := do
@@ -1765,9 +1804,9 @@ def walk.Walk.reach
     let i ← self.skips - gap
     ok (true, { self with floor := loc, skips := i })
 
-/-- [commonware_verification_qmdb::spec::claims::reach_stops_at]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 26:0-42:1 -/
-def spec.claims.reach_stops_at
+/-- [commonware_verification_qmdb::formal::claims::reach_stops_at]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 26:0-42:1 -/
+def formal.claims.reach_stops_at
   (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
   (loc : Std.U64) :
   RustM Bool
@@ -1800,9 +1839,9 @@ def walk.Walk.decide (self : walk.Walk) : RustM walk.Walk := do
   let i1 ← self.floor + 1#u64
   ok { self with floor := i1, entries := i }
 
-/-- [commonware_verification_qmdb::spec::claims::decide_passes_one]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 46:0-58:1 -/
-def spec.claims.decide_passes_one
+/-- [commonware_verification_qmdb::formal::claims::decide_passes_one]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 46:0-58:1 -/
+def formal.claims.decide_passes_one
   (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
   :
   RustM Bool
@@ -1837,9 +1876,9 @@ def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
   let i1 ← self.skips - gap
   ok { self with floor := i, skips := i1 }
 
-/-- [commonware_verification_qmdb::spec::claims::exhaust_within]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 62:0-74:1 -/
-def spec.claims.exhaust_within
+/-- [commonware_verification_qmdb::formal::claims::exhaust_within]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 62:0-74:1 -/
+def formal.claims.exhaust_within
   (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
   :
   RustM Bool

@@ -5,7 +5,7 @@ public import CommonwareQmdb.IndexCursor
 
 /-! # The claims about a translated key's chain
 
-Proves `chain_visits`, `update_replaces` and `insert_appends` of `storage/src/index/spec/claims.rs`
+Proves `chain_visits`, `update_replaces` and `insert_appends` of `storage/src/index/formal/claims.rs`
 from the specs in `IndexCursor.lean` and `IndexValues.lean`. Checked; nothing here is trusted.
 -/
 
@@ -16,7 +16,8 @@ open Aeneas Aeneas.Std Result
 set_option linter.dupNamespace false
 set_option linter.unusedTactic false
 
-namespace commonware_verification_qmdb.index_spec
+namespace commonware_verification_qmdb.index_formal
+open claims.terms model harness
 attribute [local step] order_spec vec_clone_spec visit_spec chains_spec values_spec
 
 theorem chain_visits_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) :
@@ -96,6 +97,6 @@ theorem insert_appends_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (ne
   apply same_values_spec
   simp [deref_val, v_post, hov, expected1_post, expected_post, orderM]
 
-end commonware_verification_qmdb.index_spec
+end commonware_verification_qmdb.index_formal
 
 

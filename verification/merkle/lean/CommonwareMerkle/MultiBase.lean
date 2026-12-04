@@ -6,7 +6,7 @@ public import CommonwareMerkle.RangeClaim
 
 Pure models of the binary searches, the ascending check and the witness lookup of
 `storage/src/merkle/proof/multi.rs`, the comparison of digests by bytes, and the search for the
-peak that holds a location in `spec/extract.rs`. Checked; nothing here is trusted.
+peak that holds a location in `formal/extract.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -15,7 +15,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract
 
@@ -228,4 +229,4 @@ include law in
 termination_by peaks.length - k.val
 decreasing_by all_goals scalar_decr_tac
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

@@ -11,7 +11,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract
 
@@ -220,4 +221,4 @@ theorem extract_multi.spec (location na nb : Std.U64) (ia ib : Std.Usize)
       | none => exact absurd rfl (hc2 (differ h1 h2) hv')
 
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

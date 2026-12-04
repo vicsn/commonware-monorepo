@@ -16,10 +16,11 @@ set_option linter.dupNamespace false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-namespace commonware_verification_qmdb.index_spec
-abbrev SI := index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-abbrev OI := index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-abbrev TI := index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+namespace commonware_verification_qmdb.index_formal
+open claims.terms model harness
+abbrev SI := index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+abbrev OI := index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+abbrev TI := index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
 abbrev Cur := chain.Cursor Std.U64 Slot Chains Uncounted Unit
 
 theorem ex_of_spec {α : Type} {m : Result α} {P : α → Prop} (h : m ⦃ r => P r ⦄) :
@@ -487,4 +488,4 @@ theorem updated_spec (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (steps : S
     have hrev := rev_set chain.val j.val (by omega) new
     simp [hback, cu2, f3, f2, takenList, hcne, hc', orderM, e, List.set_cons_succ, hrev, hne]
 
-end commonware_verification_qmdb.index_spec
+end commonware_verification_qmdb.index_formal

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Extract verification/merkle (production's storage/src/merkle/proof/element.rs and the spec in
-# storage/src/merkle/spec.rs) to Lean with Charon and Aeneas. Writes
+# Extract verification/merkle (production's storage/src/merkle/proof/element.rs and the claims in
+# storage/src/merkle/formal.rs) to Lean with Charon and Aeneas. Writes
 # CommonwareMerkle/Gen/{Types,Funs}.lean.
 #
 # CHARON and AENEAS name the binaries. By default they come from the tool cache that

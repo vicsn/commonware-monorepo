@@ -6,7 +6,7 @@ public import CommonwareQmdb.Cyclic
 /-! # Exclusion in an ordered database
 
 Proves `exclusion_sound` and `exclusion_complete` of
-`storage/src/qmdb/current/ordered/spec/claims.rs` about production's `excludes`
+`storage/src/qmdb/current/ordered/formal/claims.rs` about production's `excludes`
 (`current/ordered/exclusion.rs`). Checked; nothing here is trusted.
 
 Keys are ordered by `toN`, their bytes as naturals under Mathlib's lexicographic
@@ -21,9 +21,10 @@ open Aeneas Aeneas.Std Result
 
 set_option linter.dupNamespace false
 
-namespace commonware_verification_qmdb.ordered.spec
+namespace commonware_verification_qmdb.ordered.formal
+open model harness
 
-open commonware_verification_qmdb.spec (spansA IsSucc count_spans)
+open commonware_verification_qmdb.formal (spansA IsSucc count_spans)
 
 /-- A byte string as a list of naturals, ordered lexicographically. -/
 def toN (k : List Std.U8) : List Nat := k.map (·.val)
@@ -474,5 +475,5 @@ theorem exclusion_complete_true (updates : Slice (Bytes × Bytes)) (query : Byte
   simp only [decide_eq_true_eq]
   scalar_tac
 
-end commonware_verification_qmdb.ordered.spec
+end commonware_verification_qmdb.ordered.formal
 

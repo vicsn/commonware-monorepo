@@ -18,7 +18,7 @@ use commonware_runtime::Metrics;
 
 mod chain;
 #[cfg(test)]
-mod spec;
+mod formal;
 mod storage;
 
 pub mod immutable;

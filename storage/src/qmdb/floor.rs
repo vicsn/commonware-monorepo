@@ -38,7 +38,7 @@ use crate::merkle::{Family, Location};
 use core::marker::PhantomData;
 
 #[cfg(test)]
-mod spec;
+mod formal;
 mod walk;
 pub(crate) use walk::Walk;
 
@@ -398,11 +398,13 @@ mod tests {
             for end in floor..floor.saturating_add(6) {
                 for entries in [0, 1, 2, 3, usize::MAX] {
                     for skips in [0, 1, 2, u64::MAX] {
-                        assert!(spec::claims::walk_starts(floor, end, entries, skips));
-                        assert!(spec::claims::decide_passes_one(floor, end, entries, skips));
-                        assert!(spec::claims::exhaust_within(floor, end, entries, skips));
+                        assert!(formal::claims::walk_starts(floor, end, entries, skips));
+                        assert!(formal::claims::decide_passes_one(
+                            floor, end, entries, skips
+                        ));
+                        assert!(formal::claims::exhaust_within(floor, end, entries, skips));
                         for loc in floor..end {
-                            assert!(spec::claims::reach_stops_at(
+                            assert!(formal::claims::reach_stops_at(
                                 floor, end, entries, skips, loc
                             ));
                         }

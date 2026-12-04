@@ -8,11 +8,12 @@ use super::{
         multi::{Multi, find, multi_root},
         range::{range_root, valid_peaks},
     },
-    Ranged, bytes_eq, descends, peak_nodes, selects, sort_nodes,
     extract::{extract, extract_multi, extract_range, extract_root},
-    fills, is_collision, peak_digest, same, siblings, subtree,
+    harness::{Ranged, peak_digest},
+    model::{fills, peak_nodes, selects, siblings, sort_nodes, subtree},
 };
 use alloc::vec::Vec;
+use terms::{bytes_eq, descends, is_collision, same};
 
 /// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
 /// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
@@ -208,10 +209,27 @@ where
         return true;
     }
     let mut unused = Vec::new();
-    match range_root(nodes, leaves, inactive, location, 1, elements, digests, false, &mut unused) {
+    match range_root(
+        nodes,
+        leaves,
+        inactive,
+        location,
+        1,
+        elements,
+        digests,
+        false,
+        &mut unused,
+    ) {
         Ok(range) => {
             let element = elements[0].as_ref();
-            match root_digest(&Ranged { nodes }, leaves, inactive, location, element, digests) {
+            match root_digest(
+                &Ranged { nodes },
+                leaves,
+                inactive,
+                location,
+                element,
+                digests,
+            ) {
                 Ok(single) => same(&range, &single),
                 Err(_) => false,
             }
@@ -266,8 +284,28 @@ where
     }
     let mut unused = Vec::new();
     match (
-        range_root(nodes, na, ia, sa, ea.len() as u64, ea, da, false, &mut unused),
-        range_root(nodes, nb, ib, sb, eb.len() as u64, eb, db, false, &mut unused),
+        range_root(
+            nodes,
+            na,
+            ia,
+            sa,
+            ea.len() as u64,
+            ea,
+            da,
+            false,
+            &mut unused,
+        ),
+        range_root(
+            nodes,
+            nb,
+            ib,
+            sb,
+            eb.len() as u64,
+            eb,
+            db,
+            false,
+            &mut unused,
+        ),
     ) {
         (Ok(ra), Ok(rb)) => {
             if !same(&ra, &rb) {
@@ -484,5 +522,87 @@ where
     match multi_root(nodes, leaves, inactive, &inputs) {
         None => false,
         Some(root) => same(&root, &honest),
+    }
+}
+
+/// The terms the claims are stated in: byte equality, strict order and what a collision is. Lean
+/// checks every function of [`super`] as a claim, so these live in a module of their own.
+pub(crate) mod terms {
+    use super::Nodes;
+
+    /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
+    pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+        if a.len() != b.len() {
+            return false;
+        }
+        let mut i = 0;
+        while i < a.len() {
+            if a[i] != b[i] {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
+    /// Whether digests `a` and `b` have the same bytes.
+    pub(crate) fn same<D: AsRef<[u8]>>(a: &D, b: &D) -> bool {
+        bytes_eq(a.as_ref(), b.as_ref())
+    }
+
+    /// Whether some entry of `values[i..]` is not below the entry after it, so `values[i..]` is not
+    /// strictly ascending.
+    pub(crate) fn descends(values: &[u64], i: usize) -> bool {
+        if i + 1 >= values.len() {
+            return false;
+        }
+        if values[i] >= values[i + 1] {
+            return true;
+        }
+        descends(values, i + 1)
+    }
+
+    /// Two different inputs that one hash operation maps to the same digest, for the two elements
+    /// `a` and `b` that the searches in `extract.rs` were given.
+    pub(crate) enum Collision<D> {
+        /// `leaf_digest(p, a)` and `leaf_digest(p, b)` have the same bytes, with `a != b`.
+        Leaf(u64),
+        /// `node_digest(p, w, x)` and `node_digest(p, y, z)` have the same bytes, with `(w, x)` and
+        /// `(y, z)` differing in bytes.
+        Node(u64, D, D, D, D),
+        /// `fold(w, x)` and `fold(y, z)` have the same bytes, with `(w, x)` and `(y, z)` differing in
+        /// bytes.
+        Fold(D, D, D, D),
+        /// `commit(n, i, f)` and `commit(m, j, g)` have the same bytes, with `(n, i, f)` and
+        /// `(m, j, g)` differing.
+        Commit(u64, usize, D, u64, usize, D),
+    }
+
+    /// Whether `collision` really is a collision of `nodes`' hash, for the elements `a` and `b`.
+    pub(crate) fn is_collision<N: Nodes>(
+        nodes: &N,
+        a: &[u8],
+        b: &[u8],
+        collision: Collision<N::Digest>,
+    ) -> bool
+    where
+        N::Digest: AsRef<[u8]>,
+    {
+        match collision {
+            Collision::Leaf(p) => {
+                !bytes_eq(a, b) && same(&nodes.leaf_digest(p, a), &nodes.leaf_digest(p, b))
+            }
+            Collision::Node(p, w, x, y, z) => {
+                !(same(&w, &y) && same(&x, &z))
+                    && same(&nodes.node_digest(p, &w, &x), &nodes.node_digest(p, &y, &z))
+            }
+            Collision::Fold(w, x, y, z) => {
+                !(same(&w, &y) && same(&x, &z)) && same(&nodes.fold(&w, &x), &nodes.fold(&y, &z))
+            }
+            Collision::Commit(n, i, f, m, j, g) => {
+                !(n == m && i == j && same(&f, &g))
+                    && same(&nodes.commit(n, i, &f), &nodes.commit(m, j, &g))
+            }
+        }
     }
 }

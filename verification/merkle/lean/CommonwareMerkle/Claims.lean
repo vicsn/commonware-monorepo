@@ -5,7 +5,7 @@ public import CommonwareMerkle.Root
 /-! # The Rust claims hold
 
 Proves that `completeness`, `binding` and `root_binding` of
-`storage/src/merkle/spec/claims.rs` return `true` for a lawful `Nodes`; `Holds.lean` states
+`storage/src/merkle/formal/claims.rs` return `true` for a lawful `Nodes`; `Holds.lean` states
 them as `#check_claims` requires.
 Checked; nothing here is trusted.
 -/
@@ -16,7 +16,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract claims
 
@@ -110,4 +111,4 @@ theorem size_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Sli
 theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
   cases m <;> simp_all
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

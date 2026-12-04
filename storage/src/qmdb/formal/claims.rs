@@ -2,17 +2,18 @@
 //! function here returns `true` on every input, for every `Nodes` whose operations return; Lean
 //! proves it for each function of this module, and fails if one is missing.
 
-use super::{bytes_eq, fits, fixed, prefix_conflict, same_operation, variable};
+use super::harness::{fixed, variable};
 use crate::{
     merkle::{
-        proof::element::{Nodes, root_digest},
-        spec::{
+        formal::{
+            claims::terms::{is_collision, same},
             extract::{extract_commit, extract_root},
-            is_collision, same,
         },
+        proof::element::{Nodes, root_digest},
     },
     qmdb::operation::frame::{APPEND, COMMIT, DELETE, SET, UPDATE},
 };
+use terms::{bytes_eq, fits, prefix_conflict, same_operation};
 
 /// **Tags.** The five operation tags differ, so the first byte of an encoded operation names its
 /// variant, in every database.
@@ -222,5 +223,85 @@ where
             }
         }
         _ => true,
+    }
+}
+
+/// The terms the claims are stated in: byte equality, prefixes and when two operations are the
+/// same. Lean checks every function of [`super`] as a claim, so these live in a module of their
+/// own.
+pub(crate) mod terms {
+    /// Whether an operation with these parts can be in memory. Longer parts cannot exist; excluding
+    /// them keeps the encoding's length representable.
+    pub(crate) const fn fits(value: &[u8], floor: &[u8]) -> bool {
+        value.len() <= usize::MAX / 4 && floor.len() <= usize::MAX / 4
+    }
+
+    /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
+    pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+        if a.len() != b.len() {
+            return false;
+        }
+        let mut i = 0;
+        while i < a.len() {
+            if a[i] != b[i] {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
+    /// Whether `a` is a prefix of `b`.
+    pub(crate) const fn is_prefix(a: &[u8], b: &[u8]) -> bool {
+        if a.len() > b.len() {
+            return false;
+        }
+        let mut i = 0;
+        while i < a.len() {
+            if a[i] != b[i] {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
+    /// Whether two operations, given as for [`variable`], are the same: the same variant and the
+    /// same parts. The parts a variant does not carry are ignored.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) const fn same_operation(
+        append_a: bool,
+        value_a: &[u8],
+        present_a: bool,
+        floor_a: &[u8],
+        append_b: bool,
+        value_b: &[u8],
+        present_b: bool,
+        floor_b: &[u8],
+    ) -> bool {
+        if append_a || append_b {
+            return append_a && append_b && bytes_eq(value_a, value_b);
+        }
+        present_a == present_b
+            && (!present_a || bytes_eq(value_a, value_b))
+            && bytes_eq(floor_a, floor_b)
+    }
+
+    /// Whether two commits carry metadata encodings of which one is a proper prefix of the other: a
+    /// value codec that is not prefix-free.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) const fn prefix_conflict(
+        append_a: bool,
+        value_a: &[u8],
+        present_a: bool,
+        append_b: bool,
+        value_b: &[u8],
+        present_b: bool,
+    ) -> bool {
+        !append_a
+            && !append_b
+            && present_a
+            && present_b
+            && (is_prefix(value_a, value_b) || is_prefix(value_b, value_a))
     }
 }

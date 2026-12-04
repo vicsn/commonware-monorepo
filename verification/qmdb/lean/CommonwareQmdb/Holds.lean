@@ -5,13 +5,13 @@ import CommonwareQmdb.Exclusion
 
 /-! # The theorems that `#check_claims` requires
 
-`<claim>.holds` for each claim of `spec::claims`, from the proofs in `Walk.lean`, `Index.lean` and `Exclusion.lean`. Checked;
+`<claim>.holds` for each claim of `formal::claims`, from the proofs in `Walk.lean`, `Index.lean` and `Exclusion.lean`. Checked;
 nothing here is trusted. Like `Check.lean`, which it imports, this file is not a module.
 -/
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_qmdb.spec
+namespace commonware_verification_qmdb.formal
 
 /-- A program that satisfies a postcondition `r = true` returns `ok true`. -/
 theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
@@ -36,9 +36,9 @@ theorem exhaust_within.holds : claim% exhaust_within := by
   exact ok_true (exhaust_within_true floor «end» entries skips)
 
 end claims
-end commonware_verification_qmdb.spec
+end commonware_verification_qmdb.formal
 
-namespace commonware_verification_qmdb.index_spec.claims
+namespace commonware_verification_qmdb.index_formal.claims
 
 theorem chain_visits.holds : claim% chain_visits := by
   intro head chain
@@ -52,16 +52,16 @@ theorem insert_appends.holds : claim% insert_appends := by
   intro head chain new
   exact ok_true (insert_appends_true head chain new)
 
-end commonware_verification_qmdb.index_spec.claims
+end commonware_verification_qmdb.index_formal.claims
 
-namespace commonware_verification_qmdb.ordered.spec.claims
+namespace commonware_verification_qmdb.ordered.formal.claims
 
 theorem exclusion_sound.holds : claim% exclusion_sound := by
   intro updates i query
-  exact commonware_verification_qmdb.index_spec.ok_true (exclusion_sound_true updates i query)
+  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_sound_true updates i query)
 
 theorem exclusion_complete.holds : claim% exclusion_complete := by
   intro updates query
-  exact commonware_verification_qmdb.index_spec.ok_true (exclusion_complete_true updates query)
+  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_complete_true updates query)
 
-end commonware_verification_qmdb.ordered.spec.claims
+end commonware_verification_qmdb.ordered.formal.claims
