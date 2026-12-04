@@ -1,10 +1,10 @@
 //! The claims about the chain of a translated key. Every function here returns `true` on every
 //! input; Lean proves it for each function of this module, and fails if one is missing.
+//!
+//! Each claim holds for every chain, so for every way an adversary makes keys collide, and the
+//! update and insert claims for every number of steps a caller takes before it writes.
 
-use super::{
-    chains, distinct, first_with, get, keyed, order, same_location, same_values, too_long, update,
-    values, visit,
-};
+use super::{appended, order, same_values, too_long, updated, values, visit};
 use alloc::vec::Vec;
 
 /// **Every value is visited.** On a chain whose inline value is `head` and whose overflow values
@@ -19,41 +19,37 @@ pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
     let walked = visit(head, chain.clone());
     let mut back = expected.clone();
     back.push(head);
-    same_values(&walked, &back) && same_values(&values(Some(&head), &chains(chain)), &expected)
+    same_values(&walked, &back)
+        && same_values(&values(Some(&head), &super::chains(chain)), &expected)
 }
 
-/// **Translated-key collisions.** Whatever keys share the chain, `get` returns the first location
-/// in the chain whose key is `key`: every colliding location is read, and none is skipped.
-pub(crate) fn translated_get(head: u64, chain: Vec<u64>, keys: &[u64], key: u64) -> bool {
+/// **An update replaces one value.** A [`Cursor`](super::Cursor) that steps to the `steps`-th
+/// value of a chain and updates it to `new` leaves a chain whose values, as [`Values`]
+/// (super::Values) yields them, are the old ones in the same order with that value replaced by
+/// `new`.
+pub(crate) fn update_replaces(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> bool {
+    if too_long(&chain) || steps == 0 || steps > chain.len() + 1 {
+        return true;
+    }
+    let mut expected = order(head, &chain);
+    expected[steps - 1] = new;
+    match updated(head, chain, steps, new) {
+        (Some(head), overflow) => same_values(&values(Some(&head), &overflow), &expected),
+        (None, _) => false,
+    }
+}
+
+/// **An insert appends.** A [`Cursor`](super::Cursor) that steps past the last value of a chain
+/// and inserts `new` leaves a chain whose values, as [`Values`](super::Values) yields them, are
+/// the old ones in the same order followed by `new`.
+pub(crate) fn insert_appends(head: u64, chain: Vec<u64>, new: u64) -> bool {
     if too_long(&chain) {
         return true;
     }
-    let list = order(head, &chain);
-    if !keyed(&list, keys) {
-        return true;
-    }
-    same_location(
-        get(Some(&head), &chains(chain), keys, key),
-        first_with(&list, keys, key),
-    )
-}
-
-/// **An update is held.** In a chain whose locations have different keys, updating `key` to the
-/// location `new` of an update of `key` leaves a chain in which `get` finds `key` at `new`.
-pub(crate) fn held_after(head: u64, chain: Vec<u64>, keys: &[u64], key: u64, new: u64) -> bool {
-    if too_long(&chain) {
-        return true;
-    }
-    let list = order(head, &chain);
-    if !keyed(&list, keys) || new >= keys.len() as u64 || keys[new as usize] != key {
-        return true;
-    }
-    if !distinct(&list, keys) {
-        return true;
-    }
-    let (written, overflow) = update(head, chain, keys, key, new);
-    match written {
-        Some(head) => same_location(get(Some(&head), &overflow, keys, key), Some(new)),
-        None => false,
+    let mut expected = order(head, &chain);
+    expected.push(new);
+    match appended(head, chain, new) {
+        (Some(head), overflow) => same_values(&values(Some(&head), &overflow), &expected),
+        (None, _) => false,
     }
 }

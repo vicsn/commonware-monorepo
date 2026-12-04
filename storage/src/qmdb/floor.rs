@@ -390,27 +390,21 @@ mod tests {
         assert_eq!(Walk::new(at(0), at(100), 2, 0).reachable(&[]), 0);
     }
 
-    /// The floor-walk claim that Lean proves holds on every small walk: every floor, tip, limit,
-    /// set of active updates and stopping pattern within a window of six locations, and the
-    /// saturating limits.
+    /// The floor-walk claims that Lean proves hold on every small walk state: every floor, end,
+    /// location and limit within a window of six locations, and the saturating limits.
     #[test]
-    fn floor_walk_claim_holds_on_small_walks() {
-        for floor in 0..4u64 {
-            for tip in floor..floor + 6 {
-                let window = tip - floor;
-                for mask in 0u64..1 << window {
-                    let active: Vec<u64> = (floor..tip)
-                        .filter(|loc| mask >> (loc - floor) & 1 == 1)
-                        .collect();
-                    for stop in 0u64..1 << active.len() {
-                        let stops: Vec<bool> =
-                            (0..active.len()).map(|i| stop >> i & 1 == 1).collect();
-                        for entries in [0, 1, 2, 3, usize::MAX] {
-                            for skips in [0, 1, 2, u64::MAX] {
-                                assert!(spec::claims::floor_walk(
-                                    floor, tip, entries, skips, &active, &stops
-                                ));
-                            }
+    fn floor_walk_claims_hold_on_small_walks() {
+        for floor in [0, 1, 2, 3, u64::MAX - 3] {
+            for end in floor..floor.saturating_add(6) {
+                for entries in [0, 1, 2, 3, usize::MAX] {
+                    for skips in [0, 1, 2, u64::MAX] {
+                        assert!(spec::claims::walk_starts(floor, end, entries, skips));
+                        assert!(spec::claims::decide_passes_one(floor, end, entries, skips));
+                        assert!(spec::claims::exhaust_within(floor, end, entries, skips));
+                        for loc in floor..end {
+                            assert!(spec::claims::reach_stops_at(
+                                floor, end, entries, skips, loc
+                            ));
                         }
                     }
                 }

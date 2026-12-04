@@ -219,156 +219,6 @@ theorem visit_spec (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
 abbrev UOut := Option Slot × Chains × Option (alloc.vec.Vec Std.U64) × chain.State × Uncounted ×
   Bool × (Chains → Chains)
 
-def Hit (keys : Slice Std.U64) (key l : Std.U64) : Prop := keyAt keys.val l = some key
-
-theorem update_over (back : Cur → Chains) (keys : Slice Std.U64) (key : Std.U64) (cur : Cur)
-    (c : alloc.vec.Vec Std.U64) (i : Std.Usize)
-    (hb : ∀ x, back x = x.overflow)
-    (hst : cur.state = .Active (.Overflow i)) (ht : cur.taken = some c) (hi : i.val < c.length)
-    (hk : ∀ m (hm : m < c.val.length), (c.val[m]'hm).val < keys.val.length) :
-    update_loop back keys key cur false true ⦃ (r : UOut) =>
-      r.1 = cur.entry ∧ r.2.1 = cur.overflow ∧ r.2.2.1 = some c ∧ (∀ x, r.2.2.2.2.2.2 x = x) ∧
-      ((r.2.2.2.2.2.1 = true ∧ ∃ j : Std.Usize, ∃ hj : j.val < i.val,
-          r.2.2.2.1 = .Active (.Overflow j) ∧ Hit keys key (c.val[j.val]'(by scalar_tac)) ∧
-          ∀ m (hm : j.val < m) (hm2 : m < i.val), ¬ Hit keys key (c.val[m]'(by scalar_tac))) ∨
-       (r.2.2.2.2.2.1 = false ∧ r.2.2.2.1 = .Done ∧
-          ∀ m (hm2 : m < i.val), ¬ Hit keys key (c.val[m]'(by scalar_tac)))) ⦄ := by
-  unfold update_loop
-  simp only [ite_true]
-  by_cases h0 : i.val = 0
-  · obtain ⟨⟨a, b, d⟩, heq, h1, h2, h3⟩ := ex_of_spec (next_over0 cur i hst h0)
-    rw [heq]
-    simp only at h1 h2 h3
-    subst h1 h2
-    unfold update_loop
-    simp [ht, h0, hb, h3]
-  · obtain ⟨⟨a, b, d⟩, heq, i1, hi1, h1, h2, h3⟩ := ex_of_spec (next_over cur c i hst ht hi (by omega))
-    rw [heq]
-    simp only at h1 h2 h3
-    subst h1 h2
-    have e2 : i.val - 1 = i1.val := by omega
-    have hb1 : i1.val < c.val.length := by simp only [alloc.vec.Vec.length] at hi; omega
-    simp only [e2, bind_tc_ok]
-    have hk1 := hk i1.val hb1
-    step with UScalar.cast_inBounds_spec .Usize (c.val[i1.val]'hb1) (by scalar_tac) as ⟨u, u_post⟩
-    step as ⟨kv, kv_post⟩
-    have hit : Hit keys key (c.val[i1.val]'hb1) ↔ kv = key := by
-      simp only [Hit, keyAt, List.getElem?_eq_getElem hk1, Option.some.injEq, kv_post]
-      simp only [u_post]
-    split
-    · rename_i hkey
-      unfold update_loop
-      simp [hb, h3, ht]
-      refine ⟨⟨by omega, hit.mpr hkey⟩, ?_⟩
-      intro m hm hm2; omega
-    · rename_i hkey
-      refine Std.WP.spec_mono (update_over (fun x => back {cur with overflow := (d x).overflow}) keys key {cur with state := .Active (.Overflow i1)} c i1
-        (by intro x; rw [hb]; exact h3 x) rfl ht hb1 hk) ?_
-      rintro r ⟨r1, r2, r3, r4, r5⟩
-      refine ⟨r1, r2, r3, r4, ?_⟩
-      have hn : ¬ Hit keys key (c.val[i1.val]'hb1) := fun h => hkey (hit.mp h)
-      rcases r5 with ⟨f, j, hj, hs, hh, hm⟩ | ⟨f, hs, hm⟩
-      · refine Or.inl ⟨f, j, by omega, hs, hh, fun m h1 h2 => ?_⟩
-        by_cases hmi : m = i1.val
-        · simp only [hmi]; exact hn
-        · exact hm m h1 (by omega)
-      · refine Or.inr ⟨f, hs, fun m h2 => ?_⟩
-        by_cases hmi : m = i1.val
-        · simp only [hmi]; exact hn
-        · exact hm m (by omega)
-termination_by i.val
-decreasing_by all_goals omega
-
-theorem update_start (back : Cur → Chains) (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
-    (keys : Slice Std.U64) (key : Std.U64)
-    (hb : ∀ x, back x = x.overflow) (keyed : Keyed (orderM head chain.val) keys.val) :
-    update_loop back keys key
-      {entry := some {value := head}, overflow := chainsOf chain, taken := none,
-       state := .NeedNext none, tally := ()} false true ⦃ (r : UOut) =>
-      r.1 = some {value := head} ∧ (∀ x, r.2.2.2.2.2.2 x = x) ∧
-      ((r.2.2.2.2.2.1 = true ∧ r.2.2.2.1 = .Active .Head ∧ r.2.2.1 = none ∧
-          r.2.1 = chainsOf chain ∧ Hit keys key head) ∨
-       (r.2.2.2.2.2.1 = true ∧ ¬ Hit keys key head ∧ ∃ j : Std.Usize, ∃ hj : j.val < chain.val.length,
-          r.2.2.2.1 = .Active (.Overflow j) ∧ r.2.2.1 = some chain ∧ r.2.1 = ⟨none⟩ ∧
-          Hit keys key (chain.val[j.val]'hj) ∧
-          ∀ m (hm : j.val < m) (hm2 : m < chain.val.length), ¬ Hit keys key (chain.val[m]'hm2)) ∨
-       (r.2.2.2.2.2.1 = false ∧ ¬ Hit keys key head ∧ r.2.2.2.1 = .Done ∧ r.2.1 = ⟨none⟩ ∧
-          (∃ t, r.2.2.1 = some t ∧ t.val = chain.val) ∧
-          ∀ m (hm2 : m < chain.val.length), ¬ Hit keys key (chain.val[m]'hm2))) ⦄ := by
-  have hkh : head.val < keys.val.length := keyed head (by simp [orderM])
-  have hkc : ∀ m (hm : m < chain.val.length), (chain.val[m]'hm).val < keys.val.length :=
-    fun m hm => keyed _ (by simp [orderM])
-  unfold update_loop
-  simp only [ite_true]
-  obtain ⟨⟨a, b, d⟩, heq, h1, h2, h3⟩ := ex_of_spec (next_start
-    {entry := some {value := head}, overflow := chainsOf chain, taken := none,
-       state := .NeedNext none, tally := ()} _ rfl rfl)
-  rw [heq]
-  simp only at h1 h2 h3
-  subst h1 h2
-  step with UScalar.cast_inBounds_spec .Usize head (by scalar_tac) as ⟨u, u_post⟩
-  step as ⟨kv, kv_post⟩
-  have hit : Hit keys key head ↔ kv = key := by
-    simp only [Hit, keyAt, List.getElem?_eq_getElem hkh, Option.some.injEq, kv_post, u_post]
-  split
-  · rename_i hkey
-    unfold update_loop
-    simp [hb, h3]
-    exact hit.mpr hkey
-  · rename_i hkey
-    have hn : ¬ Hit keys key head := fun h => hkey (hit.mp h)
-    unfold update_loop
-    simp only [ite_true]
-    by_cases hc : chain.val = []
-    · have hco : (chainsOf chain).chain = none := by simp [chainsOf, hc]
-      obtain ⟨⟨a, b, d'⟩, heq', h1', h2', h3'⟩ := ex_of_spec (next_head_none ({entry := some {value := head}, overflow := chainsOf chain, taken := none, state := .Active .Head, tally := ()} : Cur) rfl rfl hco)
-      rw [heq']
-      simp only at h1' h2' h3'
-      subst h1' h2'
-      unfold update_loop
-      simp [hb, h3, h3', hn, hc, chainsOf]
-    · have hco : (chainsOf chain).chain = some chain := by simp [chainsOf, hc]
-      have hlen : 0 < chain.length := by
-        simp only [alloc.vec.Vec.length]; exact List.length_pos_iff.mpr hc
-      obtain ⟨⟨a, b, d'⟩, heq', i1, hi1, h1', h2', h3'⟩ :=
-        ex_of_spec (next_head_some ({entry := some {value := head}, overflow := chainsOf chain, taken := none, state := .Active .Head, tally := ()} : Cur) _ chain rfl rfl rfl hco hlen)
-      rw [heq']
-      simp only at h1' h2' h3'
-      subst h1' h2'
-      have hb1 : chain.length - 1 < chain.val.length := by simp only [alloc.vec.Vec.length] at hlen ⊢; omega
-      have hk1 := hkc _ hb1
-      step with UScalar.cast_inBounds_spec .Usize (chain.val[chain.length - 1]'hb1) (by scalar_tac) as ⟨u', u'_post⟩
-      step as ⟨kv', kv'_post⟩
-      have hit' : Hit keys key (chain.val[chain.length - 1]'hb1) ↔ kv' = key := by
-        simp only [Hit, keyAt, List.getElem?_eq_getElem hk1, Option.some.injEq, kv'_post, u'_post]
-      split
-      · rename_i hkey'
-        unfold update_loop
-        simp [hb, h3, h3', hn]
-        have e : i1.val = chain.val.length - 1 := by simp only [alloc.vec.Vec.length] at hi1; omega
-        refine ⟨⟨by omega, ?_⟩, fun m h1 h2 => by omega⟩
-        simp only [alloc.vec.Vec.length] at hit'
-        simp only [e]; exact hit'.mpr hkey'
-      · rename_i hkey'
-        have hn' : ¬ Hit keys key (chain.val[chain.length - 1]'hb1) := fun h => hkey' (hit'.mp h)
-        refine Std.WP.spec_mono (update_over _ keys key _ chain i1 ?_ rfl rfl
-          (by simp only [alloc.vec.Vec.length] at hi1 hlen ⊢; omega) hkc) ?_
-        · intro x; simp only [hb, h3, h3']
-        rintro r ⟨r1, r2, r3, r4, r5⟩
-        simp only at r1 r2
-        have e : i1.val = chain.val.length - 1 := by simp only [alloc.vec.Vec.length] at hi1; omega
-        simp only [alloc.vec.Vec.length] at hn'
-        refine ⟨r1, r4, ?_⟩
-        rcases r5 with ⟨f, j, hj, hs, hh, hm⟩ | ⟨f, hs, hm⟩
-        · refine Or.inr (Or.inl ⟨f, hn, j, by omega, hs, r3, r2, hh, fun m h1 h2 => ?_⟩)
-          by_cases hmi : m = chain.val.length - 1
-          · simp only [hmi]; exact hn'
-          · exact hm m h1 (by omega)
-        · refine Or.inr (Or.inr ⟨f, hn, hs, r2, ⟨chain, r3, rfl⟩, fun m h2 => ?_⟩)
-          by_cases hmi : m = chain.val.length - 1
-          · simp only [hmi]; exact hn'
-          · exact hm m (by omega)
-
 theorem rev_set {α : Type} (l : List α) (j : Nat) (hj : j < l.length) (v : α) :
     (l.set j v).reverse = l.reverse.set (l.length - 1 - j) v := by
   apply List.ext_getElem
@@ -377,55 +227,6 @@ theorem rev_set {α : Type} (l : List α) (j : Nat) (hj : j < l.length) (v : α)
     simp only [List.length_set, List.length_reverse] at h1 h2
     simp only [List.getElem_reverse, List.getElem_set, List.length_set, List.length_reverse]
     split <;> split <;> first | rfl | omega
-
-theorem hit_iff (keys : Slice Std.U64) (key l : Std.U64) :
-    (keyAt keys.val l == some key) = true ↔ Hit keys key l := by
-  simp [Hit]
-
-theorem roa_head (head : Std.U64) (c : List Std.U64) (keys : Slice Std.U64) (key new : Std.U64)
-    (hh : Hit keys key head) :
-    replaceOrAppend (orderM head c) keys.val key new = new :: c.reverse := by
-  have : (keyAt keys.val head == some key) = true := (hit_iff _ _ _).mpr hh
-  simp [replaceOrAppend, orderM, List.findIdx?_cons, this]
-
-theorem roa_none (head : Std.U64) (c : List Std.U64) (keys : Slice Std.U64) (key new : Std.U64)
-    (hn : ¬ Hit keys key head) (hm : ∀ m (hm : m < c.length), ¬ Hit keys key (c[m]'hm)) :
-    replaceOrAppend (orderM head c) keys.val key new = orderM head (new :: c) := by
-  have : List.findIdx? (fun l => keyAt keys.val l == some key) (orderM head c) = none := by
-    rw [List.findIdx?_eq_none_iff]
-    intro x hx
-    simp only [orderM, List.mem_cons, List.mem_reverse] at hx
-    rw [Bool.eq_false_iff]; intro h; rw [hit_iff] at h
-    rcases hx with rfl | hx
-    · exact hn h
-    · obtain ⟨m, hm', rfl⟩ := List.mem_iff_getElem.mp hx
-      exact hm m hm' h
-  simp only [orderM] at this
-  simp [replaceOrAppend, this, orderM]
-
-theorem roa_over (head : Std.U64) (c : List Std.U64) (keys : Slice Std.U64) (key new : Std.U64)
-    (hn : ¬ Hit keys key head) (j : Nat) (hj : j < c.length) (hh : Hit keys key (c[j]'hj))
-    (hm : ∀ m (h1 : j < m) (hm : m < c.length), ¬ Hit keys key (c[m]'hm)) :
-    replaceOrAppend (orderM head c) keys.val key new = orderM head (c.set j new) := by
-  have : List.findIdx? (fun l => keyAt keys.val l == some key) (orderM head c) = some (c.length - j) := by
-    rw [List.findIdx?_eq_some_iff_getElem]
-    refine ⟨by simp only [orderM, List.length_cons, List.length_reverse]; omega, ?_, ?_⟩
-    · rw [hit_iff]
-      have e : c.length - j = (c.length - 1 - j) + 1 := by omega
-      simp only [orderM, e, List.getElem_cons_succ, List.getElem_reverse]
-      have e2 : c.length - 1 - (c.length - 1 - j) = j := by omega
-      simp only [e2]; exact hh
-    · intro k hk
-      rw [hit_iff]
-      cases k with
-      | zero => simpa [orderM] using hn
-      | succ k =>
-        simp only [orderM, List.getElem_cons_succ, List.getElem_reverse]
-        exact hm _ (by omega) _
-  simp only [orderM] at this
-  simp only [replaceOrAppend, this, orderM, rev_set c j hj]
-  have e : c.length - j = (c.length - 1 - j) + 1 := by omega
-  rw [e, List.set_cons_succ]
 
 theorem cupdate_head (cur : Cur) (e : Slot) (new : Std.U64)
     (hst : cur.state = .Active .Head) (he : cur.entry = some e) :
@@ -467,56 +268,223 @@ theorem cinsert_done (cur : Cur) (t : alloc.vec.Vec Std.U64) (new : Std.U64)
     step*
     refine ⟨chain2, by simp [chain2_post], by rw [hst], fun _ => trivial⟩
 
-theorem update_spec (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (keys : Slice Std.U64)
-    (key new : Std.U64) (fits : chain.val.length + 2 ≤ Usize.max)
-    (keyed : Keyed (orderM head chain.val) keys.val) :
-    update head chain keys key new ⦃ r => ∃ h, r.1 = some h ∧
-      orderM h (chainsList r.2) = replaceOrAppend (orderM head chain.val) keys.val key new ⦄ := by
-  have hs := update_start (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1; c2) head chain keys key
-    (fun x => rfl) keyed
-  unfold update
+theorem appended_over (back : Cur → Chains) (cur : Cur) (c : alloc.vec.Vec Std.U64) (i : Std.Usize)
+    (hb : ∀ x, back x = x.overflow)
+    (hst : cur.state = .Active (.Overflow i)) (ht : cur.taken = some c) (hi : i.val < c.length) :
+    appended_loop back cur true ⦃ r =>
+      r.1 = cur.entry ∧ r.2.1 = cur.overflow ∧ r.2.2.1 = some c ∧ r.2.2.2.1 = .Done ∧
+      ∀ x, r.2.2.2.2.2 x = x ⦄ := by
+  unfold appended_loop
+  simp only [ite_true]
+  by_cases h0 : i.val = 0
+  · obtain ⟨⟨a, b, d⟩, heq, h1, h2, h3⟩ := ex_of_spec (next_over0 cur i hst h0)
+    rw [heq]
+    simp only at h1 h2 h3
+    subst h1 h2
+    unfold appended_loop
+    simp [ht, hb, h3]
+  · obtain ⟨⟨a, b, d⟩, heq, i1, hi1, h1, h2, h3⟩ :=
+      ex_of_spec (next_over cur c i hst ht hi (by omega))
+    rw [heq]
+    simp only at h1 h2 h3
+    subst h1 h2
+    simp only [bind_tc_eq, bind_ok]
+    exact appended_over (fun x => back {cur with overflow := (d x).overflow})
+      {cur with state := .Active (.Overflow i1)} c i1 (by intro x; rw [hb]; exact h3 x) rfl ht
+      (by scalar_tac)
+termination_by i.val
+decreasing_by scalar_tac
+
+theorem appended_head (back : Cur → Chains) (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
+    (hb : ∀ x, back x = x.overflow) :
+    appended_loop back
+      {entry := some {value := head}, overflow := chainsOf chain, taken := none,
+       state := .Active .Head, tally := ()} true
+    ⦃ r => r.1 = some {value := head} ∧ r.2.2.2.1 = .Done ∧ r.2.1 = ⟨none⟩ ∧
+      r.2.2.1.map (·.val) = some chain.val ∧ ∀ x, r.2.2.2.2.2 x = x ⦄ := by
+  unfold appended_loop
+  simp only [ite_true]
+  by_cases hc : chain.val = []
+  · have hco : (chainsOf chain).chain = none := by simp [chainsOf, hc]
+    obtain ⟨⟨a, b, d'⟩, heq', h1', h2', h3'⟩ := ex_of_spec (next_head_none ({entry := some {value := head}, overflow := chainsOf chain, taken := none, state := .Active .Head, tally := ()} : Cur) rfl rfl hco)
+    rw [heq']
+    simp only at h1' h2' h3'
+    subst h1' h2'
+    unfold appended_loop
+    simp [hb, h3', hc, chainsOf]
+  · have hco : (chainsOf chain).chain = some chain := by simp [chainsOf, hc]
+    have hlen : 0 < chain.length := by
+      simp only [alloc.vec.Vec.length]; exact List.length_pos_iff.mpr hc
+    obtain ⟨⟨a, b, d'⟩, heq', i1, hi1, h1', h2', h3'⟩ :=
+      ex_of_spec (next_head_some ({entry := some {value := head}, overflow := chainsOf chain, taken := none, state := .Active .Head, tally := ()} : Cur) _ chain rfl rfl rfl hco hlen)
+    rw [heq']
+    simp only at h1' h2' h3'
+    subst h1' h2'
+    simp only [bind_tc_eq, bind_ok]
+    refine Std.WP.spec_mono (appended_over _ _ chain i1 ?_ rfl rfl
+      (by simp only [alloc.vec.Vec.length] at hi1 hlen ⊢; omega)) ?_
+    · intro x; simp only [hb, h3']
+    rintro r ⟨r1, r2, r3, r4, r5⟩
+    exact ⟨r1, r4, r2, by simp [r3], r5⟩
+
+theorem appended_start (back : Cur → Chains) (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
+    (hb : ∀ x, back x = x.overflow) :
+    appended_loop back
+      {entry := some {value := head}, overflow := chainsOf chain, taken := none,
+       state := .NeedNext none, tally := ()} true
+    ⦃ r => r.1 = some {value := head} ∧ r.2.2.2.1 = .Done ∧ r.2.1 = ⟨none⟩ ∧
+      r.2.2.1.map (·.val) = some chain.val ∧ ∀ x, r.2.2.2.2.2 x = x ⦄ := by
+  unfold appended_loop
+  simp only [ite_true]
+  obtain ⟨⟨a, b, d⟩, heq, h1, h2, h3⟩ := ex_of_spec (next_start
+    {entry := some {value := head}, overflow := chainsOf chain, taken := none,
+       state := .NeedNext none, tally := ()} _ rfl rfl)
+  rw [heq]
+  simp only at h1 h2 h3
+  subst h1 h2
+  simp only [bind_tc_eq, bind_ok]
+  exact appended_head _ head chain (by intro x; rw [hb]; exact h3 x)
+
+theorem appended_spec (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (new : Std.U64)
+    (fits : chain.val.length + 2 ≤ Usize.max) :
+    appended head chain new ⦃ r => r.1 = some head ∧ chainsList r.2 = new :: chain.val ⦄ := by
+  have hs := appended_start (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1; c2) head chain (fun x => rfl)
+  unfold appended
   simp only [chains_eq, _root_.commonware_verification_qmdb.chain.Cursor.new, bind_tc_ok]
-  step with hs as ⟨o, c, t, s, found, back, h1, h2, h3⟩
-  subst h1
-  rcases h3 with ⟨hf, hs', ht, hc, hh⟩ | ⟨hf, hn, j, hj, hs', ht, hc, hh, hm⟩ |
-    ⟨hf, hn, hs', hc, ⟨t', ht, htv⟩, hm⟩
-  · subst hf hs' ht hc
-    simp only [ite_true]
-    step with cupdate_head as ⟨cu, cu1, cu2⟩
+  step with hs as ⟨o, c, t, s, back, h1, hs', hc, ht', h2⟩
+  obtain ⟨t', rfl, htv⟩ : ∃ t', t = some t' ∧ t'.val = chain.val := by
+    cases t <;> simp_all
+  subst h1 hs' hc
+  step with cinsert_done as ⟨cu, cb', t2, ht2, cu1, cu2⟩
+  case ht => rfl
+  case hl => rw [htv]; omega
+  subst cu1
+  step with finish_spec as ⟨fc, fb, f1, f2, f3⟩
+  case he => rfl
+  simp only [take_entry_eq, f1, bind_tc_ok]
+  simp [h2, cu2, f3, f2, takenList, ht2, htv]
+
+theorem updated_over (back : Cur → Chains) (steps : Std.Usize) (cur : Cur)
+    (c : alloc.vec.Vec Std.U64) (i stepped : Std.Usize) (hb : ∀ x, back x = x.overflow)
+    (hst : cur.state = .Active (.Overflow i)) (ht : cur.taken = some c) (hi : i.val < c.length)
+    (hle : stepped.val ≤ steps.val) (hreach : steps.val - stepped.val ≤ i.val) :
+    updated_loop back steps cur stepped ⦃ r =>
+      r.1 = cur.entry ∧ r.2.1 = cur.overflow ∧ r.2.2.1 = some c ∧
+      (∃ j : Std.Usize, j.val = i.val - (steps.val - stepped.val) ∧
+        r.2.2.2.1 = .Active (.Overflow j)) ∧
+      ∀ x, r.2.2.2.2.2 x = x ⦄ := by
+  unfold updated_loop
+  split
+  · rename_i hlt
+    obtain ⟨⟨a, b, d⟩, heq, i1, hi1, h1, h2, h3⟩ :=
+      ex_of_spec (next_over cur c i hst ht hi (by scalar_tac))
+    rw [heq]
+    simp only at h1 h2 h3
+    subst h1 h2
+    simp only [bind_tc_eq, bind_ok]
+    step as ⟨stepped1, stepped1_post⟩
+    refine Std.WP.spec_mono (updated_over (fun x => back {cur with overflow := (d x).overflow})
+      steps {cur with state := .Active (.Overflow i1)} c i1 stepped1
+      (by intro x; rw [hb]; exact h3 x) rfl ht (by scalar_tac) (by scalar_tac) (by scalar_tac)) ?_
+    rintro r ⟨r1, r2, r3, ⟨j, hj, hs⟩, r5⟩
+    exact ⟨r1, r2, r3, ⟨j, by scalar_tac, hs⟩, r5⟩
+  · rename_i hge
+    simp [hb, ht]
+    exact ⟨i, by scalar_tac, hst⟩
+termination_by steps.val - stepped.val
+decreasing_by scalar_tac
+
+theorem updated_head (back : Cur → Chains) (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
+    (steps s1 : Std.Usize) (hb : ∀ x, back x = x.overflow) (hs1 : s1.val = 1) (h1 : 1 ≤ steps.val)
+    (h2 : steps.val ≤ chain.val.length + 1) :
+    updated_loop back steps
+      {entry := some {value := head}, overflow := chainsOf chain, taken := none,
+       state := .Active .Head, tally := ()} s1
+    ⦃ r => r.1 = some {value := head} ∧ (∀ x, r.2.2.2.2.2 x = x) ∧
+      ((steps.val = 1 ∧ r.2.2.2.1 = .Active .Head ∧ r.2.2.1 = none ∧ r.2.1 = chainsOf chain) ∨
+       (2 ≤ steps.val ∧ ∃ j : Std.Usize, j.val = chain.val.length + 1 - steps.val ∧
+          r.2.2.2.1 = .Active (.Overflow j) ∧ r.2.2.1 = some chain ∧ r.2.1 = ⟨none⟩)) ⦄ := by
+  unfold updated_loop
+  split
+  · rename_i hlt
+    have hc : chain.val ≠ [] := by
+      intro h; simp [h] at h2; scalar_tac
+    have hco : (chainsOf chain).chain = some chain := by simp [chainsOf, hc]
+    have hlen : 0 < chain.length := by
+      simp only [alloc.vec.Vec.length]; exact List.length_pos_iff.mpr hc
+    obtain ⟨⟨a, b, d'⟩, heq', i1, hi1, h1', h2', h3'⟩ :=
+      ex_of_spec (next_head_some ({entry := some {value := head}, overflow := chainsOf chain, taken := none, state := .Active .Head, tally := ()} : Cur) _ chain rfl rfl rfl hco hlen)
+    rw [heq']
+    simp only at h1' h2' h3'
+    subst h1' h2'
+    simp only [bind_tc_eq, bind_ok]
+    step as ⟨s2, s2_post⟩
+    refine Std.WP.spec_mono (updated_over _ steps _ chain i1 s2 ?_ rfl rfl
+      (by simp only [alloc.vec.Vec.length] at hi1 hlen ⊢; omega) (by scalar_tac)
+      (by simp only [alloc.vec.Vec.length] at hi1; scalar_tac)) ?_
+    · intro x; simp only [hb, h3']
+    rintro r ⟨r1, r2, r3, ⟨j, hj, hs⟩, r5⟩
+    refine ⟨r1, r5, Or.inr ⟨by scalar_tac, j, ?_, hs, r3, r2⟩⟩
+    simp only [alloc.vec.Vec.length] at hi1
+    scalar_tac
+  · rename_i hge
+    simp [hb]
+    scalar_tac
+
+theorem updated_start (back : Cur → Chains) (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
+    (steps : Std.Usize) (hb : ∀ x, back x = x.overflow) (h1 : 1 ≤ steps.val)
+    (h2 : steps.val ≤ chain.val.length + 1) :
+    updated_loop back steps
+      {entry := some {value := head}, overflow := chainsOf chain, taken := none,
+       state := .NeedNext none, tally := ()} 0#usize
+    ⦃ r => r.1 = some {value := head} ∧ (∀ x, r.2.2.2.2.2 x = x) ∧
+      ((steps.val = 1 ∧ r.2.2.2.1 = .Active .Head ∧ r.2.2.1 = none ∧ r.2.1 = chainsOf chain) ∨
+       (2 ≤ steps.val ∧ ∃ j : Std.Usize, j.val = chain.val.length + 1 - steps.val ∧
+          r.2.2.2.1 = .Active (.Overflow j) ∧ r.2.2.1 = some chain ∧ r.2.1 = ⟨none⟩)) ⦄ := by
+  unfold updated_loop
+  split
+  · obtain ⟨⟨a, b, d⟩, heq, ha, hb', h3⟩ := ex_of_spec (next_start
+      {entry := some {value := head}, overflow := chainsOf chain, taken := none,
+         state := .NeedNext none, tally := ()} _ rfl rfl)
+    rw [heq]
+    simp only at ha hb' h3
+    subst ha hb'
+    simp only [bind_tc_eq, bind_ok]
+    step as ⟨s1, s1_post⟩
+    exact updated_head _ head chain steps s1 (by intro x; rw [hb]; exact h3 x) (by scalar_tac) h1 h2
+  · scalar_tac
+
+theorem updated_spec (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (steps : Std.Usize)
+    (new : Std.U64) (fits : chain.val.length + 2 ≤ Usize.max) (h1 : 1 ≤ steps.val)
+    (h2 : steps.val ≤ chain.val.length + 1) :
+    updated head chain steps new ⦃ r => ∃ h, r.1 = some h ∧
+      orderM h (chainsList r.2) = (orderM head chain.val).set (steps.val - 1) new ⦄ := by
+  have hs := updated_start (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1; c2) head chain steps
+    (fun x => rfl) h1 h2
+  unfold updated
+  simp only [chains_eq, _root_.commonware_verification_qmdb.chain.Cursor.new, bind_tc_ok]
+  step with hs as ⟨o, c, t, s, back, he, hback, h3⟩
+  subst he
+  rcases h3 with ⟨hone, hst, ht, hc⟩ | ⟨htwo, j, hj, hst, ht, hc⟩
+  · subst hst ht hc
+    step with cupdate_head as ⟨cu, cb', cu1, cu2⟩
     case he => rfl
-    obtain ⟨cc, cb⟩ := cu
-    simp only at cu1 cu2
     subst cu1
     step with finish_spec as ⟨fc, fb, f1, f2, f3⟩
     case he => rfl
     simp only [take_entry_eq, f1, bind_tc_ok]
-    have hr := roa_head head chain.val keys key new hh
-    simp only [orderM] at hr
-    simp [h2, cu2, f3, f2, takenList, chainsList_chainsOf, hr, orderM]
-  · subst hf hs' ht hc
-    simp only [ite_true]
-    step with cupdate_over as ⟨cu, c', hc', cu1, cu2⟩
-    obtain ⟨cc, cb⟩ := cu
-    simp only at cu1 cu2
+    simp [hback, cu2, f3, f2, takenList, chainsList_chainsOf, orderM, hone]
+  · subst hst ht hc
+    have hjl : j.val < chain.length := by simp only [alloc.vec.Vec.length]; omega
+    step with cupdate_over as ⟨cu, cb', c', hc', cu1, cu2⟩
     subst cu1
     step with finish_spec as ⟨fc, fb, f1, f2, f3⟩
     case he => rfl
     simp only [take_entry_eq, f1, bind_tc_ok]
-    have hr := roa_over head chain.val keys key new hn j.val hj hh hm
     have hne : chain.val ≠ [] := List.ne_nil_of_length_pos (by omega)
-    simp [h2, cu2, f3, f2, takenList, hr, hc', hne]
-  · subst hf hs' hc ht
-    simp only [Bool.false_eq_true, ite_false]
-    step with cinsert_done as ⟨cu, t2, ht2, cu1, cu2⟩
-    case ht => rfl
-    case hl => rw [htv]; omega
-    obtain ⟨cc, cb⟩ := cu
-    simp only at cu1 cu2
-    subst cu1
-    step with finish_spec as ⟨fc, fb, f1, f2, f3⟩
-    case he => rfl
-    simp only [take_entry_eq, f1, bind_tc_ok]
-    have hr := roa_none head chain.val keys key new hn hm
-    simp [h2, cu2, f3, f2, takenList, hr, ht2, htv]
+    have hcne : c'.val ≠ [] := by rw [hc']; simpa using hne
+    have e : steps.val - 1 = (chain.val.length - 1 - j.val) + 1 := by omega
+    have hrev := rev_set chain.val j.val (by omega) new
+    simp [hback, cu2, f3, f2, takenList, hcne, hc', orderM, e, List.set_cons_succ, hrev, hne]
 
 end commonware_verification_qmdb.index_spec

@@ -3,7 +3,8 @@
 Production advances a batch's inactivity floor with `Walk` in
 [`storage/src/qmdb/floor/walk.rs`](../../storage/src/qmdb/floor/walk.rs): `any`'s batches and
 `store` construct it, reach each active update, decide it and exhaust the window. This crate proves,
-in Lean, that the floor it reaches never passes an active update the walk did not decide. It follows
+in Lean, what each of those methods guarantees, from which the floor a walk reaches never passes an
+active update it did not decide, for every driver that follows the rules in `floor/spec.rs`. It follows
 [`verification/merkle`](../merkle/README.md): the claim is a Rust function that returns `true`,
 Aeneas extracts it, and Lean proves it returns `true` on every input.
 
@@ -14,15 +15,24 @@ Only Rust:
 - [`floor/walk.rs`](../../storage/src/qmdb/floor/walk.rs): the code under proof, moved out of
   `floor.rs` unchanged in behaviour so it has no dependencies. It works on `u64` locations; the
   callers convert to and from `Location`.
-- [`floor/spec.rs`](../../storage/src/qmdb/floor/spec.rs): `drive`, which runs the walk as `any`'s
-  batch loop does over the ascending active locations, stopping where the policy stops, and the
-  claim in [`spec/claims.rs`](../../storage/src/qmdb/floor/spec/claims.rs).
+- [`floor/spec.rs`](../../storage/src/qmdb/floor/spec.rs): the rules a driver of the walk follows,
+  and the claims in [`spec/claims.rs`](../../storage/src/qmdb/floor/spec/claims.rs). Each claim runs
+  one method of `Walk` on every walk state that meets the method's precondition, so no driver loop
+  is restated.
 
-**`floor_walk`:** when `floor <= tip` and `active` ascends strictly within `floor..tip`, the walk
-does not overflow or underflow, and the floor it reaches lies in `floor..=tip` and at or below every
-active update it did not decide. The walk rewrites each decided update at the tip or deletes its key,
-so no active update lies below the new floor: the floor invariant that replay from the floor,
-pruning and sync rely on.
+- **`walk_starts`:** `Walk::new` starts at the floor with the given limits and ends in `floor..=tip`.
+- **`reach_stops_at`:** reaching the update at `loc`, in `floor..end`, moves the floor up to at
+  most `loc`, and to `loc` exactly when it returns `true`.
+- **`decide_passes_one`:** deciding the update at the floor, below the end, with an entry left,
+  moves the floor one past it, at most to the end.
+- **`exhaust_within`:** exhausting moves the floor up to at most the end.
+
+None of them overflows. For a driver that reaches the active updates in ascending order, skipping
+none, decides only after `reach` returned `true` and exhausts only when no active update remains
+below the end, they give the floor invariant: the floor stays in `floor..=tip` and at or below every
+active update the walk did not decide. The walk rewrites each decided update at the tip or deletes
+its key, so no active update lies below the new floor, which replay from the floor, pruning and sync
+rely on.
 
 [`lean/CommonwareQmdb.lean`](lean/CommonwareQmdb.lean) runs `#check_claims`, the generic command of
 `verification/merkle` (a Lake path dependency), which fails unless every extracted function of
@@ -37,19 +47,20 @@ locations: the inline value in the map and the overflow values. Production walks
 `Values` in [`index/chain.rs`](../../storage/src/index/chain.rs), moved out of `index/storage.rs`
 behind the traits `IndexEntry`, `OverflowMap` and `Tally` so that it has no dependencies; the hash
 and tree maps and the metrics implement them in `storage.rs`. [`index/spec.rs`](../../storage/src/index/spec.rs)
-runs the cursor and iterator on one chain held by model maps, with a location's key given by
-`keys[location]`, and [`spec/claims.rs`](../../storage/src/index/spec/claims.rs) states:
+runs the cursor and iterator on one chain held by model maps, and
+[`spec/claims.rs`](../../storage/src/index/spec/claims.rs) states, for every chain:
 
 - **`chain_visits`:** the cursor visits every value once, inline value first, then overflow values
   newest first, and writes the inline value back; `Values` yields the same values.
-- **`translated_get`:** whatever keys collide in the chain, `get` returns the first location whose key
-  matches: no colliding location is skipped.
-- **`held_after`:** updating a key to the location of its new update leaves a chain in which `get`
-  finds the key at that location.
+- **`update_replaces`:** a cursor that steps to the `steps`-th value, for any `steps`, and updates it
+  leaves the same chain with that value replaced, as `Values` yields it.
+- **`insert_appends`:** a cursor that steps past the last value and inserts leaves the same chain with
+  the new value appended.
 
-`get` and `update` in `spec.rs` restate production's loops in `any::Db::get_with_loc` and
-`index_build::update_at_cursor`, reading a location's key from `keys` instead of the log, which those
-async functions read. The claims exclude chains too long to exist in memory.
+So whatever keys collide, `Values` yields every location of the chain, and whichever value a caller
+updates, or that it appends, the rest of the chain is kept. Which value production's callers update
+(`any::Db::get_with_loc`, `index_build::find_update_op` and `update_at_cursor`, which read each
+location's key from the log) is not proved. The claims exclude chains too long to exist in memory.
 
 Two adjustments work around the tools: Aeneas's model of `Vec::insert` rejects inserting at the end,
 which Rust allows, so `insert_at` pushes there; and `lean/CommonwareQmdb/Gen/FunsExternal.lean` is
@@ -75,17 +86,16 @@ proved; it is a hypothesis of both claims.
 
 ## Not covered
 
-
-
-- `drive` restates the async loop in `any::batch` (and `store::Db::walk`) that drives the walk; that
-  loop is not extracted. The fuzz targets `qmdb_any_unordered_operations` and
+- That the async loops in `any::batch` and `store::Db::walk` drive the walk by the rules in
+  `floor/spec.rs`; they are not extracted. The fuzz targets `qmdb_any_unordered_operations` and
   `qmdb_any_ordered_operations` check every commit's floor and the walk's decisions against
   `storage/fuzz/src/floor.rs`; breaking `Walk::decide` makes them fail.
 - That `active` really is the set of active updates (the activity bitmap and index), and replay from
   the floor itself.
 - The hash and tree maps behind `OverflowMap` and `IndexEntry` (`storage.rs`, `unordered.rs`,
   `ordered.rs`), the map lookup of a translated key, and the async reads of each location's key.
-- That the snapshot holds one location per active key, which `held_after` assumes through its keys.
+- That production's index callers step to the location whose key matches before they update, and
+  that the snapshot holds one location per active key.
 - Unit tests in `floor.rs` and `index/spec.rs` run the claims on every small input.
 
 ## Running

@@ -19,9 +19,21 @@ theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true :=
 
 namespace claims
 
-theorem floor_walk.holds : claim% floor_walk := by
-  intro floor tip entries skips active stops
-  exact ok_true (floor_walk_true floor tip entries skips active stops)
+theorem walk_starts.holds : claim% walk_starts := by
+  intro floor tip entries skips
+  exact ok_true (walk_starts_true floor tip entries skips)
+
+theorem reach_stops_at.holds : claim% reach_stops_at := by
+  intro floor «end» entries skips loc
+  exact ok_true (reach_stops_at_true floor «end» entries skips loc)
+
+theorem decide_passes_one.holds : claim% decide_passes_one := by
+  intro floor «end» entries skips
+  exact ok_true (decide_passes_one_true floor «end» entries skips)
+
+theorem exhaust_within.holds : claim% exhaust_within := by
+  intro floor «end» entries skips
+  exact ok_true (exhaust_within_true floor «end» entries skips)
 
 end claims
 end commonware_verification_qmdb.spec
@@ -32,13 +44,13 @@ theorem chain_visits.holds : claim% chain_visits := by
   intro head chain
   exact ok_true (chain_visits_true head chain)
 
-theorem translated_get.holds : claim% translated_get := by
-  intro head chain keys key
-  exact ok_true (translated_get_true head chain keys key)
+theorem update_replaces.holds : claim% update_replaces := by
+  intro head chain steps new
+  exact ok_true (update_replaces_true head chain steps new)
 
-theorem held_after.holds : claim% held_after := by
-  intro head chain keys key new
-  exact ok_true (held_after_true head chain keys key new)
+theorem insert_appends.holds : claim% insert_appends := by
+  intro head chain new
+  exact ok_true (insert_appends_true head chain new)
 
 end commonware_verification_qmdb.index_spec.claims
 
