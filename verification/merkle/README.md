@@ -20,7 +20,7 @@ Everything added to verify it lives in one module at the top of the Merkle compo
 - [`spec/extract.rs`](../../storage/src/merkle/spec/extract.rs): the searches that find the
   collisions the claims report. They need no review: a claim returns `true` only if
   `is_collision` accepts what they find.
-- [`spec/fuzz.rs`](../../storage/src/merkle/spec/fuzz.rs): `check_element_claims`, the glue
+- [`spec/fuzz.rs`](../../storage/src/merkle/spec/fuzz.rs): `check_range_claims`, the glue
   that runs the claims on production's structures for the fuzzer. It is not extracted.
 
 This crate compiles both files unchanged through `#[path]`,
@@ -164,21 +164,29 @@ single-operation proofs from the database and an operation that differs from the
   `children`, the layout of the proof's digests from `Blueprint`, and the hasher's
   `leaf_digest`, `node_digest`, `fold` and `root_with_folded_peaks` (for `commit`, with one
   folded peak). It is outside the proof, which needs only that its functions return.
-- `check_element_claims` (below) checks, besides the claims, that `root_digest` returns exactly
-  what the general range reconstruction returns, result or error, for the honest and the
-  adversarial proof.
+- `check_range_claims` (below) checks, besides the claims, that production's
+  `verify_range_inclusion` accepts a proof exactly when `range_root` gives the root, for the
+  honest and the adversarial proof.
 
 ## Fuzzing
 
-With the `fuzzing` feature, `commonware_storage::merkle::spec::check_element_claims` takes the leaves of
-an MMR or MMB, the honest proof of a location and an adversarial proof of another element there.
-It finds the peak that holds the location with `Family::peaks`, runs `completeness` and
-`binding` on it and `root_binding` on the two proofs, and compares the single-element path with the range reconstruction for both proofs. The fuzz target
-`proofs_malleability` calls it for every leaf of every structure it builds, every bagging and
-inactive-peak count it supports, and the original and each byte-mutated proof. With SHA-256, a
-`false` from a claim would exhibit a SHA-256 collision; a `false` from the comparison would be a
-divergence between the proved path and the rest of the verifier. The peak lookup is not proved;
-the claims hold for every peak, so a wrong lookup can only make the check weaker.
+With the `fuzzing` feature, `commonware_storage::merkle::spec::check_range_claims` takes the
+leaves and root of an MMR or MMB, the honest range proof of some of its elements and an
+adversarial range proof. It checks that production's `Proof::verify_range_inclusion` accepts the
+honest proof, and accepts each proof exactly when `range_root` gives the root, and returns
+production's verdict on the adversarial proof. It runs `range_binding` at every location both
+ranges hold and `single_range` and `in_range` on each proof of one element. When the honest proof
+is of one element, it finds the peak that holds it with `Family::peaks` and runs `completeness`
+on it, and when the adversarial proof is of one element at the same location, `binding` on that
+peak and `root_binding` and `size_binding` on the two proofs. The fuzz target
+`proofs_malleability` calls it for every single element and for one longer range of every
+structure it builds, under every bagging and inactive-peak count it supports, with the honest
+proof, the honest proof with an element changed, the proof with its inactive peaks changed and
+each byte-mutated proof as the adversary's, and asserts production's verdict: only the honest
+proof is accepted. With SHA-256, a failed claim would exhibit a SHA-256 collision; a failed
+comparison would be a divergence between the proved reconstruction and the rest of the verifier.
+The peak lookup is not proved; the claims hold for every peak, so a wrong lookup can only make the
+check weaker.
 
 `commonware_storage::merkle::spec::check_multi_verifier` runs `multi_rejects` on a multi-proof
 and its locations and elements, which the adversary may repeat, reorder or truncate, and checks
@@ -194,9 +202,10 @@ proofs.
 
 - The geometry: that `Blueprint` lays out a family's proof and its peaks correctly. Binding does
   not depend on it; it only needs the layout to be a function of the leaf count, the inactive
-  peaks and the location. The fuzzer's comparison with the range reconstruction covers it.
-- The honest root: there is no completeness claim at the root level. The fuzzer compares
-  `root_digest` with the range reconstruction, which the storage tests compare with the root.
+  peaks and the location. The fuzzer's comparison of production's verdict with `range_root`
+  covers it.
+- The honest root: there is no completeness claim at the root level. The fuzzer checks that
+  production accepts the honest range proof of every element and of a longer range.
 - `Hasher`'s byte encodings. A collision `extract_root` reports is a collision of
   `leaf_digest`, `node_digest`, `fold` or `commit`; with the standard encodings, which prefix
   positions and commit the leaf count, each is a collision of the underlying hash.

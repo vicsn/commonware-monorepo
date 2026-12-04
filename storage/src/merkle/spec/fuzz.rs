@@ -4,78 +4,161 @@
 use crate::merkle::{
     Family, Location, Position,
     hasher::Hasher,
-    proof::{FamilyNodes, Proof},
-};
-use crate::merkle::proof::{
-    element::Nodes,
-    multi::{Multi, multi_root},
+    proof::{
+        FamilyNodes, Proof,
+        element::Nodes,
+        multi::{Multi, multi_root},
+        range::range_root,
+    },
 };
 use alloc::vec::Vec;
 
-/// Run the formally verified claims about single-element verification on the structure of
-/// family `F` whose leaf at each location `i` holds `elements[i]`.
+/// Run the formally verified claims about range verification, a single element included, on the
+/// structure of family `F` whose leaf at each location `i` holds `elements[i]` and whose root
+/// under `hasher` and the proofs' inactive peaks is `root`, and compare production's
+/// `verify_range_inclusion` with the `range_root` that Lean proves the claims about.
 ///
-/// `honest` is the structure's proof of `location`, and `element` with `other` is an
-/// adversarial proof at the same location. Finds the peak that holds `location` with `F::peaks`
-/// and runs `super::claims::root_binding` on the two proofs and `super::claims::completeness` and
-/// `super::claims::binding` on that peak, and `super::claims::single_range` on both proofs, which
-/// ties `root_digest` to the `range_root` production verifies with. Lean proves every claim true.
-/// Returns `false` if one fails.
+/// `honest` is the structure's proof of the `count` elements from location `start`, and
+/// `other_elements` from `other_start` with `other` is the adversary's proof. Checks that:
+///
+/// - production accepts `honest`, and accepts each proof exactly when `range_root` gives `root`
+///   for it, compared by bytes;
+/// - `super::claims::range_binding` holds at every location both ranges hold;
+/// - `super::claims::single_range` and `super::claims::in_range` hold for each proof of one
+///   element;
+/// - when `honest` proves one element, `super::claims::completeness` holds for it on the peak
+///   that `F::peaks` says holds it, and when `other` proves one element at the same location,
+///   `super::claims::root_binding`, `super::claims::size_binding` and `super::claims::binding`
+///   (on that peak) hold for the two proofs.
+///
+/// Lean proves every claim true. Returns whether production accepts `other`, or `None` if a
+/// check fails: with SHA-256, a failed binding claim would show a hash collision, and a failed
+/// comparison a divergence between the proved reconstruction and the rest of the verifier.
 ///
 /// # Panics
 ///
-/// Panics if `location` is not a leaf or if the peaks of `F` do not tile the leaves.
-pub fn check_element_claims<F: Family, H: Hasher<F>>(
+/// Panics if `count` is zero, if the range is not within `elements`, or if the peaks of `F` do
+/// not tile the leaves.
+#[allow(clippy::too_many_arguments)]
+pub fn check_range_claims<F: Family, H: Hasher<F>>(
     hasher: &H,
     elements: &[Vec<u8>],
-    location: u64,
+    root: &H::Digest,
+    start: u64,
+    count: u64,
     honest: &Proof<F, H::Digest>,
-    element: &[u8],
+    other_start: u64,
+    other_elements: &[Vec<u8>],
     other: &Proof<F, H::Digest>,
-) -> bool {
+) -> Option<bool> {
     let leaves = elements.len() as u64;
     assert!(
-        location < leaves,
-        "location {location} is not a leaf of {leaves}"
+        count > 0 && start < leaves && count <= leaves - start,
+        "{count} elements from {start} are not leaves of {leaves}"
     );
-    let stored = &elements[location as usize];
+    let honest_elements = &elements[start as usize..(start + count) as usize];
     let nodes = FamilyNodes::<F, H>::new(hasher);
-    let single = |proof: &Proof<F, H::Digest>, element: &[u8]| {
-        super::claims::single_range(
+
+    // Production's verdict, which must be whether the proved reconstruction gives `root`.
+    let verdict = |proof: &Proof<F, H::Digest>, start: u64, elements: &[Vec<u8>]| {
+        let accepted = proof.verify_range_inclusion(hasher, Location::new(start), elements, root);
+        let mut unused = Vec::new();
+        let reconstructed = range_root(
             &nodes,
             *proof.leaves,
             proof.inactive_peaks,
-            location,
-            &[element],
+            start,
+            elements.len() as u64,
+            elements,
             &proof.digests,
-        )
+            false,
+            &mut unused,
+        );
+        (accepted == reconstructed.is_ok_and(|r| super::same(&r, root))).then_some(accepted)
     };
-    if !single(honest, stored) || !single(other, element) {
-        return false;
+    if verdict(honest, start, honest_elements) != Some(true) {
+        return None;
     }
+    let accepted = verdict(other, other_start, other_elements)?;
+
+    // Range binding at every location both ranges hold.
+    let other_end = other_start.saturating_add(other_elements.len() as u64);
+    for location in start.max(other_start)..(start + count).min(other_end) {
+        if !super::claims::range_binding(
+            &nodes,
+            location,
+            *honest.leaves,
+            honest.inactive_peaks,
+            start,
+            honest_elements,
+            &honest.digests,
+            *other.leaves,
+            other.inactive_peaks,
+            other_start,
+            other_elements,
+            &other.digests,
+        ) {
+            return None;
+        }
+    }
+
+    // The claims about single-element verification, for each proof of one element.
+    let single = |proof: &Proof<F, H::Digest>, location: u64, elements: &[Vec<u8>]| {
+        elements.len() != 1
+            || (super::claims::single_range(
+                &nodes,
+                *proof.leaves,
+                proof.inactive_peaks,
+                location,
+                elements,
+                &proof.digests,
+            ) && super::claims::in_range(
+                &nodes,
+                *proof.leaves,
+                proof.inactive_peaks,
+                location,
+                &elements[0],
+                &proof.digests,
+            ))
+    };
+    if !single(honest, start, honest_elements) || !single(other, other_start, other_elements) {
+        return None;
+    }
+    if count != 1 {
+        return Some(accepted);
+    }
+    let location = start;
+    let stored = &elements[location as usize];
     let size = Position::<F>::try_from(Location::<F>::new(leaves)).expect("invalid leaf count");
-    let mut start = 0u64;
+    let mut first = 0u64;
     for (position, height) in F::peaks(size) {
         let width = 1u64 << height;
-        if location < start + width {
+        if location < first + width {
+            if !super::claims::completeness(
+                &nodes,
+                *position,
+                height,
+                first,
+                elements,
+                location - first,
+            ) {
+                return None;
+            }
+            if other_start != location || other_elements.len() != 1 {
+                return Some(accepted);
+            }
+            let element = &other_elements[0];
             let mut path = Vec::new();
             super::siblings(
                 &nodes,
                 *position,
                 height,
                 elements,
-                start,
-                location - start,
+                first,
+                location - first,
                 &mut path,
             );
-            return super::claims::in_range(
-                &nodes,
-                *other.leaves,
-                other.inactive_peaks,
-                location,
-                element,
-                &other.digests,
-            ) && super::claims::size_binding(
+            let holds = super::claims::size_binding(
                 &nodes,
                 location,
                 stored,
@@ -97,60 +180,22 @@ pub fn check_element_claims<F: Family, H: Hasher<F>>(
                 *other.leaves,
                 other.inactive_peaks,
                 &other.digests,
-            ) && super::claims::completeness(
-                &nodes,
-                *position,
-                height,
-                start,
-                elements,
-                location - start,
             ) && super::claims::binding(
                 &nodes,
                 *position,
                 height,
-                start,
+                first,
                 location,
                 stored,
                 &path,
                 element,
                 &other.digests,
             );
+            return holds.then_some(accepted);
         }
-        start += width;
+        first += width;
     }
-    panic!("the peaks of {leaves} leaves end at {start}");
-}
-
-/// Run the formally verified range binding claim on two range proofs of the structure of family
-/// `F`: `honest` of `honest_elements` from `honest_start`, and `other` of `other_elements` from
-/// `other_start`, at `location`, which both ranges must hold. Returns `false` if the claim
-/// fails, which with SHA-256 would show a hash collision.
-#[allow(clippy::too_many_arguments)]
-pub fn check_range_claims<F: Family, H: Hasher<F>>(
-    hasher: &H,
-    location: u64,
-    honest_start: u64,
-    honest_elements: &[Vec<u8>],
-    honest: &Proof<F, H::Digest>,
-    other_start: u64,
-    other_elements: &[Vec<u8>],
-    other: &Proof<F, H::Digest>,
-) -> bool {
-    let nodes = FamilyNodes::<F, H>::new(hasher);
-    super::claims::range_binding(
-        &nodes,
-        location,
-        *honest.leaves,
-        honest.inactive_peaks,
-        honest_start,
-        honest_elements,
-        &honest.digests,
-        *other.leaves,
-        other.inactive_peaks,
-        other_start,
-        other_elements,
-        &other.digests,
-    )
+    panic!("the peaks of {leaves} leaves end at {first}");
 }
 
 /// Run the formally verified multi-proof binding claim on two multi-proofs of the structure of
@@ -253,7 +298,10 @@ pub fn check_multi_verifier<F: Family, H: Hasher<F>>(
 /// leaf at each location `i` holds `elements[i]`: its peaks tile the leaves and its nodes, sorted
 /// by position, have distinct positions. The claim returns `true` without a check
 /// otherwise, so the fuzzer asserts this to keep it from passing vacuously.
-pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(hasher: &H, elements: &[Vec<u8>]) -> bool {
+pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    elements: &[Vec<u8>],
+) -> bool {
     let nodes = FamilyNodes::<F, H>::new(hasher);
     let leaves = elements.len() as u64;
     let Some(peaks) = nodes.peaks(leaves) else {
