@@ -1,0 +1,19 @@
+[package]
+name = "claim_callgraph"
+version = "0.0.1"
+description = "Write a crate's MIR call graph, for the claim coverage report."
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dylint_linting = "6.3.0"
+serde_json = "1"
+
+[package.metadata.rust-analyzer]
+rustc_private = true
+
+# Outside the Commonware workspace: Dylint builds it with the compiler pinned in rust-toolchain.
+[workspace]
