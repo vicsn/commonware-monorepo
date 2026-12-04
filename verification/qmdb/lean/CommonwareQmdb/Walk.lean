@@ -5,7 +5,7 @@ import all Aeneas.Std.Scalar.SaturatingOps
 
 /-! # The floor walk's methods
 
-Proves the claims of `floor/spec/claims.rs` about production's floor walk (`floor/walk.rs`):
+Proves the claims of `floor/formal/claims.rs` about production's floor walk (`floor/walk.rs`):
 what each method guarantees from any walk state. Checked; nothing here is trusted.
 -/
 
@@ -15,7 +15,7 @@ open Aeneas Aeneas.Std Result
 
 set_option linter.dupNamespace false
 
-namespace commonware_verification_qmdb.spec
+namespace commonware_verification_qmdb.formal
 
 theorem sat_add_val (x y : Std.U64) :
     (core.num.U64.saturating_add x y).val = min U64.max (x.val + y.val) := by
@@ -104,4 +104,4 @@ theorem exhaust_within_true (floor «end» : Std.U64) (entries : Std.Usize) (ski
   · simp
   · step*
 
-end commonware_verification_qmdb.spec
+end commonware_verification_qmdb.formal

@@ -1,4 +1,4 @@
-//! Searches for the collisions that the claims in [`super`] report.
+//! Searches for the collisions that the claims in [`super::claims`] report.
 //!
 //! [`extract`] walks two openings of one peak, [`extract_root`] two single-element proofs,
 //! [`extract_range`] two range proofs and [`extract_multi`] two multi-proofs, and each returns where their computations first agree on different inputs. No review is
@@ -19,7 +19,7 @@ use super::{
         multi::{Multi, child, digests_equal, multi_list, split, witness},
         range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
     },
-    Collision, bytes_eq, same,
+    claims::terms::{Collision, bytes_eq, same},
 };
 use alloc::vec::Vec;
 
@@ -449,7 +449,15 @@ where
     let mut unused = Vec::new();
     if location < first || location - first < half {
         let (la, cursor_a, lb, cursor_b, found) = match walk_range(
-            nodes, left, height - 1, first, location, a, cursor_a, b, cursor_b,
+            nodes,
+            left,
+            height - 1,
+            first,
+            location,
+            a,
+            cursor_a,
+            b,
+            cursor_b,
         ) {
             Some(result) => result,
             None => return None,
@@ -487,16 +495,32 @@ where
         });
         Some((da, cursor_a, db, cursor_b, found))
     } else {
-        let (la, cursor_a) =
-            match rebuild(nodes, left, height - 1, first, a, cursor_a, false, &mut unused) {
-                Ok(result) => result,
-                Err(_) => return None,
-            };
-        let (lb, cursor_b) =
-            match rebuild(nodes, left, height - 1, first, b, cursor_b, false, &mut unused) {
-                Ok(result) => result,
-                Err(_) => return None,
-            };
+        let (la, cursor_a) = match rebuild(
+            nodes,
+            left,
+            height - 1,
+            first,
+            a,
+            cursor_a,
+            false,
+            &mut unused,
+        ) {
+            Ok(result) => result,
+            Err(_) => return None,
+        };
+        let (lb, cursor_b) = match rebuild(
+            nodes,
+            left,
+            height - 1,
+            first,
+            b,
+            cursor_b,
+            false,
+            &mut unused,
+        ) {
+            Ok(result) => result,
+            Err(_) => return None,
+        };
         let (ra, cursor_a, rb, cursor_b, found) = match walk_range(
             nodes,
             right,
@@ -532,7 +556,11 @@ fn recut<N: Nodes>(
     tail: usize,
 ) -> Option<Vec<N::Digest>> {
     // Entry `g - offset` of the list holds peak `g` for the peaks listed or rebuilt.
-    let offset = if listed.folded > 0 { listed.folded - 1 } else { 0 };
+    let offset = if listed.folded > 0 {
+        listed.folded - 1
+    } else {
+        0
+    };
     let list = &listed.list;
     if list.len() == 0 || cut < offset || tail < offset || tail - offset > list.len() {
         return None;
@@ -607,11 +635,31 @@ where
     N::Digest: AsRef<[u8]>,
 {
     let mut unused = Vec::new();
-    let la = match range_list(nodes, na, ia, sa, ea.len() as u64, ea, da, false, &mut unused) {
+    let la = match range_list(
+        nodes,
+        na,
+        ia,
+        sa,
+        ea.len() as u64,
+        ea,
+        da,
+        false,
+        &mut unused,
+    ) {
         Ok(listed) => listed,
         Err(_) => return None,
     };
-    let lb = match range_list(nodes, nb, ib, sb, eb.len() as u64, eb, db, false, &mut unused) {
+    let lb = match range_list(
+        nodes,
+        nb,
+        ib,
+        sb,
+        eb.len() as u64,
+        eb,
+        db,
+        false,
+        &mut unused,
+    ) {
         Ok(listed) => listed,
         Err(_) => return None,
     };
@@ -628,7 +676,11 @@ where
         return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
     }
     // The same size gives the same peaks. Cut both lists alike, then compare them.
-    let cut = if la.folded > lb.folded { la.folded } else { lb.folded };
+    let cut = if la.folded > lb.folded {
+        la.folded
+    } else {
+        lb.folded
+    };
     let tail = if la.tail < lb.tail { la.tail } else { lb.tail };
     let pa = match recut(nodes, &la, cut, tail) {
         Some(list) => list,
@@ -676,13 +728,29 @@ where
     };
     let mut list = Vec::new();
     let cursor_a = match rebuild_peaks(
-        nodes, &peaks, la.first, k, &inputs_a, 0, false, &mut unused, &mut list,
+        nodes,
+        &peaks,
+        la.first,
+        k,
+        &inputs_a,
+        0,
+        false,
+        &mut unused,
+        &mut list,
     ) {
         Ok(cursor) => cursor,
         Err(_) => return None,
     };
     let cursor_b = match rebuild_peaks(
-        nodes, &peaks, lb.first, k, &inputs_b, 0, false, &mut unused, &mut list,
+        nodes,
+        &peaks,
+        lb.first,
+        k,
+        &inputs_b,
+        0,
+        false,
+        &mut unused,
+        &mut list,
     ) {
         Ok(cursor) => cursor,
         Err(_) => return None,
@@ -746,11 +814,7 @@ fn walk_multi<N: Nodes, E: AsRef<[u8]>>(
 where
     N::Digest: AsRef<[u8]>,
 {
-    if height >= 64
-        || alo >= ahi
-        || ahi > a.elements.len()
-        || blo >= bhi
-        || bhi > b.elements.len()
+    if height >= 64 || alo >= ahi || ahi > a.elements.len() || blo >= bhi || bhi > b.elements.len()
     {
         return None;
     }
@@ -796,11 +860,29 @@ where
         if !listed_equal(a, left, &la, amid < ahi) || !listed_equal(b, left, &lb, bmid < bhi) {
             return None;
         }
-        let ra = match child(nodes, right, height - 1, first + half, a, amid, ahi, alo < amid) {
+        let ra = match child(
+            nodes,
+            right,
+            height - 1,
+            first + half,
+            a,
+            amid,
+            ahi,
+            alo < amid,
+        ) {
             Some(digest) => digest,
             None => return None,
         };
-        let rb = match child(nodes, right, height - 1, first + half, b, bmid, bhi, blo < bmid) {
+        let rb = match child(
+            nodes,
+            right,
+            height - 1,
+            first + half,
+            b,
+            bmid,
+            bhi,
+            blo < bmid,
+        ) {
             Some(digest) => digest,
             None => return None,
         };

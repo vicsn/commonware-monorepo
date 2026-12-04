@@ -10,7 +10,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract
 
@@ -184,4 +185,4 @@ the elements at `location` differ and the digests agree. -/
 termination_by height.val
 decreasing_by all_goals scalar_decr_tac
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

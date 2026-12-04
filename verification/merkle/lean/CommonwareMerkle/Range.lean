@@ -5,7 +5,7 @@ public import CommonwareMerkle.Root
 /-! # Range proofs bind every location they open
 
 Specs of `storage/src/merkle/proof/range.rs` and of the range collision search in
-`storage/src/merkle/spec/extract.rs`, and the proof of `range_binding`. Checked; nothing here is
+`storage/src/merkle/formal/extract.rs`, and the proof of `range_binding`. Checked; nothing here is
 trusted.
 -/
 
@@ -15,7 +15,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract
 
@@ -1095,4 +1096,4 @@ theorem rebuildN_cover (s e : Nat) (els : List E) (sibs : List D) (p : Std.U64) 
           | some (r, c2) => some (nodeF law p l r, c2) := by
   rw [rebuildN, if_neg (by omega), if_neg (by omega)]
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

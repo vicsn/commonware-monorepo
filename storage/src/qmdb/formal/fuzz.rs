@@ -1,7 +1,10 @@
 //! Runs the claims of [`super`] on production's keyless operations, for the fuzz targets. This
 //! glue is not extracted or proved.
 
-use super::{claims, fixed, variable};
+use super::{
+    claims,
+    harness::{fixed, variable},
+};
 use crate::{
     merkle::{Family, Location, Proof, proof::FamilyNodes},
     qmdb::{
@@ -14,7 +17,7 @@ use alloc::{vec, vec::Vec};
 use commonware_codec::Encode as _;
 use commonware_cryptography::Hasher;
 
-/// An operation's variant and the encodings of its parts, as [`super::variable`] takes them.
+/// An operation's variant and the encodings of its parts, as [`super::harness::variable`] takes them.
 type Parts = (bool, Vec<u8>, bool, Vec<u8>);
 
 fn variable_parts<F: Family, V: VariableValue>(op: &Operation<F, VariableEncoding<V>>) -> Parts {

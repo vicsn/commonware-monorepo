@@ -1,6 +1,6 @@
 #!/bin/sh
-# Extract verification/qmdb (production's storage/src/qmdb/floor/walk.rs and the spec in
-# storage/src/qmdb/floor/spec.rs) to Lean with Charon and Aeneas. Writes
+# Extract verification/qmdb (production's storage/src/qmdb/floor/walk.rs and the claims in
+# storage/src/qmdb/floor/formal.rs) to Lean with Charon and Aeneas. Writes
 # CommonwareQmdb/Gen/{Types,Funs}.lean.
 #
 # CHARON and AENEAS name the binaries. By default they come from the tool cache that

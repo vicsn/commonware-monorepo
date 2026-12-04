@@ -13,7 +13,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -143,4 +144,4 @@ theorem recutN_at (l : List D) (f c τ k : Nat) (acc : D) (hfc : f ≤ c) (hcτ 
   · simp only [leadN]; split_ifs <;> omega
   · simp only [leadN, offN] at *; split_ifs at * <;> omega
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

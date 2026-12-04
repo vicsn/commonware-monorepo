@@ -10,7 +10,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract
 
@@ -49,4 +50,4 @@ theorem multi_binding_true (law : Lawful H A nodes) {AE : core.convert.AsRef E (
   rw [← ea_eq, ← eb_eq] at coll
   step*
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

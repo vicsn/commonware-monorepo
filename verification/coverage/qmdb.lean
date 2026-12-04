@@ -1,6 +1,6 @@
 import CommonwareQmdb.Gen.Funs
 import CommonwareMerkle.Coverage
 
-#claim_coverage commonware_verification_qmdb.spec.claims
-#claim_coverage commonware_verification_qmdb.index_spec.claims
-#claim_coverage commonware_verification_qmdb.ordered.spec.claims
+#claim_coverage commonware_verification_qmdb.formal.claims
+#claim_coverage commonware_verification_qmdb.index_formal.claims
+#claim_coverage commonware_verification_qmdb.ordered.formal.claims

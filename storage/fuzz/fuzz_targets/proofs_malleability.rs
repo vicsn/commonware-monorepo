@@ -9,14 +9,13 @@ use commonware_storage::{
         Bagging,
         Bagging::ForwardFold,
         Family as MerkleFamily, Location, Proof,
-        hasher::Standard,
-        mem::Mem,
-        mmb, mmr, multi_proof_positions,
-        spec::{
+        formal::{
             check_multi_claims, check_multi_completeness, check_multi_verifier, check_range_claims,
             multi_completeness_applies,
         },
-        verification,
+        hasher::Standard,
+        mem::Mem,
+        mmb, mmr, multi_proof_positions, verification,
     },
 };
 use futures::executor::block_on;

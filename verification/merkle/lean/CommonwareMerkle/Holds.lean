@@ -10,14 +10,14 @@ import CommonwareMerkle.Single
 
 /-! # The theorems that `#check_claims` requires
 
-`<claim>.holds` for each claim of `spec::claims`, from the proofs in `Claims.lean`: the
+`<claim>.holds` for each claim of `formal::claims`, from the proofs in `Claims.lean`: the
 hypotheses of `claim%` are the fields of `Lawful`. Checked; nothing here is trusted. Like
 `Check.lean`, which it imports, this file is not a module.
 -/
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec.claims
+namespace commonware_verification_merkle.formal.claims
 
 theorem completeness.holds : claim% completeness := by
   intro N D H A nodes p height start elements index
@@ -89,33 +89,33 @@ theorem in_range.holds : claim% in_range := by
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, peaks nodes, fun _ => ⟨_, rfl⟩⟩ leaves inactive location e digests)
 
-end commonware_verification_merkle.spec.claims
+end commonware_verification_merkle.formal.claims
 
-namespace commonware_verification_merkle.qmdb_spec.claims
+namespace commonware_verification_merkle.qmdb_formal.claims
 
 theorem tags_differ.holds : claim% tags_differ :=
-  spec.ok_true tags_differ_true
+  formal.ok_true tags_differ_true
 
 theorem variable_injective.holds : claim% variable_injective := by
   intro aa va pa fa ab vb pb fb
-  exact spec.ok_true (variable_injective_true aa va pa fa ab vb pb fb)
+  exact formal.ok_true (variable_injective_true aa va pa fa ab vb pb fb)
 
 theorem fixed_injective.holds : claim% fixed_injective := by
   intro n aa va pa fa ab vb pb fb
-  exact spec.ok_true (fixed_injective_true n aa va pa fa ab vb pb fb)
+  exact formal.ok_true (fixed_injective_true n aa va pa fa ab vb pb fb)
 
 theorem value_binding.holds : claim% value_binding := by
   intro N D H A nodes location aa va pa fa na ia da ab vb pb fb nb ib db
     children leaf node layout fold commit backward peaks as_ref
-  exact spec.ok_true (value_binding_true
+  exact formal.ok_true (value_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, peaks nodes, as_ref⟩ location aa va pa fa na ia da ab vb pb fb nb ib db)
 
 theorem commit_binding.holds : claim% commit_binding := by
   intro N D H A nodes la ma pa fa na ia da lb mb pb fb nb ib db
     children leaf node layout fold commit backward peaks as_ref
-  exact spec.ok_true (commit_binding_true
+  exact formal.ok_true (commit_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, peaks nodes, as_ref⟩ la ma pa fa na ia da lb mb pb fb nb ib db)
 
-end commonware_verification_merkle.qmdb_spec.claims
+end commonware_verification_merkle.qmdb_formal.claims

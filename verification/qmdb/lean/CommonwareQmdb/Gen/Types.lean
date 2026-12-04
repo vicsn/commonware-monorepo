@@ -86,25 +86,25 @@ structure chain.Values (K : Type _) (V : Type _) (O : Type _) where
   rest : Option (Slice V)
   left : Std.Usize
 
-/-- [commonware_verification_qmdb::index_spec::Chains]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 55:0-57:1 -/
-structure index_spec.Chains where
+/-- [commonware_verification_qmdb::index_formal::harness::Chains]
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 30:0-32:1 -/
+structure index_formal.harness.Chains where
   chain : Option (alloc.vec.Vec Std.U64)
 
-/-- [commonware_verification_qmdb::index_spec::Uncounted]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 84:0-84:28 -/
+/-- [commonware_verification_qmdb::index_formal::harness::Uncounted]
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 59:0-59:28 -/
 @[reducible]
-def index_spec.Uncounted := Unit
+def index_formal.harness.Uncounted := Unit
 
-/-- [commonware_verification_qmdb::index_spec::Slot]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 34:0-36:1 -/
-structure index_spec.Slot where
+/-- [commonware_verification_qmdb::index_formal::harness::Slot]
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 9:0-11:1 -/
+structure index_formal.harness.Slot where
   value : Std.U64
 
-/-- [commonware_verification_qmdb::ordered::spec::Bytes]
-    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 24:0-24:44 -/
+/-- [commonware_verification_qmdb::ordered::formal::harness::Bytes]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 9:0-9:44 -/
 @[reducible]
-def ordered.spec.Bytes := alloc.vec.Vec Std.U8
+def ordered.formal.harness.Bytes := alloc.vec.Vec Std.U8
 
 /-- [commonware_verification_qmdb::walk::Walk]
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 9:0-18:1 -/

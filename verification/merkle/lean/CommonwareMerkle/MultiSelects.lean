@@ -4,7 +4,7 @@ public import CommonwareMerkle.MultiRebuild
 
 /-! # `selects`
 
-The extracted `selects` in `storage/src/merkle/spec.rs` checks that the chosen elements are the
+The extracted `selects` in `storage/src/merkle/formal.rs` checks that the chosen elements are the
 elements of the structure at the selected locations. Checked; nothing here is trusted.
 -/
 
@@ -14,7 +14,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 variable {N D E : Type _}
 
@@ -22,11 +23,11 @@ variable {N D E : Type _}
 @[step] theorem selects.spec {AE : core.convert.AsRef E (Slice Std.U8)}
     (ae : ∀ e, ∃ s, AE.as_ref e = ok s) (chosen : Slice E) (locations : Slice Std.U64)
     (elements : Slice (alloc.vec.Vec Std.U8)) (k : Std.Usize) :
-    spec.selects AE chosen locations elements k ⦃ r =>
+    formal.model.selects AE chosen locations elements k ⦃ r =>
       (r = true ↔ ∀ j (hj : j < locations.length), k.val ≤ j →
         ∃ hc : j < chosen.length, locations.val[j].val < elements.length ∧
           elemF ae chosen.val[j] = elemAt elements.val locations.val[j].val) ⦄ := by
-  unfold spec.selects
+  unfold formal.model.selects
   step*
   · -- chosen is too short
     constructor
@@ -89,4 +90,4 @@ variable {N D E : Type _}
 termination_by locations.length - k.val
 decreasing_by all_goals scalar_decr_tac
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

@@ -4,8 +4,8 @@ public import CommonwareMerkle.Gen.Funs
 
 /-! # The encoding of keyless operations
 
-Specs of `storage/src/qmdb/operation/frame.rs` and `storage/src/qmdb/spec.rs`, and proofs of the
-claims in `storage/src/qmdb/spec/claims.rs`. Checked; nothing here is trusted.
+Specs of `storage/src/qmdb/operation/frame.rs` and `storage/src/qmdb/formal.rs`, and proofs of the
+claims in `storage/src/qmdb/formal/claims.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -14,7 +14,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.qmdb_spec
+namespace commonware_verification_merkle.qmdb_formal
+open claims.terms harness
 
 /-! ## The encodings as lists -/
 
@@ -268,4 +269,4 @@ theorem fixed_injective_true (n : Std.Usize) (aa : Bool) (va : Slice Std.U8) (pa
     exact ‹¬b2 = true› (b2_post.mpr this)
   · simp_all
 
-end commonware_verification_merkle.qmdb_spec
+end commonware_verification_merkle.qmdb_formal

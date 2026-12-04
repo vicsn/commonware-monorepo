@@ -5,7 +5,7 @@ public import CommonwareMerkle.Frame
 
 /-! # What a proof of a keyless operation binds
 
-Proofs of `value_binding` and `commit_binding` in `storage/src/qmdb/spec/claims.rs`, from root
+Proofs of `value_binding` and `commit_binding` in `storage/src/qmdb/formal/claims.rs`, from root
 binding (`Root.lean`) and the injectivity of the encoding (`Frame.lean`). Checked; nothing here
 is trusted.
 -/
@@ -16,9 +16,10 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.qmdb_spec
+namespace commonware_verification_merkle.qmdb_formal
+open claims.terms harness
 
-open spec spec.extract
+open formal formal.extract
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -79,4 +80,4 @@ theorem commit_binding_true (law : Lawful H A nodes) (la : Std.U64) (ma : Slice 
         ra rb (r_post ra ‹_›) (r1_post rb ‹_›) (b4_post.mp ‹_›)
       simp_all
 
-end commonware_verification_merkle.qmdb_spec
+end commonware_verification_merkle.qmdb_formal

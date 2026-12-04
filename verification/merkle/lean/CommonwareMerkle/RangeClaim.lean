@@ -10,7 +10,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 open extract
 
@@ -79,4 +80,4 @@ theorem range_binding_true (location na : Std.U64) (ia : Std.Usize) (sa : Std.U6
   rw [← ea_eq, ← eb_eq] at *
   step*
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

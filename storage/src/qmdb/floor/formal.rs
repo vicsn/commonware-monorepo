@@ -22,7 +22,7 @@
 //! decided update, at or below the next; [`claims::exhaust_within`] keeps it at or below `end`,
 //! and so below every remaining update.
 
-#[path = "spec/claims.rs"]
+#[path = "formal/claims.rs"]
 pub(crate) mod claims;
 
 use super::Walk;

@@ -17,7 +17,8 @@ set_option linter.dupNamespace false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -112,4 +113,4 @@ theorem multi_rejects_true (law : Lawful H A nodes)
   exact (no_root law ae leaves inactive locations elements positions digests _ _ o_post
     (Or.inr (Or.inr (Or.inr (Or.inr (malformed_post.mp ‹_›))))) ‹_›).elim
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

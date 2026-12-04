@@ -12,18 +12,25 @@ production: `range_root` accepts a one-element proof only with the root `root_di
 over `Ranged`, whose layout is `range.rs`'s `single_layout`.
 
 Everything added to verify it lives in one module at the top of the Merkle component,
-[`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs), compiled only with the
-`fuzzing` feature:
+[`storage/src/merkle/formal.rs`](../../storage/src/merkle/formal.rs), compiled only with the
+`fuzzing` feature, and split by how much review each part needs:
 
-- `spec.rs`: the Rust an auditor reads (below), with the claims in
-  [`spec/claims.rs`](../../storage/src/merkle/spec/claims.rs).
-- [`spec/extract.rs`](../../storage/src/merkle/spec/extract.rs): the searches that find the
+- [`formal/claims.rs`](../../storage/src/merkle/formal/claims.rs): the claims, and in its `terms`
+  module what they are stated in (what a collision is, byte equality, strict order). An auditor
+  reads all of it.
+- [`formal/model.rs`](../../storage/src/merkle/formal/model.rs): the honest structure, which
+  production computes in code that is not extracted. The completeness claims are stated over it,
+  so an auditor reads it too.
+- [`formal/harness.rs`](../../storage/src/merkle/formal/harness.rs): production's code run for the
+  claims (`Ranged` and `peak_digest`). The claims hold for every implementation of `Nodes`, so it
+  needs little review.
+- [`formal/extract.rs`](../../storage/src/merkle/formal/extract.rs): the searches that find the
   collisions the claims report. They need no review: a claim returns `true` only if
   `is_collision` accepts what they find.
-- [`spec/fuzz.rs`](../../storage/src/merkle/spec/fuzz.rs): `check_range_claims`, the glue
+- [`formal/fuzz.rs`](../../storage/src/merkle/formal/fuzz.rs): `check_range_claims`, the glue
   that runs the claims on production's structures for the fuzzer. It is not extracted.
 
-This crate compiles both files unchanged through `#[path]`,
+This crate compiles these files unchanged through `#[path]`,
 Lean proves that each claim returns `true`, and the fuzz target `proofs_malleability` runs
 the claims on production's MMR and MMB.
 
@@ -33,8 +40,9 @@ Only Rust:
 
 - [`storage/src/merkle/proof/element.rs`](../../storage/src/merkle/proof/element.rs): the code
   under proof.
-- [`storage/src/merkle/spec.rs`](../../storage/src/merkle/spec.rs): the honest structure, what a
-  collision is, and in [`spec/claims.rs`](../../storage/src/merkle/spec/claims.rs) the claims.
+- [`formal/model.rs`](../../storage/src/merkle/formal/model.rs): the honest structure, and
+  [`formal/claims.rs`](../../storage/src/merkle/formal/claims.rs): the claims and what a collision
+  is.
   - `subtree` and `siblings`: the honest peak digest and the honest opening, by the same
     geometry as production. `peak_digest` runs production's `reconstruct` on one peak.
   - `Collision` and `is_collision`: two different inputs that one of `leaf_digest`,
@@ -81,20 +89,20 @@ Only Rust:
     locations or positions are not strictly ascending, so no location repeats or is out of
     order. `multi_binding` finds a location in the sorted list, which is sound only because of
     this; the claim states it, so reintroducing duplicate locations fails the Lean build, not
-    only a test. `descends` in `spec.rs`, which the claim uses to say "not strictly ascending",
+    only a test. `descends` in `claims.rs`, which the claim uses to say "not strictly ascending",
     is written independently of `multi.rs`'s `ascending`.
   - `multi_completeness`: for a structure whose leaf at each location holds `elements[i]`, and any
     strictly ascending set of locations with their elements, `multi_root` accepts a proof that
     lists every node of the structure with its honest digest, by position and in ascending order,
     and gives the honest root: the one `fold_peaks` and `commit` make of the honest peak
-    digests. `nodes_of` and `peak_nodes` in `spec.rs` list the honest nodes and `sort_nodes`
+    digests. `nodes_of` and `peak_nodes` in `model.rs` list the honest nodes and `sort_nodes`
     orders them by position; the claim returns `true` unchecked if the sorted positions do not
     ascend strictly, if the peaks do not tile the leaves, or if the honest root does not exist,
     and the fuzzer asserts that it applies to production's MMR and MMB. Listing every node, not
     only the witnesses `multi_proof_positions` selects, shows that `multi.rs` rejects no honest
     proof; that the selected witnesses suffice is checked by the fuzzer, not proved. The claim
     excludes structures of more than `usize::MAX / 4` leaves.
-What is proved follows from one rule: **every function of `spec::claims` returns `true` on
+What is proved follows from one rule: **every function of `formal::claims` returns `true` on
 every input, for every implementation of its traits whose functions return.** The traits are
 `Nodes`, whose geometry (`children`, `layout`, `backward`) and hash (`leaf_digest`,
 `node_digest`, `fold`, `commit`) must return, and `AsRef<[u8]>` on digests. Nothing else is
@@ -104,8 +112,8 @@ hash is not assumed collision resistant. The claims hold for every geometry and 
 type, so for every Merkle family.
 
 [`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean) applies that rule with one command,
-`#check_claims commonware_verification_merkle.spec.claims`. It fails unless every definition
-Aeneas extracts from `spec::claims` has a theorem stating exactly the rule for it (`claim%`),
+`#check_claims commonware_verification_merkle.formal.claims`. It fails unless every definition
+Aeneas extracts from `formal::claims` has a theorem stating exactly the rule for it (`claim%`),
 proved with only `propext`, `Classical.choice` and `Quot.sound`. A function added to the module
 without a proof therefore fails the build. The command lives in
 [`lean/CommonwareMerkle/Check.lean`](lean/CommonwareMerkle/Check.lean), about 60 lines of
@@ -122,9 +130,9 @@ library's result monad as the pinned Aeneas build expects (a few lines), and Lea
 Production writes every keyless operation through
 [`storage/src/qmdb/operation/frame.rs`](../../storage/src/qmdb/operation/frame.rs): the tag, then
 the parts, each written by its own codec (`Part`) to a `Sink`. The tags of all five operation kinds
-are defined there. [`storage/src/qmdb/spec.rs`](../../storage/src/qmdb/spec.rs) renders an
+are defined there. [`formal/harness.rs`](../../storage/src/qmdb/formal/harness.rs) renders an
 operation from the encodings of its parts through the same functions, and
-[`spec/claims.rs`](../../storage/src/qmdb/spec/claims.rs) states:
+[`formal/claims.rs`](../../storage/src/qmdb/formal/claims.rs) states:
 
 - `tags_differ`: the five tags differ, so the first byte names the kind of operation.
 - `variable_injective`: two different keyless operations have different variable encodings,
@@ -136,7 +144,7 @@ operation from the encodings of its parts through the same functions, and
 
 The claims exclude parts longer than `usize::MAX / 4` bytes, which cannot exist in memory.
 `check_keyless_encoding` and `check_keyless_fixed_encoding` run the claims in the fuzz target
-`qmdb_keyless_operations`, and check that production's `encode` writes the bytes the spec
+`qmdb_keyless_operations`, and check that production's `encode` writes the bytes the harness
 renders.
 
 ## What a proof of a keyless operation binds
@@ -170,7 +178,7 @@ single-operation proofs from the database and an operation that differs from the
 
 ## Fuzzing
 
-With the `fuzzing` feature, `commonware_storage::merkle::spec::check_range_claims` takes the
+With the `fuzzing` feature, `commonware_storage::merkle::formal::check_range_claims` takes the
 leaves and root of an MMR or MMB, the honest range proof of some of its elements and an
 adversarial range proof. It checks that production's `Proof::verify_range_inclusion` accepts the
 honest proof, and accepts each proof exactly when `range_root` gives the root, and returns
@@ -188,7 +196,7 @@ comparison would be a divergence between the proved reconstruction and the rest 
 The peak lookup is not proved; the claims hold for every peak, so a wrong lookup can only make the
 check weaker.
 
-`commonware_storage::merkle::spec::check_multi_verifier` runs `multi_rejects` on a multi-proof
+`commonware_storage::merkle::formal::check_multi_verifier` runs `multi_rejects` on a multi-proof
 and its locations and elements, which the adversary may repeat, reorder or truncate, and checks
 that production's `Proof::verify_multi_inclusion` accepts exactly when `multi_root` gives the
 root over the digest positions `multi_proof_positions` reads. That ties the glue in `proof.rs`,
@@ -229,5 +237,5 @@ The fuzz targets run in the background while the extraction and the Lean build r
 loop on the proofs, `FAST=1 verification/merkle/check.sh CommonwareMerkle.Claims` skips the fuzz
 targets and builds only the named Lean targets. Run the full script before each commit.
 
-`lean/extract.sh` regenerates `lean/CommonwareMerkle/Gen` after a change to `element.rs` or
-`spec.rs`; commit the result.
+`lean/extract.sh` regenerates `lean/CommonwareMerkle/Gen` after a change to the files under
+proof or under `formal/`; commit the result.

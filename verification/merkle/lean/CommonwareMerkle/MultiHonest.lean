@@ -16,7 +16,8 @@ set_option linter.unusedSimpArgs false
 
 open Aeneas Aeneas.Std Result
 
-namespace commonware_verification_merkle.spec
+namespace commonware_verification_merkle.formal
+open claims.terms model harness
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -177,4 +178,4 @@ theorem rebuildMN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.Mul
       · intro e he
         exact hent e (hc1.1 e he)
 
-end commonware_verification_merkle.spec
+end commonware_verification_merkle.formal

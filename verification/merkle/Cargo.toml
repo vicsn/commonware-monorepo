@@ -9,5 +9,5 @@ description = "Formal statements about Merkle single-element proof verification,
 [workspace]
 
 [features]
-# Mirrors `commonware-storage`'s feature so `spec.rs` compiles here; never enabled.
+# Mirrors `commonware-storage`'s feature so `formal.rs` compiles here; never enabled.
 fuzzing = []

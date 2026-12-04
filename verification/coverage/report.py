@@ -6,8 +6,8 @@ Inputs:
   --graph     the crate's call graph, written by the claim_callgraph Dylint library
   --claims    TSV files from #claim_coverage (the extracted functions each claim reaches)
 
-A function is proved if a claim reaches it and it lies outside the spec files (spec.rs and
-spec/), so that only production code counts. For each entrypoint the report gives the proved
+A function is proved if a claim reaches it and it lies outside the formal modules (formal.rs
+and formal/), so that only production code counts. For each entrypoint the report gives the proved
 functions it reaches, the glue (unproved functions it reaches that lie on a path to a proved
 function) and how many other unproved functions of the crate it reaches. The search does not
 continue past a proved function: what a proved function calls is part of its proof, and the
@@ -37,8 +37,8 @@ def norm(path):
     return match.group(1) if match else path
 
 
-def is_spec(path):
-    return path.endswith("/spec.rs") or "/spec/" in path
+def is_formal(path):
+    return path.endswith("/formal.rs") or "/formal/" in path
 
 
 def type_name(ty, paths):
@@ -145,7 +145,7 @@ def main():
                 continue
             claim, _, rust, file, lo, hi = fields
             file = norm(file)
-            if is_spec(file):
+            if is_formal(file):
                 continue
             node = best(by_file.get(file, []), int(lo), int(hi))
             if node is None:

@@ -74,7 +74,8 @@ pub fn check_range_claims<F: Family, H: Hasher<F>>(
             false,
             &mut unused,
         );
-        (accepted == reconstructed.is_ok_and(|r| super::same(&r, root))).then_some(accepted)
+        (accepted == reconstructed.is_ok_and(|r| super::claims::terms::same(&r, root)))
+            .then_some(accepted)
     };
     if verdict(honest, start, honest_elements) != Some(true) {
         return None;
@@ -149,7 +150,7 @@ pub fn check_range_claims<F: Family, H: Hasher<F>>(
             }
             let element = &other_elements[0];
             let mut path = Vec::new();
-            super::siblings(
+            super::model::siblings(
                 &nodes,
                 *position,
                 height,
@@ -311,7 +312,7 @@ pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(
         return false;
     }
     let (mut positions, mut digests, mut list) = (Vec::new(), Vec::new(), Vec::new());
-    super::peak_nodes(
+    super::model::peak_nodes(
         &nodes,
         &peaks,
         0,
@@ -321,14 +322,14 @@ pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(
         &mut list,
     );
     let (mut sorted_positions, mut sorted_digests) = (Vec::new(), Vec::new());
-    super::sort_nodes(
+    super::model::sort_nodes(
         &positions,
         &digests,
         0,
         &mut sorted_positions,
         &mut sorted_digests,
     );
-    !super::descends(&sorted_positions, 0)
+    !super::claims::terms::descends(&sorted_positions, 0)
 }
 
 /// Run the formally verified multi-proof completeness claim on the structure of family `F` whose

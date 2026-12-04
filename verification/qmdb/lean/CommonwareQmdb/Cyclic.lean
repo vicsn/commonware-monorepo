@@ -13,7 +13,7 @@ Checked; nothing here is trusted.
 
 @[expose] public section
 
-namespace commonware_verification_qmdb.spec
+namespace commonware_verification_qmdb.formal
 
 section Cyclic
 variable {α β : Type _} [LinearOrder α]
@@ -136,4 +136,4 @@ theorem count_spans (S : List β) (f nxt : β → α) (x : α)
   omega
 
 end Cyclic
-end commonware_verification_qmdb.spec
+end commonware_verification_qmdb.formal
