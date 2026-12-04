@@ -1424,6 +1424,411 @@ def index_spec.claims.held_after
           else ok true
     else ok true
 
+/-- [commonware_verification_qmdb::ordered::exclusion::excludes]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/exclusion.rs', lines 12:0-23:1 -/
+def ordered.exclusion.excludes
+  {K : Type _} (corecmpPartialOrdInst : core.cmp.PartialOrd K K) (key : K)
+  (next : K) (query : K) :
+  RustM Bool
+  := do
+  let b ←
+    core.cmp.impls.PartialEqShared.eq corecmpPartialOrdInst.partialEqInst query
+      key
+  if b
+  then ok false
+  else
+    let b1 ←
+      core.cmp.impls.PartialOrdShared.lt corecmpPartialOrdInst query key
+    let before_end ←
+      core.cmp.impls.PartialOrdShared.lt corecmpPartialOrdInst query next
+    let b2 ←
+      core.cmp.impls.PartialOrdShared.lt corecmpPartialOrdInst key next
+    if b2
+    then if ¬ b1
+         then ok before_end
+         else ok false
+    else if ¬ b1
+         then ok true
+         else ok before_end
+
+/-- [commonware_verification_qmdb::ordered::spec::bytes_lt]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 44:4-51:1 -/
+@[rust_loop]
+def ordered.spec.bytes_lt_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 := Slice.len b
+    if i < i2
+    then
+      let i3 ← Slice.index_usize a i
+      let i4 ← Slice.index_usize b i
+      if i3 != i4
+      then ok (i3 < i4)
+      else let i5 ← i + 1#usize
+           ordered.spec.bytes_lt_loop a b i5
+    else let i3 := Slice.len a
+         let i4 := Slice.len b
+         ok (i3 < i4)
+  else let i2 := Slice.len a
+       let i3 := Slice.len b
+       ok (i2 < i3)
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::spec::bytes_lt]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 42:0-51:1 -/
+@[reducible]
+def ordered.spec.bytes_lt
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  ordered.spec.bytes_lt_loop a b 0#usize
+
+/-- [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}::lt]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 70:4-72:5
+    Visibility: public -/
+def ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.lt
+  (self : ordered.spec.Bytes) (other : ordered.spec.Bytes) : RustM Bool := do
+  let s := alloc.vec.Vec.deref self
+  let s1 := alloc.vec.Vec.deref other
+  ordered.spec.bytes_lt s s1
+
+/-- [commonware_verification_qmdb::ordered::spec::bytes_eq]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 32:4-39:1 -/
+@[rust_loop]
+def ordered.spec.bytes_eq_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         ordered.spec.bytes_eq_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::spec::bytes_eq]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 27:0-39:1 -/
+def ordered.spec.bytes_eq
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else ordered.spec.bytes_eq_loop a b 0#usize
+
+/-- [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}::partial_cmp]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 60:4-68:5
+    Visibility: public -/
+def ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.partial_cmp
+  (self : ordered.spec.Bytes) (other : ordered.spec.Bytes) :
+  RustM (Option Ordering)
+  := do
+  let s := alloc.vec.Vec.deref self
+  let s1 := alloc.vec.Vec.deref other
+  let b ← ordered.spec.bytes_lt s s1
+  if b
+  then ok (some Ordering.lt)
+  else
+    let s2 := alloc.vec.Vec.deref self
+    let s3 := alloc.vec.Vec.deref other
+    let b1 ← ordered.spec.bytes_eq s2 s3
+    if b1
+    then ok (some Ordering.eq)
+    else ok (some Ordering.gt)
+
+/-- [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialEq<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}::eq]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 54:4-56:5
+    Visibility: public -/
+def ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes.eq
+  (self : ordered.spec.Bytes) (other : ordered.spec.Bytes) : RustM Bool := do
+  let s := alloc.vec.Vec.deref self
+  let s1 := alloc.vec.Vec.deref other
+  ordered.spec.bytes_eq s s1
+
+/-- Trait implementation: [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialEq<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 53:0-57:1 -/
+@[reducible]
+def ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes : core.cmp.PartialEq
+  ordered.spec.Bytes ordered.spec.Bytes := {
+  eq := ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes.eq
+}
+
+/-- Trait implementation: [commonware_verification_qmdb::ordered::spec::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::spec::Bytes> for commonware_verification_qmdb::ordered::spec::Bytes}]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 59:0-73:1 -/
+@[reducible]
+def ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes : core.cmp.PartialOrd
+  ordered.spec.Bytes ordered.spec.Bytes := {
+  partialEqInst := ordered.spec.Bytes.Insts.CoreCmpPartialEqBytes
+  partial_cmp := ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.partial_cmp
+  lt := ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes.lt
+}
+
+/-- [commonware_verification_qmdb::ordered::spec::excluded_by]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 172:0-174:1 -/
+def ordered.spec.excluded_by
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
+  (query : ordered.spec.Bytes) :
+  RustM Bool
+  := do
+  let (b, b1) ← Slice.index_usize updates i
+  ordered.exclusion.excludes ordered.spec.Bytes.Insts.CoreCmpPartialOrdBytes b
+    b1 query
+
+/-- [commonware_verification_qmdb::ordered::spec::unique_from]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 136:4-143:1 -/
+@[rust_loop]
+def ordered.spec.unique_from_loop
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
+  (j : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len updates
+  if j < i1
+  then
+    let (b, _) ← Slice.index_usize updates i
+    let s := alloc.vec.Vec.deref b
+    let (b1, _) ← Slice.index_usize updates j
+    let s1 := alloc.vec.Vec.deref b1
+    let b2 ← ordered.spec.bytes_eq s s1
+    if b2
+    then ok false
+    else let j1 ← j + 1#usize
+         ordered.spec.unique_from_loop updates i j1
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::spec::unique_from]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 134:0-143:1 -/
+def ordered.spec.unique_from
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
+  :
+  RustM Bool
+  := do
+  let j ← i + 1#usize
+  ordered.spec.unique_from_loop updates i j
+
+/-- [commonware_verification_qmdb::ordered::spec::lower]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 112:0-123:1 -/
+def ordered.spec.lower
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (current : Option Std.Usize) (i : Std.Usize) :
+  RustM (Option Std.Usize)
+  := do
+  match current with
+  | none => ok (some i)
+  | some c =>
+    let (b, _) ← Slice.index_usize updates c
+    let s := alloc.vec.Vec.deref b
+    let (b1, _) ← Slice.index_usize updates i
+    let s1 := alloc.vec.Vec.deref b1
+    let b2 ← ordered.spec.bytes_lt s s1
+    if b2
+    then ok current
+    else ok (some i)
+
+/-- [commonware_verification_qmdb::ordered::spec::is_above]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 107:0-109:1 -/
+def ordered.spec.is_above
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
+  (key : ordered.spec.Bytes) :
+  RustM Bool
+  := do
+  let s := alloc.vec.Vec.deref key
+  let (b, _) ← Slice.index_usize updates i
+  let s1 := alloc.vec.Vec.deref b
+  ordered.spec.bytes_lt s s1
+
+/-- [commonware_verification_qmdb::ordered::spec::successor]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 93:4-99:5 -/
+@[rust_loop]
+def ordered.spec.successor_loop
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (key : ordered.spec.Bytes) (above : Option Std.Usize)
+  (least : Option Std.Usize) (i : Std.Usize) :
+  RustM ((Option Std.Usize) × (Option Std.Usize))
+  := do
+  let i1 := Slice.len updates
+  if i < i1
+  then
+    let b ← ordered.spec.is_above updates i key
+    let above1 ← if b
+                   then ordered.spec.lower updates above i
+                   else ok above
+    let least1 ← ordered.spec.lower updates least i
+    let i2 ← i + 1#usize
+    ordered.spec.successor_loop updates key above1 least1 i2
+  else ok (above, least)
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::spec::successor]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 89:0-104:1 -/
+def ordered.spec.successor
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (key : ordered.spec.Bytes) :
+  RustM (Option Std.Usize)
+  := do
+  let (above, least) ←
+    ordered.spec.successor_loop updates key none none 0#usize
+  match above with
+  | none => ok least
+  | some _ => ok above
+
+/-- [commonware_verification_qmdb::ordered::spec::links]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 126:0-131:1 -/
+def ordered.spec.links
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
+  :
+  RustM Bool
+  := do
+  let (b, b1) ← Slice.index_usize updates i
+  let o ← ordered.spec.successor updates b
+  match o with
+  | none => ok false
+  | some s =>
+    let (b2, _) ← Slice.index_usize updates s
+    let s1 := alloc.vec.Vec.deref b2
+    let s2 := alloc.vec.Vec.deref b1
+    ordered.spec.bytes_eq s1 s2
+
+/-- [commonware_verification_qmdb::ordered::spec::linked]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 149:4-156:1 -/
+@[rust_loop]
+def ordered.spec.linked_loop
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
+  :
+  RustM Bool
+  := do
+  let i1 := Slice.len updates
+  if i < i1
+  then
+    let b ← ordered.spec.unique_from updates i
+    if b
+    then
+      let b1 ← ordered.spec.links updates i
+      if b1
+      then let i2 ← i + 1#usize
+           ordered.spec.linked_loop updates i2
+      else ok false
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::spec::linked]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 147:0-156:1 -/
+@[reducible]
+def ordered.spec.linked
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) :
+  RustM Bool
+  := do
+  ordered.spec.linked_loop updates 0#usize
+
+/-- [commonware_verification_qmdb::ordered::spec::active]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 78:4-85:1 -/
+@[rust_loop]
+def ordered.spec.active_loop
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (key : ordered.spec.Bytes) (i : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len updates
+  if i < i1
+  then
+    let (b, _) ← Slice.index_usize updates i
+    let s := alloc.vec.Vec.deref b
+    let s1 := alloc.vec.Vec.deref key
+    let b1 ← ordered.spec.bytes_eq s s1
+    if b1
+    then ok true
+    else let i2 ← i + 1#usize
+         ordered.spec.active_loop updates key i2
+  else ok false
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::spec::active]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 76:0-85:1 -/
+@[reducible]
+def ordered.spec.active
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (key : ordered.spec.Bytes) :
+  RustM Bool
+  := do
+  ordered.spec.active_loop updates key 0#usize
+
+/-- [commonware_verification_qmdb::ordered::spec::claims::exclusion_sound]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec/claims.rs', lines 8:0-13:1 -/
+def ordered.spec.claims.exclusion_sound
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes)) (i : Std.Usize)
+  (query : ordered.spec.Bytes) :
+  RustM Bool
+  := do
+  let i1 := Slice.len updates
+  if i >= i1
+  then ok true
+  else
+    let b ← ordered.spec.linked updates
+    if b
+    then
+      let b1 ← ordered.spec.excluded_by updates i query
+      if b1
+      then let b2 ← ordered.spec.active updates query
+           ok (¬ b2)
+      else ok true
+    else ok true
+
+/-- [commonware_verification_qmdb::ordered::spec::excluding]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 162:4-167:5 -/
+@[rust_loop]
+def ordered.spec.excluding_loop
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (query : ordered.spec.Bytes) (count : Std.Usize) (i : Std.Usize) :
+  RustM Std.Usize
+  := do
+  let i1 := Slice.len updates
+  if i < i1
+  then
+    let b ← ordered.spec.excluded_by updates i query
+    let count1 ← if b
+                   then count + 1#usize
+                   else ok count
+    let i2 ← i + 1#usize
+    ordered.spec.excluding_loop updates query count1 i2
+  else ok count
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::spec::excluding]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec.rs', lines 159:0-169:1 -/
+@[reducible]
+def ordered.spec.excluding
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (query : ordered.spec.Bytes) :
+  RustM Std.Usize
+  := do
+  ordered.spec.excluding_loop updates query 0#usize 0#usize
+
+/-- [commonware_verification_qmdb::ordered::spec::claims::exclusion_complete]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/spec/claims.rs', lines 18:0-23:1 -/
+def ordered.spec.claims.exclusion_complete
+  (updates : Slice (ordered.spec.Bytes × ordered.spec.Bytes))
+  (query : ordered.spec.Bytes) :
+  RustM Bool
+  := do
+  let i := Slice.len updates
+  if i = 0#usize
+  then ok true
+  else
+    let b ← ordered.spec.linked updates
+    if b
+    then
+      let b1 ← ordered.spec.active updates query
+      if b1
+      then ok true
+      else let i1 ← ordered.spec.excluding updates query
+           ok (i1 = 1#usize)
+    else ok true
+
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::new]:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 23:4-31:5 -/
 def walk.Walk.new

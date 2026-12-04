@@ -1,4 +1,4 @@
-# QMDB floor walk and index chains, proved in Lean
+# QMDB floor walk, index chains and exclusion proofs, proved in Lean
 
 Production advances a batch's inactivity floor with `Walk` in
 [`storage/src/qmdb/floor/walk.rs`](../../storage/src/qmdb/floor/walk.rs): `any`'s batches and
@@ -56,7 +56,25 @@ which Rust allows, so `insert_at` pushes there; and `lean/CommonwareQmdb/Gen/Fun
 handwritten, defining `Vec::remove` and `Vec::pop`, which the Aeneas library does not model. That
 file is trusted, like the library's models.
 
+## Exclusion proofs of an ordered database
+
+`ExclusionProof::verify` accepts an update for a key only if production's `excludes`
+([`current/ordered/exclusion.rs`](../../storage/src/qmdb/current/ordered/exclusion.rs), moved out of
+the inline `contains_cyclic` check) holds: the key differs from the update's key and lies in the
+cyclic span up to its next key. [`ordered/spec.rs`](../../storage/src/qmdb/current/ordered/spec.rs)
+states `linked` over a set of active updates with byte-string keys, and
+[`spec/claims.rs`](../../storage/src/qmdb/current/ordered/spec/claims.rs):
+
+- **`exclusion_sound`:** in a linked database, an active update that `excludes` a key proves the key
+  is not active. With the Merkle binding claims, a verified exclusion proof means absence.
+- **`exclusion_complete`:** in a linked, non-empty database, every inactive key is excluded by exactly
+  one active update.
+
+That the database keeps its updates linked (`repair_links` and the ordered batch code) is not
+proved; it is a hypothesis of both claims.
+
 ## Not covered
+
 
 
 - `drive` restates the async loop in `any::batch` (and `store::Db::walk`) that drives the walk; that
