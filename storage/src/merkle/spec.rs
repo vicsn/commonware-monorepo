@@ -48,8 +48,8 @@ use super::proof::{
 use alloc::vec::Vec;
 #[cfg(feature = "fuzzing")]
 pub use fuzz::{
-    check_element_claims, check_multi_claims, check_multi_completeness, check_multi_verifier,
-    check_range_claims, multi_completeness_applies,
+    check_multi_claims, check_multi_completeness, check_multi_verifier, check_range_claims,
+    multi_completeness_applies,
 };
 
 /// `nodes` with the single-element layout that range verification reads: every operation but
