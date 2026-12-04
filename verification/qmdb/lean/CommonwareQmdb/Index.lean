@@ -5,7 +5,7 @@ public import CommonwareQmdb.IndexCursor
 
 /-! # The claims about a translated key's chain
 
-Proves `chain_visits`, `translated_get` and `held_after` of `storage/src/index/spec/claims.rs`
+Proves `chain_visits`, `update_replaces` and `insert_appends` of `storage/src/index/spec/claims.rs`
 from the specs in `IndexCursor.lean` and `IndexValues.lean`. Checked; nothing here is trusted.
 -/
 
@@ -44,10 +44,10 @@ theorem chain_visits_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) :
 
 
 
-theorem translated_get_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
-    (keys : Slice Std.U64) (key : Std.U64) :
-    claims.translated_get head chain keys key ⦃ r => r = true ⦄ := by
-  unfold claims.translated_get
+theorem update_replaces_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (steps : Std.Usize)
+    (new : Std.U64) :
+    claims.update_replaces head chain steps new ⦃ r => r = true ⦄ := by
+  unfold claims.update_replaces
   step with too_long_spec
   split
   · simp
@@ -55,26 +55,31 @@ theorem translated_get_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
   have hf : chain.val.length + 2 ≤ Usize.max := by
     have : r = false := by simpa using h
     simpa [deref_val] using r_post this
-  step with order_spec
-  step with keyed_spec
   split
-  · rename_i hb
-    have hk := b1_post hb
-    simp only [deref_val] at hk list_post
-    step with chains_spec
-    step with get_spec
-    step with first_with_spec
-    all_goals try simpa using hk
-    apply same_location_spec
-    rw [o_post, o1_post, c_post, ← list_post]; simp
   · simp
+  rename_i h0
+  step as ⟨i1, i1_post⟩
+  split
+  · simp
+  rename_i hle
+  step with order_spec as ⟨expected, expected_post⟩
+  step as ⟨i2, i2_post⟩
+  step as ⟨elem, back, elem_post, back_post⟩
+  case hbound =>
+    simp only [deref_val] at expected_post; simp [expected_post, orderM]; scalar_tac
+  step with updated_spec as ⟨o, ov, h1, ho, heq⟩
+  subst ho
+  step with values_spec as ⟨v, v_post⟩
+  · have := congrArg List.length heq
+    simp [orderM] at this
+    scalar_tac
+  apply same_values_spec
+  simp only [deref_val] at expected_post
+  simp [v_post, heq, back_post, expected_post, i2_post]
 
-
-
-theorem held_after_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (keys : Slice Std.U64)
-    (key new : Std.U64) :
-    claims.held_after head chain keys key new ⦃ r => r = true ⦄ := by
-  unfold claims.held_after
+theorem insert_appends_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (new : Std.U64) :
+    claims.insert_appends head chain new ⦃ r => r = true ⦄ := by
+  unfold claims.insert_appends
   step with too_long_spec
   split
   · simp
@@ -82,34 +87,14 @@ theorem held_after_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (keys :
   have hf : chain.val.length + 2 ≤ Usize.max := by
     have : r = false := by simpa using h
     simpa [deref_val] using r_post this
-  step with order_spec
-  step with keyed_spec
-  split
-  · rename_i hb
-    have hk := b1_post hb
-    simp only [deref_val] at hk list_post
-    rw [list_post] at hk
-    have hl := slice_len_cast_u64 keys
-    step*
-    · have hnew : new.val < keys.val.length := by subst_vars; scalar_tac
-      have := iv_cast_usize_val new keys.val.length hnew (by scalar_tac)
-      subst_vars; scalar_tac
-    · have hnew : new.val < keys.val.length := by subst_vars; scalar_tac
-      have hc := iv_cast_usize_val new keys.val.length hnew (by scalar_tac)
-      have hkey : keys.val[new.val] = key := by
-        subst_vars; simp_all; exact UScalar.eq_of_val_eq (by assumption)
-      step with distinct_spec
-      split
-      · step with update_spec
-        rw [written_post]
-        simp only
-        step with get_spec
-        · rw [written_post1]; exact keyed_replaceOrAppend _ _ _ _ hk hnew
-        apply same_location_spec
-        rw [o_post, written_post1]
-        exact firstWithM_replaceOrAppend _ _ _ _ hnew hkey
-      · simp
-  · simp
+  step with order_spec as ⟨expected, expected_post⟩
+  step as ⟨expected1, expected1_post⟩
+  · simp only [deref_val] at expected_post; simp [expected_post, orderM]; scalar_tac
+  step with appended_spec as ⟨o, ov, ho, hov⟩
+  subst ho
+  step with values_spec as ⟨v, v_post⟩
+  apply same_values_spec
+  simp [deref_val, v_post, hov, expected1_post, expected_post, orderM]
 
 end commonware_verification_qmdb.index_spec
 

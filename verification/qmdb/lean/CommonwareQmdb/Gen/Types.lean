@@ -87,17 +87,17 @@ structure chain.Values (K : Type _) (V : Type _) (O : Type _) where
   left : Std.Usize
 
 /-- [commonware_verification_qmdb::index_spec::Chains]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 53:0-55:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 55:0-57:1 -/
 structure index_spec.Chains where
   chain : Option (alloc.vec.Vec Std.U64)
 
 /-- [commonware_verification_qmdb::index_spec::Uncounted]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 82:0-82:28 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 84:0-84:28 -/
 @[reducible]
 def index_spec.Uncounted := Unit
 
 /-- [commonware_verification_qmdb::index_spec::Slot]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 32:0-34:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 34:0-36:1 -/
 structure index_spec.Slot where
   value : Std.U64
 

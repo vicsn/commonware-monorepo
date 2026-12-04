@@ -3,10 +3,10 @@ module
 public import CommonwareQmdb.Gen.Funs
 import all Aeneas.Std.Scalar.SaturatingOps
 
-/-! # The floor invariant
+/-! # The floor walk's methods
 
-Proves `floor_walk` of `spec/claims.rs` about production's floor walk (`floor/walk.rs`).
-Checked; nothing here is trusted.
+Proves the claims of `floor/spec/claims.rs` about production's floor walk (`floor/walk.rs`):
+what each method guarantees from any walk state. Checked; nothing here is trusted.
 -/
 
 @[expose] public section
@@ -30,7 +30,8 @@ theorem sat_add_val (x y : Std.U64) :
 
 @[step]
 theorem walk_new_spec (floor tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) (h : floor ≤ tip) :
-    walk.Walk.new floor tip entries skips ⦃ w => w.floor = floor ∧ floor ≤ w.«end» ∧ w.«end» ≤ tip ⦄ := by
+    walk.Walk.new floor tip entries skips ⦃ w => w.floor = floor ∧ floor ≤ w.«end» ∧ w.«end» ≤ tip ∧
+      w.entries = entries ∧ w.skips = skips ⦄ := by
   unfold walk.Walk.new
   simp only [Std.lift]
   step*
@@ -50,110 +51,57 @@ theorem walk_reach_spec (w : walk.Walk) (loc : Std.U64) (h : w.floor ≤ loc) :
 
 @[step]
 theorem walk_exhaust_spec (w : walk.Walk) (h : w.floor ≤ w.«end») :
-    walk.Walk.exhaust w ⦃ r => r.«end» = w.«end» ∧ w.floor ≤ r.floor ∧ r.floor ≤ w.«end» ⦄ := by
+    walk.Walk.exhaust w ⦃ r => r.«end» = w.«end» ∧ r.entries = w.entries ∧ w.floor ≤ r.floor ∧
+      r.floor ≤ w.«end» ⦄ := by
   unfold walk.Walk.exhaust
   step*
   split <;> step* <;> simp <;> scalar_tac
 
 @[step]
 theorem walk_decide_spec (w : walk.Walk) (h : 0 < w.entries.val) (h2 : w.floor.val < U64.max) :
-    walk.Walk.decide w ⦃ r => r.floor.val = w.floor.val + 1 ∧ r.«end» = w.«end» ⦄ := by
+    walk.Walk.decide w ⦃ r => r.floor.val = w.floor.val + 1 ∧ r.«end» = w.«end» ∧
+      r.entries.val = w.entries.val - 1 ⦄ := by
   unfold walk.Walk.decide
   step*
 
-theorem mono_le (a : List Std.U64)
-    (hmono : ∀ j k, (hjk : j < k) → (hk : k < a.length) →
-      (a[j]'(by omega)).val < (a[k]'hk).val)
-    (i j : Nat) (hij : i ≤ j) (hj : j < a.length) :
-    (a[i]'(by omega)).val ≤ (a[j]'hj).val := by
-  rcases Nat.eq_or_lt_of_le hij with h | h
-  · subst h; exact le_refl _
-  · exact le_of_lt (hmono i j h hj)
+theorem walk_starts_true (floor tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
+    claims.walk_starts floor tip entries skips ⦃ r => r = true ⦄ := by
+  unfold claims.walk_starts
+  split
+  · simp
+  · step*
 
-theorem drive_loop_spec (w : walk.Walk) (a : Slice Std.U64) (stops : Slice Bool) (i : Std.Usize)
-    (walking : Bool)
-    (hlen : stops.val.length = a.val.length)
-    (hi : i.val ≤ a.val.length)
-    (hw2 : w.floor ≤ w.«end»)
-    (hmono : ∀ j k, (hjk : j < k) → (hk : k < a.val.length) →
-      (a.val[j]'(by omega)).val < (a.val[k]'hk).val)
-    (hge : ∀ j, i.val ≤ j → (hj : j < a.val.length) → w.floor.val ≤ (a.val[j]'hj).val) :
-    drive_loop w a stops i walking ⦃ r => w.floor ≤ r.2.floor ∧ r.2.floor ≤ w.«end» ∧
-      ∀ j, r.1.val ≤ j → (hj : j < a.val.length) → r.2.floor.val ≤ (a.val[j]'hj).val ⦄ := by
-  unfold drive_loop
-  step*
-  all_goals first | done | (
-    intro j hij hj
-    have key := mono_le a.val hmono i.val j hij hj
-    subst i2_post
-    first
-      | (have := b_post2 ‹_›; scalar_tac)
-      | scalar_tac)
-termination_by (a.length - i.val) * 2 + (if walking then 1 else 0)
-decreasing_by all_goals (simp_wf; split <;> first | omega | scalar_tac)
-theorem at_or_above_loop_true (a : Slice Std.U64) (fl : Std.U64) (i : Std.Usize)
-    (h : ∀ j, i.val ≤ j → (hj : j < a.length) → fl.val ≤ (a.val[j]'hj).val) :
-    at_or_above_loop a fl i ⦃ r => r = true ⦄ := by
-  unfold at_or_above_loop
-  step*
-termination_by a.length - i.val
-decreasing_by scalar_decr_tac
+theorem reach_stops_at_true (floor «end» : Std.U64) (entries : Std.Usize) (skips loc : Std.U64) :
+    claims.reach_stops_at floor «end» entries skips loc ⦃ r => r = true ⦄ := by
+  unfold claims.reach_stops_at
+  split
+  · simp
+  · split
+    · simp
+    · step with walk_reach_spec
+      cases reached
+      · have := reached_post1 rfl
+        have hne : walk1.floor ≠ loc := by intro h; rw [h] at this; scalar_tac
+        have hle : walk1.floor.val ≤ loc.val := by scalar_tac
+        simp [end_post, entries_post, hne, this.1, hle]
+      · have := reached_post rfl
+        have hle : floor.val ≤ loc.val := by scalar_tac
+        simp [end_post, entries_post, this, hle]
 
-theorem ascending_within_loop_true (a : Slice Std.U64) (fl tip : Std.U64) (i : Std.Usize) :
-    ascending_within_loop a fl tip i ⦃ r => r = true → ∀ j, i.val ≤ j → (hj : j < a.val.length) →
-      fl.val ≤ (a.val[j]'hj).val ∧ (a.val[j]'hj).val < tip.val ∧
-      (0 < j → (a.val[j-1]'(by omega)).val < (a.val[j]'hj).val) ⦄ := by
-  unfold ascending_within_loop
-  step*
-termination_by a.length - i.val
-decreasing_by all_goals (simp_wf; scalar_decr_tac)
+theorem decide_passes_one_true (floor «end» : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
+    claims.decide_passes_one floor «end» entries skips ⦃ r => r = true ⦄ := by
+  unfold claims.decide_passes_one
+  split
+  · simp
+  · split
+    · simp
+    · step*
 
-theorem mono_of_adj (l : List Std.U64)
-    (h : ∀ j, (hj : j < l.length) → 0 < j → (l[j-1]'(by omega)).val < (l[j]'hj).val) :
-    ∀ j k, (hjk : j < k) → (hk : k < l.length) → (l[j]'(by omega)).val < (l[k]'hk).val := by
-  intro j k hjk hk
-  induction k, hjk using Nat.le_induction with
-  | base => have := h (j+1) hk (by omega); simpa using this
-  | succ k hjk ih =>
-    have h1 := ih (by omega)
-    have h2 := h (k+1) hk (by omega)
-    simp at h2
-    omega
-
-@[step]
-theorem ascending_within_spec (a : Slice Std.U64) (fl tip : Std.U64) :
-    ascending_within a fl tip ⦃ r => r = true → ∀ j, (hj : j < a.val.length) →
-      fl.val ≤ (a.val[j]'hj).val ∧ (a.val[j]'hj).val < tip.val ∧
-      (0 < j → (a.val[j-1]'(by omega)).val < (a.val[j]'hj).val) ⦄ := by
-  unfold ascending_within
-  have := ascending_within_loop_true a fl tip 0#usize
-  exact Std.WP.spec_mono this (fun r hr h j hj => hr h j (by simp) hj)
-
-@[step]
-theorem at_or_above_spec (a : Slice Std.U64) (from_ : Std.Usize) (fl : Std.U64)
-    (h : ∀ j, from_.val ≤ j → (hj : j < a.length) → fl.val ≤ (a.val[j]'hj).val) :
-    at_or_above a from_ fl ⦃ r => r = true ⦄ := by
-  unfold at_or_above
-  exact at_or_above_loop_true a fl from_ h
-
-@[step]
-theorem drive_spec (w : walk.Walk) (a : Slice Std.U64) (stops : Slice Bool)
-    (hlen : stops.val.length = a.val.length)
-    (hw2 : w.floor ≤ w.«end»)
-    (hmono : ∀ j k, (hjk : j < k) → (hk : k < a.val.length) →
-      (a.val[j]'(by omega)).val < (a.val[k]'hk).val)
-    (hge : ∀ j, (hj : j < a.val.length) → w.floor.val ≤ (a.val[j]'hj).val) :
-    drive w a stops ⦃ r => w.floor ≤ r.2.floor ∧ r.2.floor ≤ w.«end» ∧
-      ∀ j, r.1.val ≤ j → (hj : j < a.val.length) → r.2.floor.val ≤ (a.val[j]'hj).val ⦄ := by
-  unfold drive
-  step*
-  exact drive_loop_spec w a stops 0#usize _ hlen (by simp) hw2 hmono (fun j _ hj => hge j hj)
-
-theorem floor_walk_true (floor tip : Std.U64) (entries : Std.Usize) (skips : Std.U64)
-    (active : Slice Std.U64) (stops : Slice Bool) :
-    claims.floor_walk floor tip entries skips active stops ⦃ r => r = true ⦄ := by
-  unfold claims.floor_walk
-  step*
-  all_goals first | done | (exact mono_of_adj _ (fun j hj h0 => (b_post ‹_› j hj).2.2 h0))
+theorem exhaust_within_true (floor «end» : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
+    claims.exhaust_within floor «end» entries skips ⦃ r => r = true ⦄ := by
+  unfold claims.exhaust_within
+  split
+  · simp
+  · step*
 
 end commonware_verification_qmdb.spec

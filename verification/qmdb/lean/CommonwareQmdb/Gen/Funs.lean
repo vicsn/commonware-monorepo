@@ -719,14 +719,14 @@ def chain.Values.next_value
   | some _ => ok (o, { self with head := o1 })
 
 /-- [commonware_verification_qmdb::index_spec::too_long]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 288:0-290:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 222:0-224:1 -/
 def index_spec.too_long (chain1 : Slice Std.U64) : RustM Bool := do
   let i := Slice.len chain1
   let i1 ← core.num.Usize.MAX - 2#usize
   ok (i > i1)
 
 /-- [commonware_verification_qmdb::index_spec::same_values]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 276:4-283:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 210:4-217:1 -/
 @[rust_loop]
 def index_spec.same_values_loop
   (a : Slice Std.U64) (b : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
@@ -743,7 +743,7 @@ def index_spec.same_values_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_spec::same_values]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 271:0-283:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 205:0-217:1 -/
 def index_spec.same_values
   (a : Slice Std.U64) (b : Slice Std.U64) : RustM Bool := do
   let i := Slice.len a
@@ -753,7 +753,7 @@ def index_spec.same_values
   else index_spec.same_values_loop a b 0#usize
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::chain]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 73:4-78:5
+    Source: 'src/../../../storage/src/index/spec.rs', lines 75:4-80:5
     Visibility: public -/
 def
   index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain
@@ -763,7 +763,7 @@ def
   | some chain1 => ok (alloc.vec.Vec.deref chain1)
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::put]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 69:4-71:5
+    Source: 'src/../../../storage/src/index/spec.rs', lines 71:4-73:5
     Visibility: public -/
 def
   index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.put
@@ -773,7 +773,7 @@ def
   ok { chain := (some chain1) }
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::take]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 62:4-67:5
+    Source: 'src/../../../storage/src/index/spec.rs', lines 64:4-69:5
     Visibility: public -/
 def
   index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.take
@@ -786,7 +786,7 @@ def
   | some chain1 => ok (chain1, { chain := o1 })
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}::is_empty]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 58:4-60:5
+    Source: 'src/../../../storage/src/index/spec.rs', lines 60:4-62:5
     Visibility: public -/
 def
   index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.is_empty
@@ -794,7 +794,7 @@ def
   ok (core.option.Option.is_none self.chain)
 
 /-- Trait implementation: [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_spec::Chains}]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 57:0-79:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 59:0-81:1 -/
 @[reducible]
 def
   index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
@@ -810,7 +810,7 @@ def
 }
 
 /-- [commonware_verification_qmdb::index_spec::values]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 150:4-155:5 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 144:4-149:5 -/
 @[rust_loop]
 def index_spec.values_loop
   (seen : alloc.vec.Vec Std.U64)
@@ -832,7 +832,7 @@ def index_spec.values_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_spec::values]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 146:0-157:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 140:0-151:1 -/
 def index_spec.values
   (head : Option Std.U64) (overflow : index_spec.Chains) :
   RustM (alloc.vec.Vec Std.U64)
@@ -845,7 +845,7 @@ def index_spec.values
     true
 
 /-- [commonware_verification_qmdb::index_spec::chains]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 94:0-100:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 96:0-102:1 -/
 def index_spec.chains
   (chain1 : alloc.vec.Vec Std.U64) : RustM index_spec.Chains := do
   let i := alloc.vec.Vec.len chain1
@@ -854,7 +854,7 @@ def index_spec.chains
   else ok { chain := (some chain1) }
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}::key_removed]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 89:4-89:28
+    Source: 'src/../../../storage/src/index/spec.rs', lines 91:4-91:28
     Visibility: public -/
 def
   index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.key_removed
@@ -862,7 +862,7 @@ def
   ok ()
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}::item_removed]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 87:4-87:29
+    Source: 'src/../../../storage/src/index/spec.rs', lines 89:4-89:29
     Visibility: public -/
 def
   index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_removed
@@ -870,7 +870,7 @@ def
   ok ()
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}::item_added]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 85:4-85:27
+    Source: 'src/../../../storage/src/index/spec.rs', lines 87:4-87:27
     Visibility: public -/
 def
   index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_added
@@ -878,7 +878,7 @@ def
   ok ()
 
 /-- Trait implementation: [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_spec::Uncounted}]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 84:0-90:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 86:0-92:1 -/
 @[reducible]
 def index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally :
   chain.Tally index_spec.Uncounted := {
@@ -891,7 +891,7 @@ def index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally :
 }
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::remove]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 49:4-49:22
+    Source: 'src/../../../storage/src/index/spec.rs', lines 51:4-51:22
     Visibility: public -/
 def
   index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.remove
@@ -899,7 +899,7 @@ def
   ok ()
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::get_mut]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 45:4-47:5
+    Source: 'src/../../../storage/src/index/spec.rs', lines 47:4-49:5
     Visibility: public -/
 def
   index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get_mut
@@ -910,7 +910,7 @@ def
   ok (self.value, back)
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::get]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 41:4-43:5
+    Source: 'src/../../../storage/src/index/spec.rs', lines 43:4-45:5
     Visibility: public -/
 def
   index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.get
@@ -918,7 +918,7 @@ def
   ok self.value
 
 /-- [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}::key]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 39:4-39:20
+    Source: 'src/../../../storage/src/index/spec.rs', lines 41:4-41:20
     Visibility: public -/
 def
   index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.key
@@ -926,7 +926,7 @@ def
   ok ()
 
 /-- Trait implementation: [commonware_verification_qmdb::index_spec::{impl commonware_verification_qmdb::chain::IndexEntry<u64, ()> for commonware_verification_qmdb::index_spec::Slot}]
-    Source: 'src/../../../storage/src/index/spec.rs', lines 36:0-50:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 38:0-52:1 -/
 @[reducible]
 def index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple :
   chain.IndexEntry index_spec.Slot Std.U64 Unit := {
@@ -942,7 +942,7 @@ def index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple :
 }
 
 /-- [commonware_verification_qmdb::index_spec::visit]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 130:8-135:9 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 124:8-129:9 -/
 @[rust_loop]
 def index_spec.visit_loop
   (back : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
@@ -978,7 +978,7 @@ def index_spec.visit_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_spec::visit]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 124:0-143:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 118:0-137:1 -/
 def index_spec.visit
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) :
   RustM (alloc.vec.Vec Std.U64)
@@ -1010,7 +1010,7 @@ def index_spec.visit
   | some entry => alloc.vec.Vec.push seen entry.value
 
 /-- [commonware_verification_qmdb::index_spec::order]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 107:4-110:5 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 109:4-112:5 -/
 @[rust_loop]
 def index_spec.order_loop
   (chain1 : Slice Std.U64) (out : alloc.vec.Vec Std.U64) (i : Std.Usize) :
@@ -1026,7 +1026,7 @@ def index_spec.order_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_spec::order]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 103:0-112:1 -/
+    Source: 'src/../../../storage/src/index/spec.rs', lines 105:0-114:1 -/
 def index_spec.order
   (head : Std.U64) (chain1 : Slice Std.U64) :
   RustM (alloc.vec.Vec Std.U64)
@@ -1036,7 +1036,7 @@ def index_spec.order
   index_spec.order_loop chain1 out i
 
 /-- [commonware_verification_qmdb::index_spec::claims::chain_visits]:
-    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 14:0-23:1 -/
+    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 14:0-24:1 -/
 def index_spec.claims.chain_visits
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) : RustM Bool := do
   let s := alloc.vec.Vec.deref chain1
@@ -1062,127 +1062,107 @@ def index_spec.claims.chain_visits
       index_spec.same_values s4 s5
     else ok false
 
-/-- [commonware_verification_qmdb::index_spec::same_location]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 293:0-299:1 -/
-def index_spec.same_location
-  (a : Option Std.U64) (b : Option Std.U64) : RustM Bool := do
-  match a with
-  | none => match b with
-            | none => ok true
-            | some _ => ok false
-  | some a1 => match b with
-               | none => ok false
-               | some b1 => ok (a1 = b1)
-
-/-- [commonware_verification_qmdb::index_spec::keyed]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 236:4-243:1 -/
+/-- [commonware_verification_qmdb::index_spec::updated]: loop 0:
+    Source: 'src/../../../storage/src/index/spec.rs', lines 163:8-168:9 -/
 @[rust_loop]
-def index_spec.keyed_loop
-  (list : Slice Std.U64) (keys : Slice Std.U64) (i : Std.Usize) :
-  RustM Bool
+def index_spec.updated_loop
+  (back : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
+  index_spec.Uncounted Unit → index_spec.Chains) (steps : Std.Usize)
+  (cursor : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
+  index_spec.Uncounted Unit) (stepped : Std.Usize) :
+  RustM ((Option index_spec.Slot) × index_spec.Chains × (Option
+    (alloc.vec.Vec Std.U64)) × chain.State × index_spec.Uncounted ×
+    (index_spec.Chains → index_spec.Chains))
   := do
-  let i1 := Slice.len list
-  if i < i1
+  if stepped < steps
   then
-    let i2 ← Slice.index_usize list i
-    let i3 := Slice.len keys
-    let i4 ← lift (UScalar.cast .U64 i3)
-    if i2 >= i4
-    then ok false
-    else let i5 ← i + 1#usize
-         index_spec.keyed_loop list keys i5
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_spec::keyed]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 234:0-243:1 -/
-@[reducible]
-def index_spec.keyed
-  (list : Slice Std.U64) (keys : Slice Std.U64) : RustM Bool := do
-  index_spec.keyed_loop list keys 0#usize
-
-/-- [commonware_verification_qmdb::index_spec::first_with]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 224:4-231:1 -/
-@[rust_loop]
-def index_spec.first_with_loop
-  (list : Slice Std.U64) (keys : Slice Std.U64) (key : Std.U64) (i : Std.Usize)
-  :
-  RustM (Option Std.U64)
-  := do
-  let i1 := Slice.len list
-  if i < i1
-  then
-    let i2 ← Slice.index_usize list i
-    let i3 ← lift (UScalar.cast .Usize i2)
-    let i4 ← Slice.index_usize keys i3
-    if i4 = key
-    then ok (some i2)
-    else let i5 ← i + 1#usize
-         index_spec.first_with_loop list keys key i5
-  else ok none
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_spec::first_with]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 222:0-231:1 -/
-@[reducible]
-def index_spec.first_with
-  (list : Slice Std.U64) (keys : Slice Std.U64) (key : Std.U64) :
-  RustM (Option Std.U64)
-  := do
-  index_spec.first_with_loop list keys key 0#usize
-
-/-- [commonware_verification_qmdb::index_spec::copied]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 115:0-120:1 -/
-def index_spec.copied (value : Option Std.U64) : RustM (Option Std.U64) := do
-  match value with
-  | none => ok none
-  | some _ => ok value
-
-/-- [commonware_verification_qmdb::index_spec::get]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 164:4-174:5 -/
-@[rust_loop]
-def index_spec.get_loop
-  (keys : Slice Std.U64) (key : Std.U64)
-  (values : chain.Values Unit Std.U64 index_spec.Chains)
-  (found : Option Std.U64) (walking : Bool) :
-  RustM (Option Std.U64)
-  := do
-  if walking
-  then
-    let (o, values1) ←
-      chain.Values.next_value
+    let (o, cursor1, next_back) ←
+      chain.Cursor.next
+        index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
         index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-        { values with key := () }
-    let o1 ← index_spec.copied o
-    match o1 with
-    | none => index_spec.get_loop keys key values1 found false
-    | some location =>
-      let i ← lift (UScalar.cast .Usize location)
-      let i1 ← Slice.index_usize keys i
-      if i1 = key
-      then index_spec.get_loop keys key values1 o1 false
-      else index_spec.get_loop keys key values1 found walking
-  else ok found
+        index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+        cursor
+    match o with
+    | none =>
+      index_spec.updated_loop
+        (fun c => back { cursor with overflow := (next_back c).overflow })
+        steps cursor1 steps
+    | some _ =>
+      let stepped1 ← stepped + 1#usize
+      index_spec.updated_loop
+        (fun c => back { cursor with overflow := (next_back c).overflow })
+        steps cursor1 stepped1
+  else
+    ok (cursor.entry, cursor.overflow, cursor.taken, cursor.state,
+      cursor.tally, fun c => back { cursor with overflow := c })
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::index_spec::get]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 160:0-176:1 -/
-def index_spec.get
-  (head : Option Std.U64) (overflow : index_spec.Chains) (keys : Slice Std.U64)
-  (key : Std.U64) :
-  RustM (Option Std.U64)
+/-- [commonware_verification_qmdb::index_spec::updated]:
+    Source: 'src/../../../storage/src/index/spec.rs', lines 157:0-177:1 -/
+def index_spec.updated
+  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
+  (new : Std.U64) :
+  RustM ((Option Std.U64) × index_spec.Chains)
   := do
-  let values ←
-    chain.Values.new
+  let overflow ← index_spec.chains chain1
+  let (cursor, new_back) ←
+    chain.Cursor.new
+      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
       index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-      head overflow ()
-  index_spec.get_loop keys key { values with key := () } none true
+      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      { value := head } overflow ()
+  let (o, c, o1, s, u, back) ←
+    index_spec.updated_loop (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
+                                       c2) steps cursor 0#usize
+  let (cursor1, update_back) ←
+    chain.Cursor.update
+      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
+      { entry := o, overflow := c, taken := o1, state := s, tally := u } new
+  let (cursor2, finish_back) ←
+    chain.Cursor.finish
+      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor1
+  let (o2, c1, take_entry_back) ←
+    chain.Cursor.take_entry
+      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor2
+  match o2 with
+  | none =>
+    let c2 :=
+      back
+        (update_back
+          {
+            cursor1
+              with
+              overflow :=
+                (finish_back
+                  { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
+          }).overflow
+    let overflow1 := new_back { cursor with overflow := c2 }
+    ok (none, overflow1)
+  | some entry =>
+    let c2 :=
+      back
+        (update_back
+          {
+            cursor1
+              with
+              overflow :=
+                (finish_back
+                  { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
+          }).overflow
+    let overflow1 := new_back { cursor with overflow := c2 }
+    ok (some entry.value, overflow1)
 
-/-- [commonware_verification_qmdb::index_spec::claims::translated_get]:
-    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 27:0-39:1 -/
-def index_spec.claims.translated_get
-  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (keys : Slice Std.U64)
-  (key : Std.U64) :
+/-- [commonware_verification_qmdb::index_spec::claims::update_replaces]:
+    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 30:0-40:1 -/
+def index_spec.claims.update_replaces
+  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
+  (new : Std.U64) :
   RustM Bool
   := do
   let s := alloc.vec.Vec.deref chain1
@@ -1190,88 +1170,40 @@ def index_spec.claims.translated_get
   if b
   then ok true
   else
-    let s1 := alloc.vec.Vec.deref chain1
-    let list ← index_spec.order head s1
-    let s2 := alloc.vec.Vec.deref list
-    let b1 ← index_spec.keyed s2 keys
-    if b1
-    then
-      let c ← index_spec.chains chain1
-      let o ← index_spec.get (some head) c keys key
-      let s3 := alloc.vec.Vec.deref list
-      let o1 ← index_spec.first_with s3 keys key
-      index_spec.same_location o o1
-    else ok true
+    if steps = 0#usize
+    then ok true
+    else
+      let i := alloc.vec.Vec.len chain1
+      let i1 ← i + 1#usize
+      if steps > i1
+      then ok true
+      else
+        let s1 := alloc.vec.Vec.deref chain1
+        let expected ← index_spec.order head s1
+        let i2 ← steps - 1#usize
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            Std.U64) expected i2
+        let (o, overflow) ← index_spec.updated head chain1 steps new
+        match o with
+        | none => ok false
+        | some _ =>
+          let v ← index_spec.values o overflow
+          let s2 := alloc.vec.Vec.deref v
+          let expected1 := index_mut_back new
+          let s3 := alloc.vec.Vec.deref expected1
+          index_spec.same_values s2 s3
 
-/-- [commonware_verification_qmdb::index_spec::unique_from]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 261:4-268:1 -/
+/-- [commonware_verification_qmdb::index_spec::appended]: loop 0:
+    Source: 'src/../../../storage/src/index/spec.rs', lines 188:8-193:9 -/
 @[rust_loop]
-def index_spec.unique_from_loop
-  (list : Slice Std.U64) (keys : Slice Std.U64) (i : Std.Usize) (j : Std.Usize)
-  :
-  RustM Bool
-  := do
-  let i1 := Slice.len list
-  if j < i1
-  then
-    let i2 ← Slice.index_usize list i
-    let i3 ← lift (UScalar.cast .Usize i2)
-    let i4 ← Slice.index_usize keys i3
-    let i5 ← Slice.index_usize list j
-    let i6 ← lift (UScalar.cast .Usize i5)
-    let i7 ← Slice.index_usize keys i6
-    if i4 = i7
-    then ok false
-    else let j1 ← j + 1#usize
-         index_spec.unique_from_loop list keys i j1
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_spec::unique_from]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 259:0-268:1 -/
-def index_spec.unique_from
-  (list : Slice Std.U64) (keys : Slice Std.U64) (i : Std.Usize) :
-  RustM Bool
-  := do
-  let j ← i + 1#usize
-  index_spec.unique_from_loop list keys i j
-
-/-- [commonware_verification_qmdb::index_spec::distinct]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 249:4-256:1 -/
-@[rust_loop]
-def index_spec.distinct_loop
-  (list : Slice Std.U64) (keys : Slice Std.U64) (i : Std.Usize) :
-  RustM Bool
-  := do
-  let i1 := Slice.len list
-  if i < i1
-  then
-    let b ← index_spec.unique_from list keys i
-    if b
-    then let i2 ← i + 1#usize
-         index_spec.distinct_loop list keys i2
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::index_spec::distinct]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 247:0-256:1 -/
-@[reducible]
-def index_spec.distinct
-  (list : Slice Std.U64) (keys : Slice Std.U64) : RustM Bool := do
-  index_spec.distinct_loop list keys 0#usize
-
-/-- [commonware_verification_qmdb::index_spec::update]: loop 0:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 194:8-206:9 -/
-@[rust_loop]
-def index_spec.update_loop
+def index_spec.appended_loop
   (back : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit → index_spec.Chains) (keys : Slice Std.U64)
-  (key : Std.U64)
+  index_spec.Uncounted Unit → index_spec.Chains)
   (cursor : chain.Cursor Std.U64 index_spec.Slot index_spec.Chains
-  index_spec.Uncounted Unit) (found : Bool) (walking : Bool) :
+  index_spec.Uncounted Unit) (walking : Bool) :
   RustM ((Option index_spec.Slot) × index_spec.Chains × (Option
-    (alloc.vec.Vec Std.U64)) × chain.State × index_spec.Uncounted × Bool ×
+    (alloc.vec.Vec Std.U64)) × chain.State × index_spec.Uncounted ×
     (index_spec.Chains → index_spec.Chains))
   := do
   if walking
@@ -1284,37 +1216,22 @@ def index_spec.update_loop
         cursor
     match o with
     | none =>
-      index_spec.update_loop
-        (fun c => back { cursor with overflow := (next_back c).overflow }) keys
-        key cursor1 found false
-    | some location =>
-      if walking
-      then
-        let i ← lift (UScalar.cast .Usize location)
-        let i1 ← Slice.index_usize keys i
-        if i1 = key
-        then
-          index_spec.update_loop
-            (fun c => back { cursor with overflow := (next_back c).overflow })
-            keys key cursor1 true false
-        else
-          index_spec.update_loop
-            (fun c => back { cursor with overflow := (next_back c).overflow })
-            keys key cursor1 found walking
-      else
-        index_spec.update_loop
-          (fun c => back { cursor with overflow := (next_back c).overflow })
-          keys key cursor1 found walking
+      index_spec.appended_loop
+        (fun c => back { cursor with overflow := (next_back c).overflow })
+        cursor1 false
+    | some _ =>
+      index_spec.appended_loop
+        (fun c => back { cursor with overflow := (next_back c).overflow })
+        cursor1 walking
   else
     ok (cursor.entry, cursor.overflow, cursor.taken, cursor.state,
-      cursor.tally, found, fun c => back { cursor with overflow := c })
+      cursor.tally, fun c => back { cursor with overflow := c })
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::index_spec::update]:
-    Source: 'src/../../../storage/src/index/spec.rs', lines 181:0-219:1 -/
-def index_spec.update
-  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (keys : Slice Std.U64)
-  (key : Std.U64) (new : Std.U64) :
+/-- [commonware_verification_qmdb::index_spec::appended]:
+    Source: 'src/../../../storage/src/index/spec.rs', lines 182:0-202:1 -/
+def index_spec.appended
+  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
   RustM ((Option Std.U64) × index_spec.Chains)
   := do
   let overflow ← index_spec.chains chain1
@@ -1324,69 +1241,57 @@ def index_spec.update
       index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
       { value := head } overflow ()
-  let (o, c, o1, s, u, found, back) ←
-    index_spec.update_loop (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
-                                      c2) keys key cursor false true
-  let (o2, c1, o3, s1, u1, back1) ←
-    if found
-    then
-      do
-      let (cursor1, update_back) ←
-        chain.Cursor.update
-          index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-          index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-          index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
-          { entry := o, overflow := c, taken := o1, state := s, tally := u }
-          new
-      ok (cursor1.entry, cursor1.overflow, cursor1.taken, cursor1.state,
-        cursor1.tally,
-        fun c2 => (update_back { cursor1 with overflow := c2 }).overflow)
-    else
-      do
-      let (cursor1, insert_back) ←
-        chain.Cursor.insert
-          index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-          index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-          index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
-          { entry := o, overflow := c, taken := o1, state := s, tally := u }
-          new
-      ok (cursor1.entry, cursor1.overflow, cursor1.taken, cursor1.state,
-        cursor1.tally,
-        fun c2 => (insert_back { cursor1 with overflow := c2 }).overflow)
-  let (cursor1, finish_back) ←
-    chain.Cursor.finish
+  let (o, c, o1, s, u, back) ←
+    index_spec.appended_loop (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
+                                        c2) cursor true
+  let (cursor1, insert_back) ←
+    chain.Cursor.insert
       index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
       index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally
-      { entry := o2, overflow := c1, taken := o3, state := s1, tally := u1 }
-  let (o4, c2, take_entry_back) ←
-    chain.Cursor.take_entry
+      { entry := o, overflow := c, taken := o1, state := s, tally := u } new
+  let (cursor2, finish_back) ←
+    chain.Cursor.finish
       index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
       index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor1
-  match o4 with
+  let (o2, c1, take_entry_back) ←
+    chain.Cursor.take_entry
+      index_spec.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+      index_spec.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+      index_spec.Uncounted.Insts.Commonware_verification_qmdbChainTally cursor2
+  match o2 with
   | none =>
-    let c3 :=
-      back1
-        (finish_back
-          { cursor1 with overflow := (take_entry_back c2).overflow }).overflow
-    let c4 := back c3
-    let overflow1 := new_back { cursor with overflow := c4 }
+    let c2 :=
+      back
+        (insert_back
+          {
+            cursor1
+              with
+              overflow :=
+                (finish_back
+                  { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
+          }).overflow
+    let overflow1 := new_back { cursor with overflow := c2 }
     ok (none, overflow1)
   | some entry =>
-    let c3 :=
-      back1
-        (finish_back
-          { cursor1 with overflow := (take_entry_back c2).overflow }).overflow
-    let c4 := back c3
-    let overflow1 := new_back { cursor with overflow := c4 }
+    let c2 :=
+      back
+        (insert_back
+          {
+            cursor1
+              with
+              overflow :=
+                (finish_back
+                  { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
+          }).overflow
+    let overflow1 := new_back { cursor with overflow := c2 }
     ok (some entry.value, overflow1)
 
-/-- [commonware_verification_qmdb::index_spec::claims::held_after]:
-    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 43:0-59:1 -/
-def index_spec.claims.held_after
-  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (keys : Slice Std.U64)
-  (key : Std.U64) (new : Std.U64) :
+/-- [commonware_verification_qmdb::index_spec::claims::insert_appends]:
+    Source: 'src/../../../storage/src/index/spec/claims.rs', lines 45:0-55:1 -/
+def index_spec.claims.insert_appends
+  (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
   RustM Bool
   := do
   let s := alloc.vec.Vec.deref chain1
@@ -1395,34 +1300,16 @@ def index_spec.claims.held_after
   then ok true
   else
     let s1 := alloc.vec.Vec.deref chain1
-    let list ← index_spec.order head s1
-    let s2 := alloc.vec.Vec.deref list
-    let b1 ← index_spec.keyed s2 keys
-    if b1
-    then
-      let i := Slice.len keys
-      let i1 ← lift (UScalar.cast .U64 i)
-      if new >= i1
-      then ok true
-      else
-        let i2 ← lift (UScalar.cast .Usize new)
-        let i3 ← Slice.index_usize keys i2
-        if i3 != key
-        then ok true
-        else
-          let s3 := alloc.vec.Vec.deref list
-          let b2 ← index_spec.distinct s3 keys
-          if b2
-          then
-            let (written, overflow) ←
-              index_spec.update head chain1 keys key new
-            match written with
-            | none => ok false
-            | some _ =>
-              let o ← index_spec.get written overflow keys key
-              index_spec.same_location o (some new)
-          else ok true
-    else ok true
+    let expected ← index_spec.order head s1
+    let expected1 ← alloc.vec.Vec.push expected new
+    let (o, overflow) ← index_spec.appended head chain1 new
+    match o with
+    | none => ok false
+    | some _ =>
+      let v ← index_spec.values o overflow
+      let s2 := alloc.vec.Vec.deref v
+      let s3 := alloc.vec.Vec.deref expected1
+      index_spec.same_values s2 s3
 
 /-- [commonware_verification_qmdb::ordered::exclusion::excludes]:
     Source: 'src/../../../storage/src/qmdb/current/ordered/exclusion.rs', lines 12:0-23:1 -/
@@ -1842,23 +1729,28 @@ def walk.Walk.new
   then ok { floor, «end» := reach, entries, skips }
   else ok { floor, «end» := tip, entries, skips }
 
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::exhaust]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-83:5 -/
-def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
-  let window ← self.end - self.floor
-  let gap ← if window < self.skips
-              then ok window
-              else ok self.skips
-  let i ← self.floor + gap
-  let i1 ← self.skips - gap
-  ok { self with floor := i, skips := i1 }
-
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::decide]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 48:4-51:5 -/
-def walk.Walk.decide (self : walk.Walk) : RustM walk.Walk := do
-  let i ← self.entries - 1#usize
-  let i1 ← self.floor + 1#u64
-  ok { self with floor := i1, entries := i }
+/-- [commonware_verification_qmdb::spec::claims::walk_starts]:
+    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 11:0-21:1 -/
+def spec.claims.walk_starts
+  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
+  RustM Bool
+  := do
+  if floor > tip
+  then ok true
+  else
+    let walk1 ← walk.Walk.new floor tip entries skips
+    if walk1.floor = floor
+    then
+      if floor <= walk1.end
+      then
+        if walk1.end <= tip
+        then
+          if walk1.entries = entries
+          then ok (walk1.skips = skips)
+          else ok false
+        else ok false
+      else ok false
+    else ok false
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reach]:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 35:4-45:5 -/
@@ -1873,150 +1765,98 @@ def walk.Walk.reach
     let i ← self.skips - gap
     ok (true, { self with floor := loc, skips := i })
 
-/-- [commonware_verification_qmdb::spec::drive]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/floor/spec.rs', lines 48:4-59:5 -/
-@[rust_loop]
-def spec.drive_loop
-  (walk1 : walk.Walk) (active : Slice Std.U64) (stops : Slice Bool)
-  (i : Std.Usize) (walking : Bool) :
-  RustM (Std.Usize × walk.Walk)
+/-- [commonware_verification_qmdb::spec::claims::reach_stops_at]:
+    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 26:0-42:1 -/
+def spec.claims.reach_stops_at
+  (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
+  (loc : Std.U64) :
+  RustM Bool
   := do
-  if walking
-  then
-    if walk1.entries > 0#usize
-    then
-      let i1 := Slice.len active
-      if i = i1
+  if loc < floor
+  then ok true
+  else
+    if loc >= «end»
+    then ok true
+    else
+      let (reached, walk1) ←
+        walk.Walk.reach { floor, «end», entries, skips } loc
+      if floor <= walk1.floor
       then
-        let walk2 ← walk.Walk.exhaust walk1
-        spec.drive_loop walk2 active stops i false
-      else
-        let i2 ← Slice.index_usize active i
-        if i2 >= walk1.end
+        if walk1.floor <= loc
         then
-          let walk2 ← walk.Walk.exhaust walk1
-          spec.drive_loop walk2 active stops i false
-        else
-          let (b, walk2) ← walk.Walk.reach walk1 i2
-          if b
+          if reached = (walk1.floor = loc)
           then
-            let b1 ← Slice.index_usize stops i
-            if b1
-            then spec.drive_loop walk2 active stops i false
-            else
-              let walk3 ← walk.Walk.decide walk2
-              let i3 ← i + 1#usize
-              spec.drive_loop walk3 active stops i3 walking
-          else spec.drive_loop walk2 active stops i false
-    else ok (i, walk1)
-  else ok (i, walk1)
-partial_fixpoint
+            if walk1.end = «end»
+            then ok (walk1.entries = entries)
+            else ok false
+          else ok false
+        else ok false
+      else ok false
 
-/-- [commonware_verification_qmdb::spec::drive]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec.rs', lines 45:0-61:1 -/
-def spec.drive
-  (walk1 : walk.Walk) (active : Slice Std.U64) (stops : Slice Bool) :
-  RustM (Std.Usize × walk.Walk)
-  := do
-  let b ← core.slice.Slice.is_empty active
-  spec.drive_loop walk1 active stops 0#usize (¬ b)
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::decide]:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 48:4-51:5 -/
+def walk.Walk.decide (self : walk.Walk) : RustM walk.Walk := do
+  let i ← self.entries - 1#usize
+  let i1 ← self.floor + 1#u64
+  ok { self with floor := i1, entries := i }
 
-/-- [commonware_verification_qmdb::spec::at_or_above]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/floor/spec.rs', lines 32:4-39:1 -/
-@[rust_loop]
-def spec.at_or_above_loop
-  (locations : Slice Std.U64) (floor : Std.U64) (i : Std.Usize) :
-  RustM Bool
-  := do
-  let i1 := Slice.len locations
-  if i < i1
-  then
-    let i2 ← Slice.index_usize locations i
-    if i2 < floor
-    then ok false
-    else let i3 ← i + 1#usize
-         spec.at_or_above_loop locations floor i3
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::spec::at_or_above]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec.rs', lines 30:0-39:1 -/
-@[reducible]
-def spec.at_or_above
-  (locations : Slice Std.U64) («from» : Std.Usize) (floor : Std.U64) :
-  RustM Bool
-  := do
-  spec.at_or_above_loop locations floor «from»
-
-/-- [commonware_verification_qmdb::spec::ascending_within]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/floor/spec.rs', lines 17:4-27:1 -/
-@[rust_loop]
-def spec.ascending_within_loop
-  (locations : Slice Std.U64) (floor : Std.U64) (tip : Std.U64) (i : Std.Usize)
+/-- [commonware_verification_qmdb::spec::claims::decide_passes_one]:
+    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 46:0-58:1 -/
+def spec.claims.decide_passes_one
+  (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
   :
   RustM Bool
   := do
-  let i1 := Slice.len locations
-  if i < i1
-  then
-    let i2 ← Slice.index_usize locations i
-    if i2 < floor
-    then ok false
-    else
-      if i2 >= tip
-      then ok false
-      else
-        if i > 0#usize
-        then
-          let i3 ← i - 1#usize
-          let i4 ← Slice.index_usize locations i3
-          if i4 >= i2
-          then ok false
-          else
-            let i5 ← i + 1#usize
-            spec.ascending_within_loop locations floor tip i5
-        else
-          let i3 ← i + 1#usize
-          spec.ascending_within_loop locations floor tip i3
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::spec::ascending_within]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec.rs', lines 15:0-27:1 -/
-@[reducible]
-def spec.ascending_within
-  (locations : Slice Std.U64) (floor : Std.U64) (tip : Std.U64) :
-  RustM Bool
-  := do
-  spec.ascending_within_loop locations floor tip 0#usize
-
-/-- [commonware_verification_qmdb::spec::claims::floor_walk]:
-    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 12:0-26:1 -/
-def spec.claims.floor_walk
-  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64)
-  (active : Slice Std.U64) (stops : Slice Bool) :
-  RustM Bool
-  := do
-  if floor > tip
+  if entries = 0#usize
   then ok true
   else
-    let b ← spec.ascending_within active floor tip
-    if b
-    then
-      let i := Slice.len stops
-      let i1 := Slice.len active
-      if i != i1
-      then ok true
-      else
-        let walk1 ← walk.Walk.new floor tip entries skips
-        let (decided, walk2) ← spec.drive walk1 active stops
-        if walk2.floor >= floor
+    if floor >= «end»
+    then ok true
+    else
+      let walk1 ← walk.Walk.decide { floor, «end», entries, skips }
+      let i ← floor + 1#u64
+      if walk1.floor = i
+      then
+        if walk1.floor <= «end»
         then
-          if walk2.floor <= tip
-          then spec.at_or_above active decided walk2.floor
+          if walk1.end = «end»
+          then let i1 ← entries - 1#usize
+               ok (walk1.entries = i1)
           else ok false
         else ok false
-    else ok true
+      else ok false
+
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::exhaust]:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-83:5 -/
+def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
+  let window ← self.end - self.floor
+  let gap ← if window < self.skips
+              then ok window
+              else ok self.skips
+  let i ← self.floor + gap
+  let i1 ← self.skips - gap
+  ok { self with floor := i, skips := i1 }
+
+/-- [commonware_verification_qmdb::spec::claims::exhaust_within]:
+    Source: 'src/../../../storage/src/qmdb/floor/spec/claims.rs', lines 62:0-74:1 -/
+def spec.claims.exhaust_within
+  (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
+  :
+  RustM Bool
+  := do
+  if floor > «end»
+  then ok true
+  else
+    let walk1 ← walk.Walk.exhaust { floor, «end», entries, skips }
+    if floor <= walk1.floor
+    then
+      if walk1.floor <= «end»
+      then
+        if walk1.end = «end»
+        then ok (walk1.entries = entries)
+        else ok false
+      else ok false
+    else ok false
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reachable]: loop 0:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 59:8-70:5 -/

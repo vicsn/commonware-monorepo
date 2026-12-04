@@ -14,7 +14,7 @@ pub(crate) struct Walk {
     /// Active updates left to decide.
     pub(crate) entries: usize,
     /// Inactive locations left to pass.
-    skips: u64,
+    pub(crate) skips: u64,
 }
 
 impl Walk {

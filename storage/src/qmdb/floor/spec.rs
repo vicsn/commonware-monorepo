@@ -1,61 +1,28 @@
 //! What production's floor walk guarantees, stated in Rust and proved in Lean.
 //!
-//! [`claims::floor_walk`] states the floor invariant about [`Walk`] (`walk.rs`), driven as
-//! `any`'s batch drives it. `verification/qmdb` compiles this module and `walk.rs` unchanged,
-//! extracts them to Lean with Aeneas and proves that every function of [`claims`] returns `true`
-//! on every input. An auditor reads only Rust: this file, [`claims`] and `walk.rs`. The code
-//! uses index loops and explicit matches, which Aeneas translates without hand-written models.
+//! Each function of [`claims`] states what one method of [`Walk`] (`walk.rs`) guarantees when it
+//! is called on any walk state, as a driver may call it. `verification/qmdb` compiles this module
+//! and `walk.rs` unchanged, extracts them to Lean with Aeneas and proves that every function of
+//! [`claims`] returns `true` on every input. An auditor reads only Rust: this file, [`claims`] and
+//! `walk.rs`.
+//!
+//! Together the claims give the floor invariant: the floor a walk reaches lies in `floor..=tip`
+//! and at or below every active update it did not decide. That holds for every driver that calls
+//! the methods as follows, which the drivers in `any`'s batch and in `store` do but which is not
+//! proved:
+//!
+//! - It starts the walk with [`Walk::new`] from a floor at or below every active update.
+//! - It calls [`Walk::reach`] with the active updates in ascending order, each at or above the
+//!   floor and below `end`, skipping none, and stops once `reach` returns `false`.
+//! - It calls [`Walk::decide`] only right after `reach` returned `true`, while entries remain.
+//! - It calls [`Walk::exhaust`] only when no active update remains in `floor..end`.
+//!
+//! Under these rules [`claims::reach_stops_at`] keeps the floor at or below the update just
+//! reached, and so below every later one; [`claims::decide_passes_one`] moves it just past the
+//! decided update, at or below the next; [`claims::exhaust_within`] keeps it at or below `end`,
+//! and so below every remaining update.
 
 #[path = "spec/claims.rs"]
 pub(crate) mod claims;
 
 use super::Walk;
-
-/// Whether `locations` ascend strictly and lie in `floor..tip`.
-pub(crate) fn ascending_within(locations: &[u64], floor: u64, tip: u64) -> bool {
-    let mut i = 0;
-    while i < locations.len() {
-        if locations[i] < floor || locations[i] >= tip {
-            return false;
-        }
-        if i > 0 && locations[i - 1] >= locations[i] {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-/// Whether every location of `locations` from index `from` on lies at or above `floor`.
-pub(crate) fn at_or_above(locations: &[u64], from: usize, floor: u64) -> bool {
-    let mut i = from;
-    while i < locations.len() {
-        if locations[i] < floor {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-/// Runs production's floor walk as `any`'s batch drives it, over `active`, the ascending
-/// locations of the active updates at or above the inherited floor and below the tip, when the
-/// policy stops at `active[i]` exactly if `stops[i]`. Returns how many leading updates the walk
-/// decided: each was rewritten at the tip or deleted.
-pub(crate) fn drive(walk: &mut Walk, active: &[u64], stops: &[bool]) -> usize {
-    let mut i = 0;
-    let mut walking = !active.is_empty();
-    while walking && walk.entries > 0 {
-        if i == active.len() || active[i] >= walk.end {
-            // No active update is left below the end of the walk's window.
-            walk.exhaust();
-            walking = false;
-        } else if !walk.reach(active[i]) || stops[i] {
-            walking = false;
-        } else {
-            walk.decide();
-            i += 1;
-        }
-    }
-    i
-}
