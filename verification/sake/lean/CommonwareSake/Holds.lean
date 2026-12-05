@@ -12,6 +12,7 @@ import CommonwareSake.Confirmation
 import CommonwareSake.Agreement
 import CommonwareSake.Erasure
 import CommonwareSake.Versions
+import CommonwareSake.Attack
 
 /-! # The theorems that `#check_claims` requires
 
@@ -93,5 +94,9 @@ theorem listener_rejects_other_version.holds : claim% listener_rejects_other_ver
 
 theorem dialer_rejects_other_version.holds : claim% dialer_rejects_other_version := by
   intros; apply dialer_rejects_other_version_true
+
+theorem unbound_keys_admit_man_in_the_middle.holds :
+    claim% unbound_keys_admit_man_in_the_middle := by
+  intros; apply unbound_keys_admit_man_in_the_middle_true
 
 end commonware_verification_sake.formal.claims

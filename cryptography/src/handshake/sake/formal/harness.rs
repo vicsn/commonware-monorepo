@@ -115,6 +115,179 @@ impl Fresh<usize> for Unavailable {
     }
 }
 
+/// A deliberately insecure instance: like [`Native`], but a transcript does not commit ephemeral
+/// keys, so each key travels beside the message its owner signs rather than inside it. This is
+/// the flaw of Dolev and Yao's example of a public-key protocol that encrypts a message and its
+/// sender's name separately: what is bound together can be taken apart and recombined.
+pub(crate) struct Unbound;
+
+impl Terms for Unbound {
+    type Transcript = Term;
+    type Confirmation = Term;
+    type Ephemeral = Term;
+    type Secret = usize;
+
+    fn time(&self, transcript: &mut Term, time_ms: u64) {
+        Native.time(transcript, time_ms);
+    }
+
+    fn ephemeral(&self, _transcript: &mut Term, _key: &Term) {}
+
+    fn public(&self, secret: &usize) -> Term {
+        Native.public(secret)
+    }
+
+    fn exchange(&self, transcript: &mut Term, secret: usize, peer: &Term) -> bool {
+        Native.exchange(transcript, secret, peer)
+    }
+
+    fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> Term {
+        Native.confirmation(transcript, label)
+    }
+
+    fn same(&self, a: &Term, b: &Term) -> bool {
+        Native.same(a, b)
+    }
+}
+
+/// A man in the middle between a dialer and a listener that run the production steps on
+/// `terms`, each expecting the other, with the dialer's ephemeral secret `0` and the listener's
+/// `1`. The attacker draws its own secrets `2` and `3` and knows only what it draws and the fields
+/// of the messages it intercepts. It forwards the dialer's `Syn` with its own ephemeral key `2`
+/// in place of the dialer's, and the listener's `SynAck` with its own key `3` in place of the
+/// listener's; it computes both secret transcripts by recipes, and sends each peer a confirmation
+/// of its own secret transcript.
+///
+/// Returns whether the attack succeeds: both peers finish, each believing it talks to the other,
+/// with different secret transcripts, both of which the attacker computes.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn man_in_the_middle<T>(
+    terms: &T,
+    namespace: u64,
+    early: bool,
+    dialer: u64,
+    listener: u64,
+    dialer_now: u64,
+    dialer_window: Window,
+    listener_now: u64,
+    listener_window: Window,
+) -> bool
+where
+    T: Terms<Transcript = Term, Confirmation = Term, Ephemeral = Term, Secret = usize>,
+{
+    let dialer_signer = Signer(dialer);
+    let listener_signer = Signer(listener);
+    let dialer_identity = model::identity(dialer);
+    let listener_identity = model::identity(listener);
+    let (secret, kept, syn) = rules::dial_start(
+        terms,
+        Context {
+            early,
+            transcript: model::start(namespace, early),
+            now: dialer_now,
+            window: Window {
+                start: dialer_window.start,
+                end: dialer_window.end,
+            },
+            signer: &dialer_signer,
+            peer: &listener_identity,
+        },
+        Draw(0),
+    );
+
+    // The attacker knows the dialer's key and signature and its own two fresh values.
+    let mut known = Vec::new();
+    known.push(syn.epk.clone());
+    known.push(syn.sig.clone());
+    known.push(Term::Fresh(2));
+    known.push(Term::Fresh(3));
+    let forged = Syn {
+        time_ms: syn.time_ms,
+        epk: match derive(&known, &model::Recipe::Ephemeral(Box::new(model::Recipe::Known(2)))) {
+            Some(epk) => epk,
+            None => return false,
+        },
+        sig: syn.sig,
+    };
+    let (answered, syn_ack) = match rules::listen_start(
+        terms,
+        Context {
+            early,
+            transcript: model::start(namespace, early),
+            now: listener_now,
+            window: listener_window,
+            signer: &listener_signer,
+            peer: &dialer_identity,
+        },
+        Draw(1),
+        &forged,
+    ) {
+        Ok(answer) => answer,
+        Err(_) => return false,
+    };
+
+    // It learns the listener's key, signature and confirmation, at positions 4, 5 and 6.
+    known.push(syn_ack.epk.clone());
+    known.push(syn_ack.sig.clone());
+    known.push(syn_ack.confirmation.clone());
+    let k = |n| Box::new(model::Recipe::Known(n));
+    // The dialer's secret transcript: what it signed, with its identity in V0, the listener's
+    // timestamp, and the secret of the dialer's key with the attacker's fresh value 3.
+    let signed = model::Recipe::Signed(k(1));
+    let dialer_kept = if early {
+        signed
+    } else {
+        model::Recipe::Commit(Box::new(signed), Box::new(model::Recipe::Identity(dialer)))
+    };
+    let dialer_secret = model::Recipe::Commit(
+        Box::new(model::Recipe::Commit(
+            Box::new(dialer_kept),
+            Box::new(model::Recipe::Time(syn_ack.time_ms)),
+        )),
+        Box::new(model::Recipe::Shared(k(3), k(0))),
+    );
+    // The listener's secret transcript: what it signed, and the secret of the listener's key with
+    // the attacker's fresh value 2.
+    let listener_secret = model::Recipe::Commit(
+        Box::new(model::Recipe::Signed(k(5))),
+        Box::new(model::Recipe::Shared(k(2), k(4))),
+    );
+    let (Some(dialer_knows), Some(listener_knows)) =
+        (derive(&known, &dialer_secret), derive(&known, &listener_secret))
+    else {
+        return false;
+    };
+    // It confirms each secret transcript under the last byte of production's label for it,
+    // `confirmation_l2d` and `confirmation_d2l`, as `Recipe::Code` would, and sends the dialer
+    // the ephemeral key of its fresh value 3.
+    let forged = SynAck {
+        time_ms: syn_ack.time_ms,
+        epk: Term::Ephemeral(3),
+        sig: syn_ack.sig,
+        confirmation: Term::Code(
+            Box::new(dialer_knows.clone()),
+            Box::new(Term::Label(b'd')),
+        ),
+    };
+    let dialed = match rules::dial_end(
+        terms,
+        secret,
+        kept,
+        &listener_identity,
+        &dialer_window,
+        &forged,
+    ) {
+        Ok((_, dialed)) => dialed,
+        Err(_) => return false,
+    };
+    let to_listener = Term::Code(Box::new(listener_knows.clone()), Box::new(Term::Label(b'l')));
+    let finished = match rules::listen_end(terms, answered, &to_listener) {
+        Some(finished) => finished,
+        None => return false,
+    };
+    dialed == dialer_knows && finished == listener_knows && dialed != finished
+}
+
 /// The signature in the `Syn` of a dialer that starts from `namespace`.
 pub(crate) fn dialer_signature(
     namespace: u64,

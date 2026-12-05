@@ -34,7 +34,8 @@ info: checked the claims [dial_accepts_inside_window,
  listener_rejects_other_version,
  listener_secrecy,
  listener_signature_binds,
- roles_sign_different_transcripts]
+ roles_sign_different_transcripts,
+ unbound_keys_admit_man_in_the_middle]
 of commonware_verification_sake.formal.claims
 -/
 #guard_msgs in

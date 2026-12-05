@@ -152,7 +152,7 @@ inductive formal.model.Recipe where
 | Code : formal.model.Recipe → formal.model.Recipe → formal.model.Recipe
 
 /-- [commonware_verification_sake::formal::harness::Session]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 244:0-260:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 417:0-433:1 -/
 @[discriminant isize]
 inductive formal.harness.Session where
 | Dialer :
@@ -170,7 +170,7 @@ inductive formal.harness.Session where
   formal.harness.Session
 
 /-- [commonware_verification_sake::formal::harness::Event]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 212:0-241:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 385:0-414:1 -/
 @[discriminant isize]
 inductive formal.harness.Event where
 | DialStarted :
@@ -197,7 +197,7 @@ inductive formal.harness.Event where
 | SessionCompromised : Std.U64 → formal.model.Term → formal.harness.Event
 
 /-- [commonware_verification_sake::formal::harness::Message]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 202:0-209:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 375:0-382:1 -/
 @[discriminant isize]
 inductive formal.harness.Message where
 | Syn :
@@ -209,7 +209,7 @@ inductive formal.harness.Message where
 | Ack : formal.model.Term → formal.harness.Message
 
 /-- [commonware_verification_sake::formal::harness::World]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 263:0-276:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 436:0-449:1 -/
 structure formal.harness.World where
   known : alloc.vec.Vec formal.model.Term
   network : alloc.vec.Vec formal.harness.Message
@@ -219,7 +219,7 @@ structure formal.harness.World where
   fresh : Std.Usize
 
 /-- [commonware_verification_sake::formal::harness::Action]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 279:0-327:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 452:0-500:1 -/
 @[discriminant isize]
 inductive formal.harness.Action where
 | Fresh : formal.harness.Action
@@ -260,7 +260,7 @@ inductive formal.harness.Action where
 | FinishListen : Std.Usize → Std.Usize → formal.harness.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 897:4-922:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 932:4-957:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :
@@ -280,5 +280,15 @@ inductive formal.claims.terms.Witness where
   formal.claims.terms.Witness
 | KeyLeaked : Std.U64 → formal.claims.terms.Witness
 | SessionLeaked : formal.model.Term → formal.claims.terms.Witness
+
+/-- [commonware_verification_sake::formal::harness::man_in_the_middle::{closure}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 233:12-233:49 -/
+@[reducible]
+def formal.harness.man_in_the_middle.closure (T : Type _) := Unit
+
+/-- [commonware_verification_sake::formal::harness::Unbound]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 122:0-122:26 -/
+@[reducible]
+def formal.harness.Unbound := Unit
 
 end commonware_verification_sake

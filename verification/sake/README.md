@@ -62,6 +62,8 @@ split by how much review each part needs:
 | P12. Erasure: once both peers finished with one transcript, a compromise of anything afterwards does not reveal it | `erasure` |
 | P13. Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version | `listener_rejects_other_version`, `dialer_rejects_other_version` |
 
+| An insecure SAKE admits a man in the middle: on `Unbound`, an instance whose transcripts do not commit ephemeral keys, an attacker between an honest dialer and listener gets both to finish with different secret transcripts and computes both, impersonating each peer to the other and reading what they protect | `unbound_keys_admit_man_in_the_middle` |
+
 The claims about runs hold for every list of actions, so for every attacker strategy. They
 exclude lists of more than `usize::MAX / 3` actions, which cannot exist in memory: each action
 teaches the attacker at most three terms, and the run's lists must stay representable.
@@ -74,6 +76,28 @@ extracted runs with a fold over lists, `Steps.lean` states what each production 
 terms, and the run invariants live in `Invariant.lean` (every identity key the attacker knows
 leaked, and every signature under one was made by its owner's honest step), `Secrecy.lean` and
 `Confirmation.lean`. The trusted base is that of `verification/merkle`.
+
+## Why the keys are signed
+
+`unbound_keys_admit_man_in_the_middle` is Dolev and Yao's lesson about a public-key protocol that
+encrypts a message and its sender's name separately, so that an attacker recombines them: here
+each ephemeral key travels beside the transcript its owner signs, not inside it.
+`man_in_the_middle` in `harness.rs` is the attack, using only what the attacker draws and reads off
+the wire and the rules of `model.rs`:
+
+1. It forwards the dialer's `Syn` with its own ephemeral key in place of the dialer's. The
+   dialer's signature still verifies, since it does not cover the key, and the listener answers.
+2. It forwards the listener's `SynAck` with a second key of its own in place of the listener's,
+   and with a confirmation of the transcript the dialer will compute: the dialer's signed
+   transcript, which a signature reveals, the listener's timestamp, and the secret of the
+   dialer's public key with the attacker's second key.
+3. It sends the listener a confirmation of the listener's transcript, computed the same way.
+
+Both peers finish, each with a secret transcript the attacker computes, and the two differ, so
+neither shares a key with the other. `unbound_keys_admit_man_in_the_middle` in
+[`formal/tests.rs`](../../cryptography/src/handshake/sake/formal/tests.rs) also runs the same
+attack on the symbolic instance of the production steps, where the dialer rejects the forged
+`SynAck`: the listener's signature covers both keys. P7 and P9 prove that no attack succeeds there.
 
 ## Production's public steps
 

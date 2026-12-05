@@ -29,7 +29,8 @@
     clippy::question_mark,
     clippy::manual_map,
     clippy::match_like_matches_macro,
-    clippy::redundant_pattern_matching
+    clippy::redundant_pattern_matching,
+    clippy::vec_init_then_push
 )]
 
 #[path = "formal/claims.rs"]
