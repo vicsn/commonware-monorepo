@@ -1,6 +1,7 @@
 module
 
 public import CommonwareMerkle.Root
+public import CommonwareVerification.Result
 
 /-! # The Rust claims hold
 
@@ -14,7 +15,7 @@ set_option linter.unusedSimpArgs false
 
 @[expose] public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std Result CommonwareVerification
 
 namespace commonware_verification_merkle.formal
 open claims.terms model harness
@@ -107,8 +108,5 @@ theorem size_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Sli
     size_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
   unfold size_binding
   step*
-
-theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
-  cases m <;> simp_all
 
 end commonware_verification_merkle.formal

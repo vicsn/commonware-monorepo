@@ -4,7 +4,7 @@
 module
 public import Aeneas
 public import CommonwareQmdb.Gen.Types
-public import CommonwareMerkle.Prelude
+public import CommonwareVerification.Prelude
 @[expose] public section
 open Aeneas Aeneas.Std RustM ControlFlow Error
 open commonware_verification_qmdb

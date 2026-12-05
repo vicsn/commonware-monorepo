@@ -116,13 +116,14 @@ type, so for every Merkle family.
 Aeneas extracts from `formal::claims` has a theorem stating exactly the rule for it (`claim%`),
 proved with only `propext`, `Classical.choice` and `Quot.sound`. A function added to the module
 without a proof therefore fails the build. The command lives in
-[`lean/CommonwareMerkle/Check.lean`](lean/CommonwareMerkle/Check.lean), about 60 lines of
-code that know nothing about Merkle structures; it is part of the trusted base and can serve other
-components. The rest of the Lean is checked proof and needs no review.
+[`verification/lean/CommonwareVerification/Check.lean`](../lean/CommonwareVerification/Check.lean),
+about 70 lines of code that know nothing about Merkle structures, shared by every verification
+target (see [`verification/README.md`](../README.md)); it is part of the trusted base. The rest of
+the Lean is checked proof and needs no review.
 
 The trusted base is Charon, Aeneas and its Lean library (the translation of Rust and its
 standard library), `Check.lean`,
-[`lean/CommonwareMerkle/Prelude.lean`](lean/CommonwareMerkle/Prelude.lean), which names the
+[`verification/lean/CommonwareVerification/Prelude.lean`](../lean/CommonwareVerification/Prelude.lean), which names the
 library's result monad as the pinned Aeneas build expects (a few lines), and Lean.
 
 ## The encoding of keyless operations
@@ -225,7 +226,7 @@ proofs.
 ## Running
 
 The pins are the same as `lean-example`: Charon `nightly-2026.10.31` and Aeneas `build-2b9e3ea`
-(`lean/extract.sh` reads them from `CHARON` and `AENEAS`, by default from the tool cache that
+(`verification/extract.sh` reads them from `CHARON` and `AENEAS`, by default from the tool cache that
 `cargo hax tools install` fills; hax itself is not used), Rust `nightly-2026-09-17` for Charon,
 and Lean `v4.36.0-rc2` with the Aeneas library at `8f4466db`.
 
@@ -237,5 +238,5 @@ The fuzz targets run in the background while the extraction and the Lean build r
 loop on the proofs, `FAST=1 verification/merkle/check.sh CommonwareMerkle.Claims` skips the fuzz
 targets and builds only the named Lean targets. Run the full script before each commit.
 
-`lean/extract.sh` regenerates `lean/CommonwareMerkle/Gen` after a change to the files under
+`verification/extract.sh merkle` regenerates `lean/CommonwareMerkle/Gen` after a change to the files under
 proof or under `formal/`; commit the result.

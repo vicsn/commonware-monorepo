@@ -1,4 +1,4 @@
-import CommonwareMerkle.Check
+import CommonwareVerification.Check
 import CommonwareMerkle.Holds
 
 /-! # What is proved
@@ -6,7 +6,7 @@ import CommonwareMerkle.Holds
 Every function of the Rust modules `merkle::formal::claims` (`storage/src/merkle/formal/claims.rs`)
 and `qmdb::formal::claims` (`storage/src/qmdb/formal/claims.rs`), extracted by Aeneas, returns
 `true` on every input, for every implementation of its traits whose functions
-return. `#check_claims` (`CommonwareMerkle/Check.lean`, independent of this code) fails unless
+return. `#check_claims` (`CommonwareVerification/Check.lean` in `verification/lean`, independent of this code) fails unless
 each claim has a proof of exactly that, using only Lean's standard axioms. The proofs it checks
 need no review.
 -/

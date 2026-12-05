@@ -35,10 +35,10 @@ its key, so no active update lies below the new floor, which replay from the flo
 rely on.
 
 [`lean/CommonwareQmdb.lean`](lean/CommonwareQmdb.lean) runs `#check_claims`, the generic command of
-`verification/merkle` (a Lake path dependency), which fails unless every extracted function of
+[`verification/lean`](../lean) (a Lake path dependency shared by every target), which fails unless every extracted function of
 `formal::claims` has a theorem stating exactly that, using only `propext`, `Classical.choice` and
-`Quot.sound`. The rest of the Lean is checked proof. The trusted base is that of
-`verification/merkle`.
+`Quot.sound`. The rest of the Lean is checked proof. The trusted base is that of every
+target: Charon, Aeneas and its library, Lean, and `Check.lean` and `Prelude.lean` of `verification/lean`.
 
 ## The chain of a translated key
 
@@ -113,5 +113,6 @@ Pins as `verification/merkle`.
 verification/qmdb/check.sh   # fuzzing, reproducible extraction, Lean proofs
 ```
 
-`lean/extract.sh` regenerates `lean/CommonwareQmdb/Gen` after a change to the files under proof or under `formal/`;
-commit the result.
+`verification/extract.sh qmdb` regenerates `lean/CommonwareQmdb/Gen` after a change to the files
+under proof or under `formal/`; commit the result. `FAST=1 verification/qmdb/check.sh
+CommonwareQmdb.Walk` skips the fuzzing and builds only the named Lean targets.

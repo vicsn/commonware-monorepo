@@ -1,6 +1,7 @@
 module
 
 public import CommonwareQmdb.Gen.Funs
+public import CommonwareVerification.Result
 
 /-! # Models of a translated key's chain
 
@@ -11,7 +12,7 @@ Checked; nothing here is trusted.
 
 @[expose] public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std Result CommonwareVerification
 
 set_option linter.dupNamespace false
 
@@ -26,9 +27,5 @@ def chainsList (o : Chains) : List Std.U64 :=
   match o.chain with
   | none => []
   | some c => c.val
-
-/-- A program that satisfies a postcondition `r = true` returns `ok true`. -/
-theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
-  cases m <;> simp_all
 
 end commonware_verification_qmdb.index_formal

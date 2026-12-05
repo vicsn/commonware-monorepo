@@ -3,7 +3,7 @@
 module
 public import Aeneas
 public import CommonwareMerkle.Gen.Types
-public import CommonwareMerkle.Prelude
+public import CommonwareVerification.Prelude
 @[expose] public section
 open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false

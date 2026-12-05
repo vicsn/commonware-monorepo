@@ -1,4 +1,4 @@
-import CommonwareMerkle.Check
+import CommonwareVerification.Check
 import CommonwareSake.Window
 import CommonwareSake.Draw
 import CommonwareSake.Completion

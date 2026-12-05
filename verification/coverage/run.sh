@@ -48,7 +48,7 @@ case "$only" in
   "" | storage/*)
     graph commonware-storage commonware_storage storage
     # The functions each claim reaches.
-    (cd verification/merkle/lean && lake build -q CommonwareMerkle.Coverage &&
+    (cd verification/merkle/lean && lake build -q CommonwareVerification.Coverage &&
       lake env lean ../../coverage/merkle.lean > "$out/merkle.tsv")
     (cd verification/qmdb/lean && lake env lean ../../coverage/qmdb.lean > "$out/qmdb.tsv")
     title="commonware-storage: Merkle and QMDB"
@@ -60,7 +60,7 @@ case "$only" in
   "" | cryptography/*)
     [ -z "$only" ] && echo
     graph commonware-cryptography commonware_cryptography cryptography
-    (cd verification/merkle/lean && lake build -q CommonwareMerkle.Coverage)
+    (cd verification/merkle/lean && lake build -q CommonwareVerification.Coverage)
     (cd verification/sake/lean && lake env lean ../../coverage/sake.lean > "$out/sake.tsv")
     title="commonware-cryptography: SAKE"
     report commonware_cryptography "$out/sake.tsv"
