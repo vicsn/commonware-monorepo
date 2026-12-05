@@ -1,5 +1,5 @@
 //! Keys as byte strings, ordered as production orders keys, and production's `excludes` run on a
-//! set of updates, for the claims in [`super::claims`].
+//! database's active updates, for the claims in [`super::claims`].
 
 use super::super::exclusion::excludes;
 use alloc::vec::Vec;
@@ -57,12 +57,13 @@ impl PartialOrd for Bytes {
     }
 }
 
-/// How many of `updates` exclude `query` by production's [`excludes`].
-pub(crate) fn excluding(updates: &[(Bytes, Bytes)], query: &Bytes) -> usize {
+/// How many of the active updates (`keys[i]` with next key `nexts[i]`) exclude `query` by
+/// production's [`excludes`].
+pub(crate) fn excluding(keys: &[Bytes], nexts: &[Bytes], query: &Bytes) -> usize {
     let mut count = 0;
     let mut i = 0;
-    while i < updates.len() {
-        if excluded_by(updates, i, query) {
+    while i < keys.len() {
+        if excluded_by(keys, nexts, i, query) {
             count += 1;
         }
         i += 1;
@@ -71,6 +72,10 @@ pub(crate) fn excluding(updates: &[(Bytes, Bytes)], query: &Bytes) -> usize {
 }
 
 /// Whether the update at `i` excludes `query` by production's [`excludes`].
-pub(crate) fn excluded_by(updates: &[(Bytes, Bytes)], i: usize, query: &Bytes) -> bool {
-    excludes(&updates[i].0, &updates[i].1, query)
+///
+/// # Panics
+///
+/// Panics if `i` is out of bounds of `keys` or `nexts`.
+pub(crate) fn excluded_by(keys: &[Bytes], nexts: &[Bytes], i: usize, query: &Bytes) -> bool {
+    excludes(&keys[i], &nexts[i], query)
 }

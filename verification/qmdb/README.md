@@ -75,8 +75,12 @@ file is trusted, like the library's models.
 `ExclusionProof::verify` accepts an update for a key only if production's `excludes`
 ([`current/ordered/exclusion.rs`](../../storage/src/qmdb/current/ordered/exclusion.rs), moved out of
 the inline `contains_cyclic` check) holds: the key differs from the update's key and lies in the
-cyclic span up to its next key. [`ordered/formal/model.rs`](../../storage/src/qmdb/current/ordered/formal/model.rs)
-states `linked` over a set of active updates with byte-string keys, and
+cyclic span up to its next key. Link repair (`any::batch::repair_links`) writes each update's next
+key with production's binary search `next_index`
+([`current/ordered/successor.rs`](../../storage/src/qmdb/current/ordered/successor.rs), moved out of
+`any/ordered/mod.rs`), which Lean proves returns the cyclic successor among sorted keys.
+`claims::terms::linked` says the active keys, byte strings, are strictly ascending and each update's
+next key is the one `next_index` picks after its own, and
 [`formal/claims.rs`](../../storage/src/qmdb/current/ordered/formal/claims.rs):
 
 - **`exclusion_sound`:** in a linked database, an active update that `excludes` a key proves the key
@@ -84,8 +88,8 @@ states `linked` over a set of active updates with byte-string keys, and
 - **`exclusion_complete`:** in a linked, non-empty database, every inactive key is excluded by exactly
   one active update.
 
-That the database keeps its updates linked (`repair_links` and the ordered batch code) is not
-proved; it is a hypothesis of both claims.
+That the async batch code calls `next_index` on exactly the active keys, and so keeps the updates
+linked, is not proved; it is a hypothesis of both claims.
 
 ## Not covered
 
