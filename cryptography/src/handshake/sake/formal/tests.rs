@@ -6,7 +6,7 @@ use super::{
         rules::{self, Context, Rejection, Window},
     },
     claims,
-    harness::{Action, Draw, Event, Native, Signer, World, execute},
+    harness::{self, Action, Draw, Event, Native, Signer, World, execute},
     model::{self, Recipe, Term, derive},
 };
 use crate::{Signer as _, ed25519};
@@ -708,5 +708,48 @@ fn attacker_builds_terms_and_messages() {
     for time in 0..world.events.len() {
         assert!(claims::listener_authentication(&actions, time));
         assert!(claims::listener_key_confirmation(&actions, time));
+    }
+}
+
+/// With transcripts that do not commit ephemeral keys, a man in the middle impersonates each peer
+/// to the other and computes both secret transcripts; the same attack against the symbolic
+/// instance of production's steps fails, because the dialer's check of the listener's signature
+/// covers the keys.
+#[test]
+fn unbound_keys_admit_man_in_the_middle() {
+    let window = || Window { start: 0, end: 100 };
+    for early in [false, true] {
+        assert!(claims::unbound_keys_admit_man_in_the_middle(
+            7,
+            early,
+            1,
+            2,
+            10,
+            window(),
+            20,
+            window()
+        ));
+        assert!(harness::man_in_the_middle(
+            &harness::Unbound,
+            7,
+            early,
+            1,
+            2,
+            10,
+            window(),
+            20,
+            window()
+        ));
+        assert!(!harness::man_in_the_middle(
+            &Native,
+            7,
+            early,
+            1,
+            2,
+            10,
+            window(),
+            20,
+            window()
+        ));
     }
 }

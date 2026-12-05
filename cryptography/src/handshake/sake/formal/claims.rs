@@ -13,8 +13,8 @@ use super::{
         dial_start, listen_end, listen_start,
     },
     harness::{
-        Action, Draw, Event, Native, Signer, Unavailable, dialer_signature, execute,
-        listen_rejects_syn, listener_signature, rejects_syn,
+        Action, Draw, Event, Native, Signer, Unavailable, Unbound, dialer_signature, execute,
+        listen_rejects_syn, listener_signature, man_in_the_middle, rejects_syn,
     },
     model::{self, Recipe, Term},
 };
@@ -807,6 +807,41 @@ pub(crate) fn dialer_rejects_other_version(
         },
         Err(_) => true,
     }
+}
+
+/// **An insecure SAKE admits a man in the middle.** With the deliberately insecure instance
+/// [`Unbound`](super::harness::Unbound), whose transcripts do not commit ephemeral keys, an attacker
+/// in the middle of an honest dialer and listener, who each expect the other and whose timestamps
+/// are inside each other's window, gets both to finish with different secret transcripts and
+/// computes both: it impersonates each peer to the other and reads what they protect with the
+/// transcript. P7 and P9 rule this out for the production steps on the symbolic instance; this
+/// claim shows that they depend on the steps committing the keys that are signed, the flaw of
+/// Dolev and Yao's example of a message and its sender's name encrypted separately.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn unbound_keys_admit_man_in_the_middle(
+    namespace: u64,
+    early: bool,
+    dialer: u64,
+    listener: u64,
+    dialer_now: u64,
+    dialer_window: Window,
+    listener_now: u64,
+    listener_window: Window,
+) -> bool {
+    if !inside(&listener_window, dialer_now) || !inside(&dialer_window, listener_now) {
+        return true;
+    }
+    man_in_the_middle(
+        &Unbound,
+        namespace,
+        early,
+        dialer,
+        listener,
+        dialer_now,
+        dialer_window,
+        listener_now,
+        listener_window,
+    )
 }
 
 /// What the claims are stated in. A nested module, so that only the claims are functions of

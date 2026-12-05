@@ -90,7 +90,7 @@ def rules.listen_start
   else ok (core.result.Result.Err rules.Rejection.Timestamp)
 
 /-- [commonware_verification_sake::formal::claims::terms::inside]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 831:4-833:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 866:4-868:5 -/
 def formal.claims.terms.inside
   (window : rules.Window) (time_ms : Std.U64) : RustM Bool := do
   if window.start <= time_ms
@@ -805,7 +805,7 @@ def formal.claims.dial_accepts_inside_window
   else ok true
 
 /-- [commonware_verification_sake::formal::harness::rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 168:0-173:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 341:0-346:1 -/
 def formal.harness.rejects_syn
   {A : Type _} (result : core.result.Result A rules.Rejection) :
   RustM Bool
@@ -820,7 +820,7 @@ def formal.harness.rejects_syn
     | rules.Rejection.Confirmation => ok false
 
 /-- [commonware_verification_sake::formal::harness::listen_rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 177:0-199:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 350:0-372:1 -/
 def formal.harness.listen_rejects_syn
   (early : Bool) (transcript : formal.model.Term) (now : Std.U64)
   (window : rules.Window) (signer : formal.harness.Signer)
@@ -935,7 +935,7 @@ def formal.model.start
     (formal.model.Term.Version early))
 
 /-- [commonware_verification_sake::formal::claims::terms::copy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 841:4-846:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 876:4-881:5 -/
 def formal.claims.terms.copy (window : rules.Window) : RustM rules.Window := do
   ok window
 
@@ -1013,7 +1013,7 @@ def formal.claims.handshake_completes
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::signed_by]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 849:4-854:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 884:4-889:5 -/
 def formal.claims.terms.signed_by
   (signature : formal.model.Term) (participant : Std.U64) : RustM Bool := do
   match signature with
@@ -1108,7 +1108,7 @@ def formal.claims.listen_rejects_own_confirmation
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::extends]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 857:4-865:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 892:4-900:5 -/
 def formal.claims.terms.extends
   (transcript : formal.model.Term) («prefix» : formal.model.Term) :
   RustM Bool
@@ -1178,7 +1178,7 @@ impl_def formal.model.Term.Insts.CoreCmpPartialEqTerm : core.cmp.PartialEq
 }
 
 /-- [commonware_verification_sake::formal::harness::dialer_signature]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 119:0-138:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 292:0-311:1 -/
 def formal.harness.dialer_signature
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (dialer : Std.U64)
   (listener : formal.model.Term) (secret : Std.Usize) :
@@ -1243,7 +1243,7 @@ def formal.claims.dialer_signature_binds
     else ok false
 
 /-- [commonware_verification_sake::formal::harness::listener_signature]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 142:0-165:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 315:0-338:1 -/
 def formal.harness.listener_signature
   («namespace» : Std.U64) (early : Bool) (now : Std.U64)
   (window : rules.Window) (listener : Std.U64) (dialer : formal.model.Term)
@@ -1464,7 +1464,7 @@ def formal.model.derive
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::harness::taken]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 460:0-468:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 633:0-641:1 -/
 def formal.harness.taken
   (finished : Slice Std.Usize) (session : Std.Usize) (i : Std.Usize) :
   RustM Bool
@@ -1481,7 +1481,7 @@ def formal.harness.taken
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::harness::compromise_session]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 548:0-569:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 721:0-742:1 -/
 def formal.harness.compromise_session
   (world : formal.harness.World) (session : Std.Usize) :
   RustM formal.harness.World
@@ -1515,7 +1515,7 @@ def formal.harness.compromise_session
       ok { world with known := v1, events := v }
 
 /-- [commonware_verification_sake::formal::harness::finish_listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 518:0-545:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 691:0-718:1 -/
 def formal.harness.finish_listen
   (world : formal.harness.World) (session : Std.Usize) (ack : Std.Usize) :
   RustM formal.harness.World
@@ -1565,7 +1565,7 @@ def formal.harness.finish_listen
               ok { world with events := v1, finished := v }
 
 /-- [commonware_verification_sake::formal::harness::send]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 349:0-363:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 522:0-536:1 -/
 def formal.harness.send
   (world : formal.harness.World) (message : formal.harness.Message) :
   RustM formal.harness.World
@@ -1597,7 +1597,7 @@ def formal.harness.send
   ok { world with known := v, network := v1 }
 
 /-- [commonware_verification_sake::formal::harness::copy_syn_ack]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 339:0-346:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 512:0-519:1 -/
 def formal.harness.copy_syn_ack
   (msg : rules.SynAck formal.model.Term formal.model.Term formal.model.Term) :
   RustM (rules.SynAck formal.model.Term formal.model.Term formal.model.Term)
@@ -1608,7 +1608,7 @@ def formal.harness.copy_syn_ack
   ok { msg with epk := t, sig := t1, confirmation := t2 }
 
 /-- [commonware_verification_sake::formal::harness::finish_dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 472:0-514:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 645:0-687:1 -/
 def formal.harness.finish_dial
   (world : formal.harness.World) (session : Std.Usize) (syn_ack : Std.Usize) :
   RustM formal.harness.World
@@ -1662,7 +1662,7 @@ def formal.harness.finish_dial
         | formal.harness.Message.Ack _ => ok world
 
 /-- [commonware_verification_sake::formal::harness::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 366:0-370:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 539:0-543:1 -/
 def formal.harness.draw
   (world : formal.harness.World) :
   RustM (Std.Usize × formal.harness.World)
@@ -1671,7 +1671,7 @@ def formal.harness.draw
   ok (world.fresh, { world with fresh := i })
 
 /-- [commonware_verification_sake::formal::harness::copy_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 330:0-336:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 503:0-509:1 -/
 def formal.harness.copy_syn
   (msg : rules.Syn formal.model.Term formal.model.Term) :
   RustM (rules.Syn formal.model.Term formal.model.Term)
@@ -1681,7 +1681,7 @@ def formal.harness.copy_syn
   ok { msg with epk := t, sig := t1 }
 
 /-- [commonware_verification_sake::formal::harness::listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 415:0-457:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 588:0-630:1 -/
 def formal.harness.listen
   (world : formal.harness.World) (listener : Std.U64) (dialer : Std.U64)
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (start : Std.U64)
@@ -1733,7 +1733,7 @@ def formal.harness.listen
     | formal.harness.Message.Ack _ => ok world
 
 /-- [commonware_verification_sake::formal::harness::dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 374:0-410:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 547:0-583:1 -/
 def formal.harness.dial
   (world : formal.harness.World) (dialer : Std.U64) (listener : Std.U64)
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (start : Std.U64)
@@ -1768,7 +1768,7 @@ def formal.harness.dial
     (formal.harness.Message.Syn syn)
 
 /-- [commonware_verification_sake::formal::harness::step]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 572:0-649:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 745:0-822:1 -/
 def formal.harness.step
   (world : formal.harness.World) (action : formal.harness.Action) :
   RustM formal.harness.World
@@ -1838,7 +1838,7 @@ def formal.harness.step
     formal.harness.finish_listen world session ack
 
 /-- [commonware_verification_sake::formal::harness::execute]: loop 0:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 662:4-665:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 835:4-838:5 -/
 @[rust_loop]
 def formal.harness.execute_loop
   (actions : Slice formal.harness.Action) (world : formal.harness.World)
@@ -1856,7 +1856,7 @@ def formal.harness.execute_loop
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::harness::execute]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 652:0-667:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 825:0-840:1 -/
 @[reducible]
 def formal.harness.execute
   (actions : Slice formal.harness.Action) : RustM formal.harness.World := do
@@ -1871,7 +1871,7 @@ def formal.harness.execute
     } 0#usize
 
 /-- [commonware_verification_sake::formal::claims::terms::both_finished]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 869:4-894:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 904:4-929:5 -/
 def formal.claims.terms.both_finished
   (world : formal.harness.World) (dialer : Std.U64) (listener : Std.U64) :
   RustM Bool
@@ -1915,7 +1915,7 @@ def formal.claims.terms.both_finished
     | formal.harness.Event.SessionCompromised _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::within]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 836:4-838:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 871:4-873:5 -/
 def formal.claims.terms.within
   (start : Std.U64) («end» : Std.U64) (time_ms : Std.U64) : RustM Bool := do
   if start <= time_ms
@@ -1952,7 +1952,7 @@ def formal.claims.handshake_reachable
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::satisfies]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 925:4-975:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 960:4-1010:5 -/
 def formal.claims.terms.satisfies
   (event : formal.harness.Event) (witness : formal.claims.terms.Witness) :
   RustM Bool
@@ -2015,7 +2015,7 @@ def formal.claims.terms.satisfies
       formal.claims.terms.extends transcript kept
 
 /-- [commonware_verification_sake::formal::claims::terms::witnessed]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 978:4-986:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1013:4-1021:5 -/
 def formal.claims.terms.witnessed
   (events : Slice formal.harness.Event) («from» : Std.Usize)
   («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
@@ -2038,7 +2038,7 @@ def formal.claims.terms.witnessed
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::too_long]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 826:4-828:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 861:4-863:5 -/
 def formal.claims.terms.too_long
   (actions : Slice formal.harness.Action) : RustM Bool := do
   let i := Slice.len actions
@@ -2102,7 +2102,7 @@ def formal.claims.listener_authentication
       | formal.harness.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::computes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 989:4-994:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1024:4-1029:5 -/
 def formal.claims.terms.computes
   (known : Slice formal.model.Term) (recipe : formal.model.Recipe)
   (transcript : formal.model.Term) :
@@ -2114,7 +2114,7 @@ def formal.claims.terms.computes
   | some t => formal.model.Term.Insts.CoreCmpPartialEqTerm.eq t transcript
 
 /-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 999:4-1019:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1034:4-1054:5 -/
 def formal.claims.terms.kept_secret
   (world : formal.harness.World) (time : Std.Usize) (peer : Std.U64)
   (transcript : formal.model.Term) (recipe : formal.model.Recipe) :
@@ -2463,6 +2463,270 @@ def formal.claims.dialer_rejects_other_version
     | core.result.Result.Ok _ => ok false
     | core.result.Result.Err _ => ok true
   | core.result.Result.Err _ => ok true
+
+/-- [commonware_verification_sake::formal::harness::man_in_the_middle::{impl core::ops::function::Fn<(usize,), alloc::boxed::Box<commonware_verification_sake::formal::model::Recipe>> for commonware_verification_sake::formal::harness::man_in_the_middle::{closure}<T>}::call]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 233:12-233:49 -/
+def
+  formal.harness.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
+  {T : Type _} (rulesTermsTTermTermTermUsizeInst : rules.Terms T
+  formal.model.Term formal.model.Term formal.model.Term Std.Usize)
+  (c : formal.harness.man_in_the_middle.closure T) (tupled_args : Std.Usize) :
+  RustM formal.model.Recipe
+  := do
+  ok (formal.model.Recipe.Known tupled_args)
+
+/-- [commonware_verification_sake::formal::harness::man_in_the_middle]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 164:0-289:1 -/
+def formal.harness.man_in_the_middle
+  {T : Type _} (rulesTermsTTermTermTermUsizeInst : rules.Terms T
+  formal.model.Term formal.model.Term formal.model.Term Std.Usize) (terms : T)
+  («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
+  (listener : Std.U64) (dialer_now : Std.U64) (dialer_window : rules.Window)
+  (listener_now : Std.U64) (listener_window : rules.Window) :
+  RustM Bool
+  := do
+  let dialer_identity ← formal.model.identity dialer
+  let listener_identity ← formal.model.identity listener
+  let t ← formal.model.start «namespace» early
+  let (secret, kept, syn) ←
+    rules.dial_start rulesTermsTTermTermTermUsizeInst
+      formal.harness.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      formal.model.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal.harness.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      terms
+      {
+        early,
+        transcript := t,
+        now := dialer_now,
+        window := dialer_window,
+        signer := dialer,
+        peer := listener_identity
+      } 0#usize
+  let t1 ← formal.model.Term.Insts.CoreCloneClone.clone syn.epk
+  let known ← alloc.vec.Vec.push (alloc.vec.Vec.new formal.model.Term) t1
+  let t2 ← formal.model.Term.Insts.CoreCloneClone.clone syn.sig
+  let known1 ← alloc.vec.Vec.push known t2
+  let known2 ← alloc.vec.Vec.push known1 (formal.model.Term.Fresh 2#usize)
+  let known3 ← alloc.vec.Vec.push known2 (formal.model.Term.Fresh 3#usize)
+  let s := alloc.vec.Vec.deref known3
+  let o ←
+    formal.model.derive s (formal.model.Recipe.Ephemeral
+      (formal.model.Recipe.Known 2#usize))
+  match o with
+  | none => ok false
+  | some epk =>
+    let r ←
+      rules.listen_start rulesTermsTTermTermTermUsizeInst
+        formal.harness.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+        formal.model.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+        formal.harness.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+        terms
+        {
+          early,
+          transcript := t,
+          now := listener_now,
+          window := listener_window,
+          signer := listener,
+          peer := dialer_identity
+        } 1#usize { syn with epk }
+    match r with
+    | core.result.Result.Ok answer =>
+      let (answered, syn_ack) := answer
+      let t3 ← formal.model.Term.Insts.CoreCloneClone.clone syn_ack.epk
+      let known4 ← alloc.vec.Vec.push known3 t3
+      let t4 ← formal.model.Term.Insts.CoreCloneClone.clone syn_ack.sig
+      let known5 ← alloc.vec.Vec.push known4 t4
+      let t5 ←
+        formal.model.Term.Insts.CoreCloneClone.clone syn_ack.confirmation
+      let known6 ← alloc.vec.Vec.push known5 t5
+      let r1 ←
+        formal.harness.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
+          rulesTermsTTermTermTermUsizeInst () 1#usize
+      let dialer_kept ←
+        if early
+        then ok (formal.model.Recipe.Signed r1)
+        else
+          ok (formal.model.Recipe.Commit (formal.model.Recipe.Signed r1)
+            (formal.model.Recipe.Identity dialer))
+      let r2 ←
+        formal.harness.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
+          rulesTermsTTermTermTermUsizeInst () 3#usize
+      let r3 ←
+        formal.harness.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
+          rulesTermsTTermTermTermUsizeInst () 0#usize
+      let r4 ←
+        formal.harness.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
+          rulesTermsTTermTermTermUsizeInst () 5#usize
+      let r5 ←
+        formal.harness.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
+          rulesTermsTTermTermTermUsizeInst () 2#usize
+      let r6 ←
+        formal.harness.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
+          rulesTermsTTermTermTermUsizeInst () 4#usize
+      let s1 := alloc.vec.Vec.deref known6
+      let o1 ←
+        formal.model.derive s1 (formal.model.Recipe.Commit
+          (formal.model.Recipe.Commit dialer_kept (formal.model.Recipe.Time
+          syn_ack.time_ms)) (formal.model.Recipe.Shared r2 r3))
+      let s2 := alloc.vec.Vec.deref known6
+      let o2 ←
+        formal.model.derive s2 (formal.model.Recipe.Commit
+          (formal.model.Recipe.Signed r4) (formal.model.Recipe.Shared r5 r6))
+      match o1 with
+      | none => ok false
+      | some dialer_knows =>
+        match o2 with
+        | none => ok false
+        | some listener_knows =>
+          let t6 ← formal.model.Term.Insts.CoreCloneClone.clone dialer_knows
+          let r7 ←
+            rules.dial_end rulesTermsTTermTermTermUsizeInst
+              formal.model.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+              terms secret kept listener_identity dialer_window
+              {
+                syn_ack
+                  with
+                  epk := (formal.model.Term.Ephemeral 3#usize),
+                  confirmation :=
+                    (formal.model.Term.Code
+                      t6
+                      (formal.model.Term.Label
+                      100#u8))
+              }
+          match r7 with
+          | core.result.Result.Ok p =>
+            let (_, dialed) := p
+            let t7 ←
+              formal.model.Term.Insts.CoreCloneClone.clone listener_knows
+            let o3 ←
+              rules.listen_end rulesTermsTTermTermTermUsizeInst terms answered
+                (formal.model.Term.Code t7 (formal.model.Term.Label 108#u8))
+            match o3 with
+            | none => ok false
+            | some finished =>
+              let b ←
+                formal.model.Term.Insts.CoreCmpPartialEqTerm.eq dialed
+                  dialer_knows
+              if b
+              then
+                let b1 ←
+                  formal.model.Term.Insts.CoreCmpPartialEqTerm.eq finished
+                    listener_knows
+                if b1
+                then
+                  core.cmp.PartialEq.ne.trait_default
+                    formal.model.Term.Insts.CoreCmpPartialEqTerm dialed
+                    finished
+                else ok false
+              else ok false
+          | core.result.Result.Err _ => ok false
+    | core.result.Result.Err _ => ok false
+
+/-- [commonware_verification_sake::formal::harness::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, usize> for commonware_verification_sake::formal::harness::Unbound}::same]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 148:4-150:5 -/
+def
+  formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
+  (self : formal.harness.Unbound) (a : formal.model.Term)
+  (b : formal.model.Term) :
+  RustM Bool
+  := do
+  formal.harness.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
+    () a b
+
+/-- [commonware_verification_sake::formal::harness::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, usize> for commonware_verification_sake::formal::harness::Unbound}::confirmation]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 144:4-146:5 -/
+def
+  formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
+  (self : formal.harness.Unbound) (transcript : formal.model.Term)
+  (label : Slice Std.U8) :
+  RustM formal.model.Term
+  := do
+  formal.harness.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
+    () transcript label
+
+/-- [commonware_verification_sake::formal::harness::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, usize> for commonware_verification_sake::formal::harness::Unbound}::exchange]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 140:4-142:5 -/
+def
+  formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
+  (self : formal.harness.Unbound) (transcript : formal.model.Term)
+  (secret : Std.Usize) (peer : formal.model.Term) :
+  RustM (Bool × formal.model.Term)
+  := do
+  formal.harness.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
+    () transcript secret peer
+
+/-- [commonware_verification_sake::formal::harness::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, usize> for commonware_verification_sake::formal::harness::Unbound}::public]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 136:4-138:5 -/
+def
+  formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
+  (self : formal.harness.Unbound) (secret : Std.Usize) :
+  RustM formal.model.Term
+  := do
+  formal.harness.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
+    () secret
+
+/-- [commonware_verification_sake::formal::harness::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, usize> for commonware_verification_sake::formal::harness::Unbound}::ephemeral]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 134:4-134:63 -/
+def
+  formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
+  (self : formal.harness.Unbound) (_transcript : formal.model.Term)
+  (_key : formal.model.Term) :
+  RustM formal.model.Term
+  := do
+  ok _transcript
+
+/-- [commonware_verification_sake::formal::harness::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, usize> for commonware_verification_sake::formal::harness::Unbound}::time]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 130:4-132:5 -/
+def
+  formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
+  (self : formal.harness.Unbound) (transcript : formal.model.Term)
+  (time_ms : Std.U64) :
+  RustM formal.model.Term
+  := do
+  formal.harness.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
+    () transcript time_ms
+
+/-- Trait implementation: [commonware_verification_sake::formal::harness::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, commonware_verification_sake::formal::model::Term, usize> for commonware_verification_sake::formal::harness::Unbound}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 124:0-151:1 -/
+@[reducible]
+def
+  formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+  : rules.Terms formal.harness.Unbound formal.model.Term formal.model.Term
+  formal.model.Term Std.Usize := {
+  time :=
+    formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
+  ephemeral :=
+    formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
+  «public» :=
+    formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
+  exchange :=
+    formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
+  confirmation :=
+    formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
+  same :=
+    formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
+}
+
+/-- [commonware_verification_sake::formal::claims::unbound_keys_admit_man_in_the_middle]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 821:0-845:1 -/
+def formal.claims.unbound_keys_admit_man_in_the_middle
+  («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
+  (listener : Std.U64) (dialer_now : Std.U64) (dialer_window : rules.Window)
+  (listener_now : Std.U64) (listener_window : rules.Window) :
+  RustM Bool
+  := do
+  let b ← formal.claims.terms.inside listener_window dialer_now
+  if b
+  then
+    let b1 ← formal.claims.terms.inside dialer_window listener_now
+    if b1
+    then
+      formal.harness.man_in_the_middle
+        formal.harness.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+        () «namespace» early dialer listener dialer_now dialer_window
+        listener_now listener_window
+    else ok true
+  else ok true
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::{impl core::clone::Clone for commonware_verification_sake::formal::model::Term}]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model.rs', lines 43:9-43:14 -/
