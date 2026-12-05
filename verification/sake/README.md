@@ -101,3 +101,14 @@ the pinned Charon and Aeneas (`lean/extract.sh`), fails if the committed extract
 `lean/CommonwareSake/Gen` differs, and builds the Lean. `FAST=1` skips the Rust; arguments name Lean
 targets to build. A new worktree can copy `verification/merkle/lean/.lake` and
 `verification/qmdb/lean/.lake/packages` from another to avoid building Mathlib and Aeneas again.
+
+### Coverage
+
+`verification/coverage/run.sh` reports, in a section of its own after the storage report, which
+public entrypoints of `commonware-cryptography` reach the production functions the SAKE claims
+cover; `verification/coverage/run.sh cryptography/src/handshake/sake/` runs only that section.
+The claims cover `rules.rs`'s `dial_start`, `listen_start`, `dial_end`, `listen_end` and
+`Window::contains`. Production's four public steps in `protocol.rs` each reach them through one
+function of glue, themselves, and the report lists the trait implementations they dispatch to
+(BLAKE3, X25519, the signer and the random number generator) as the claims' assumptions: on
+production those implementations are not the symbolic instance the run claims are proved for.
