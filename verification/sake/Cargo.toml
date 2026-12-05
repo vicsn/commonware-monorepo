@@ -1,0 +1,13 @@
+[package]
+name = "commonware-verification-sake"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Formal statements about the SAKE handshake, proved in Lean."
+
+# Outside the Commonware workspace: Charon builds this crate with its own nightly.
+[workspace]
+
+[features]
+# Mirrors `commonware-cryptography`'s feature so `formal.rs` compiles here; never enabled.
+std = []

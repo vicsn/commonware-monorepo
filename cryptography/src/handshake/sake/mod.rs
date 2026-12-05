@@ -87,6 +87,9 @@ mod exchange;
 
 mod rules;
 
+#[cfg(test)]
+mod formal;
+
 mod protocol;
 pub use protocol::{
     Ack, Context, DialState, ListenState, Syn, SynAck, Version, dial_end, dial_start, listen_end,
