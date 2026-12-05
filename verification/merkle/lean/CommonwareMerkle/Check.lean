@@ -65,6 +65,17 @@ elab "claim% " c:ident : term => do
   let levels ← info.levelParams.mapM fun _ => mkFreshLevelMVar
   return (← statement c).instantiateLevelParams info.levelParams levels
 
+/-- The ways to read the universe parameters `ours` of a theorem as the parameters `theirs` of its
+claim, one to one: by position, and by name when `ours` names the same parameters. Lean names the
+universes of a theorem stated with `claim%` in the order they occur in the statement, while a
+claim with ten or more lists them as `u_1, u_10, u_2, ...`, so neither reading alone always
+applies; either states the claim for every universe. -/
+def renamings (ours theirs : List Name) : List (List Level) :=
+  let byPosition := theirs.map mkLevelParam
+  if ours.all theirs.contains && theirs.all ours.contains then
+    [byPosition, ours.map mkLevelParam]
+  else [byPosition]
+
 /-- `#check_claims ns`: checks every claim of the namespace `ns`, as described above, and lists
 them. -/
 elab "#check_claims " ns:ident : command => do
@@ -80,9 +91,9 @@ elab "#check_claims " ns:ident : command => do
     let holds := c ++ `holds
     let some (.thmInfo proof) := env.find? holds | throwError "claim {c} has no theorem {holds}"
     let expected ← liftTermElabM (statement c)
-    let stated := proof.type.instantiateLevelParams proof.levelParams
-      (info.levelParams.map mkLevelParam)
-    unless proof.levelParams.length == info.levelParams.length && stated == expected do
+    unless proof.levelParams.length == info.levelParams.length &&
+        (renamings proof.levelParams info.levelParams).any
+          (fun names => proof.type.instantiateLevelParams proof.levelParams names == expected) do
       throwError "{holds} does not state `claim% {c}`"
     for ax in ← collectAxioms holds do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains ax do
