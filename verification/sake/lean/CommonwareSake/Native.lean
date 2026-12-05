@@ -1,20 +1,17 @@
 module
 public import CommonwareSake.Gen.Funs
+public import CommonwareVerification.Result
 
 /-! What the extracted symbolic instance of `cryptography/src/handshake/sake/formal/harness.rs`
 computes. Checked. Each lemma equates an extracted function with the term it returns, so that
 proofs about the handshake read terms instead of monadic code. -/
 
 namespace commonware_verification_sake.formal
-open Aeneas Aeneas.Std
+open Aeneas Aeneas.Std CommonwareVerification
 open formal.model formal.harness
 @[expose] public section
 
 deriving instance DecidableEq for Term
-
-/-- A program whose result satisfies `r = v` returns `ok v`. -/
-theorem ok_of_spec {α : Type} {m : Result α} {v : α} (h : m ⦃ r => r = v ⦄) : m = .ok v := by
-  cases m <;> simp_all
 
 /-- A branch between two results is the result of the branch. -/
 @[simp] theorem ite_ok {α} (c : Prop) [Decidable c] (a b : α) :

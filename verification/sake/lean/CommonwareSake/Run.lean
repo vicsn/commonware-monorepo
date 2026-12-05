@@ -9,7 +9,7 @@ holds; `execute_ok` equates the extracted `execute` with that fold. Checked; not
 trusted. -/
 
 namespace commonware_verification_sake.formal
-open Aeneas Aeneas.Std
+open Aeneas Aeneas.Std CommonwareVerification
 open formal.model formal.harness
 @[expose] public section
 

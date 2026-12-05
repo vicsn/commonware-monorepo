@@ -1,5 +1,5 @@
 import CommonwareMerkle.Gen.Funs
-import CommonwareMerkle.Coverage
+import CommonwareVerification.Coverage
 
 #claim_coverage commonware_verification_merkle.formal.claims
 #claim_coverage commonware_verification_merkle.qmdb_formal.claims

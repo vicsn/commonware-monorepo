@@ -1,4 +1,4 @@
-import CommonwareMerkle.Check
+import CommonwareVerification.Check
 import CommonwareQmdb.Walk
 import CommonwareQmdb.Index
 import CommonwareQmdb.Exclusion
@@ -9,13 +9,9 @@ import CommonwareQmdb.Exclusion
 nothing here is trusted. Like `Check.lean`, which it imports, this file is not a module.
 -/
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std Result CommonwareVerification
 
 namespace commonware_verification_qmdb.formal
-
-/-- A program that satisfies a postcondition `r = true` returns `ok true`. -/
-theorem ok_true {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok true := by
-  cases m <;> simp_all
 
 namespace claims
 
@@ -58,10 +54,10 @@ namespace commonware_verification_qmdb.ordered.formal.claims
 
 theorem exclusion_sound.holds : claim% exclusion_sound := by
   intro keys nexts i query
-  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_sound_true keys nexts i query)
+  exact ok_true (exclusion_sound_true keys nexts i query)
 
 theorem exclusion_complete.holds : claim% exclusion_complete := by
   intro keys nexts query
-  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_complete_true keys nexts query)
+  exact ok_true (exclusion_complete_true keys nexts query)
 
 end commonware_verification_qmdb.ordered.formal.claims

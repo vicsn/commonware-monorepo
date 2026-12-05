@@ -1,4 +1,4 @@
 import CommonwareSake.Gen.Funs
-import CommonwareMerkle.Coverage
+import CommonwareVerification.Coverage
 
 #claim_coverage commonware_verification_sake.formal.claims

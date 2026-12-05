@@ -1,4 +1,4 @@
-import CommonwareMerkle.Check
+import CommonwareVerification.Check
 import CommonwareSake.Holds
 
 /-! # What is proved
@@ -6,7 +6,7 @@ import CommonwareSake.Holds
 Every function of the Rust module `formal::claims`
 (`cryptography/src/handshake/sake/formal/claims.rs`), extracted by Aeneas, returns `true` on every
 input, for every implementation of its traits whose functions return. `#check_claims`
-(`CommonwareMerkle/Check.lean`, shared with the Merkle verification and independent of this code)
+(`CommonwareVerification/Check.lean`, shared by every verification target and independent of this code)
 fails unless each claim has a proof of exactly that, using only Lean's standard axioms. The proofs
 it checks need no review.
 -/

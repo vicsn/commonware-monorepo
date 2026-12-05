@@ -69,13 +69,14 @@ exclude lists of more than `usize::MAX / 3` actions, which cannot exist in memor
 teaches the attacker at most three terms, and the run's lists must stay representable.
 
 [`lean/CommonwareSake.lean`](lean/CommonwareSake.lean) runs `#check_claims`, the generic command of
-`verification/merkle` (a Lake path dependency), which fails unless every extracted function of
+[`verification/lean`](../lean) (a Lake path dependency shared by every target), which fails unless every extracted function of
 `formal::claims` has a theorem stating exactly that it returns `true`, using only `propext`,
 `Classical.choice` and `Quot.sound`. The rest of the Lean is checked proof: `Run.lean` equates the
 extracted runs with a fold over lists, `Steps.lean` states what each production step computes on
 terms, and the run invariants live in `Invariant.lean` (every identity key the attacker knows
 leaked, and every signature under one was made by its owner's honest step), `Secrecy.lean` and
-`Confirmation.lean`. The trusted base is that of `verification/merkle`.
+`Confirmation.lean`. The trusted base is that of every target: Charon, Aeneas and its library, Lean, and `Check.lean`
+and `Prelude.lean` of `verification/lean`.
 
 ## Why the keys are signed
 
@@ -121,10 +122,10 @@ for the same reason. This is a test, not a proof. The other tests run every clai
 ## Running it
 
 `bash verification/sake/check.sh` runs the Rust tests of the module, extracts the crate again with
-the pinned Charon and Aeneas (`lean/extract.sh`), fails if the committed extraction in
+the pinned Charon and Aeneas (`verification/extract.sh sake`), fails if the committed extraction in
 `lean/CommonwareSake/Gen` differs, and builds the Lean. `FAST=1` skips the Rust; arguments name Lean
-targets to build. A new worktree can copy `verification/merkle/lean/.lake` and
-`verification/qmdb/lean/.lake/packages` from another to avoid building Mathlib and Aeneas again.
+targets to build. A new worktree can copy each target's `lean/.lake` from another to avoid building Mathlib and
+Aeneas again.
 
 ### Coverage
 

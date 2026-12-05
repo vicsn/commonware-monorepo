@@ -3,10 +3,10 @@
  "packages":
  [{"type": "path",
    "scope": "",
-   "name": "commonware_merkle",
+   "name": "commonware_verification",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "../../merkle/lean",
+   "dir": "../../lean",
    "copy": false,
    "configFile": "lakefile.toml"},
   {"url": "https://github.com/AeneasVerif/aeneas",
