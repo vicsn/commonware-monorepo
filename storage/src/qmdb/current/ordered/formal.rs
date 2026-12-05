@@ -1,18 +1,19 @@
 //! What an ordered database's exclusion proofs guarantee, stated in Rust and proved in Lean.
 //!
-//! An ordered database's active updates each carry the next active key. [`model::linked`] says
-//! those next keys form one cyclic, sorted list over exactly the active keys. [`claims`] states
-//! what production's `excludes` (`exclusion.rs`), which
+//! An ordered database's active updates each carry the next active key. [`claims::terms::linked`]
+//! says each is the key production's `next_index` (`successor.rs`), which link repair runs,
+//! picks after the update's own among the sorted active keys. [`claims`] states what production's
+//! `excludes` (`exclusion.rs`), which
 //! [`ExclusionProof::verify`](super::proof::ExclusionProof) runs on the update a proof opens,
-//! guarantees about such a database. `verification/qmdb` compiles this module and `exclusion.rs`
-//! unchanged, extracts them with Aeneas and proves that every function of [`claims`] returns
+//! guarantees about such a database. `verification/qmdb` compiles this module, `exclusion.rs` and
+//! `successor.rs` unchanged, extracts them with Aeneas and proves that every function of [`claims`] returns
 //! `true` on every input.
 //!
-//! An auditor reads [`claims`], with what an active key is, and [`model`], what a linked set of
-//! updates is, the invariant production's link repair maintains but which is not extracted;
+//! An auditor reads [`claims`], with what an active key and a linked set of updates are;
 //! [`harness`] holds keys as byte strings in byte-lexicographic order, as production's keys are,
-//! and runs `excludes` on them. That the database keeps its updates linked is not proved here; the
-//! ordered fuzz target checks it.
+//! and runs `excludes` on them. That link repair gives every rewritten update the next key
+//! `next_index` picks, and so keeps the updates linked, is not proved here; the ordered fuzz
+//! target checks it.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
 #![allow(
@@ -25,8 +26,6 @@
 pub(crate) mod claims;
 #[path = "formal/harness.rs"]
 pub(crate) mod harness;
-#[path = "formal/model.rs"]
-pub(crate) mod model;
 
 #[cfg(test)]
 mod tests {
@@ -42,21 +41,24 @@ mod tests {
     #[test]
     fn claims_hold_on_small_databases() {
         for mask in 0u32..1 << 6 {
-            let keys: Vec<u8> = (0..6).filter(|k| mask >> k & 1 == 1).collect();
-            if keys.len() > 4 {
+            let picked: Vec<u8> = (0..6).filter(|k| mask >> k & 1 == 1).collect();
+            if picked.len() > 4 {
                 continue;
             }
+            let keys: Vec<Bytes> = picked.iter().map(|&k| key(k)).collect();
             // The linked list, and one with its next keys rotated so it is not linked.
             for rotate in 1..3 {
-                let updates: Vec<(Bytes, Bytes)> = keys
-                    .iter()
-                    .enumerate()
-                    .map(|(i, &k)| (key(k), key(keys[(i + rotate) % keys.len()])))
+                let nexts: Vec<Bytes> = (0..picked.len())
+                    .map(|i| key(picked[(i + rotate) % picked.len()]))
                     .collect();
+                assert_eq!(
+                    claims::terms::linked(&keys, &nexts),
+                    rotate == 1 || picked.len() <= 1
+                );
                 for query in 0..7 {
-                    assert!(claims::exclusion_complete(&updates, &key(query)));
-                    for i in 0..=updates.len() {
-                        assert!(claims::exclusion_sound(&updates, i, &key(query)));
+                    assert!(claims::exclusion_complete(&keys, &nexts, &key(query)));
+                    for i in 0..=keys.len() {
+                        assert!(claims::exclusion_sound(&keys, &nexts, i, &key(query)));
                     }
                 }
             }

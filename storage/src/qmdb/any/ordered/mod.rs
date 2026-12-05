@@ -8,7 +8,9 @@ use crate::{
     index::Ordered as Index,
     journal::contiguous::Contiguous,
     merkle::{Family, Location},
-    qmdb::{any::db::Db, operation::Key, value::ValueEncoding},
+    qmdb::{
+        any::db::Db, current::ordered::successor::next_index, operation::Key, value::ValueEncoding,
+    },
 };
 use commonware_codec::Codec;
 use commonware_cryptography::Hasher;
@@ -370,14 +372,7 @@ impl<K: Key, S: Send> Neighbors<K, S> {
 ///
 /// Panics if `possible_next` is empty.
 fn find_next_key<K: Ord + Clone>(key: &K, possible_next: &[K]) -> K {
-    let idx = possible_next.partition_point(|k| k <= key);
-    if idx < possible_next.len() {
-        return possible_next[idx].clone();
-    }
-    possible_next
-        .first()
-        .expect("possible_next should not be empty")
-        .clone()
+    possible_next[next_index(key, possible_next)].clone()
 }
 
 /// Streaming equivalent of [`find_next_key`] for an ascending sequence of queries: `idx`

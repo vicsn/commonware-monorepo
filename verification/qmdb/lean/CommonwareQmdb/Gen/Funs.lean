@@ -1336,67 +1336,6 @@ def ordered.exclusion.excludes
          then ok true
          else ok before_end
 
-/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 17:4-24:1 -/
-@[rust_loop]
-def ordered.formal.harness.bytes_eq_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok false
-    else let i4 ← i + 1#usize
-         ordered.formal.harness.bytes_eq_loop a b i4
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_eq]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 12:0-24:1 -/
-def ordered.formal.harness.bytes_eq
-  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i != i1
-  then ok false
-  else ordered.formal.harness.bytes_eq_loop a b 0#usize
-
-/-- [commonware_verification_qmdb::ordered::formal::model::unique_from]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 55:4-62:1 -/
-@[rust_loop]
-def ordered.formal.model.unique_from_loop
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (i : Std.Usize) (j : Std.Usize) :
-  RustM Bool
-  := do
-  let i1 := Slice.len updates
-  if j < i1
-  then
-    let (b, _) ← Slice.index_usize updates i
-    let s := alloc.vec.Vec.deref b
-    let (b1, _) ← Slice.index_usize updates j
-    let s1 := alloc.vec.Vec.deref b1
-    let b2 ← ordered.formal.harness.bytes_eq s s1
-    if b2
-    then ok false
-    else
-      let j1 ← j + 1#usize
-      ordered.formal.model.unique_from_loop updates i j1
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::ordered::formal::model::unique_from]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 53:0-62:1 -/
-def ordered.formal.model.unique_from
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (i : Std.Usize) :
-  RustM Bool
-  := do
-  let j ← i + 1#usize
-  ordered.formal.model.unique_from_loop updates i j
-
 /-- [commonware_verification_qmdb::ordered::formal::harness::bytes_lt]: loop 0:
     Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 29:4-36:1 -/
 @[rust_loop]
@@ -1429,124 +1368,6 @@ def ordered.formal.harness.bytes_lt
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   ordered.formal.harness.bytes_lt_loop a b 0#usize
 
-/-- [commonware_verification_qmdb::ordered::formal::model::lower]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 31:0-42:1 -/
-def ordered.formal.model.lower
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (current : Option Std.Usize) (i : Std.Usize) :
-  RustM (Option Std.Usize)
-  := do
-  match current with
-  | none => ok (some i)
-  | some c =>
-    let (b, _) ← Slice.index_usize updates c
-    let s := alloc.vec.Vec.deref b
-    let (b1, _) ← Slice.index_usize updates i
-    let s1 := alloc.vec.Vec.deref b1
-    let b2 ← ordered.formal.harness.bytes_lt s s1
-    if b2
-    then ok current
-    else ok (some i)
-
-/-- [commonware_verification_qmdb::ordered::formal::model::is_above]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 26:0-28:1 -/
-def ordered.formal.model.is_above
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (i : Std.Usize)
-  (key : ordered.formal.harness.Bytes) :
-  RustM Bool
-  := do
-  let s := alloc.vec.Vec.deref key
-  let (b, _) ← Slice.index_usize updates i
-  let s1 := alloc.vec.Vec.deref b
-  ordered.formal.harness.bytes_lt s s1
-
-/-- [commonware_verification_qmdb::ordered::formal::model::successor]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 12:4-18:5 -/
-@[rust_loop]
-def ordered.formal.model.successor_loop
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes)
-  (above : Option Std.Usize) (least : Option Std.Usize) (i : Std.Usize) :
-  RustM ((Option Std.Usize) × (Option Std.Usize))
-  := do
-  let i1 := Slice.len updates
-  if i < i1
-  then
-    let b ← ordered.formal.model.is_above updates i key
-    let above1 ←
-      if b
-      then ordered.formal.model.lower updates above i
-      else ok above
-    let least1 ← ordered.formal.model.lower updates least i
-    let i2 ← i + 1#usize
-    ordered.formal.model.successor_loop updates key above1 least1 i2
-  else ok (above, least)
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::ordered::formal::model::successor]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 8:0-23:1 -/
-def ordered.formal.model.successor
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes) :
-  RustM (Option Std.Usize)
-  := do
-  let (above, least) ←
-    ordered.formal.model.successor_loop updates key none none 0#usize
-  match above with
-  | none => ok least
-  | some _ => ok above
-
-/-- [commonware_verification_qmdb::ordered::formal::model::links]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 45:0-50:1 -/
-def ordered.formal.model.links
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (i : Std.Usize) :
-  RustM Bool
-  := do
-  let (b, b1) ← Slice.index_usize updates i
-  let o ← ordered.formal.model.successor updates b
-  match o with
-  | none => ok false
-  | some s =>
-    let (b2, _) ← Slice.index_usize updates s
-    let s1 := alloc.vec.Vec.deref b2
-    let s2 := alloc.vec.Vec.deref b1
-    ordered.formal.harness.bytes_eq s1 s2
-
-/-- [commonware_verification_qmdb::ordered::formal::model::linked]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 68:4-75:1 -/
-@[rust_loop]
-def ordered.formal.model.linked_loop
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (i : Std.Usize) :
-  RustM Bool
-  := do
-  let i1 := Slice.len updates
-  if i < i1
-  then
-    let b ← ordered.formal.model.unique_from updates i
-    if b
-    then
-      let b1 ← ordered.formal.model.links updates i
-      if b1
-      then let i2 ← i + 1#usize
-           ordered.formal.model.linked_loop updates i2
-      else ok false
-    else ok false
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::ordered::formal::model::linked]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/model.rs', lines 66:0-75:1 -/
-@[reducible]
-def ordered.formal.model.linked
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) :
-  RustM Bool
-  := do
-  ordered.formal.model.linked_loop updates 0#usize
-
 /-- [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}::lt]:
     Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 55:4-57:5
     Visibility: public -/
@@ -1558,6 +1379,33 @@ def ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes.lt
   let s := alloc.vec.Vec.deref self
   let s1 := alloc.vec.Vec.deref other
   ordered.formal.harness.bytes_lt s s1
+
+/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_eq]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 17:4-24:1 -/
+@[rust_loop]
+def ordered.formal.harness.bytes_eq_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         ordered.formal.harness.bytes_eq_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::formal::harness::bytes_eq]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 12:0-24:1 -/
+def ordered.formal.harness.bytes_eq
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else ordered.formal.harness.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::harness::{impl core::cmp::PartialOrd<commonware_verification_qmdb::ordered::formal::harness::Bytes> for commonware_verification_qmdb::ordered::formal::harness::Bytes}::partial_cmp]:
     Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 45:4-53:5
@@ -1614,30 +1462,147 @@ def ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes :
 }
 
 /-- [commonware_verification_qmdb::ordered::formal::harness::excluded_by]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 74:0-76:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 79:0-81:1 -/
 def ordered.formal.harness.excluded_by
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (i : Std.Usize)
+  (keys : Slice ordered.formal.harness.Bytes)
+  (nexts : Slice ordered.formal.harness.Bytes) (i : Std.Usize)
   (query : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
-  let (b, b1) ← Slice.index_usize updates i
+  let b ← Slice.index_usize keys i
+  let b1 ← Slice.index_usize nexts i
   ordered.exclusion.excludes
     ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes b b1 query
+
+/-- [commonware_verification_qmdb::ordered::successor::next_index]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/successor.rs', lines 24:4-31:5 -/
+@[rust_loop]
+def ordered.successor.next_index_loop
+  {K : Type _} (corecmpPartialOrdInst : core.cmp.PartialOrd K K) (key : K)
+  (keys : Slice K) (lo : Std.Usize) (hi : Std.Usize) :
+  RustM Std.Usize
+  := do
+  if lo < hi
+  then
+    let i ← hi - lo
+    let i1 ← i / 2#usize
+    let mid ← lo + i1
+    let t ← Slice.index_usize keys mid
+    let b ← corecmpPartialOrdInst.lt key t
+    if b
+    then
+      ordered.successor.next_index_loop corecmpPartialOrdInst key keys lo mid
+    else
+      let lo1 ← mid + 1#usize
+      ordered.successor.next_index_loop corecmpPartialOrdInst key keys lo1 hi
+  else ok lo
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::successor::next_index]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/successor.rs', lines 16:0-33:1 -/
+def ordered.successor.next_index
+  {K : Type _} (corecmpPartialOrdInst : core.cmp.PartialOrd K K) (key : K)
+  (keys : Slice K) :
+  RustM Std.Usize
+  := do
+  let i := Slice.len keys
+  massert (¬ (i = 0#usize))
+  let hi := Slice.len keys
+  let lo ←
+    ordered.successor.next_index_loop corecmpPartialOrdInst key keys 0#usize hi
+  let i1 := Slice.len keys
+  if lo < i1
+  then ok lo
+  else ok 0#usize
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::terms::ascending]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 49:8-56:5 -/
+@[rust_loop]
+def ordered.formal.claims.terms.ascending_loop
+  (keys : Slice ordered.formal.harness.Bytes) (i : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len keys
+  if i < i1
+  then
+    let i2 ← i - 1#usize
+    let b ← Slice.index_usize keys i2
+    let s := alloc.vec.Vec.deref b
+    let b1 ← Slice.index_usize keys i
+    let s1 := alloc.vec.Vec.deref b1
+    let b2 ← ordered.formal.harness.bytes_lt s s1
+    if b2
+    then
+      let i3 ← i + 1#usize
+      ordered.formal.claims.terms.ascending_loop keys i3
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::terms::ascending]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 47:4-56:5 -/
+@[reducible]
+def ordered.formal.claims.terms.ascending
+  (keys : Slice ordered.formal.harness.Bytes) : RustM Bool := do
+  ordered.formal.claims.terms.ascending_loop keys 1#usize
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::terms::linked]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 67:8-74:5 -/
+@[rust_loop]
+def ordered.formal.claims.terms.linked_loop
+  (keys : Slice ordered.formal.harness.Bytes)
+  (nexts : Slice ordered.formal.harness.Bytes) (i : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len keys
+  if i < i1
+  then
+    let b ← Slice.index_usize keys i
+    let i2 ←
+      ordered.successor.next_index
+        ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes b keys
+    let b1 ← Slice.index_usize keys i2
+    let s := alloc.vec.Vec.deref b1
+    let b2 ← Slice.index_usize nexts i
+    let s1 := alloc.vec.Vec.deref b2
+    let b3 ← ordered.formal.harness.bytes_eq s s1
+    if b3
+    then
+      let i3 ← i + 1#usize
+      ordered.formal.claims.terms.linked_loop keys nexts i3
+    else ok false
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::terms::linked]:
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 62:4-74:5 -/
+def ordered.formal.claims.terms.linked
+  (keys : Slice ordered.formal.harness.Bytes)
+  (nexts : Slice ordered.formal.harness.Bytes) :
+  RustM Bool
+  := do
+  let i := Slice.len nexts
+  let i1 := Slice.len keys
+  if i != i1
+  then ok false
+  else
+    let b ← ordered.formal.claims.terms.ascending keys
+    if b
+    then ordered.formal.claims.terms.linked_loop keys nexts 0#usize
+    else ok false
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::terms::active]: loop 0:
     Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 37:8-44:5 -/
 @[rust_loop]
 def ordered.formal.claims.terms.active_loop
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes)
-  (i : Std.Usize) :
+  (keys : Slice ordered.formal.harness.Bytes)
+  (key : ordered.formal.harness.Bytes) (i : Std.Usize) :
   RustM Bool
   := do
-  let i1 := Slice.len updates
+  let i1 := Slice.len keys
   if i < i1
   then
-    let (b, _) ← Slice.index_usize updates i
+    let b ← Slice.index_usize keys i
     let s := alloc.vec.Vec.deref b
     let s1 := alloc.vec.Vec.deref key
     let b1 ← ordered.formal.harness.bytes_eq s s1
@@ -1645,7 +1610,7 @@ def ordered.formal.claims.terms.active_loop
     then ok true
     else
       let i2 ← i + 1#usize
-      ordered.formal.claims.terms.active_loop updates key i2
+      ordered.formal.claims.terms.active_loop keys key i2
   else ok false
 partial_fixpoint
 
@@ -1653,85 +1618,86 @@ partial_fixpoint
     Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 35:4-44:5 -/
 @[reducible]
 def ordered.formal.claims.terms.active
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (key : ordered.formal.harness.Bytes) :
+  (keys : Slice ordered.formal.harness.Bytes)
+  (key : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
-  ordered.formal.claims.terms.active_loop updates key 0#usize
+  ordered.formal.claims.terms.active_loop keys key 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_sound]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 12:0-17:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 9:0-14:1 -/
 def ordered.formal.claims.exclusion_sound
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (i : Std.Usize)
+  (keys : Slice ordered.formal.harness.Bytes)
+  (nexts : Slice ordered.formal.harness.Bytes) (i : Std.Usize)
   (query : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
-  let i1 := Slice.len updates
+  let i1 := Slice.len keys
   if i >= i1
   then ok true
   else
-    let b ← ordered.formal.model.linked updates
+    let b ← ordered.formal.claims.terms.linked keys nexts
     if b
     then
-      let b1 ← ordered.formal.harness.excluded_by updates i query
+      let b1 ← ordered.formal.harness.excluded_by keys nexts i query
       if b1
-      then
-        let b2 ← ordered.formal.claims.terms.active updates query
-        ok (¬ b2)
+      then let b2 ← ordered.formal.claims.terms.active keys query
+           ok (¬ b2)
       else ok true
     else ok true
 
 /-- [commonware_verification_qmdb::ordered::formal::harness::excluding]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 64:4-69:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 65:4-70:5 -/
 @[rust_loop]
 def ordered.formal.harness.excluding_loop
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (query : ordered.formal.harness.Bytes)
-  (count : Std.Usize) (i : Std.Usize) :
+  (keys : Slice ordered.formal.harness.Bytes)
+  (nexts : Slice ordered.formal.harness.Bytes)
+  (query : ordered.formal.harness.Bytes) (count : Std.Usize) (i : Std.Usize) :
   RustM Std.Usize
   := do
-  let i1 := Slice.len updates
+  let i1 := Slice.len keys
   if i < i1
   then
-    let b ← ordered.formal.harness.excluded_by updates i query
+    let b ← ordered.formal.harness.excluded_by keys nexts i query
     let count1 ← if b
                    then count + 1#usize
                    else ok count
     let i2 ← i + 1#usize
-    ordered.formal.harness.excluding_loop updates query count1 i2
+    ordered.formal.harness.excluding_loop keys nexts query count1 i2
   else ok count
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::formal::harness::excluding]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 61:0-71:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 62:0-72:1 -/
 @[reducible]
 def ordered.formal.harness.excluding
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (query : ordered.formal.harness.Bytes) :
+  (keys : Slice ordered.formal.harness.Bytes)
+  (nexts : Slice ordered.formal.harness.Bytes)
+  (query : ordered.formal.harness.Bytes) :
   RustM Std.Usize
   := do
-  ordered.formal.harness.excluding_loop updates query 0#usize 0#usize
+  ordered.formal.harness.excluding_loop keys nexts query 0#usize 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_complete]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 22:0-27:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 19:0-24:1 -/
 def ordered.formal.claims.exclusion_complete
-  (updates : Slice (ordered.formal.harness.Bytes ×
-  ordered.formal.harness.Bytes)) (query : ordered.formal.harness.Bytes) :
+  (keys : Slice ordered.formal.harness.Bytes)
+  (nexts : Slice ordered.formal.harness.Bytes)
+  (query : ordered.formal.harness.Bytes) :
   RustM Bool
   := do
-  let i := Slice.len updates
+  let i := Slice.len keys
   if i = 0#usize
   then ok true
   else
-    let b ← ordered.formal.model.linked updates
+    let b ← ordered.formal.claims.terms.linked keys nexts
     if b
     then
-      let b1 ← ordered.formal.claims.terms.active updates query
+      let b1 ← ordered.formal.claims.terms.active keys query
       if b1
       then ok true
       else
-        let i1 ← ordered.formal.harness.excluding updates query
+        let i1 ← ordered.formal.harness.excluding keys nexts query
         ok (i1 = 1#usize)
     else ok true
 

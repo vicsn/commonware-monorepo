@@ -18,6 +18,7 @@ pub mod fixed;
 #[cfg(test)]
 mod formal;
 pub mod proof;
+pub(crate) mod successor;
 pub mod variable;
 
 pub use crate::qmdb::any::ordered::{Operation, Update};

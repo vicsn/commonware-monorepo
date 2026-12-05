@@ -57,11 +57,11 @@ end commonware_verification_qmdb.index_formal.claims
 namespace commonware_verification_qmdb.ordered.formal.claims
 
 theorem exclusion_sound.holds : claim% exclusion_sound := by
-  intro updates i query
-  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_sound_true updates i query)
+  intro keys nexts i query
+  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_sound_true keys nexts i query)
 
 theorem exclusion_complete.holds : claim% exclusion_complete := by
-  intro updates query
-  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_complete_true updates query)
+  intro keys nexts query
+  exact commonware_verification_qmdb.index_formal.ok_true (exclusion_complete_true keys nexts query)
 
 end commonware_verification_qmdb.ordered.formal.claims
