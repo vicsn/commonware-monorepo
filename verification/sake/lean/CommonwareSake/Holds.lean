@@ -22,20 +22,10 @@ module.
 
 open Aeneas Aeneas.Std
 
-open Lean Elab Term in
-/-- `claim_named% c`: the statement of the claim `c` over the universe parameters of `c`, by name.
-Lean names the universes of a theorem stated with `claim%` in the order they occur, and
-`#check_claims` maps them to the claim's by position; a claim with ten or more universes lists them
-as `u_1, u_10, u_2, ...`, so its `holds` theorem declares them in that order and states this. -/
-elab "claim_named% " c:ident : term => do
-  let c ← realizeGlobalConstNoOverloadWithInfo c
-  ClaimCheck.statement c
-
 namespace commonware_verification_sake.formal.claims
 open commonware_verification_sake.formal
 
-theorem listen_rejects_outside_window.holds.{u_1, u_10, u_2, u_3, u_4, u_5, u_6, u_7, u_8, u_9} :
-    claim_named% listen_rejects_outside_window := by
+theorem listen_rejects_outside_window.holds : claim% listen_rejects_outside_window := by
   intros; apply listen_rejects_outside_window_true
 
 theorem dial_rejects_outside_window.holds : claim% dial_rejects_outside_window := by
