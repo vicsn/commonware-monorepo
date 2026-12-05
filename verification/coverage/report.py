@@ -33,7 +33,7 @@ SKIPPED_TRAITS = {
 def norm(path):
     """The path from the crate's `src` directory's parent, e.g. `storage/src/x.rs`."""
     path = path.replace("\\", "/")
-    match = re.search(r"(?:^|/)(storage/src/.*)$", path)
+    match = re.search(r"(?:^|/)([\w-]+/src/.*)$", path)
     return match.group(1) if match else path
 
 
@@ -120,6 +120,9 @@ def main():
     parser.add_argument("--claims", nargs="+", required=True)
     parser.add_argument("--only", default="", help="report entrypoints under this file prefix")
     parser.add_argument("--json", help="write the per-entrypoint details here")
+    parser.add_argument(
+        "--crate", default="commonware_storage", help="the crate the graph and rustdoc describe"
+    )
     args = parser.parse_args()
 
     graph = json.load(open(args.graph))
@@ -166,7 +169,7 @@ def main():
                 leads.add(p)
                 stack.append(p)
 
-    local = lambda n: nodes[n]["crate"] == "commonware_storage" and nodes[n]["body"]
+    local = lambda n: nodes[n]["crate"] == args.crate and nodes[n]["body"]
     results = []
     for name, file, lo, hi, kind in entrypoints(json.load(open(args.rustdoc)), args.only):
         if args.only and not file.startswith(args.only):

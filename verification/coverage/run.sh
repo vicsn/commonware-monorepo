@@ -1,36 +1,68 @@
 #!/bin/sh
-# Report which public entrypoints of commonware-storage reach functions that the formal claims
-# cover. An optional argument limits the report to entrypoints under a file prefix, for example
-# `verification/coverage/run.sh storage/src/qmdb/`. Outputs go to $OUT (default
+# Report which public entrypoints reach functions that the formal claims cover, in two sections:
+# commonware-storage (the Merkle and QMDB claims) and commonware-cryptography (the SAKE claims).
+# An optional argument limits the report to entrypoints under a file prefix, and to the section of
+# the crate it names, for example `verification/coverage/run.sh storage/src/qmdb/` or
+# `verification/coverage/run.sh cryptography/src/handshake/sake/`. Outputs go to $OUT (default
 # target/claim-coverage).
 #
 # Needs cargo-dylint and the Dylint toolchain (just install-dylint-toolchain), the pinned nightly
-# for rustdoc JSON, and the Lean builds of verification/merkle and verification/qmdb.
+# for rustdoc JSON, and the Lean builds of verification/merkle, verification/qmdb and
+# verification/sake.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 out=${OUT:-$root/target/claim-coverage}
 mkdir -p "$out"
 nightly=$(sed -n 's/^nightly = "\(.*\)"/\1/p' "$root/.github/toolchains.toml")
+only=${1:-}
 cd "$root"
 
-# The public entrypoints.
-cargo "+$nightly" rustdoc -q -p commonware-storage --lib -- -Z unstable-options --output-format json
+# The public entrypoints and the call graph of the package $1, whose crate is $2 and whose sources
+# are under $3.
+graph() {
+  cargo "+$nightly" rustdoc -q -p "$1" --lib -- -Z unstable-options --output-format json
+  # The lint runs only when Cargo checks the crate again.
+  if [ ! -f "$out/$2.json" ]; then
+    touch "$3/src/lib.rs"
+  fi
+  CLAIM_CALLGRAPH_OUT="$out" cargo dylint -q --path verification/coverage/callgraph -- \
+    -p "$1" --lib
+}
 
-# The call graph. The lint runs only when Cargo checks the crate again.
-if [ ! -f "$out/commonware_storage.json" ]; then
-  touch storage/src/lib.rs
-fi
-CLAIM_CALLGRAPH_OUT="$out" cargo dylint -q --path verification/coverage/callgraph -- \
-  -p commonware-storage --lib
+# The report for crate $1 from the claim files that follow, as a section headed $title.
+report() {
+  crate=$1
+  shift
+  echo "## $title"
+  echo
+  python3 -I verification/coverage/report.py \
+    --crate "$crate" \
+    --rustdoc "target/doc/$crate.json" \
+    --graph "$out/$crate.json" \
+    --claims "$@" \
+    --only "$only" \
+    --json "$out/report-$crate${only:+-$(echo "$only" | tr / -)}.json"
+}
 
-# The functions each claim reaches.
-(cd verification/merkle/lean && lake build -q CommonwareMerkle.Coverage &&
-  lake env lean ../../coverage/merkle.lean > "$out/merkle.tsv")
-(cd verification/qmdb/lean && lake env lean ../../coverage/qmdb.lean > "$out/qmdb.tsv")
+case "$only" in
+  "" | storage/*)
+    graph commonware-storage commonware_storage storage
+    # The functions each claim reaches.
+    (cd verification/merkle/lean && lake build -q CommonwareMerkle.Coverage &&
+      lake env lean ../../coverage/merkle.lean > "$out/merkle.tsv")
+    (cd verification/qmdb/lean && lake env lean ../../coverage/qmdb.lean > "$out/qmdb.tsv")
+    title="commonware-storage: Merkle and QMDB"
+    report commonware_storage "$out/merkle.tsv" "$out/qmdb.tsv"
+    ;;
+esac
 
-python3 -I verification/coverage/report.py \
-  --rustdoc target/doc/commonware_storage.json \
-  --graph "$out/commonware_storage.json" \
-  --claims "$out/merkle.tsv" "$out/qmdb.tsv" \
-  --only "${1:-}" \
-  --json "$out/report${1:+-$(echo "$1" | tr / -)}.json"
+case "$only" in
+  "" | cryptography/*)
+    [ -z "$only" ] && echo
+    graph commonware-cryptography commonware_cryptography cryptography
+    (cd verification/merkle/lean && lake build -q CommonwareMerkle.Coverage)
+    (cd verification/sake/lean && lake env lean ../../coverage/sake.lean > "$out/sake.tsv")
+    title="commonware-cryptography: SAKE"
+    report commonware_cryptography "$out/sake.tsv"
+    ;;
+esac
