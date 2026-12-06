@@ -8,7 +8,7 @@ of `cryptography/src/handshake/sake/formal/claims.rs`. Checked; nothing here is 
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
 @[expose] public section
 
 theorem dialer_signature_eq (ns : Std.U64) (early : Bool) (now : Std.U64) (dialer : Std.U64)

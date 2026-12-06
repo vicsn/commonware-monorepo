@@ -10,7 +10,7 @@ finishes that agree on the transcript. Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
 @[expose] public section
 
 /-- Whether the third and fourth of exactly four events are the two finishes of `dialer` and

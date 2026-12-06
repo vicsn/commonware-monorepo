@@ -3,14 +3,14 @@ public import CommonwareSake.Steps
 
 /-! # Runs
 
-What a run of `cryptography/src/handshake/sake/formal/harness.rs` computes. A run is a fold of
+What a run of `cryptography/src/handshake/sake/formal/model/run.rs` computes. A run is a fold of
 `pstep` over the actions on `PWorld`, whose fields are the lists that the extracted `World`
 holds; `execute_ok` equates the extracted `execute` with that fold. Checked; nothing here is
 trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std CommonwareVerification
-open formal.model formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
 @[expose] public section
 
 /-! ## Vectors -/
@@ -144,9 +144,9 @@ theorem known_ok (k : Slice Term) (n : Std.Usize) :
     simp only [hlt, ↓reduceIte, List.getElem?_eq_none (Nat.le_of_not_lt hn)]
 
 theorem derive_ok (k : Slice Term) (r : Recipe) :
-    formal.model.derive k r = RustM.ok (pderive k.val r) := by
-  induction r <;> rw [formal.model.derive] <;>
-    simp only [pderive, known_ok, formal.model.identity, bind_ok, *]
+    formal.model.attacker.derive k r = RustM.ok (pderive k.val r) := by
+  induction r <;> rw [formal.model.attacker.derive] <;>
+    simp only [pderive, known_ok, formal.model.terms.identity, bind_ok, *]
   all_goals
     repeat' split
     all_goals simp_all
@@ -263,16 +263,16 @@ def Room (w : World) : Prop :=
     w.finished.val.length < Usize.max ∧ w.fresh.val < Usize.max
 
 theorem taken_ok (f : Slice Std.Usize) (s i : Std.Usize) :
-    formal.harness.taken f s i = RustM.ok (decide (s ∈ f.val.drop i.val)) := by
+    formal.model.run.taken f s i = RustM.ok (decide (s ∈ f.val.drop i.val)) := by
   generalize hk : f.val.length - i.val = k
   induction k generalizing i with
   | zero =>
-    rw [formal.harness.taken]
+    rw [formal.model.run.taken]
     have hge : i ≥ Slice.len f := by scalar_tac
     have hle : f.val.length ≤ i.val := by omega
     simp [hge, hle]
   | succ k ih =>
-    rw [formal.harness.taken]
+    rw [formal.model.run.taken]
     have hlt : ¬ i ≥ Slice.len f := by scalar_tac
     have hi : i.val < f.val.length := by omega
     obtain ⟨j, hj, hv⟩ := add_one_ok i (by scalar_tac)
@@ -287,34 +287,34 @@ theorem taken_ok (f : Slice Std.Usize) (s i : Std.Usize) :
       simp only [he, ↓reduceIte, ih j (by omega), hj', List.mem_cons, hs, false_or]
 
 theorem draw_world_ok (w : World) (h : w.fresh.val < Usize.max) :
-    formal.harness.draw w = RustM.ok (w.fresh, { w with fresh := next w.fresh }) := by
-  simp [formal.harness.draw, succ_eq_next _ h]
+    formal.model.run.draw w = RustM.ok (w.fresh, { w with fresh := next w.fresh }) := by
+  simp [formal.model.run.draw, succ_eq_next _ h]
 
 theorem send_ok (w : World) (hk : w.known.val.length + 3 ≤ Usize.max)
     (hn : w.network.val.length < Usize.max) (m : Message) :
-    ∃ w', formal.harness.send w m = RustM.ok w' ∧ rep w' = psend (rep w) m := by
+    ∃ w', formal.model.run.send w m = RustM.ok w' ∧ rep w' = psend (rep w) m := by
   obtain ⟨v, hv, hvv⟩ := vec_push_ok w.network m hn
   cases m with
   | Syn msg =>
     obtain ⟨k1, hk1, hkk1⟩ := vec_push_ok w.known msg.epk (by omega)
     obtain ⟨k2, hk2, hkk2⟩ := vec_push_ok k1 msg.sig (by rw [hkk1]; simp; omega)
-    simp [formal.harness.send, clone_ok, hk1, hk2, hv, rep, psend, fields, hkk1, hkk2, hvv]
+    simp [formal.model.run.send, clone_ok, hk1, hk2, hv, rep, psend, fields, hkk1, hkk2, hvv]
   | SynAck msg =>
     obtain ⟨k1, hk1, hkk1⟩ := vec_push_ok w.known msg.epk (by omega)
     obtain ⟨k2, hk2, hkk2⟩ := vec_push_ok k1 msg.sig (by rw [hkk1]; simp; omega)
     obtain ⟨k3, hk3, hkk3⟩ := vec_push_ok k2 msg.confirmation (by rw [hkk2, hkk1]; simp; omega)
-    simp [formal.harness.send, clone_ok, hk1, hk2, hk3, hv, rep, psend, fields, hkk1, hkk2,
+    simp [formal.model.run.send, clone_ok, hk1, hk2, hk3, hv, rep, psend, fields, hkk1, hkk2,
       hkk3, hvv]
   | Ack c =>
     obtain ⟨k1, hk1, hkk1⟩ := vec_push_ok w.known c (by omega)
-    simp [formal.harness.send, clone_ok, hk1, hv, rep, psend, fields, hkk1, hvv]
+    simp [formal.model.run.send, clone_ok, hk1, hv, rep, psend, fields, hkk1, hvv]
 
 theorem dial_ok (w : World) (room : Room w) (d l ns : Std.U64) (e : Bool)
     (now st en : Std.U64) :
-    ∃ w', formal.harness.dial w d l ns e now st en = RustM.ok w' ∧
+    ∃ w', formal.model.run.dial w d l ns e now st en = RustM.ok w' ∧
       rep w' = pdial (rep w) d l ns e now st en := by
   obtain ⟨hk, hn, he, hs, -, hx⟩ := room
-  simp only [formal.harness.dial, formal.model.identity, draw_world_ok w hx, bind_ok,
+  simp only [formal.model.run.dial, formal.model.terms.identity, draw_world_ok w hx, bind_ok,
     start_ok, dial_start_eq, clone_ok]
   obtain ⟨v, hv, hvv⟩ := vec_push_ok w.events
     (Event.DialStarted d l (dialKept e (start ns e) now d (ident l) w.fresh)) he
@@ -328,19 +328,19 @@ theorem dial_ok (w : World) (room : Room w) (d l ns : Std.U64) (e : Bool)
   simp [rep, pdial, hvv, hvv1]
 
 @[simp] theorem copy_syn_ok (m : rules.Syn Term Term) :
-    formal.harness.copy_syn m = RustM.ok m := by
-  simp [formal.harness.copy_syn]
+    formal.model.run.copy_syn m = RustM.ok m := by
+  simp [formal.model.run.copy_syn]
 
 @[simp] theorem copy_syn_ack_ok (m : rules.SynAck Term Term Term) :
-    formal.harness.copy_syn_ack m = RustM.ok m := by
-  simp [formal.harness.copy_syn_ack]
+    formal.model.run.copy_syn_ack m = RustM.ok m := by
+  simp [formal.model.run.copy_syn_ack]
 
 theorem listen_ok (w : World) (room : Room w) (l d ns : Std.U64) (e : Bool)
     (now st en : Std.U64) (syn : Std.Usize) :
-    ∃ w', formal.harness.listen w l d ns e now st en syn = RustM.ok w' ∧
+    ∃ w', formal.model.run.listen w l d ns e now st en syn = RustM.ok w' ∧
       rep w' = plisten (rep w) l d ns e now st en syn := by
   obtain ⟨hk, hn, he, hs, -, hx⟩ := room
-  unfold formal.harness.listen plisten
+  unfold formal.model.run.listen plisten
   by_cases hsyn : syn.val < w.network.val.length
   · have hlt : ¬ syn ≥ alloc.vec.Vec.len w.network := by scalar_tac
     simp only [hlt, ↓reduceIte, vec_index_ok _ _ hsyn, bind_ok]
@@ -350,7 +350,7 @@ theorem listen_ok (w : World) (room : Room w) (l d ns : Std.U64) (e : Bool)
     generalize w.network.val[syn.val] = m
     cases m with
     | Syn msg =>
-      simp only [copy_syn_ok, formal.model.identity, draw_world_ok w hx, start_ok, bind_ok,
+      simp only [copy_syn_ok, formal.model.terms.identity, draw_world_ok w hx, start_ok, bind_ok,
         listen_start_eq]
       simp only [ident]
       rcases hr : listenStart e (start ns e) now ⟨st, en⟩ l (.Identity (.Key d)) w.fresh msg with
@@ -371,10 +371,10 @@ theorem listen_ok (w : World) (room : Room w) (l d ns : Std.U64) (e : Bool)
     simp [hge, hnone]
 
 theorem finish_dial_ok (w : World) (room : Room w) (s h : Std.Usize) :
-    ∃ w', formal.harness.finish_dial w s h = RustM.ok w' ∧
+    ∃ w', formal.model.run.finish_dial w s h = RustM.ok w' ∧
       rep w' = pfinishDial (rep w) s h := by
   obtain ⟨hk, hn, he, -, hf, -⟩ := room
-  unfold formal.harness.finish_dial pfinishDial
+  unfold formal.model.run.finish_dial pfinishDial
   by_cases hh : h.val < w.network.val.length
   · by_cases hs : s.val < w.sessions.val.length
     · have hh' : ¬ h ≥ alloc.vec.Vec.len w.network := by scalar_tac
@@ -402,13 +402,13 @@ theorem finish_dial_ok (w : World) (room : Room w) (s h : Std.Usize) :
             · obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.events (Event.DialFinished d l agreed) he
               obtain ⟨w', hw', hr'⟩ := send_ok { w with events := v1, finished := v } hk hn
                 (.Ack ack)
-              refine ⟨w', by simp [ht, clone_ok, hv, formal.model.identity, dial_end_eq, hr, hv1,
+              refine ⟨w', by simp [ht, clone_ok, hv, formal.model.terms.identity, dial_end_eq, hr, hv1,
                 hw'], ?_⟩
               rw [hr']
               dsimp only
               rw [hr]
               simp [rep, hvv, hvv1]
-            · simp [ht, clone_ok, hv, formal.model.identity, dial_end_eq, hr, rep, hvv]
+            · simp [ht, clone_ok, hv, formal.model.terms.identity, dial_end_eq, hr, rep, hvv]
           | Listener _ _ _ => simp
         | Syn _ => simp
         | Ack _ => simp
@@ -423,10 +423,10 @@ theorem finish_dial_ok (w : World) (room : Room w) (s h : Std.Usize) :
     by_cases ht : s ∈ (rep w).finished <;> simp [ht, hge, hnone]
 
 theorem finish_listen_ok (w : World) (room : Room w) (s h : Std.Usize) :
-    ∃ w', formal.harness.finish_listen w s h = RustM.ok w' ∧
+    ∃ w', formal.model.run.finish_listen w s h = RustM.ok w' ∧
       rep w' = pfinishListen (rep w) s h := by
   obtain ⟨-, -, he, -, hf, -⟩ := room
-  unfold formal.harness.finish_listen pfinishListen
+  unfold formal.model.run.finish_listen pfinishListen
   by_cases hh : h.val < w.network.val.length
   · by_cases hs : s.val < w.sessions.val.length
     · have hh' : ¬ h ≥ alloc.vec.Vec.len w.network := by scalar_tac
@@ -468,10 +468,10 @@ theorem finish_listen_ok (w : World) (room : Room w) (s h : Std.Usize) :
     by_cases ht : s ∈ (rep w).finished <;> simp [ht, hge, hnone]
 
 theorem compromise_ok (w : World) (room : Room w) (s : Std.Usize) :
-    ∃ w', formal.harness.compromise_session w s = RustM.ok w' ∧
+    ∃ w', formal.model.run.compromise_session w s = RustM.ok w' ∧
       rep w' = pcompromise (rep w) s := by
   obtain ⟨hk, -, he, -, -, -⟩ := room
-  unfold formal.harness.compromise_session pcompromise
+  unfold formal.model.run.compromise_session pcompromise
   by_cases hs : s.val < w.sessions.val.length
   · have hs' : ¬ s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
     simp only [hs', ↓reduceIte, taken_ok, deref_val, bind_ok]
@@ -499,33 +499,33 @@ theorem compromise_ok (w : World) (room : Room w) (s : Std.Usize) :
     by_cases ht : s ∈ (rep w).finished <;> simp [ht, hge, hnone]
 
 theorem step_ok (w : World) (room : Room w) (a : Action) :
-    ∃ w', formal.harness.step w a = RustM.ok w' ∧ rep w' = pstep (rep w) a := by
+    ∃ w', formal.model.run.step w a = RustM.ok w' ∧ rep w' = pstep (rep w) a := by
   have room' := room
   obtain ⟨hk, hn, he, -, -, hx⟩ := room'
   cases a with
   | Fresh =>
     obtain ⟨v, hv, hvv⟩ := vec_push_ok w.known (Term.Fresh w.fresh) (by omega)
-    simp [formal.harness.step, draw_world_ok w hx, hv, rep, pstep, hvv]
+    simp [formal.model.run.step, draw_world_ok w hx, hv, rep, pstep, hvv]
   | CompromiseKey q =>
     obtain ⟨v, hv, hvv⟩ := vec_push_ok w.events (Event.KeyCompromised q) he
     obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.known (Term.Key q) (by omega)
-    simp [formal.harness.step, hv, hv1, rep, pstep, hvv, hvv1]
+    simp [formal.model.run.step, hv, hv1, rep, pstep, hvv, hvv1]
   | CompromiseSession s => exact compromise_ok w room s
   | SendSyn t e g =>
-    simp only [formal.harness.step, derive_ok, bind_ok, pstep, deref_val]
+    simp only [formal.model.run.step, derive_ok, bind_ok, pstep, deref_val]
     rcases he' : pderive (rep w).known e with _ | e' <;>
       rcases hg : pderive (rep w).known g with _ | g'
     all_goals try simp_all [rep]
     exact send_ok w hk hn _
   | SendSynAck t e g c =>
-    simp only [formal.harness.step, derive_ok, bind_ok, pstep, deref_val]
+    simp only [formal.model.run.step, derive_ok, bind_ok, pstep, deref_val]
     rcases he' : pderive (rep w).known e with _ | e' <;>
       rcases hg : pderive (rep w).known g with _ | g' <;>
       rcases hc : pderive (rep w).known c with _ | c'
     all_goals try simp_all [rep]
     exact send_ok w hk hn _
   | SendAck c =>
-    simp only [formal.harness.step, derive_ok, bind_ok, pstep, deref_val]
+    simp only [formal.model.run.step, derive_ok, bind_ok, pstep, deref_val]
     rcases hc : pderive (rep w).known c with _ | c'
     all_goals try simp_all [rep]
     exact send_ok w hk hn _
@@ -586,14 +586,14 @@ theorem bounded_prun (l : List Action) (h : l.length ≤ Usize.max) :
 theorem execute_loop_ok (actions : Slice Action) (hl : 3 * actions.val.length ≤ Usize.max)
     (w : World) (i : Std.Usize) (hi : i.val ≤ actions.val.length)
     (hw : rep w = prun (actions.val.take i.val)) :
-    ∃ w', formal.harness.execute_loop actions w i = RustM.ok w' ∧
+    ∃ w', formal.model.run.execute_loop actions w i = RustM.ok w' ∧
       rep w' = prun actions.val := by
   generalize hk : actions.val.length - i.val = k
   induction k generalizing w i with
   | zero =>
     have heq : i.val = actions.val.length := by omega
     refine ⟨w, ?_, by rw [hw, heq, List.take_length]⟩
-    rw [formal.harness.execute_loop]
+    rw [formal.model.run.execute_loop]
     have hge : ¬ i < Slice.len actions := by scalar_tac
     simp [hge]
   | succ k ih =>
@@ -606,13 +606,13 @@ theorem execute_loop_ok (actions : Slice Action) (hl : 3 * actions.val.length �
     obtain ⟨w', h', hr'⟩ := ih w1 j (by omega) (by rw [hjv, prun_take_succ _ _ hlt, hrep, hw])
       (by omega)
     refine ⟨w', ?_, hr'⟩
-    rw [formal.harness.execute_loop]
+    rw [formal.model.run.execute_loop]
     have hlt' : i < Slice.len actions := by scalar_tac
     simp [hlt', slice_index_ok _ _ hlt, hw1, hj, h']
 
 theorem execute_ok (actions : Slice Action) (hl : 3 * actions.val.length ≤ Usize.max) :
-    ∃ w, formal.harness.execute actions = RustM.ok w ∧ rep w = prun actions.val := by
-  unfold formal.harness.execute
+    ∃ w, formal.model.run.execute actions = RustM.ok w ∧ rep w = prun actions.val := by
+  unfold formal.model.run.execute
   exact execute_loop_ok actions hl _ 0#usize (by simp) (by simp [rep, prun, empty])
 
 /-- `too_long` of the claims, which excludes runs whose known terms a vector cannot hold. -/

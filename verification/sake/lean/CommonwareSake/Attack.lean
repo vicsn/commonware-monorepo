@@ -10,7 +10,7 @@ different secret transcripts and computes both. Checked; nothing here is trusted
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
 @[expose] public section
 
 section
@@ -150,7 +150,7 @@ theorem unbound_keys_admit_man_in_the_middle_true (ns : Std.U64) (early : Bool)
           simp only [h1, h2, h3, h4, decide_true, ite_true, bind_ok, UScalar.le_equiv,
             UScalar.lt_equiv]
           -- The dialer starts and the attacker learns its Syn and the fresh values 2 and 3.
-          simp only [formal.harness.man_in_the_middle, formal.model.identity, start_ok, bind_ok,
+          simp only [formal.model.attacker.man_in_the_middle, formal.model.terms.identity, start_ok, bind_ok,
             u_dial_start_eq, clone_ok]
           simp (disch := (simp [alloc.vec.Vec.new]; try scalar_tac)) only [push_eq, bind_ok,
             derive_ok, deref_val,

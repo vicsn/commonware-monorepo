@@ -5,18 +5,21 @@
 //! The steps are production's own: `dial_start`, `listen_start`, `dial_end` and `listen_end` in
 //! [`rules`](super::super::rules). The claims of P1 hold for every implementation of the
 //! production traits. The others run the steps on the symbolic instance of
-//! [`super::harness`], over the terms of [`super::model`].
+//! [`super::model::instance`], over the terms of [`super::model::terms`].
 
 use super::{
     super::rules::{
         Context, Fresh, Identity, Peer, Rejection, Syn, SynAck, Terms, Window, dial_end,
         dial_start, listen_end, listen_start,
     },
-    harness::{
-        Action, Draw, Event, Native, Signer, Unavailable, Unbound, dialer_signature, execute,
-        listen_rejects_syn, listener_signature, man_in_the_middle, rejects_syn,
+    harness::{dialer_signature, listen_rejects_syn, listener_signature, rejects_syn},
+    model::{
+        self,
+        attacker::{Recipe, man_in_the_middle},
+        instance::{Draw, Native, Signer, Unavailable, Unbound},
+        run::{Action, Event, execute},
+        terms::Term,
     },
-    model::{self, Recipe, Term},
 };
 use terms::{
     Witness, both_finished, computes, copy, extends, inside, kept_secret, signed_by, too_long,
@@ -168,13 +171,13 @@ pub(crate) fn handshake_completes(
     }
     let dialer_signer = Signer(dialer);
     let listener_signer = Signer(listener);
-    let dialer_identity = model::identity(dialer);
-    let listener_identity = model::identity(listener);
+    let dialer_identity = model::terms::identity(dialer);
+    let listener_identity = model::terms::identity(listener);
     let (secret, kept, syn) = dial_start(
         &Native,
         Context {
             early,
-            transcript: model::start(namespace, early),
+            transcript: model::terms::start(namespace, early),
             now: dialer_now,
             window: copy(&dialer_window),
             signer: &dialer_signer,
@@ -186,7 +189,7 @@ pub(crate) fn handshake_completes(
         &Native,
         Context {
             early,
-            transcript: model::start(namespace, early),
+            transcript: model::terms::start(namespace, early),
             now: listener_now,
             window: listener_window,
             signer: &listener_signer,
@@ -227,7 +230,7 @@ pub(crate) fn dial_accepts_only_listener(
     if signed_by(&msg.sig, listener) {
         return true;
     }
-    let peer = model::identity(listener);
+    let peer = model::terms::identity(listener);
     match dial_end(&Native, secret, transcript, &peer, window, msg) {
         Ok(_) => false,
         Err(_) => true,
@@ -250,7 +253,7 @@ pub(crate) fn listen_accepts_only_dialer(
     if signed_by(&msg.sig, dialer) {
         return true;
     }
-    let peer = model::identity(dialer);
+    let peer = model::terms::identity(dialer);
     let context = Context {
         early,
         transcript,
@@ -311,7 +314,7 @@ pub(crate) fn dial_rejects_other_transcript(
     if extends(&signed, &transcript) {
         return true;
     }
-    let peer = model::identity(listener);
+    let peer = model::terms::identity(listener);
     let msg = SynAck {
         time_ms,
         epk,
@@ -725,13 +728,13 @@ pub(crate) fn listener_rejects_other_version(
 ) -> bool {
     let dialer_signer = Signer(dialer);
     let listener_signer = Signer(listener);
-    let dialer_identity = model::identity(dialer);
-    let listener_identity = model::identity(listener);
+    let dialer_identity = model::terms::identity(dialer);
+    let listener_identity = model::terms::identity(listener);
     let (_, _, syn) = dial_start(
         &Native,
         Context {
             early,
-            transcript: model::start(namespace, early),
+            transcript: model::terms::start(namespace, early),
             now: dialer_now,
             window: Window { start: 0, end: 0 },
             signer: &dialer_signer,
@@ -741,7 +744,7 @@ pub(crate) fn listener_rejects_other_version(
     );
     let context = Context {
         early: !early,
-        transcript: model::start(namespace, !early),
+        transcript: model::terms::start(namespace, !early),
         now: listener_now,
         window: listener_window,
         signer: &listener_signer,
@@ -771,13 +774,13 @@ pub(crate) fn dialer_rejects_other_version(
 ) -> bool {
     let dialer_signer = Signer(dialer);
     let listener_signer = Signer(listener);
-    let dialer_identity = model::identity(dialer);
-    let listener_identity = model::identity(listener);
+    let dialer_identity = model::terms::identity(dialer);
+    let listener_identity = model::terms::identity(listener);
     let (secret, kept, _) = dial_start(
         &Native,
         Context {
             early,
-            transcript: model::start(namespace, early),
+            transcript: model::terms::start(namespace, early),
             now: dialer_now,
             window: copy(&dialer_window),
             signer: &dialer_signer,
@@ -787,7 +790,7 @@ pub(crate) fn dialer_rejects_other_version(
     );
     let context = Context {
         early: !early,
-        transcript: model::start(namespace, !early),
+        transcript: model::terms::start(namespace, !early),
         now: listener_now,
         window: listener_window,
         signer: &listener_signer,
@@ -810,7 +813,7 @@ pub(crate) fn dialer_rejects_other_version(
 }
 
 /// **An insecure SAKE admits a man in the middle.** With the deliberately insecure instance
-/// [`Unbound`](super::harness::Unbound), whose transcripts do not commit ephemeral keys, an attacker
+/// [`Unbound`](super::model::instance::Unbound), whose transcripts do not commit ephemeral keys, an attacker
 /// in the middle of an honest dialer and listener, who each expect the other and whose timestamps
 /// are inside each other's window, gets both to finish with different secret transcripts and
 /// computes both: it impersonates each peer to the other and reads what they protect with the
@@ -849,8 +852,11 @@ pub(crate) fn unbound_keys_admit_man_in_the_middle(
 pub(crate) mod terms {
     use super::{
         super::{
-            harness::{Action, Event, World},
-            model::{Recipe, Term, derive},
+            model::{
+                attacker::{Recipe, derive},
+                run::{Action, Event, World},
+                terms::Term,
+            },
         },
         Window,
     };

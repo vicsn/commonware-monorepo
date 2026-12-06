@@ -6,8 +6,12 @@ use super::{
         rules::{self, Context, Rejection, Window},
     },
     claims,
-    harness::{self, Action, Draw, Event, Native, Signer, World, execute},
-    model::{self, Recipe, Term, derive},
+    model::{
+        attacker::{self, Recipe, derive},
+        instance::{Draw, Native, Signer, Unbound},
+        run::{Action, Event, World, execute},
+        terms::{self, Term},
+    },
 };
 use crate::{Signer as _, ed25519};
 use commonware_utils::test_rng;
@@ -279,13 +283,13 @@ fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
     let mut outcomes = Vec::new();
     let dialer = Signer(s.dialer);
     let listener = Signer(s.listener);
-    let dialer_peer = model::identity(s.dialer_expects);
-    let listener_peer = model::identity(s.listener_expects);
+    let dialer_peer = terms::identity(s.dialer_expects);
+    let listener_peer = terms::identity(s.listener_expects);
     let (secret, kept, syn) = rules::dial_start(
         &Native,
         Context {
             early: s.dialer_v1,
-            transcript: model::start(u64::from(s.dialer_namespace), s.dialer_v1),
+            transcript: terms::start(u64::from(s.dialer_namespace), s.dialer_v1),
             now: s.dialer_now,
             window: Window {
                 start: s.dialer_window.0,
@@ -300,7 +304,7 @@ fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
         &Native,
         Context {
             early: s.listener_v1,
-            transcript: model::start(u64::from(s.listener_namespace), s.listener_v1),
+            transcript: terms::start(u64::from(s.listener_namespace), s.listener_v1),
             now: s.listener_now,
             window: Window {
                 start: s.listener_window.0,
@@ -399,11 +403,11 @@ fn step_claims_hold() {
             &Native,
             Context {
                 early,
-                transcript: model::start(7, early),
+                transcript: terms::start(7, early),
                 now: 10,
                 window: window(),
                 signer: &dialer,
-                peer: &model::identity(2),
+                peer: &terms::identity(2),
             },
             Draw(0),
         );
@@ -411,11 +415,11 @@ fn step_claims_hold() {
             &Native,
             Context {
                 early,
-                transcript: model::start(7, early),
+                transcript: terms::start(7, early),
                 now: 20,
                 window: window(),
                 signer: &listener,
-                peer: &model::identity(1),
+                peer: &terms::identity(1),
             },
             Draw(1),
             &syn,
@@ -460,10 +464,10 @@ fn step_claims_hold() {
         ];
         for msg in &syns {
             for expects in [1, 3] {
-                let peer = model::identity(expects);
+                let peer = terms::identity(expects);
                 let context = || Context {
                     early,
-                    transcript: model::start(7, early),
+                    transcript: terms::start(7, early),
                     now: 20,
                     window: window(),
                     signer: &listener,
@@ -477,7 +481,7 @@ fn step_claims_hold() {
                 ));
                 assert!(claims::listen_accepts_inside_window(
                     early,
-                    model::start(7, early),
+                    terms::start(7, early),
                     20,
                     window(),
                     &listener,
@@ -487,7 +491,7 @@ fn step_claims_hold() {
                 ));
                 assert!(claims::listen_draws_after_verifying(
                     early,
-                    model::start(7, early),
+                    terms::start(7, early),
                     20,
                     window(),
                     &listener,
@@ -497,7 +501,7 @@ fn step_claims_hold() {
                 ));
                 assert!(claims::listen_accepts_only_dialer(
                     early,
-                    model::start(7, early),
+                    terms::start(7, early),
                     20,
                     window(),
                     &listener,
@@ -507,7 +511,7 @@ fn step_claims_hold() {
                 ));
                 assert!(claims::listen_rejects_own_confirmation(
                     early,
-                    model::start(7, early),
+                    terms::start(7, early),
                     20,
                     window(),
                     &listener,
@@ -538,7 +542,7 @@ fn step_claims_hold() {
                     early,
                     10,
                     1,
-                    &model::identity(2),
+                    &terms::identity(2),
                     0,
                     7,
                     early,
@@ -566,7 +570,7 @@ fn step_claims_hold() {
         }
         for msg in &syn_acks {
             for expects in [2, 3] {
-                let peer = model::identity(expects);
+                let peer = terms::identity(expects);
                 assert!(claims::dial_rejects_outside_window(
                     &Native,
                     secret,
@@ -609,13 +613,13 @@ fn step_claims_hold() {
                 early,
                 10,
                 1,
-                &model::identity(2),
+                &terms::identity(2),
                 0,
                 7,
                 other,
                 10,
                 1,
-                &model::identity(2),
+                &terms::identity(2),
                 0
             ));
         }
@@ -636,7 +640,7 @@ fn step_claims_hold() {
 /// The attacker computes every kind of term from what it knows, and replays and forges messages.
 #[test]
 fn attacker_builds_terms_and_messages() {
-    let known = [Term::Fresh(3), Term::Key(9), model::identity(2)];
+    let known = [Term::Fresh(3), Term::Key(9), terms::identity(2)];
     let k = |n| Box::new(Recipe::Known(n));
     let sign = Recipe::Sign(k(1), Box::new(Recipe::Name(4)));
     let cases = [
@@ -644,10 +648,10 @@ fn attacker_builds_terms_and_messages() {
         (Recipe::Version(true), Term::Version(true)),
         (Recipe::Label(8), Term::Label(8)),
         (Recipe::Time(5), Term::Time(5)),
-        (Recipe::Identity(2), model::identity(2)),
-        (Recipe::Known(2), model::identity(2)),
+        (Recipe::Identity(2), terms::identity(2)),
+        (Recipe::Known(2), terms::identity(2)),
         (Recipe::Signed(Box::new(sign)), Term::Name(4)),
-        (Recipe::IdentityOf(k(1)), model::identity(9)),
+        (Recipe::IdentityOf(k(1)), terms::identity(9)),
         (Recipe::Ephemeral(k(0)), Term::Ephemeral(3)),
         (
             Recipe::Shared(k(0), Box::new(Recipe::Ephemeral(k(0)))),
@@ -729,8 +733,8 @@ fn unbound_keys_admit_man_in_the_middle() {
             20,
             window()
         ));
-        assert!(harness::man_in_the_middle(
-            &harness::Unbound,
+        assert!(attacker::man_in_the_middle(
+            &Unbound,
             7,
             early,
             1,
@@ -740,7 +744,7 @@ fn unbound_keys_admit_man_in_the_middle() {
             20,
             window()
         ));
-        assert!(!harness::man_in_the_middle(
+        assert!(!attacker::man_in_the_middle(
             &Native,
             7,
             early,

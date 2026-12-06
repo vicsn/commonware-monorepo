@@ -9,7 +9,7 @@ Proves `dial_accepts_only_listener`, `listen_accepts_only_dialer`,
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
 @[expose] public section
 
 /-- An honest identity verifies only signatures made with its key. -/
@@ -42,7 +42,7 @@ theorem dial_accepts_only_listener_true (secret : Std.Usize) (transcript : Term)
     simp [formal.claims.dial_accepts_only_listener, hm, signed_by_true]
   · push Not at other
     simp only [formal.claims.dial_accepts_only_listener, signed_by_false other, bind_ok,
-      formal.model.identity, dial_end_eq, dialEnd]
+      formal.model.terms.identity, dial_end_eq, dialEnd]
     split_ifs <;> try simp
     all_goals
       obtain ⟨m, hm⟩ := verifies_identity (by assumption)
@@ -58,7 +58,7 @@ theorem listen_accepts_only_dialer_true (early : Bool) (transcript : Term) (now 
     simp [formal.claims.listen_accepts_only_dialer, hm, signed_by_true]
   · push Not at other
     simp only [formal.claims.listen_accepts_only_dialer, signed_by_false other, bind_ok,
-      formal.model.identity, listen_start_eq, listenStart]
+      formal.model.terms.identity, listen_start_eq, listenStart]
     split_ifs <;> try simp
     all_goals
       obtain ⟨m, hm⟩ := verifies_identity (by assumption)
@@ -84,7 +84,7 @@ theorem dial_rejects_other_transcript_true (secret : Std.Usize) (transcript : Te
   by_cases pre : extendsB signed transcript = true
   · simp [formal.claims.dial_rejects_other_transcript, extends_ok, pre]
   · simp only [formal.claims.dial_rejects_other_transcript, extends_ok, Bool.not_eq_true] at *
-    simp only [pre, bind_ok, formal.model.identity, dial_end_eq, dialEnd]
+    simp only [pre, bind_ok, formal.model.terms.identity, dial_end_eq, dialEnd]
     split_ifs <;> try simp
     all_goals
       rename_i h2 _

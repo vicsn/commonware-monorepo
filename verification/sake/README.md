@@ -21,28 +21,38 @@ split by how much review each part needs:
 - [`formal/claims.rs`](../../cryptography/src/handshake/sake/formal/claims.rs): the claims, and in
   its `terms` module what they are stated in (which earlier event a claim asks for, what a
   transcript extends). An auditor reads all of it.
-- [`formal/model.rs`](../../cryptography/src/handshake/sake/formal/model.rs): the symbolic model,
-  which holds the cryptographic assumptions. An auditor reads all of it:
-  - `Term`: a value is the term of how it was computed, and two values are equal only when they
+- [`formal/model/`](../../cryptography/src/handshake/sake/formal/model): the threat model, one
+  file per role. These are the assumptions the claims rest on, so an auditor reads all of it:
+  - [`terms.rs`](../../cryptography/src/handshake/sake/formal/model/terms.rs), the cryptographic
+    assumptions. `Term`: a value is the term of how it was computed, and two values are equal only when they
     were computed the same way. A transcript is the chain of packets committed to it, a signature
     verifies only for the key and message it was made with, a confirmation is a code of a label
     under a transcript, and a Diffie-Hellman secret is the pair of the two fresh values, smaller
     first, so both peers compute the same term.
-  - `Recipe` and `derive`: a Dolev-Yao attacker. It knows a list of terms, and `derive` computes a
+  - [`instance.rs`](../../cryptography/src/handshake/sake/formal/model/instance.rs), the honest
+    peers' side: `Native`, the instance of production's traits on terms that the steps run on,
+    the `Signer` of a participant, and `Unbound`, an insecure instance whose transcripts do not
+    commit ephemeral keys.
+  - [`attacker.rs`](../../cryptography/src/handshake/sake/formal/model/attacker.rs), the
+    attacker. `Recipe` and `derive`: a Dolev-Yao attacker. It knows a list of terms, and `derive` computes a
     term from it by a recipe: it reads every known term and every public value, builds terms with
     every constructor whose inputs it knows, and opens signatures, which is the only way it takes a
     term apart. A table at the top of the file lists the rules. Nothing else of a run reaches it.
-- [`formal/harness.rs`](../../cryptography/src/handshake/sake/formal/harness.rs): the symbolic
-  instance of production's traits on terms, and runs of the steps on it. The claims about runs are
-  stated over what a run records, so an auditor reads it too:
-  - A run executes a list of actions, all chosen by the attacker: who dials or answers whom, in
-    which namespace and version, every clock value and window, which message a step reads, which
-    messages it builds and sends, and when an identity key or what a peer keeps leaks.
-  - A run records what the attacker knows (every field of every message sent and every value that
-    leaked, in order), the network, the events in order (a position is a time) and the sessions.
-  - A peer's last step takes its session, as production's `dial_end` and `listen_end` take
-    `DialState` and `ListenState` by value, so a session finishes at most once and a compromise
-    after that finds nothing.
+    `man_in_the_middle` is a concrete attack on `Unbound` (see below).
+  - [`run.rs`](../../cryptography/src/handshake/sake/formal/model/run.rs), runs of the steps on
+    `Native` against the attacker. The claims about runs are stated over what a run records:
+    - A run executes a list of actions, all chosen by the attacker: who dials or answers whom, in
+      which namespace and version, every clock value and window, which message a step reads, which
+      messages it builds and sends, and when an identity key or what a peer keeps leaks.
+    - A run records what the attacker knows (every field of every message sent and every value
+      that leaked, in order), the network, the events in order (a position is a time) and the
+      sessions.
+    - A peer's last step takes its session, as production's `dial_end` and `listen_end` take
+      `DialState` and `ListenState` by value, so a session finishes at most once and a compromise
+      after that finds nothing.
+- [`formal/harness.rs`](../../cryptography/src/handshake/sake/formal/harness.rs): plumbing that
+  packages single steps on `Native` (the signature a dialer or listener makes, whether a listener
+  rejects a `Syn`) for the claims to compare. It adds no assumption.
 
 ## What is proved
 
@@ -83,8 +93,8 @@ and `Prelude.lean` of `verification/lean`.
 `unbound_keys_admit_man_in_the_middle` is Dolev and Yao's lesson about a public-key protocol that
 encrypts a message and its sender's name separately, so that an attacker recombines them: here
 each ephemeral key travels beside the transcript its owner signs, not inside it.
-`man_in_the_middle` in `harness.rs` is the attack, using only what the attacker draws and reads off
-the wire and the rules of `model.rs`:
+`man_in_the_middle` in `model/attacker.rs` is the attack, using only what the attacker draws and
+reads off the wire and the rules of `derive`:
 
 1. It forwards the dialer's `Syn` with its own ephemeral key in place of the dialer's. The
    dialer's signature still verifies, since it does not cover the key, and the listener answers.

@@ -11,7 +11,7 @@ that the transcript extends leaked. Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-! ## The attacker keeps what it knows -/

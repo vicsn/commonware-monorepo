@@ -8,7 +8,7 @@ Proves `handshake_completes` of
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
 @[expose] public section
 
 /-- Two fresh values share one secret, whichever computes it. -/
@@ -35,7 +35,7 @@ theorem handshake_completes_true (ns : Std.U64) (early : Bool) (dialer listener 
   by_cases hl : inside listenerWindow dialerNow
   · by_cases hd : inside dialerWindow listenerNow
     · simp [formal.claims.handshake_completes, ins, hl, hd, formal.claims.terms.copy,
-        formal.model.start, formal.model.identity, dial_start_eq, listen_start_eq, listenStart,
+        formal.model.terms.start, formal.model.terms.identity, dial_start_eq, listen_start_eq, listenStart,
         dial_end_eq, dialEnd, listen_end_eq, listenEnd]
       cases early <;>
         simp [verifies, listenOpening, dialSigned, dialSignedBack, dialKept, listenSigned,

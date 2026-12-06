@@ -8,7 +8,7 @@ import CommonwareSake.Completion
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
 @[expose] public section
 
 /-- An honest identity verifies only its own signature of the transcript. -/

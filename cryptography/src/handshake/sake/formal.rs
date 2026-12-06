@@ -12,12 +12,12 @@
 //!
 //! - [`claims`]: the claims, and in [`claims::terms`] what they are stated in, such as which
 //!   earlier event a claim asks for. An auditor reads all of it.
-//! - [`model`]: the symbolic model: the terms that stand for the values of a handshake, and what
-//!   the attacker computes from the terms it knows. These are the cryptographic assumptions, so an
-//!   auditor reads all of it.
-//! - [`harness`]: the symbolic instance of production's traits, and runs of production's steps
-//!   on it: the actions the attacker chooses, and what a run records. The claims about runs are
-//!   stated over what a run records, so an auditor reads it too.
+//! - [`model`]: the threat model, split by role: in [`model::terms`] the terms that stand for
+//!   the values of a handshake, in [`model::instance`] the symbolic instance of production's
+//!   traits that honest peers run on, in [`model::attacker`] what the attacker computes from the
+//!   terms it knows, and in [`model::run`] runs of production's steps against it and what a run
+//!   records. These are the assumptions the claims rest on, so an auditor reads all of it.
+//! - [`harness`]: plumbing that packages single steps for the claims. It adds no assumption.
 //!
 //! The tests run the claims on small runs, and run production's public steps (BLAKE3, X25519 and
 //! Ed25519) beside the symbolic instance to check that both accept and reject the same messages

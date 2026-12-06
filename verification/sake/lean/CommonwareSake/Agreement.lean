@@ -10,7 +10,7 @@ fresh value and so the session, and a session is taken once. Checked; nothing he
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-- Every finish was logged by a session that its last step took. -/

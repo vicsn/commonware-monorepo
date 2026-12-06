@@ -95,148 +95,173 @@ structure rules.Terms (Self : Type _) (Self_Transcript : Type _)
     Self_Confirmation
   same : Self → Self_Confirmation → Self_Confirmation → RustM Bool
 
-/-- [commonware_verification_sake::formal::model::Term]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model.rs', lines 45:0-72:1 -/
+/-- [commonware_verification_sake::formal::model::terms::Term]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 24:0-51:1 -/
 @[discriminant isize]
-inductive formal.model.Term where
-| Name : Std.U64 → formal.model.Term
-| Version : Bool → formal.model.Term
-| Label : Std.U8 → formal.model.Term
-| Time : Std.U64 → formal.model.Term
-| Fresh : Std.Usize → formal.model.Term
-| Key : Std.U64 → formal.model.Term
-| Identity : formal.model.Term → formal.model.Term
-| Signature : formal.model.Term → formal.model.Term → formal.model.Term
-| Ephemeral : Std.Usize → formal.model.Term
-| Shared : Std.Usize → Std.Usize → formal.model.Term
-| Exchange : Std.Usize → formal.model.Term → formal.model.Term
-| Commit : formal.model.Term → formal.model.Term → formal.model.Term
-| Code : formal.model.Term → formal.model.Term → formal.model.Term
+inductive formal.model.terms.Term where
+| Name : Std.U64 → formal.model.terms.Term
+| Version : Bool → formal.model.terms.Term
+| Label : Std.U8 → formal.model.terms.Term
+| Time : Std.U64 → formal.model.terms.Term
+| Fresh : Std.Usize → formal.model.terms.Term
+| Key : Std.U64 → formal.model.terms.Term
+| Identity : formal.model.terms.Term → formal.model.terms.Term
+| Signature :
+  formal.model.terms.Term →
+  formal.model.terms.Term →
+  formal.model.terms.Term
+| Ephemeral : Std.Usize → formal.model.terms.Term
+| Shared : Std.Usize → Std.Usize → formal.model.terms.Term
+| Exchange : Std.Usize → formal.model.terms.Term → formal.model.terms.Term
+| Commit :
+  formal.model.terms.Term →
+  formal.model.terms.Term →
+  formal.model.terms.Term
+| Code :
+  formal.model.terms.Term →
+  formal.model.terms.Term →
+  formal.model.terms.Term
 
-/-- [commonware_verification_sake::formal::harness::Draw]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 101:0-101:41 -/
+/-- [commonware_verification_sake::formal::model::instance::Draw]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 78:0-78:41 -/
 @[reducible]
-def formal.harness.Draw := Std.Usize
+def formal.model.instance.Draw := Std.Usize
 
-/-- [commonware_verification_sake::formal::harness::Signer]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 68:0-68:41 -/
+/-- [commonware_verification_sake::formal::model::instance::Signer]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 45:0-45:41 -/
 @[reducible]
-def formal.harness.Signer := Std.U64
+def formal.model.instance.Signer := Std.U64
 
-/-- [commonware_verification_sake::formal::harness::Native]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 33:0-33:25 -/
+/-- [commonware_verification_sake::formal::model::instance::Native]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 10:0-10:25 -/
 @[reducible]
-def formal.harness.Native := Unit
+def formal.model.instance.Native := Unit
 
-/-- [commonware_verification_sake::formal::harness::Unavailable]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 110:0-110:30 -/
+/-- [commonware_verification_sake::formal::model::instance::Unavailable]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 87:0-87:30 -/
 @[reducible]
-def formal.harness.Unavailable := Unit
+def formal.model.instance.Unavailable := Unit
 
-/-- [commonware_verification_sake::formal::model::Recipe]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model.rs', lines 139:0-166:1 -/
+/-- [commonware_verification_sake::formal::model::run::Session]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 74:0-90:1 -/
 @[discriminant isize]
-inductive formal.model.Recipe where
-| Name : Std.U64 → formal.model.Recipe
-| Version : Bool → formal.model.Recipe
-| Label : Std.U8 → formal.model.Recipe
-| Time : Std.U64 → formal.model.Recipe
-| Identity : Std.U64 → formal.model.Recipe
-| Known : Std.Usize → formal.model.Recipe
-| Signed : formal.model.Recipe → formal.model.Recipe
-| IdentityOf : formal.model.Recipe → formal.model.Recipe
-| Sign : formal.model.Recipe → formal.model.Recipe → formal.model.Recipe
-| Ephemeral : formal.model.Recipe → formal.model.Recipe
-| Shared : formal.model.Recipe → formal.model.Recipe → formal.model.Recipe
-| Commit : formal.model.Recipe → formal.model.Recipe → formal.model.Recipe
-| Code : formal.model.Recipe → formal.model.Recipe → formal.model.Recipe
-
-/-- [commonware_verification_sake::formal::harness::Session]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 417:0-433:1 -/
-@[discriminant isize]
-inductive formal.harness.Session where
+inductive formal.model.run.Session where
 | Dialer :
   Std.U64 →
   Std.U64 →
   Std.Usize →
-  formal.model.Term →
+  formal.model.terms.Term →
   Std.U64 →
   Std.U64 →
-  formal.harness.Session
+  formal.model.run.Session
 | Listener :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
-  formal.harness.Session
+  formal.model.terms.Term →
+  formal.model.run.Session
 
-/-- [commonware_verification_sake::formal::harness::Event]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 385:0-414:1 -/
+/-- [commonware_verification_sake::formal::model::run::Event]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 42:0-71:1 -/
 @[discriminant isize]
-inductive formal.harness.Event where
+inductive formal.model.run.Event where
 | DialStarted :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
-  formal.harness.Event
+  formal.model.terms.Term →
+  formal.model.run.Event
 | ListenAnswered :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
-  formal.harness.Event
+  formal.model.terms.Term →
+  formal.model.run.Event
 | DialFinished :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
-  formal.harness.Event
+  formal.model.terms.Term →
+  formal.model.run.Event
 | ListenFinished :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
-  formal.harness.Event
-| KeyCompromised : Std.U64 → formal.harness.Event
-| SessionCompromised : Std.U64 → formal.model.Term → formal.harness.Event
+  formal.model.terms.Term →
+  formal.model.run.Event
+| KeyCompromised : Std.U64 → formal.model.run.Event
+| SessionCompromised :
+  Std.U64 →
+  formal.model.terms.Term →
+  formal.model.run.Event
 
-/-- [commonware_verification_sake::formal::harness::Message]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 375:0-382:1 -/
+/-- [commonware_verification_sake::formal::model::run::Message]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 32:0-39:1 -/
 @[discriminant isize]
-inductive formal.harness.Message where
+inductive formal.model.run.Message where
 | Syn :
-  rules.Syn formal.model.Term formal.model.Term →
-  formal.harness.Message
+  rules.Syn formal.model.terms.Term formal.model.terms.Term →
+  formal.model.run.Message
 | SynAck :
-  rules.SynAck formal.model.Term formal.model.Term formal.model.Term →
-  formal.harness.Message
-| Ack : formal.model.Term → formal.harness.Message
+  rules.SynAck formal.model.terms.Term formal.model.terms.Term
+    formal.model.terms.Term →
+  formal.model.run.Message
+| Ack : formal.model.terms.Term → formal.model.run.Message
 
-/-- [commonware_verification_sake::formal::harness::World]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 436:0-449:1 -/
-structure formal.harness.World where
-  known : alloc.vec.Vec formal.model.Term
-  network : alloc.vec.Vec formal.harness.Message
-  events : alloc.vec.Vec formal.harness.Event
-  sessions : alloc.vec.Vec formal.harness.Session
+/-- [commonware_verification_sake::formal::model::run::World]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 93:0-106:1 -/
+structure formal.model.run.World where
+  known : alloc.vec.Vec formal.model.terms.Term
+  network : alloc.vec.Vec formal.model.run.Message
+  events : alloc.vec.Vec formal.model.run.Event
+  sessions : alloc.vec.Vec formal.model.run.Session
   finished : alloc.vec.Vec Std.Usize
   fresh : Std.Usize
 
-/-- [commonware_verification_sake::formal::harness::Action]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 452:0-500:1 -/
+/-- [commonware_verification_sake::formal::model::attacker::Recipe]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 31:0-58:1 -/
 @[discriminant isize]
-inductive formal.harness.Action where
-| Fresh : formal.harness.Action
-| CompromiseKey : Std.U64 → formal.harness.Action
-| CompromiseSession : Std.Usize → formal.harness.Action
+inductive formal.model.attacker.Recipe where
+| Name : Std.U64 → formal.model.attacker.Recipe
+| Version : Bool → formal.model.attacker.Recipe
+| Label : Std.U8 → formal.model.attacker.Recipe
+| Time : Std.U64 → formal.model.attacker.Recipe
+| Identity : Std.U64 → formal.model.attacker.Recipe
+| Known : Std.Usize → formal.model.attacker.Recipe
+| Signed : formal.model.attacker.Recipe → formal.model.attacker.Recipe
+| IdentityOf : formal.model.attacker.Recipe → formal.model.attacker.Recipe
+| Sign :
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe
+| Ephemeral : formal.model.attacker.Recipe → formal.model.attacker.Recipe
+| Shared :
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe
+| Commit :
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe
+| Code :
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe
+
+/-- [commonware_verification_sake::formal::model::run::Action]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 109:0-157:1 -/
+@[discriminant isize]
+inductive formal.model.run.Action where
+| Fresh : formal.model.run.Action
+| CompromiseKey : Std.U64 → formal.model.run.Action
+| CompromiseSession : Std.Usize → formal.model.run.Action
 | SendSyn :
   Std.U64 →
-  formal.model.Recipe →
-  formal.model.Recipe →
-  formal.harness.Action
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe →
+  formal.model.run.Action
 | SendSynAck :
   Std.U64 →
-  formal.model.Recipe →
-  formal.model.Recipe →
-  formal.model.Recipe →
-  formal.harness.Action
-| SendAck : formal.model.Recipe → formal.harness.Action
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe →
+  formal.model.attacker.Recipe →
+  formal.model.run.Action
+| SendAck : formal.model.attacker.Recipe → formal.model.run.Action
 | Dial :
   Std.U64 →
   Std.U64 →
@@ -245,7 +270,7 @@ inductive formal.harness.Action where
   Std.U64 →
   Std.U64 →
   Std.U64 →
-  formal.harness.Action
+  formal.model.run.Action
 | Listen :
   Std.U64 →
   Std.U64 →
@@ -255,40 +280,40 @@ inductive formal.harness.Action where
   Std.U64 →
   Std.U64 →
   Std.Usize →
-  formal.harness.Action
-| FinishDial : Std.Usize → Std.Usize → formal.harness.Action
-| FinishListen : Std.Usize → Std.Usize → formal.harness.Action
+  formal.model.run.Action
+| FinishDial : Std.Usize → Std.Usize → formal.model.run.Action
+| FinishListen : Std.Usize → Std.Usize → formal.model.run.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 932:4-957:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 938:4-963:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
+  formal.model.terms.Term →
   formal.claims.terms.Witness
 | Started :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
+  formal.model.terms.Term →
   formal.claims.terms.Witness
 | Finished :
   Std.U64 →
   Std.U64 →
-  formal.model.Term →
+  formal.model.terms.Term →
   formal.claims.terms.Witness
 | KeyLeaked : Std.U64 → formal.claims.terms.Witness
-| SessionLeaked : formal.model.Term → formal.claims.terms.Witness
+| SessionLeaked : formal.model.terms.Term → formal.claims.terms.Witness
 
-/-- [commonware_verification_sake::formal::harness::man_in_the_middle::{closure}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 233:12-233:49 -/
+/-- [commonware_verification_sake::formal::model::instance::Unbound]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 99:0-99:26 -/
 @[reducible]
-def formal.harness.man_in_the_middle.closure (T : Type _) := Unit
+def formal.model.instance.Unbound := Unit
 
-/-- [commonware_verification_sake::formal::harness::Unbound]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 122:0-122:26 -/
+/-- [commonware_verification_sake::formal::model::attacker::man_in_the_middle::{closure}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 190:12-190:42 -/
 @[reducible]
-def formal.harness.Unbound := Unit
+def formal.model.attacker.man_in_the_middle.closure (T : Type _) := Unit
 
 end commonware_verification_sake
