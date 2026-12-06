@@ -8,7 +8,7 @@ Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 theorem listen_draws_after_verifying_true (early : Bool) (transcript : Term) (now : Std.U64)

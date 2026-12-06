@@ -11,13 +11,13 @@ that the transcript extends leaked. Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-! ## The attacker keeps what it knows -/
 
 /-- What the attacker knows in `q` extends what it knows in `p`. -/
-def Grows (p q : PWorld) : Prop := p.known <+: q.known
+def Grows (p q : PTrace) : Prop := p.known <+: q.known
 
 theorem getElem?_prefix {α : Type} {l₁ l₂ : List α} (h : l₁ <+: l₂) {n : Nat} {x : α}
     (hx : l₁[n]? = some x) : l₂[n]? = some x := by
@@ -57,7 +57,7 @@ theorem pderive_grows {k k' : List Term} (h : k <+: k') (r : Recipe) (t : Term)
     · simp at hr
   | _ => exact hr
 
-theorem pstep_grows (p : PWorld) (a : Action) : Grows p (pstep p a) := by
+theorem pstep_grows (p : PTrace) (a : Action) : Grows p (pstep p a) := by
   cases a <;> simp only [pstep, pdial, plisten, pfinishDial, pfinishListen, pcompromise, psend] <;>
     (repeat' split) <;> simp [Grows, List.prefix_append]
 
@@ -65,11 +65,11 @@ theorem pstep_grows (p : PWorld) (a : Action) : Grows p (pstep p a) := by
 
 /-- A dialer's confirmation of `t` that the attacker reaches was sent by a dialer that finished
 with `t`, or the attacker computes `t`. -/
-def CodeOk (p : PWorld) (s : Term) : Prop :=
+def CodeOk (p : PTrace) (s : Term) : Prop :=
   ∀ t, s = .Code t dialerTag → (∃ d l, Event.DialFinished d l t ∈ p.events) ∨
     ∃ r, pderive p.known r = some t
 
-theorem CodeOk.mono {p q : PWorld} (hg : Grows p q) (hev : ∀ e ∈ p.events, e ∈ q.events)
+theorem CodeOk.mono {p q : PTrace} (hg : Grows p q) (hev : ∀ e ∈ p.events, e ∈ q.events)
     {s : Term} (h : CodeOk p s) : CodeOk q s := by
   intro t ht
   rcases h t ht with ⟨d, l, h⟩ | ⟨r, h⟩
@@ -77,12 +77,12 @@ theorem CodeOk.mono {p q : PWorld} (hg : Grows p q) (hev : ∀ e ∈ p.events, e
   · exact .inr ⟨r, pderive_grows hg r t h⟩
 
 /-- Every dialer's confirmation that the attacker knows is accounted for. -/
-def CInv (p : PWorld) : Prop := ∀ t ∈ p.known, ∀ s ∈ parts t, CodeOk p s
+def CInv (p : PTrace) : Prop := ∀ t ∈ p.known, ∀ s ∈ parts t, CodeOk p s
 
-theorem codeOk_plain {p : PWorld} {s : Term} (h : ∀ t, s ≠ .Code t dialerTag) : CodeOk p s :=
+theorem codeOk_plain {p : PTrace} {s : Term} (h : ∀ t, s ≠ .Code t dialerTag) : CodeOk p s :=
   fun t e => absurd e (h t)
 
-theorem derive_code (p : PWorld) (cinv : CInv p) (r : Recipe) (t : Term)
+theorem derive_code (p : PTrace) (cinv : CInv p) (r : Recipe) (t : Term)
     (hr : pderive p.known r = some t) : ∀ s ∈ parts t, CodeOk p s := by
   induction r generalizing t with
   | Known n => exact cinv t (List.mem_of_getElem? hr)
@@ -138,7 +138,7 @@ theorem derive_code (p : PWorld) (cinv : CInv p) (r : Recipe) (t : Term)
           exact codeOk_plain (by simp))
       | simp at hr
 
-theorem cinv_of {p q : PWorld} (cinv : CInv p) (hg : Grows p q)
+theorem cinv_of {p q : PTrace} (cinv : CInv p) (hg : Grows p q)
     (hev : ∀ e ∈ p.events, e ∈ q.events)
     (hbase : ∀ t ∈ q.known, t ∈ p.known ∨ ∀ s ∈ parts t, CodeOk q s) : CInv q := by
   intro t ht s hs
@@ -149,12 +149,12 @@ theorem cinv_of {p q : PWorld} (cinv : CInv p) (hg : Grows p q)
 theorem tags_ne' : listenerTag ≠ dialerTag := by simp [listenerTag, dialerTag]
 
 /-- An action that adds no known term keeps the invariant. -/
-theorem cinv_same {p q : PWorld} (cinv : CInv p) (hk : q.known = p.known)
+theorem cinv_same {p q : PTrace} (cinv : CInv p) (hk : q.known = p.known)
     (hev : ∀ e ∈ p.events, e ∈ q.events) : CInv q :=
   cinv_of cinv (by rw [Grows, hk]) hev fun t ht => .inl (hk ▸ ht)
 
 /-- An action that adds known terms that are accounted for keeps the invariant. -/
-theorem cinv_add {p q : PWorld} (cinv : CInv p) (new : List Term) (hk : q.known = p.known ++ new)
+theorem cinv_add {p q : PTrace} (cinv : CInv p) (new : List Term) (hk : q.known = p.known ++ new)
     (hev : ∀ e ∈ p.events, e ∈ q.events) (hnew : ∀ t ∈ new, ∀ s ∈ parts t, CodeOk q s) :
     CInv q := by
   refine cinv_of cinv (by rw [Grows, hk]; exact List.prefix_append _ _) hev fun t ht => ?_
@@ -164,23 +164,23 @@ theorem cinv_add {p q : PWorld} (cinv : CInv p) (new : List Term) (hk : q.known 
   · exact .inr (hnew t h)
 
 /-- An action that leaks a value with no dialer's confirmation in it keeps the invariant. -/
-theorem cinv_leak {p q : PWorld} (cinv : CInv p) (x : Term) (hk : q.known = p.known ++ [x])
+theorem cinv_leak {p q : PTrace} (cinv : CInv p) (x : Term) (hk : q.known = p.known ++ [x])
     (hev : ∀ e ∈ p.events, e ∈ q.events) (hx : ∀ s ∈ parts x, ∀ u, s ≠ .Code u dialerTag) :
     CInv q :=
   cinv_add cinv [x] hk hev fun t ht s hs => by
     simp only [List.mem_singleton] at ht; subst ht; exact codeOk_plain (hx s hs)
 
 /-- An action that sends a message whose fields are accounted for keeps the invariant. -/
-theorem cinv_send {p q : PWorld} (cinv : CInv p) (m : Message) (hk : q.known = p.known ++ fields m)
+theorem cinv_send {p q : PTrace} (cinv : CInv p) (m : Message) (hk : q.known = p.known ++ fields m)
     (hev : ∀ e ∈ p.events, e ∈ q.events) (hm : ∀ t ∈ fields m, ∀ s ∈ parts t, CodeOk q s) :
     CInv q :=
   cinv_add cinv (fields m) hk hev hm
 
-theorem cinv_derived {p q : PWorld} (cinv : CInv p) (hg : Grows p q)
+theorem cinv_derived {p q : PTrace} (cinv : CInv p) (hg : Grows p q)
     (hev : ∀ e ∈ p.events, e ∈ q.events) (r : Recipe) (t : Term) (hr : pderive p.known r = some t) :
     ∀ s ∈ parts t, CodeOk q s := fun s hs => (derive_code p cinv r t hr s hs).mono hg hev
 
-theorem cinv_step (p : PWorld) (inv : Inv p) (sent : Sent p) (cinv : CInv p) (a : Action) :
+theorem cinv_step (p : PTrace) (inv : Inv p) (sent : Sent p) (cinv : CInv p) (a : Action) :
     CInv (pstep p a) := by
   have hg := pstep_grows p a
   obtain ⟨new, hnew, -⟩ := step_events p inv sent a

@@ -10,11 +10,11 @@ fresh value and so the session, and a session is taken once. Checked; nothing he
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-- Every finish was logged by a session that its last step took. -/
-structure Taken (p : PWorld) : Prop where
+structure Taken (p : PTrace) : Prop where
   /-- A dialer's finish. -/
   dial : ∀ d l t, Event.DialFinished d l t ∈ p.events → ∃ s ∈ p.finished,
     ∃ x kept st en msg, p.sessions[s.val]? = some (.Dialer d l x kept st en) ∧
@@ -23,20 +23,20 @@ structure Taken (p : PWorld) : Prop where
   listen : ∀ l d t, Event.ListenFinished l d t ∈ p.events → ∃ s ∈ p.finished,
     p.sessions[s.val]? = some (.Listener l d t)
 
-theorem sessions_prefix (p : PWorld) (a : Action) : p.sessions <+: (pstep p a).sessions := by
+theorem sessions_prefix (p : PTrace) (a : Action) : p.sessions <+: (pstep p a).sessions := by
   cases a <;> simp only [pstep, pdial, plisten, pfinishDial, pfinishListen, pcompromise, psend] <;>
     (repeat' split) <;> simp
 
-theorem finished_mono (p : PWorld) (a : Action) :
+theorem finished_mono (p : PTrace) (a : Action) :
     ∀ s ∈ p.finished, s ∈ (pstep p a).finished := by
   cases a <;> simp only [pstep, pdial, plisten, pfinishDial, pfinishListen, pcompromise, psend] <;>
     (repeat' split) <;> simp_all
 
-theorem taken_step (p : PWorld) (hk : Taken p) (a : Action) :
+theorem taken_step (p : PTrace) (hk : Taken p) (a : Action) :
     Taken (pstep p a) := by
   have hs := sessions_prefix p a
   have hf := finished_mono p a
-  have keep : ∀ q : PWorld, p.sessions <+: q.sessions → (∀ s ∈ p.finished, s ∈ q.finished) →
+  have keep : ∀ q : PTrace, p.sessions <+: q.sessions → (∀ s ∈ p.finished, s ∈ q.finished) →
       (∀ d l t, Event.DialFinished d l t ∈ q.events → Event.DialFinished d l t ∈ p.events) →
       (∀ l d t, Event.ListenFinished l d t ∈ q.events → Event.ListenFinished l d t ∈ p.events) →
       Taken q := by

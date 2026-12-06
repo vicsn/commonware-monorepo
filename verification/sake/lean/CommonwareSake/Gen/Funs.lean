@@ -1372,9 +1372,9 @@ def formal.claims.roles_sign_different_transcripts
     core.cmp.PartialEq.ne.trait_default
       formal.model.terms.Term.Insts.CoreCmpPartialEqTerm t answer
 
-/-- [commonware_verification_sake::formal::model::run::taken]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 290:0-298:1 -/
-def formal.model.run.taken
+/-- [commonware_verification_sake::formal::model::trace::taken]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 290:0-298:1 -/
+def formal.model.trace.taken
   (finished : Slice Std.Usize) (session : Std.Usize) (i : Std.Usize) :
   RustM Bool
   := do
@@ -1386,131 +1386,131 @@ def formal.model.run.taken
     if i2 = session
     then ok true
     else let i3 ← i + 1#usize
-         formal.model.run.taken finished session i3
+         formal.model.trace.taken finished session i3
 partial_fixpoint
 
-/-- [commonware_verification_sake::formal::model::run::compromise_session]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 378:0-399:1 -/
-def formal.model.run.compromise_session
-  (world : formal.model.run.World) (session : Std.Usize) :
-  RustM formal.model.run.World
+/-- [commonware_verification_sake::formal::model::trace::compromise_session]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 378:0-399:1 -/
+def formal.model.trace.compromise_session
+  (trace : formal.model.trace.Trace) (session : Std.Usize) :
+  RustM formal.model.trace.Trace
   := do
-  let i := alloc.vec.Vec.len world.sessions
+  let i := alloc.vec.Vec.len trace.sessions
   if session >= i
-  then ok world
+  then ok trace
   else
-    let s := alloc.vec.Vec.deref world.finished
-    let b ← formal.model.run.taken s session 0#usize
+    let s := alloc.vec.Vec.deref trace.finished
+    let b ← formal.model.trace.taken s session 0#usize
     if b
-    then ok world
+    then ok trace
     else
       let s1 ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.run.Session) world.sessions session
+          formal.model.trace.Session) trace.sessions session
       let (owner, transcript, leak) ←
         match s1 with
-        | formal.model.run.Session.Dialer dialer _ secret transcript1 _ _ =>
+        | formal.model.trace.Session.Dialer dialer _ secret transcript1 _ _ =>
           do
           let t ←
             formal.model.terms.Term.Insts.CoreCloneClone.clone transcript1
           ok (dialer, t, formal.model.terms.Term.Fresh secret)
-        | formal.model.run.Session.Listener listener _ transcript1 =>
+        | formal.model.trace.Session.Listener listener _ transcript1 =>
           do
           let t ←
             formal.model.terms.Term.Insts.CoreCloneClone.clone transcript1
           ok (listener, t, t)
       let v ←
-        alloc.vec.Vec.push world.events
-          (formal.model.run.Event.SessionCompromised owner transcript)
-      let v1 ← alloc.vec.Vec.push world.known leak
-      ok { world with known := v1, events := v }
+        alloc.vec.Vec.push trace.events
+          (formal.model.trace.Event.SessionCompromised owner transcript)
+      let v1 ← alloc.vec.Vec.push trace.known leak
+      ok { trace with known := v1, events := v }
 
-/-- [commonware_verification_sake::formal::model::run::finish_listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 348:0-375:1 -/
-def formal.model.run.finish_listen
-  (world : formal.model.run.World) (session : Std.Usize) (ack : Std.Usize) :
-  RustM formal.model.run.World
+/-- [commonware_verification_sake::formal::model::trace::finish_listen]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 348:0-375:1 -/
+def formal.model.trace.finish_listen
+  (trace : formal.model.trace.Trace) (session : Std.Usize) (ack : Std.Usize) :
+  RustM formal.model.trace.Trace
   := do
-  let i := alloc.vec.Vec.len world.network
+  let i := alloc.vec.Vec.len trace.network
   if ack >= i
-  then ok world
+  then ok trace
   else
-    let i1 := alloc.vec.Vec.len world.sessions
+    let i1 := alloc.vec.Vec.len trace.sessions
     if session >= i1
-    then ok world
+    then ok trace
     else
-      let s := alloc.vec.Vec.deref world.finished
-      let b ← formal.model.run.taken s session 0#usize
+      let s := alloc.vec.Vec.deref trace.finished
+      let b ← formal.model.trace.taken s session 0#usize
       if b
-      then ok world
+      then ok trace
       else
         let m ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.run.Message) world.network ack
+            formal.model.trace.Message) trace.network ack
         match m with
-        | formal.model.run.Message.Syn _ => ok world
-        | formal.model.run.Message.SynAck _ => ok world
-        | formal.model.run.Message.Ack confirmation =>
+        | formal.model.trace.Message.Syn _ => ok trace
+        | formal.model.trace.Message.SynAck _ => ok trace
+        | formal.model.trace.Message.Ack confirmation =>
           let confirmation1 ←
             formal.model.terms.Term.Insts.CoreCloneClone.clone confirmation
           let s1 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.run.Session) world.sessions session
+              formal.model.trace.Session) trace.sessions session
           match s1 with
-          | formal.model.run.Session.Dialer _ _ _ _ _ _ => ok world
-          | formal.model.run.Session.Listener listener dialer transcript =>
+          | formal.model.trace.Session.Dialer _ _ _ _ _ _ => ok trace
+          | formal.model.trace.Session.Listener listener dialer transcript =>
             let transcript1 ←
               formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
-            let v ← alloc.vec.Vec.push world.finished session
+            let v ← alloc.vec.Vec.push trace.finished session
             let o ←
               rules.listen_end
                 formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
                 () transcript1 confirmation1
             match o with
-            | none => ok { world with finished := v }
+            | none => ok { trace with finished := v }
             | some transcript2 =>
               let v1 ←
-                alloc.vec.Vec.push world.events
-                  (formal.model.run.Event.ListenFinished listener dialer
+                alloc.vec.Vec.push trace.events
+                  (formal.model.trace.Event.ListenFinished listener dialer
                   transcript2)
-              ok { world with events := v1, finished := v }
+              ok { trace with events := v1, finished := v }
 
-/-- [commonware_verification_sake::formal::model::run::send]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 179:0-193:1 -/
-def formal.model.run.send
-  (world : formal.model.run.World) (message : formal.model.run.Message) :
-  RustM formal.model.run.World
+/-- [commonware_verification_sake::formal::model::trace::send]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 179:0-193:1 -/
+def formal.model.trace.send
+  (trace : formal.model.trace.Trace) (message : formal.model.trace.Message) :
+  RustM formal.model.trace.Trace
   := do
   let (v, message1) ←
     match message with
-    | formal.model.run.Message.Syn msg =>
+    | formal.model.trace.Message.Syn msg =>
       do
       let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.epk
-      let v1 ← alloc.vec.Vec.push world.known t
+      let v1 ← alloc.vec.Vec.push trace.known t
       let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.sig
       let v2 ← alloc.vec.Vec.push v1 t1
       ok (v2, message)
-    | formal.model.run.Message.SynAck msg =>
+    | formal.model.trace.Message.SynAck msg =>
       do
       let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.epk
-      let v1 ← alloc.vec.Vec.push world.known t
+      let v1 ← alloc.vec.Vec.push trace.known t
       let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.sig
       let v2 ← alloc.vec.Vec.push v1 t1
       let t2 ←
         formal.model.terms.Term.Insts.CoreCloneClone.clone msg.confirmation
       let v3 ← alloc.vec.Vec.push v2 t2
       ok (v3, message)
-    | formal.model.run.Message.Ack confirmation =>
+    | formal.model.trace.Message.Ack confirmation =>
       do
       let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone confirmation
-      let v1 ← alloc.vec.Vec.push world.known t
+      let v1 ← alloc.vec.Vec.push trace.known t
       ok (v1, message)
-  let v1 ← alloc.vec.Vec.push world.network message1
-  ok { world with known := v, network := v1 }
+  let v1 ← alloc.vec.Vec.push trace.network message1
+  ok { trace with known := v, network := v1 }
 
-/-- [commonware_verification_sake::formal::model::run::copy_syn_ack]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 169:0-176:1 -/
-def formal.model.run.copy_syn_ack
+/-- [commonware_verification_sake::formal::model::trace::copy_syn_ack]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 169:0-176:1 -/
+def formal.model.trace.copy_syn_ack
   (msg : rules.SynAck formal.model.terms.Term formal.model.terms.Term
   formal.model.terms.Term) :
   RustM (rules.SynAck formal.model.terms.Term formal.model.terms.Term
@@ -1522,42 +1522,42 @@ def formal.model.run.copy_syn_ack
     formal.model.terms.Term.Insts.CoreCloneClone.clone msg.confirmation
   ok { msg with epk := t, sig := t1, confirmation := t2 }
 
-/-- [commonware_verification_sake::formal::model::run::finish_dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 302:0-344:1 -/
-def formal.model.run.finish_dial
-  (world : formal.model.run.World) (session : Std.Usize) (syn_ack : Std.Usize)
-  :
-  RustM formal.model.run.World
+/-- [commonware_verification_sake::formal::model::trace::finish_dial]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 302:0-344:1 -/
+def formal.model.trace.finish_dial
+  (trace : formal.model.trace.Trace) (session : Std.Usize)
+  (syn_ack : Std.Usize) :
+  RustM formal.model.trace.Trace
   := do
-  let i := alloc.vec.Vec.len world.network
+  let i := alloc.vec.Vec.len trace.network
   if syn_ack >= i
-  then ok world
+  then ok trace
   else
-    let i1 := alloc.vec.Vec.len world.sessions
+    let i1 := alloc.vec.Vec.len trace.sessions
     if session >= i1
-    then ok world
+    then ok trace
     else
-      let s := alloc.vec.Vec.deref world.finished
-      let b ← formal.model.run.taken s session 0#usize
+      let s := alloc.vec.Vec.deref trace.finished
+      let b ← formal.model.trace.taken s session 0#usize
       if b
-      then ok world
+      then ok trace
       else
         let m ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.run.Message) world.network syn_ack
+            formal.model.trace.Message) trace.network syn_ack
         match m with
-        | formal.model.run.Message.Syn _ => ok world
-        | formal.model.run.Message.SynAck msg =>
-          let msg1 ← formal.model.run.copy_syn_ack msg
+        | formal.model.trace.Message.Syn _ => ok trace
+        | formal.model.trace.Message.SynAck msg =>
+          let msg1 ← formal.model.trace.copy_syn_ack msg
           let s1 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.run.Session) world.sessions session
+              formal.model.trace.Session) trace.sessions session
           match s1 with
-          | formal.model.run.Session.Dialer dialer listener secret transcript
+          | formal.model.trace.Session.Dialer dialer listener secret transcript
             start «end» =>
             let transcript1 ←
               formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
-            let v ← alloc.vec.Vec.push world.finished session
+            let v ← alloc.vec.Vec.push trace.finished session
             let peer ← formal.model.terms.identity listener
             let r ←
               rules.dial_end
@@ -1568,27 +1568,28 @@ def formal.model.run.finish_dial
             | core.result.Result.Ok p =>
               let (ack, transcript2) := p
               let v1 ←
-                alloc.vec.Vec.push world.events
-                  (formal.model.run.Event.DialFinished dialer listener
+                alloc.vec.Vec.push trace.events
+                  (formal.model.trace.Event.DialFinished dialer listener
                   transcript2)
-              formal.model.run.send { world with events := v1, finished := v }
-                (formal.model.run.Message.Ack ack)
-            | core.result.Result.Err _ => ok { world with finished := v }
-          | formal.model.run.Session.Listener _ _ _ => ok world
-        | formal.model.run.Message.Ack _ => ok world
+              formal.model.trace.send
+                { trace with events := v1, finished := v }
+                (formal.model.trace.Message.Ack ack)
+            | core.result.Result.Err _ => ok { trace with finished := v }
+          | formal.model.trace.Session.Listener _ _ _ => ok trace
+        | formal.model.trace.Message.Ack _ => ok trace
 
-/-- [commonware_verification_sake::formal::model::run::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 196:0-200:1 -/
-def formal.model.run.draw
-  (world : formal.model.run.World) :
-  RustM (Std.Usize × formal.model.run.World)
+/-- [commonware_verification_sake::formal::model::trace::draw]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 196:0-200:1 -/
+def formal.model.trace.draw
+  (trace : formal.model.trace.Trace) :
+  RustM (Std.Usize × formal.model.trace.Trace)
   := do
-  let i ← world.fresh + 1#usize
-  ok (world.fresh, { world with fresh := i })
+  let i ← trace.fresh + 1#usize
+  ok (trace.fresh, { trace with fresh := i })
 
-/-- [commonware_verification_sake::formal::model::run::copy_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 160:0-166:1 -/
-def formal.model.run.copy_syn
+/-- [commonware_verification_sake::formal::model::trace::copy_syn]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 160:0-166:1 -/
+def formal.model.trace.copy_syn
   (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
   RustM (rules.Syn formal.model.terms.Term formal.model.terms.Term)
   := do
@@ -1596,26 +1597,26 @@ def formal.model.run.copy_syn
   let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.sig
   ok { msg with epk := t, sig := t1 }
 
-/-- [commonware_verification_sake::formal::model::run::listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 245:0-287:1 -/
-def formal.model.run.listen
-  (world : formal.model.run.World) (listener : Std.U64) (dialer : Std.U64)
+/-- [commonware_verification_sake::formal::model::trace::listen]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 245:0-287:1 -/
+def formal.model.trace.listen
+  (trace : formal.model.trace.Trace) (listener : Std.U64) (dialer : Std.U64)
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (start : Std.U64)
   («end» : Std.U64) (syn : Std.Usize) :
-  RustM formal.model.run.World
+  RustM formal.model.trace.Trace
   := do
-  let i := alloc.vec.Vec.len world.network
+  let i := alloc.vec.Vec.len trace.network
   if syn >= i
-  then ok world
+  then ok trace
   else
     let m ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.model.run.Message) world.network syn
+        formal.model.trace.Message) trace.network syn
     match m with
-    | formal.model.run.Message.Syn msg =>
-      let msg1 ← formal.model.run.copy_syn msg
+    | formal.model.trace.Message.Syn msg =>
+      let msg1 ← formal.model.trace.copy_syn msg
       let peer ← formal.model.terms.identity dialer
-      let (fresh, world1) ← formal.model.run.draw world
+      let (fresh, trace1) ← formal.model.trace.draw trace
       let t ← formal.model.terms.start «namespace» early
       let r ←
         rules.listen_start
@@ -1638,27 +1639,27 @@ def formal.model.run.listen
         let t1 ←
           formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
         let v ←
-          alloc.vec.Vec.push world1.events
-            (formal.model.run.Event.ListenAnswered listener dialer t1)
+          alloc.vec.Vec.push trace1.events
+            (formal.model.trace.Event.ListenAnswered listener dialer t1)
         let v1 ←
-          alloc.vec.Vec.push world1.sessions (formal.model.run.Session.Listener
-            listener dialer transcript)
-        formal.model.run.send { world1 with events := v, sessions := v1 }
-          (formal.model.run.Message.SynAck syn_ack)
-      | core.result.Result.Err _ => ok world1
-    | formal.model.run.Message.SynAck _ => ok world
-    | formal.model.run.Message.Ack _ => ok world
+          alloc.vec.Vec.push trace1.sessions
+            (formal.model.trace.Session.Listener listener dialer transcript)
+        formal.model.trace.send { trace1 with events := v, sessions := v1 }
+          (formal.model.trace.Message.SynAck syn_ack)
+      | core.result.Result.Err _ => ok trace1
+    | formal.model.trace.Message.SynAck _ => ok trace
+    | formal.model.trace.Message.Ack _ => ok trace
 
-/-- [commonware_verification_sake::formal::model::run::dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 204:0-240:1 -/
-def formal.model.run.dial
-  (world : formal.model.run.World) (dialer : Std.U64) (listener : Std.U64)
+/-- [commonware_verification_sake::formal::model::trace::dial]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 204:0-240:1 -/
+def formal.model.trace.dial
+  (trace : formal.model.trace.Trace) (dialer : Std.U64) (listener : Std.U64)
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (start : Std.U64)
   («end» : Std.U64) :
-  RustM formal.model.run.World
+  RustM formal.model.trace.Trace
   := do
   let peer ← formal.model.terms.identity listener
-  let (fresh, world1) ← formal.model.run.draw world
+  let (fresh, trace1) ← formal.model.trace.draw trace
   let t ← formal.model.terms.start «namespace» early
   let (secret, transcript, syn) ←
     rules.dial_start
@@ -1677,13 +1678,13 @@ def formal.model.run.dial
       } fresh
   let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
   let v ←
-    alloc.vec.Vec.push world1.events (formal.model.run.Event.DialStarted dialer
-      listener t1)
+    alloc.vec.Vec.push trace1.events (formal.model.trace.Event.DialStarted
+      dialer listener t1)
   let v1 ←
-    alloc.vec.Vec.push world1.sessions (formal.model.run.Session.Dialer dialer
-      listener secret transcript start «end»)
-  formal.model.run.send { world1 with events := v, sessions := v1 }
-    (formal.model.run.Message.Syn syn)
+    alloc.vec.Vec.push trace1.sessions (formal.model.trace.Session.Dialer
+      dialer listener secret transcript start «end»)
+  formal.model.trace.send { trace1 with events := v, sessions := v1 }
+    (formal.model.trace.Message.Syn syn)
 
 /-- [commonware_verification_sake::formal::model::attacker::derive]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 61:0-108:1 -/
@@ -1812,107 +1813,109 @@ def formal.model.attacker.derive
       | some label => ok (some (formal.model.terms.Term.Code transcript label))
 partial_fixpoint
 
-/-- [commonware_verification_sake::formal::model::run::step]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 402:0-479:1 -/
-def formal.model.run.step
-  (world : formal.model.run.World) (action : formal.model.run.Action) :
-  RustM formal.model.run.World
+/-- [commonware_verification_sake::formal::model::trace::step]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 402:0-479:1 -/
+def formal.model.trace.step
+  (trace : formal.model.trace.Trace) (action : formal.model.trace.Action) :
+  RustM formal.model.trace.Trace
   := do
   match action with
-  | formal.model.run.Action.Fresh =>
-    let (n, world1) ← formal.model.run.draw world
-    let v ← alloc.vec.Vec.push world1.known (formal.model.terms.Term.Fresh n)
-    ok { world1 with known := v }
-  | formal.model.run.Action.CompromiseKey p =>
+  | formal.model.trace.Action.Fresh =>
+    let (n, trace1) ← formal.model.trace.draw trace
+    let v ← alloc.vec.Vec.push trace1.known (formal.model.terms.Term.Fresh n)
+    ok { trace1 with known := v }
+  | formal.model.trace.Action.CompromiseKey p =>
     let v ←
-      alloc.vec.Vec.push world.events (formal.model.run.Event.KeyCompromised p)
-    let v1 ← alloc.vec.Vec.push world.known (formal.model.terms.Term.Key p)
-    ok { world with known := v1, events := v }
-  | formal.model.run.Action.CompromiseSession s =>
-    formal.model.run.compromise_session world s
-  | formal.model.run.Action.SendSyn time_ms epk sig =>
-    let s := alloc.vec.Vec.deref world.known
+      alloc.vec.Vec.push trace.events (formal.model.trace.Event.KeyCompromised
+        p)
+    let v1 ← alloc.vec.Vec.push trace.known (formal.model.terms.Term.Key p)
+    ok { trace with known := v1, events := v }
+  | formal.model.trace.Action.CompromiseSession s =>
+    formal.model.trace.compromise_session trace s
+  | formal.model.trace.Action.SendSyn time_ms epk sig =>
+    let s := alloc.vec.Vec.deref trace.known
     let o ← formal.model.attacker.derive s epk
-    let s1 := alloc.vec.Vec.deref world.known
+    let s1 := alloc.vec.Vec.deref trace.known
     let o1 ← formal.model.attacker.derive s1 sig
     match o with
-    | none => ok world
+    | none => ok trace
     | some epk1 =>
       match o1 with
-      | none => ok world
+      | none => ok trace
       | some sig1 =>
-        formal.model.run.send world (formal.model.run.Message.Syn
+        formal.model.trace.send trace (formal.model.trace.Message.Syn
           { time_ms, epk := epk1, sig := sig1 })
-  | formal.model.run.Action.SendSynAck time_ms epk sig confirmation =>
-    let s := alloc.vec.Vec.deref world.known
+  | formal.model.trace.Action.SendSynAck time_ms epk sig confirmation =>
+    let s := alloc.vec.Vec.deref trace.known
     let o ← formal.model.attacker.derive s epk
-    let s1 := alloc.vec.Vec.deref world.known
+    let s1 := alloc.vec.Vec.deref trace.known
     let o1 ← formal.model.attacker.derive s1 sig
-    let s2 := alloc.vec.Vec.deref world.known
+    let s2 := alloc.vec.Vec.deref trace.known
     let o2 ← formal.model.attacker.derive s2 confirmation
     match o with
-    | none => ok world
+    | none => ok trace
     | some epk1 =>
       match o1 with
-      | none => ok world
+      | none => ok trace
       | some sig1 =>
         match o2 with
-        | none => ok world
+        | none => ok trace
         | some confirmation1 =>
-          formal.model.run.send world (formal.model.run.Message.SynAck
+          formal.model.trace.send trace (formal.model.trace.Message.SynAck
             { time_ms, epk := epk1, sig := sig1, confirmation := confirmation1
             })
-  | formal.model.run.Action.SendAck confirmation =>
-    let s := alloc.vec.Vec.deref world.known
+  | formal.model.trace.Action.SendAck confirmation =>
+    let s := alloc.vec.Vec.deref trace.known
     let o ← formal.model.attacker.derive s confirmation
     match o with
-    | none => ok world
+    | none => ok trace
     | some confirmation1 =>
-      formal.model.run.send world (formal.model.run.Message.Ack confirmation1)
-  | formal.model.run.Action.Dial dialer listener «namespace» early now start
-    «end» =>
-    formal.model.run.dial world dialer listener «namespace» early now start
+      formal.model.trace.send trace (formal.model.trace.Message.Ack
+        confirmation1)
+  | formal.model.trace.Action.Dial dialer listener «namespace» early now
+    start «end» =>
+    formal.model.trace.dial trace dialer listener «namespace» early now start
       «end»
-  | formal.model.run.Action.Listen listener dialer «namespace» early now
+  | formal.model.trace.Action.Listen listener dialer «namespace» early now
     start «end» syn =>
-    formal.model.run.listen world listener dialer «namespace» early now start
-      «end» syn
-  | formal.model.run.Action.FinishDial session syn_ack =>
-    formal.model.run.finish_dial world session syn_ack
-  | formal.model.run.Action.FinishListen session ack =>
-    formal.model.run.finish_listen world session ack
+    formal.model.trace.listen trace listener dialer «namespace» early now
+      start «end» syn
+  | formal.model.trace.Action.FinishDial session syn_ack =>
+    formal.model.trace.finish_dial trace session syn_ack
+  | formal.model.trace.Action.FinishListen session ack =>
+    formal.model.trace.finish_listen trace session ack
 
-/-- [commonware_verification_sake::formal::model::run::execute]: loop 0:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 492:4-495:5 -/
+/-- [commonware_verification_sake::formal::model::trace::execute]: loop 0:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 492:4-495:5 -/
 @[rust_loop]
-def formal.model.run.execute_loop
-  (actions : Slice formal.model.run.Action) (world : formal.model.run.World)
-  (i : Std.Usize) :
-  RustM formal.model.run.World
+def formal.model.trace.execute_loop
+  (actions : Slice formal.model.trace.Action)
+  (trace : formal.model.trace.Trace) (i : Std.Usize) :
+  RustM formal.model.trace.Trace
   := do
   let i1 := Slice.len actions
   if i < i1
   then
     let a ← Slice.index_usize actions i
-    let world1 ← formal.model.run.step world a
+    let trace1 ← formal.model.trace.step trace a
     let i2 ← i + 1#usize
-    formal.model.run.execute_loop actions world1 i2
-  else ok world
+    formal.model.trace.execute_loop actions trace1 i2
+  else ok trace
 partial_fixpoint
 
-/-- [commonware_verification_sake::formal::model::run::execute]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 482:0-497:1 -/
+/-- [commonware_verification_sake::formal::model::trace::execute]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 482:0-497:1 -/
 @[reducible]
-def formal.model.run.execute
-  (actions : Slice formal.model.run.Action) :
-  RustM formal.model.run.World
+def formal.model.trace.execute
+  (actions : Slice formal.model.trace.Action) :
+  RustM formal.model.trace.Trace
   := do
-  formal.model.run.execute_loop actions
+  formal.model.trace.execute_loop actions
     {
       known := (alloc.vec.Vec.new formal.model.terms.Term),
-      network := (alloc.vec.Vec.new formal.model.run.Message),
-      events := (alloc.vec.Vec.new formal.model.run.Event),
-      sessions := (alloc.vec.Vec.new formal.model.run.Session),
+      network := (alloc.vec.Vec.new formal.model.trace.Message),
+      events := (alloc.vec.Vec.new formal.model.trace.Event),
+      sessions := (alloc.vec.Vec.new formal.model.trace.Session),
       finished := (alloc.vec.Vec.new Std.Usize),
       fresh := 0#usize
     } 0#usize
@@ -1920,28 +1923,28 @@ def formal.model.run.execute
 /-- [commonware_verification_sake::formal::claims::terms::both_finished]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 910:4-935:5 -/
 def formal.claims.terms.both_finished
-  (world : formal.model.run.World) (dialer : Std.U64) (listener : Std.U64) :
+  (trace : formal.model.trace.Trace) (dialer : Std.U64) (listener : Std.U64) :
   RustM Bool
   := do
-  let i := alloc.vec.Vec.len world.events
+  let i := alloc.vec.Vec.len trace.events
   if i != 4#usize
   then ok false
   else
     let e ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.model.run.Event) world.events 2#usize
+        formal.model.trace.Event) trace.events 2#usize
     let e1 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.model.run.Event) world.events 3#usize
+        formal.model.trace.Event) trace.events 3#usize
     match e with
-    | formal.model.run.Event.DialStarted _ _ _ => ok false
-    | formal.model.run.Event.ListenAnswered _ _ _ => ok false
-    | formal.model.run.Event.DialFinished d l dialed =>
+    | formal.model.trace.Event.DialStarted _ _ _ => ok false
+    | formal.model.trace.Event.ListenAnswered _ _ _ => ok false
+    | formal.model.trace.Event.DialFinished d l dialed =>
       match e1 with
-      | formal.model.run.Event.DialStarted _ _ _ => ok false
-      | formal.model.run.Event.ListenAnswered _ _ _ => ok false
-      | formal.model.run.Event.DialFinished _ _ _ => ok false
-      | formal.model.run.Event.ListenFinished l2 d2 answered =>
+      | formal.model.trace.Event.DialStarted _ _ _ => ok false
+      | formal.model.trace.Event.ListenAnswered _ _ _ => ok false
+      | formal.model.trace.Event.DialFinished _ _ _ => ok false
+      | formal.model.trace.Event.ListenFinished l2 d2 answered =>
         if d = dialer
         then
           if l = listener
@@ -1956,11 +1959,11 @@ def formal.claims.terms.both_finished
             else ok false
           else ok false
         else ok false
-      | formal.model.run.Event.KeyCompromised _ => ok false
-      | formal.model.run.Event.SessionCompromised _ _ => ok false
-    | formal.model.run.Event.ListenFinished _ _ _ => ok false
-    | formal.model.run.Event.KeyCompromised _ => ok false
-    | formal.model.run.Event.SessionCompromised _ _ => ok false
+      | formal.model.trace.Event.KeyCompromised _ => ok false
+      | formal.model.trace.Event.SessionCompromised _ _ => ok false
+    | formal.model.trace.Event.ListenFinished _ _ _ => ok false
+    | formal.model.trace.Event.KeyCompromised _ => ok false
+    | formal.model.trace.Event.SessionCompromised _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::within]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 877:4-879:5 -/
@@ -1988,25 +1991,26 @@ def formal.claims.handshake_reachable
       let s ←
         lift (Array.to_slice
           (Array.make 4#usize [
-            formal.model.run.Action.Dial dialer listener «namespace» early
-            dialer_now dialer_start dialer_end, formal.model.run.Action.Listen
-            listener dialer «namespace» early listener_now listener_start
-            listener_end 0#usize, formal.model.run.Action.FinishDial 0#usize
-            1#usize, formal.model.run.Action.FinishListen 1#usize 2#usize
+            formal.model.trace.Action.Dial dialer listener «namespace» early
+            dialer_now dialer_start dialer_end,
+            formal.model.trace.Action.Listen listener dialer «namespace»
+            early listener_now listener_start listener_end 0#usize,
+            formal.model.trace.Action.FinishDial 0#usize 1#usize,
+            formal.model.trace.Action.FinishListen 1#usize 2#usize
             ]))
-      let w ← formal.model.run.execute s
-      formal.claims.terms.both_finished w dialer listener
+      let t ← formal.model.trace.execute s
+      formal.claims.terms.both_finished t dialer listener
     else ok true
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::satisfies]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 966:4-1016:5 -/
 def formal.claims.terms.satisfies
-  (event : formal.model.run.Event) (witness : formal.claims.terms.Witness) :
+  (event : formal.model.trace.Event) (witness : formal.claims.terms.Witness) :
   RustM Bool
   := do
   match event with
-  | formal.model.run.Event.DialStarted d l kept =>
+  | formal.model.trace.Event.DialStarted d l kept =>
     match witness with
     | formal.claims.terms.Witness.Answered _ _ _ => ok false
     | formal.claims.terms.Witness.Started dialer listener transcript =>
@@ -2019,7 +2023,7 @@ def formal.claims.terms.satisfies
     | formal.claims.terms.Witness.Finished _ _ _ => ok false
     | formal.claims.terms.Witness.KeyLeaked _ => ok false
     | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.run.Event.ListenAnswered l d t =>
+  | formal.model.trace.Event.ListenAnswered l d t =>
     match witness with
     | formal.claims.terms.Witness.Answered listener dialer transcript =>
       if l = listener
@@ -2032,7 +2036,7 @@ def formal.claims.terms.satisfies
     | formal.claims.terms.Witness.Finished _ _ _ => ok false
     | formal.claims.terms.Witness.KeyLeaked _ => ok false
     | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.run.Event.DialFinished d l t =>
+  | formal.model.trace.Event.DialFinished d l t =>
     match witness with
     | formal.claims.terms.Witness.Answered _ _ _ => ok false
     | formal.claims.terms.Witness.Started _ _ _ => ok false
@@ -2045,15 +2049,15 @@ def formal.claims.terms.satisfies
       else ok false
     | formal.claims.terms.Witness.KeyLeaked _ => ok false
     | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.run.Event.ListenFinished _ _ _ => ok false
-  | formal.model.run.Event.KeyCompromised p =>
+  | formal.model.trace.Event.ListenFinished _ _ _ => ok false
+  | formal.model.trace.Event.KeyCompromised p =>
     match witness with
     | formal.claims.terms.Witness.Answered listener _ _ => ok (p = listener)
     | formal.claims.terms.Witness.Started dialer _ _ => ok (p = dialer)
     | formal.claims.terms.Witness.Finished dialer _ _ => ok (p = dialer)
     | formal.claims.terms.Witness.KeyLeaked participant => ok (p = participant)
     | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.run.Event.SessionCompromised _ kept =>
+  | formal.model.trace.Event.SessionCompromised _ kept =>
     match witness with
     | formal.claims.terms.Witness.Answered _ _ _ => ok false
     | formal.claims.terms.Witness.Started _ _ _ => ok false
@@ -2065,7 +2069,7 @@ def formal.claims.terms.satisfies
 /-- [commonware_verification_sake::formal::claims::terms::witnessed]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1019:4-1027:5 -/
 def formal.claims.terms.witnessed
-  (events : Slice formal.model.run.Event) («from» : Std.Usize)
+  (events : Slice formal.model.trace.Event) («from» : Std.Usize)
   («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
   RustM Bool
   := do
@@ -2088,7 +2092,7 @@ partial_fixpoint
 /-- [commonware_verification_sake::formal::claims::terms::too_long]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 867:4-869:5 -/
 def formal.claims.terms.too_long
-  (actions : Slice formal.model.run.Action) : RustM Bool := do
+  (actions : Slice formal.model.trace.Action) : RustM Bool := do
   let i := Slice.len actions
   let i1 ← core.num.Usize.MAX / 3#usize
   ok (i > i1)
@@ -2096,62 +2100,62 @@ def formal.claims.terms.too_long
 /-- [commonware_verification_sake::formal::claims::dialer_authentication]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 501:0-526:1 -/
 def formal.claims.dialer_authentication
-  (actions : Slice formal.model.run.Action) (time : Std.Usize) :
+  (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
   := do
   let b ← formal.claims.terms.too_long actions
   if b
   then ok true
   else
-    let world ← formal.model.run.execute actions
-    let i := alloc.vec.Vec.len world.events
+    let trace ← formal.model.trace.execute actions
+    let i := alloc.vec.Vec.len trace.events
     if time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.run.Event) world.events time
+          formal.model.trace.Event) trace.events time
       match e with
-      | formal.model.run.Event.DialStarted _ _ _ => ok true
-      | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.run.Event.DialFinished dialer listener transcript =>
-        let s := alloc.vec.Vec.deref world.events
+      | formal.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.model.trace.Event.DialFinished dialer listener transcript =>
+        let s := alloc.vec.Vec.deref trace.events
         let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
         formal.claims.terms.witnessed s 0#usize time
           (formal.claims.terms.Witness.Answered listener dialer t)
-      | formal.model.run.Event.ListenFinished _ _ _ => ok true
-      | formal.model.run.Event.KeyCompromised _ => ok true
-      | formal.model.run.Event.SessionCompromised _ _ => ok true
+      | formal.model.trace.Event.ListenFinished _ _ _ => ok true
+      | formal.model.trace.Event.KeyCompromised _ => ok true
+      | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_authentication]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 532:0-557:1 -/
 def formal.claims.listener_authentication
-  (actions : Slice formal.model.run.Action) (time : Std.Usize) :
+  (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
   := do
   let b ← formal.claims.terms.too_long actions
   if b
   then ok true
   else
-    let world ← formal.model.run.execute actions
-    let i := alloc.vec.Vec.len world.events
+    let trace ← formal.model.trace.execute actions
+    let i := alloc.vec.Vec.len trace.events
     if time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.run.Event) world.events time
+          formal.model.trace.Event) trace.events time
       match e with
-      | formal.model.run.Event.DialStarted _ _ _ => ok true
-      | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.run.Event.DialFinished _ _ _ => ok true
-      | formal.model.run.Event.ListenFinished listener dialer transcript =>
-        let s := alloc.vec.Vec.deref world.events
+      | formal.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.model.trace.Event.DialFinished _ _ _ => ok true
+      | formal.model.trace.Event.ListenFinished listener dialer transcript =>
+        let s := alloc.vec.Vec.deref trace.events
         let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
         formal.claims.terms.witnessed s 0#usize time
           (formal.claims.terms.Witness.Started dialer listener t)
-      | formal.model.run.Event.KeyCompromised _ => ok true
-      | formal.model.run.Event.SessionCompromised _ _ => ok true
+      | formal.model.trace.Event.KeyCompromised _ => ok true
+      | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::computes]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1030:4-1035:5 -/
@@ -2170,20 +2174,20 @@ def formal.claims.terms.computes
 /-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1040:4-1060:5 -/
 def formal.claims.terms.kept_secret
-  (world : formal.model.run.World) (time : Std.Usize) (peer : Std.U64)
+  (trace : formal.model.trace.Trace) (time : Std.Usize) (peer : Std.U64)
   (transcript : formal.model.terms.Term)
   (recipe : formal.model.attacker.Recipe) :
   RustM Bool
   := do
-  let s := alloc.vec.Vec.deref world.events
+  let s := alloc.vec.Vec.deref trace.events
   let b ←
     formal.claims.terms.witnessed s 0#usize time
       (formal.claims.terms.Witness.KeyLeaked peer)
   if b
   then ok true
   else
-    let s1 := alloc.vec.Vec.deref world.events
-    let i := alloc.vec.Vec.len world.events
+    let s1 := alloc.vec.Vec.deref trace.events
+    let i := alloc.vec.Vec.len trace.events
     let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
     let b1 ←
       formal.claims.terms.witnessed s1 0#usize i
@@ -2191,14 +2195,14 @@ def formal.claims.terms.kept_secret
     if b1
     then ok true
     else
-      let s2 := alloc.vec.Vec.deref world.known
+      let s2 := alloc.vec.Vec.deref trace.known
       let b2 ← formal.claims.terms.computes s2 recipe transcript
       ok (¬ b2)
 
 /-- [commonware_verification_sake::formal::claims::dialer_secrecy]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 564:0-580:1 -/
 def formal.claims.dialer_secrecy
-  (actions : Slice formal.model.run.Action) (time : Std.Usize)
+  (actions : Slice formal.model.trace.Action) (time : Std.Usize)
   (recipe : formal.model.attacker.Recipe) :
   RustM Bool
   := do
@@ -2206,27 +2210,27 @@ def formal.claims.dialer_secrecy
   if b
   then ok true
   else
-    let world ← formal.model.run.execute actions
-    let i := alloc.vec.Vec.len world.events
+    let trace ← formal.model.trace.execute actions
+    let i := alloc.vec.Vec.len trace.events
     if time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.run.Event) world.events time
+          formal.model.trace.Event) trace.events time
       match e with
-      | formal.model.run.Event.DialStarted _ _ _ => ok true
-      | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.run.Event.DialFinished _ listener transcript =>
-        formal.claims.terms.kept_secret world time listener transcript recipe
-      | formal.model.run.Event.ListenFinished _ _ _ => ok true
-      | formal.model.run.Event.KeyCompromised _ => ok true
-      | formal.model.run.Event.SessionCompromised _ _ => ok true
+      | formal.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.model.trace.Event.DialFinished _ listener transcript =>
+        formal.claims.terms.kept_secret trace time listener transcript recipe
+      | formal.model.trace.Event.ListenFinished _ _ _ => ok true
+      | formal.model.trace.Event.KeyCompromised _ => ok true
+      | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_secrecy]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 585:0-599:1 -/
 def formal.claims.listener_secrecy
-  (actions : Slice formal.model.run.Action) (time : Std.Usize)
+  (actions : Slice formal.model.trace.Action) (time : Std.Usize)
   (recipe : formal.model.attacker.Recipe) :
   RustM Bool
   := do
@@ -2234,47 +2238,47 @@ def formal.claims.listener_secrecy
   if b
   then ok true
   else
-    let world ← formal.model.run.execute actions
-    let i := alloc.vec.Vec.len world.events
+    let trace ← formal.model.trace.execute actions
+    let i := alloc.vec.Vec.len trace.events
     if time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.run.Event) world.events time
+          formal.model.trace.Event) trace.events time
       match e with
-      | formal.model.run.Event.DialStarted _ _ _ => ok true
-      | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.run.Event.DialFinished _ _ _ => ok true
-      | formal.model.run.Event.ListenFinished _ dialer transcript =>
-        formal.claims.terms.kept_secret world time dialer transcript recipe
-      | formal.model.run.Event.KeyCompromised _ => ok true
-      | formal.model.run.Event.SessionCompromised _ _ => ok true
+      | formal.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.model.trace.Event.DialFinished _ _ _ => ok true
+      | formal.model.trace.Event.ListenFinished _ dialer transcript =>
+        formal.claims.terms.kept_secret trace time dialer transcript recipe
+      | formal.model.trace.Event.KeyCompromised _ => ok true
+      | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_key_confirmation]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 606:0-640:1 -/
 def formal.claims.listener_key_confirmation
-  (actions : Slice formal.model.run.Action) (time : Std.Usize) :
+  (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
   := do
   let b ← formal.claims.terms.too_long actions
   if b
   then ok true
   else
-    let world ← formal.model.run.execute actions
-    let i := alloc.vec.Vec.len world.events
+    let trace ← formal.model.trace.execute actions
+    let i := alloc.vec.Vec.len trace.events
     if time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.run.Event) world.events time
+          formal.model.trace.Event) trace.events time
       match e with
-      | formal.model.run.Event.DialStarted _ _ _ => ok true
-      | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.run.Event.DialFinished _ _ _ => ok true
-      | formal.model.run.Event.ListenFinished listener dialer transcript =>
-        let s := alloc.vec.Vec.deref world.events
+      | formal.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.model.trace.Event.DialFinished _ _ _ => ok true
+      | formal.model.trace.Event.ListenFinished listener dialer transcript =>
+        let s := alloc.vec.Vec.deref trace.events
         let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
         let b1 ←
           formal.claims.terms.witnessed s 0#usize time
@@ -2282,16 +2286,16 @@ def formal.claims.listener_key_confirmation
         if b1
         then ok true
         else
-          let s1 := alloc.vec.Vec.deref world.events
+          let s1 := alloc.vec.Vec.deref trace.events
           formal.claims.terms.witnessed s1 0#usize time
             (formal.claims.terms.Witness.SessionLeaked t)
-      | formal.model.run.Event.KeyCompromised _ => ok true
-      | formal.model.run.Event.SessionCompromised _ _ => ok true
+      | formal.model.trace.Event.KeyCompromised _ => ok true
+      | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::injective_agreement]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 645:0-663:1 -/
 def formal.claims.injective_agreement
-  (actions : Slice formal.model.run.Action) (first : Std.Usize)
+  (actions : Slice formal.model.trace.Action) (first : Std.Usize)
   (second : Std.Usize) :
   RustM Bool
   := do
@@ -2299,12 +2303,12 @@ def formal.claims.injective_agreement
   if b
   then ok true
   else
-    let world ← formal.model.run.execute actions
-    let i := alloc.vec.Vec.len world.events
+    let trace ← formal.model.trace.execute actions
+    let i := alloc.vec.Vec.len trace.events
     if first >= i
     then ok true
     else
-      let i1 := alloc.vec.Vec.len world.events
+      let i1 := alloc.vec.Vec.len trace.events
       if second >= i1
       then ok true
       else
@@ -2313,40 +2317,40 @@ def formal.claims.injective_agreement
         else
           let e ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.run.Event) world.events first
+              formal.model.trace.Event) trace.events first
           let e1 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.run.Event) world.events second
+              formal.model.trace.Event) trace.events second
           match e with
-          | formal.model.run.Event.DialStarted _ _ _ => ok true
-          | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-          | formal.model.run.Event.DialFinished _ _ a =>
+          | formal.model.trace.Event.DialStarted _ _ _ => ok true
+          | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+          | formal.model.trace.Event.DialFinished _ _ a =>
             match e1 with
-            | formal.model.run.Event.DialStarted _ _ _ => ok true
-            | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-            | formal.model.run.Event.DialFinished _ _ b1 =>
+            | formal.model.trace.Event.DialStarted _ _ _ => ok true
+            | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+            | formal.model.trace.Event.DialFinished _ _ b1 =>
               core.cmp.PartialEq.ne.trait_default
                 formal.model.terms.Term.Insts.CoreCmpPartialEqTerm a b1
-            | formal.model.run.Event.ListenFinished _ _ _ => ok true
-            | formal.model.run.Event.KeyCompromised _ => ok true
-            | formal.model.run.Event.SessionCompromised _ _ => ok true
-          | formal.model.run.Event.ListenFinished _ _ a =>
+            | formal.model.trace.Event.ListenFinished _ _ _ => ok true
+            | formal.model.trace.Event.KeyCompromised _ => ok true
+            | formal.model.trace.Event.SessionCompromised _ _ => ok true
+          | formal.model.trace.Event.ListenFinished _ _ a =>
             match e1 with
-            | formal.model.run.Event.DialStarted _ _ _ => ok true
-            | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-            | formal.model.run.Event.DialFinished _ _ _ => ok true
-            | formal.model.run.Event.ListenFinished _ _ b1 =>
+            | formal.model.trace.Event.DialStarted _ _ _ => ok true
+            | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+            | formal.model.trace.Event.DialFinished _ _ _ => ok true
+            | formal.model.trace.Event.ListenFinished _ _ b1 =>
               core.cmp.PartialEq.ne.trait_default
                 formal.model.terms.Term.Insts.CoreCmpPartialEqTerm a b1
-            | formal.model.run.Event.KeyCompromised _ => ok true
-            | formal.model.run.Event.SessionCompromised _ _ => ok true
-          | formal.model.run.Event.KeyCompromised _ => ok true
-          | formal.model.run.Event.SessionCompromised _ _ => ok true
+            | formal.model.trace.Event.KeyCompromised _ => ok true
+            | formal.model.trace.Event.SessionCompromised _ _ => ok true
+          | formal.model.trace.Event.KeyCompromised _ => ok true
+          | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::erasure]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 670:0-712:1 -/
 def formal.claims.erasure
-  (actions : Slice formal.model.run.Action) (dialed : Std.Usize)
+  (actions : Slice formal.model.trace.Action) (dialed : Std.Usize)
   (answered : Std.Usize) (recipe : formal.model.attacker.Recipe) :
   RustM Bool
   := do
@@ -2354,30 +2358,30 @@ def formal.claims.erasure
   if b
   then ok true
   else
-    let world ← formal.model.run.execute actions
-    let i := alloc.vec.Vec.len world.events
+    let trace ← formal.model.trace.execute actions
+    let i := alloc.vec.Vec.len trace.events
     if dialed >= i
     then ok true
     else
-      let i1 := alloc.vec.Vec.len world.events
+      let i1 := alloc.vec.Vec.len trace.events
       if answered >= i1
       then ok true
       else
         let e ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.run.Event) world.events dialed
+            formal.model.trace.Event) trace.events dialed
         let e1 ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.run.Event) world.events answered
+            formal.model.trace.Event) trace.events answered
         match e with
-        | formal.model.run.Event.DialStarted _ _ _ => ok true
-        | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-        | formal.model.run.Event.DialFinished dialer listener transcript =>
+        | formal.model.trace.Event.DialStarted _ _ _ => ok true
+        | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+        | formal.model.trace.Event.DialFinished dialer listener transcript =>
           match e1 with
-          | formal.model.run.Event.DialStarted _ _ _ => ok true
-          | formal.model.run.Event.ListenAnswered _ _ _ => ok true
-          | formal.model.run.Event.DialFinished _ _ _ => ok true
-          | formal.model.run.Event.ListenFinished l d t =>
+          | formal.model.trace.Event.DialStarted _ _ _ => ok true
+          | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
+          | formal.model.trace.Event.DialFinished _ _ _ => ok true
+          | formal.model.trace.Event.ListenFinished l d t =>
             if l != listener
             then ok true
             else
@@ -2395,14 +2399,14 @@ def formal.claims.erasure
                     if dialed < answered
                     then ok answered
                     else ok dialed
-                  let s := alloc.vec.Vec.deref world.events
+                  let s := alloc.vec.Vec.deref trace.events
                   let b2 ←
                     formal.claims.terms.witnessed s 0#usize dialed
                       (formal.claims.terms.Witness.KeyLeaked listener)
                   if b2
                   then ok true
                   else
-                    let s1 := alloc.vec.Vec.deref world.events
+                    let s1 := alloc.vec.Vec.deref trace.events
                     let t1 ←
                       formal.model.terms.Term.Insts.CoreCloneClone.clone
                         transcript
@@ -2412,15 +2416,15 @@ def formal.claims.erasure
                     if b3
                     then ok true
                     else
-                      let s2 := alloc.vec.Vec.deref world.known
+                      let s2 := alloc.vec.Vec.deref trace.known
                       let b4 ←
                         formal.claims.terms.computes s2 recipe transcript
                       ok (¬ b4)
-          | formal.model.run.Event.KeyCompromised _ => ok true
-          | formal.model.run.Event.SessionCompromised _ _ => ok true
-        | formal.model.run.Event.ListenFinished _ _ _ => ok true
-        | formal.model.run.Event.KeyCompromised _ => ok true
-        | formal.model.run.Event.SessionCompromised _ _ => ok true
+          | formal.model.trace.Event.KeyCompromised _ => ok true
+          | formal.model.trace.Event.SessionCompromised _ _ => ok true
+        | formal.model.trace.Event.ListenFinished _ _ _ => ok true
+        | formal.model.trace.Event.KeyCompromised _ => ok true
+        | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_other_version]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 718:0-757:1 -/

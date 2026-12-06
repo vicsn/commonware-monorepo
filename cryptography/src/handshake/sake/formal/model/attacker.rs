@@ -15,7 +15,7 @@
 //! | a transcript and a label | the code of the label under the transcript |
 //!
 //! Opening a signature is the only way it takes a term apart: it inverts no hash, code or key
-//! exchange. The attacker knows nothing of a run but the list: the runs in [`super::run`] append
+//! exchange. The attacker knows nothing of a run but the list: the runs in [`super::trace`] append
 //! to it every field of every message sent and every value that leaks.
 //!
 //! [`man_in_the_middle`] is an attack that the attacker mounts with these recipes against an

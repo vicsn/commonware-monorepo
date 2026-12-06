@@ -9,7 +9,7 @@ Proves `dial_accepts_only_listener`, `listen_accepts_only_dialer`,
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 /-- An honest identity verifies only signatures made with its key. -/

@@ -17,7 +17,7 @@ use super::{
         self,
         attacker::{Recipe, man_in_the_middle},
         instance::{Draw, Native, Signer, Unavailable, Unbound},
-        run::{Action, Event, execute},
+        trace::{Action, Event, execute},
         terms::Term,
     },
 };
@@ -502,17 +502,17 @@ pub(crate) fn dialer_authentication(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
     }
-    let world = execute(actions);
-    if time >= world.events.len() {
+    let trace = execute(actions);
+    if time >= trace.events.len() {
         return true;
     }
-    match &world.events[time] {
+    match &trace.events[time] {
         Event::DialFinished {
             dialer,
             listener,
             transcript,
         } => witnessed(
-            &world.events,
+            &trace.events,
             0,
             time,
             &Witness::Answered {
@@ -533,17 +533,17 @@ pub(crate) fn listener_authentication(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
     }
-    let world = execute(actions);
-    if time >= world.events.len() {
+    let trace = execute(actions);
+    if time >= trace.events.len() {
         return true;
     }
-    match &world.events[time] {
+    match &trace.events[time] {
         Event::ListenFinished {
             listener,
             dialer,
             transcript,
         } => witnessed(
-            &world.events,
+            &trace.events,
             0,
             time,
             &Witness::Started {
@@ -565,16 +565,16 @@ pub(crate) fn dialer_secrecy(actions: &[Action], time: usize, recipe: &Recipe) -
     if too_long(actions) {
         return true;
     }
-    let world = execute(actions);
-    if time >= world.events.len() {
+    let trace = execute(actions);
+    if time >= trace.events.len() {
         return true;
     }
-    match &world.events[time] {
+    match &trace.events[time] {
         Event::DialFinished {
             listener,
             transcript,
             ..
-        } => kept_secret(&world, time, *listener, transcript, recipe),
+        } => kept_secret(&trace, time, *listener, transcript, recipe),
         _ => true,
     }
 }
@@ -586,14 +586,14 @@ pub(crate) fn listener_secrecy(actions: &[Action], time: usize, recipe: &Recipe)
     if too_long(actions) {
         return true;
     }
-    let world = execute(actions);
-    if time >= world.events.len() {
+    let trace = execute(actions);
+    if time >= trace.events.len() {
         return true;
     }
-    match &world.events[time] {
+    match &trace.events[time] {
         Event::ListenFinished {
             dialer, transcript, ..
-        } => kept_secret(&world, time, *dialer, transcript, recipe),
+        } => kept_secret(&trace, time, *dialer, transcript, recipe),
         _ => true,
     }
 }
@@ -607,18 +607,18 @@ pub(crate) fn listener_key_confirmation(actions: &[Action], time: usize) -> bool
     if too_long(actions) {
         return true;
     }
-    let world = execute(actions);
-    if time >= world.events.len() {
+    let trace = execute(actions);
+    if time >= trace.events.len() {
         return true;
     }
-    match &world.events[time] {
+    match &trace.events[time] {
         Event::ListenFinished {
             listener,
             dialer,
             transcript,
         } => {
             witnessed(
-                &world.events,
+                &trace.events,
                 0,
                 time,
                 &Witness::Finished {
@@ -627,7 +627,7 @@ pub(crate) fn listener_key_confirmation(actions: &[Action], time: usize) -> bool
                     transcript: transcript.clone(),
                 },
             ) || witnessed(
-                &world.events,
+                &trace.events,
                 0,
                 time,
                 &Witness::SessionLeaked {
@@ -646,11 +646,11 @@ pub(crate) fn injective_agreement(actions: &[Action], first: usize, second: usiz
     if too_long(actions) {
         return true;
     }
-    let world = execute(actions);
-    if first >= world.events.len() || second >= world.events.len() || first == second {
+    let trace = execute(actions);
+    if first >= trace.events.len() || second >= trace.events.len() || first == second {
         return true;
     }
-    match (&world.events[first], &world.events[second]) {
+    match (&trace.events[first], &trace.events[second]) {
         (Event::DialFinished { transcript: a, .. }, Event::DialFinished { transcript: b, .. }) => {
             *a != *b
         }
@@ -671,8 +671,8 @@ pub(crate) fn erasure(actions: &[Action], dialed: usize, answered: usize, recipe
     if too_long(actions) {
         return true;
     }
-    let world = execute(actions);
-    if dialed >= world.events.len() || answered >= world.events.len() {
+    let trace = execute(actions);
+    if dialed >= trace.events.len() || answered >= trace.events.len() {
         return true;
     }
     let (
@@ -686,7 +686,7 @@ pub(crate) fn erasure(actions: &[Action], dialed: usize, answered: usize, recipe
             dialer: d,
             transcript: t,
         },
-    ) = (&world.events[dialed], &world.events[answered])
+    ) = (&trace.events[dialed], &trace.events[answered])
     else {
         return true;
     };
@@ -695,20 +695,20 @@ pub(crate) fn erasure(actions: &[Action], dialed: usize, answered: usize, recipe
     }
     let both = if dialed < answered { answered } else { dialed };
     witnessed(
-        &world.events,
+        &trace.events,
         0,
         dialed,
         &Witness::KeyLeaked {
             participant: *listener,
         },
     ) || witnessed(
-        &world.events,
+        &trace.events,
         0,
         both,
         &Witness::SessionLeaked {
             transcript: transcript.clone(),
         },
-    ) || !computes(&world.known, recipe, transcript)
+    ) || !computes(&trace.known, recipe, transcript)
 }
 
 /// **P13. A listener rejects the other version.** A listener whose version differs from the
@@ -854,7 +854,7 @@ pub(crate) mod terms {
         super::{
             model::{
                 attacker::{Recipe, derive},
-                run::{Action, Event, World},
+                trace::{Action, Event, Trace},
                 terms::Term,
             },
         },
@@ -905,13 +905,13 @@ pub(crate) mod terms {
         }
     }
 
-    /// Whether the third and fourth events of `world` are the finishes of `dialer` and
+    /// Whether the third and fourth events of `trace` are the finishes of `dialer` and
     /// `listener` with one secret transcript.
-    pub(crate) fn both_finished(world: &World, dialer: u64, listener: u64) -> bool {
-        if world.events.len() != 4 {
+    pub(crate) fn both_finished(trace: &Trace, dialer: u64, listener: u64) -> bool {
+        if trace.events.len() != 4 {
             return false;
         }
-        match (&world.events[2], &world.events[3]) {
+        match (&trace.events[2], &trace.events[3]) {
             (
                 Event::DialFinished {
                     dialer: d,
@@ -1038,24 +1038,24 @@ pub(crate) mod terms {
     /// `peer` leaked before `time`, or what a peer kept for a handshake that `transcript`
     /// extends leaked.
     pub(crate) fn kept_secret(
-        world: &World,
+        trace: &Trace,
         time: usize,
         peer: u64,
         transcript: &Term,
         recipe: &Recipe,
     ) -> bool {
         witnessed(
-            &world.events,
+            &trace.events,
             0,
             time,
             &Witness::KeyLeaked { participant: peer },
         ) || witnessed(
-            &world.events,
+            &trace.events,
             0,
-            world.events.len(),
+            trace.events.len(),
             &Witness::SessionLeaked {
                 transcript: transcript.clone(),
             },
-        ) || !computes(&world.known, recipe, transcript)
+        ) || !computes(&trace.known, recipe, transcript)
     }
 }

@@ -10,7 +10,7 @@ is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-- What a session keeps: a dialer's kept transcript, a listener's secret transcript. -/
@@ -25,7 +25,7 @@ def FinishOf (k : Term) : Event → Prop
   | _ => False
 
 /-- Each compromise names what a listed session keeps, and comes before that session's finish. -/
-structure Erased (p : PWorld) : Prop where
+structure Erased (p : PTrace) : Prop where
   /-- A compromise names what a listed session keeps. -/
   owned : ∀ o k, Event.SessionCompromised o k ∈ p.events → ∃ q ∈ p.sessions, keptOf q = k
   /-- A compromise comes before the finish of the session that it names. -/
@@ -101,7 +101,7 @@ theorem no_finish_of (l : List Action) (hl : l.length ≤ Usize.max) (s : Std.Us
 
 /-- An action appends at most one event, and a compromise that it appends names what an untaken
 session keeps. -/
-theorem compromise_step (p : PWorld) (a : Action) :
+theorem compromise_step (p : PTrace) (a : Action) :
     ∃ new, (pstep p a).events = p.events ++ new ∧ new.length ≤ 1 ∧
       ∀ o k, .SessionCompromised o k ∈ new → ∃ s : Std.Usize, ∃ q, s ∉ p.finished ∧
         p.sessions[s.val]? = some q ∧ keptOf q = k := by

@@ -10,7 +10,7 @@ finishes that agree on the transcript. Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 /-- Whether the third and fourth of exactly four events are the two finishes of `dialer` and
@@ -21,7 +21,7 @@ def bothFinished (es : List Event) (dialer listener : Std.U64) : Bool :=
     decide (d = dialer ∧ l = listener ∧ l2 = listener ∧ d2 = dialer ∧ a = b)
   | _ => false
 
-theorem both_finished_ok (w : World) (dialer listener : Std.U64) :
+theorem both_finished_ok (w : Trace) (dialer listener : Std.U64) :
     formal.claims.terms.both_finished w dialer listener =
       RustM.ok (bothFinished (rep w).events dialer listener) := by
   unfold formal.claims.terms.both_finished

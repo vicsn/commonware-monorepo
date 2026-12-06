@@ -9,7 +9,7 @@ use super::{
     model::{
         attacker::{self, Recipe, derive},
         instance::{Draw, Native, Signer, Unbound},
-        run::{Action, Event, World, execute},
+        trace::{Action, Event, Trace, execute},
         terms::{self, Term},
     },
 };
@@ -41,8 +41,8 @@ fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
     }
 }
 
-fn finishes(world: &World) -> Vec<(bool, Term)> {
-    world
+fn finishes(trace: &Trace) -> Vec<(bool, Term)> {
+    trace
         .events
         .iter()
         .filter_map(|event| match event {
@@ -55,7 +55,7 @@ fn finishes(world: &World) -> Vec<(bool, Term)> {
 
 #[test]
 fn honest_run_finishes_with_one_transcript() {
-    let world = execute(&[
+    let trace = execute(&[
         dial(1, 2),
         listen(2, 1, 0),
         Action::FinishDial {
@@ -64,17 +64,17 @@ fn honest_run_finishes_with_one_transcript() {
         },
         Action::FinishListen { session: 1, ack: 2 },
     ]);
-    let finished = finishes(&world);
+    let finished = finishes(&trace);
     assert_eq!(finished.len(), 2);
     assert!(finished[0].0 && !finished[1].0);
     assert!(finished[0].1 == finished[1].1);
     // The attacker learned every field of the three messages: two, three and one.
-    assert_eq!(world.known.len(), 6);
+    assert_eq!(trace.known.len(), 6);
 }
 
 #[test]
 fn listener_rejects_wrong_dialer_and_session_finishes_once() {
-    let world = execute(&[
+    let trace = execute(&[
         dial(1, 2),
         // The listener expects participant 3, so the signature of 1 does not verify.
         listen(2, 3, 0),
@@ -89,7 +89,7 @@ fn listener_rejects_wrong_dialer_and_session_finishes_once() {
             syn_ack: 1,
         },
     ]);
-    let finished = finishes(&world);
+    let finished = finishes(&trace);
     assert_eq!(finished.len(), 1);
 }
 
@@ -103,20 +103,20 @@ fn attacker_learns_transcript_only_through_a_leak() {
             syn_ack: 1,
         },
     ];
-    let world = execute(&actions);
-    let transcript = finishes(&world)[0].1.clone();
+    let trace = execute(&actions);
+    let transcript = finishes(&trace)[0].1.clone();
     // The listener's signature, the fourth known term, reveals what it signs, but that is not the
     // secret transcript.
     let guess = Recipe::Signed(Box::new(Recipe::Known(3)));
-    assert!(derive(&world.known, &guess).is_some());
-    assert!(derive(&world.known, &guess) != Some(transcript.clone()));
+    assert!(derive(&trace.known, &guess).is_some());
+    assert!(derive(&trace.known, &guess) != Some(transcript.clone()));
     for recipe in [&guess, &Recipe::Known(4)] {
         assert!(claims::dialer_secrecy(&actions, 2, recipe));
     }
     // A compromise of the listener's session leaks it, as the seventh known term.
     actions.push(Action::CompromiseSession(1));
-    let world = execute(&actions);
-    assert!(derive(&world.known, &Recipe::Known(6)) == Some(transcript));
+    let trace = execute(&actions);
+    assert!(derive(&trace.known, &Recipe::Known(6)) == Some(transcript));
 }
 
 #[test]
@@ -695,21 +695,21 @@ fn attacker_builds_terms_and_messages() {
         Action::CompromiseSession(1),
         Action::CompromiseSession(2),
     ];
-    let world = execute(&actions);
-    let answers = world
+    let trace = execute(&actions);
+    let answers = trace
         .events
         .iter()
         .filter(|event| matches!(event, Event::ListenAnswered { .. }))
         .count();
     assert_eq!(answers, 2);
-    assert!(finishes(&world).is_empty());
-    let leaks = world
+    assert!(finishes(&trace).is_empty());
+    let leaks = trace
         .events
         .iter()
         .filter(|event| matches!(event, Event::SessionCompromised { owner: 2, .. }))
         .count();
     assert_eq!(leaks, 1);
-    for time in 0..world.events.len() {
+    for time in 0..trace.events.len() {
         assert!(claims::listener_authentication(&actions, time));
         assert!(claims::listener_key_confirmation(&actions, time));
     }

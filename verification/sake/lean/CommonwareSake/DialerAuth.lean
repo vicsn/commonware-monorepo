@@ -8,7 +8,7 @@ import CommonwareSake.Completion
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 /-- An honest identity verifies only its own signature of the transcript. -/
@@ -20,7 +20,7 @@ theorem verifies_ident {q : Std.U64} {t sig : Term} (h : verifies (ident q) t si
 
 /-- A dialer that finishes, finishes what its listener answered, unless the listener's key
 leaked. -/
-theorem finish_dial_answered (p : PWorld) (inv : Inv p) (sent : Sent p) (msg : rules.SynAck Term Term Term)
+theorem finish_dial_answered (p : PTrace) (inv : Inv p) (sent : Sent p) (msg : rules.SynAck Term Term Term)
     (hm : Message.SynAck msg ∈ p.network) (d l : Std.U64) (x : Std.Usize) (t : Term)
     (st en : Std.U64) (hs : Session.Dialer d l x t st en ∈ p.sessions) (ack agreed : Term)
     (hr : dialEnd x t (ident l) ⟨st, en⟩ msg = .Ok (ack, agreed)) :
@@ -56,7 +56,7 @@ def DialAuth (es : List Event) : Prop :=
 
 /-- An action appends events, and a finish of a dialer that it appends has its witness among
 the events before it. -/
-theorem step_events (p : PWorld) (inv : Inv p) (sent : Sent p) (a : Action) :
+theorem step_events (p : PTrace) (inv : Inv p) (sent : Sent p) (a : Action) :
     ∃ new, (pstep p a).events = p.events ++ new ∧ ∀ d l t, .DialFinished d l t ∈ new →
       Event.ListenAnswered l d t ∈ p.events ∨ Event.KeyCompromised l ∈ p.events := by
   cases a with

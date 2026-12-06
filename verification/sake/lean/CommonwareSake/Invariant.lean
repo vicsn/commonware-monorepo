@@ -8,7 +8,7 @@ was made by that participant's honest step, or the key leaked. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 /-! ## What the attacker reaches -/
@@ -22,7 +22,7 @@ theorem mem_parts_self (t : Term) : t ∈ parts t := by
   cases t <;> simp [parts]
 
 /-- What the attacker knows: every field of every message sent and every leaked value. -/
-abbrev base (p : PWorld) : List Term := p.known
+abbrev base (p : PTrace) : List Term := p.known
 
 /-- A dialer's honest signature: `q` started a handshake and signed `m`. -/
 def DialSigned (es : List Event) (q : Std.U64) (m : Term) : Prop :=
@@ -57,7 +57,7 @@ def SessionOk : Session → Prop
   | .Listener l d t => ∃ e ns now y msg, t = listenSecret e (start ns e) now l (ident d) y msg
 
 /-- What holds on every run. -/
-structure Inv (p : PWorld) : Prop where
+structure Inv (p : PTrace) : Prop where
   /-- Every part of what the attacker reads is safe. -/
   safe : ∀ t ∈ base p, ∀ s ∈ parts t, Safe p.events s
   /-- Every session keeps what its first step returned. -/
@@ -68,7 +68,7 @@ theorem safe_plain {es : List Event} {s : Term} (hk : ∀ q, s ≠ .Key q)
   ⟨fun q h => absurd h (hk q), fun _ m h => absurd h (hsig _ m)⟩
 
 /-- Everything the attacker derives is safe in every part. -/
-theorem derive_safe (p : PWorld) (inv : Inv p) (r : Recipe) (t : Term)
+theorem derive_safe (p : PTrace) (inv : Inv p) (r : Recipe) (t : Term)
     (h : pderive p.known r = some t) : ∀ s ∈ parts t, Safe p.events s := by
   induction r generalizing t with
   | Name n | Version n | Label n | Time n =>
@@ -143,7 +143,7 @@ theorem derive_safe (p : PWorld) (inv : Inv p) (r : Recipe) (t : Term)
 
 /-! ## Every action keeps the invariant -/
 
-theorem inv_of {p q : PWorld} (inv : Inv p) (hev : ∀ e ∈ p.events, e ∈ q.events)
+theorem inv_of {p q : PTrace} (inv : Inv p) (hev : ∀ e ∈ p.events, e ∈ q.events)
     (hbase : ∀ t ∈ base q, t ∈ base p ∨ ∀ s ∈ parts t, Safe q.events s)
     (hses : ∀ x ∈ q.sessions, x ∈ p.sessions ∨ SessionOk x) : Inv q := by
   refine ⟨fun t ht s hs => ?_, fun x hx => ?_⟩
@@ -195,7 +195,7 @@ theorem safe_signature {es : List Event} {q : Std.U64} {m a b : Term} (hm : m = 
   · exact safe_plain (by simp) (by simp)
 
 /-- Sending a message whose fields are safe keeps the invariant. -/
-theorem inv_send (p : PWorld) (inv : Inv p) (m : Message)
+theorem inv_send (p : PTrace) (inv : Inv p) (m : Message)
     (hm : ∀ t ∈ fields m, ∀ s ∈ parts t, Safe p.events s) :
     Inv (psend p m) := by
   refine inv_of inv (fun e he => he) (fun t ht => ?_) (fun x hx => .inl hx)
@@ -232,7 +232,7 @@ theorem dialEnd_ok {x : Std.Usize} {t l : Term} {w : rules.Window}
   obtain ⟨rfl, rfl⟩ := h
   exact ⟨rfl, rfl, h2, h3⟩
 
-theorem inv_step (p : PWorld) (inv : Inv p) (a : Action) : Inv (pstep p a) := by
+theorem inv_step (p : PTrace) (inv : Inv p) (a : Action) : Inv (pstep p a) := by
   cases a with
   | Fresh =>
     refine inv_of inv (fun e he => by simp [pstep, he]) (fun t ht => ?_)
@@ -364,16 +364,16 @@ theorem inv_step (p : PWorld) (inv : Inv p) (a : Action) : Inv (pstep p a) := by
 /-! ## The attacker knows what was sent -/
 
 /-- The attacker knows every field of every message sent. -/
-def Sent (p : PWorld) : Prop := ∀ m ∈ p.network, ∀ t ∈ fields m, t ∈ p.known
+def Sent (p : PTrace) : Prop := ∀ m ∈ p.network, ∀ t ∈ fields m, t ∈ p.known
 
-theorem sent_psend {p : PWorld} (h : Sent p) (m : Message) : Sent (psend p m) := by
+theorem sent_psend {p : PTrace} (h : Sent p) (m : Message) : Sent (psend p m) := by
   intro m' hm t ht
   simp only [psend, List.mem_append, List.mem_singleton] at hm ⊢
   rcases hm with hm | rfl
   · exact .inl (h m' hm t ht)
   · exact .inr ht
 
-theorem sent_step (p : PWorld) (h : Sent p) (a : Action) : Sent (pstep p a) := by
+theorem sent_step (p : PTrace) (h : Sent p) (a : Action) : Sent (pstep p a) := by
   have grow : ∀ k, Sent { p with known := p.known ++ k } := fun k m hm t ht =>
     List.mem_append_left _ (h m hm t ht)
   cases a <;> simp only [pstep, pdial, plisten, pfinishDial, pfinishListen, pcompromise]

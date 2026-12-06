@@ -5,8 +5,8 @@
 //!   steps run on.
 //! - [`attacker`]: what the attacker computes from the terms it knows, and a concrete attack on an
 //!   insecure instance.
-//! - [`run`]: runs of production's steps, in which the attacker chooses every action and learns
-//!   every message, and what a run records.
+//! - [`trace`]: runs of production's steps, in which the attacker chooses every action and learns
+//!   every message, and the trace that a run records.
 //!
 //! The claims in [`super::claims`] are stated over all four, so an auditor reads all of them.
 
@@ -14,7 +14,7 @@
 pub(crate) mod attacker;
 #[path = "model/instance.rs"]
 pub(crate) mod instance;
-#[path = "model/run.rs"]
-pub(crate) mod run;
+#[path = "model/trace.rs"]
+pub(crate) mod trace;
 #[path = "model/terms.rs"]
 pub(crate) mod terms;

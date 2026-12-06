@@ -8,7 +8,7 @@ proofs about the handshake read terms instead of monadic code. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std CommonwareVerification
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 deriving instance DecidableEq for Term

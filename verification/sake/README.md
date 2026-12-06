@@ -39,8 +39,8 @@ split by how much review each part needs:
     every constructor whose inputs it knows, and opens signatures, which is the only way it takes a
     term apart. A table at the top of the file lists the rules. Nothing else of a run reaches it.
     `man_in_the_middle` is a concrete attack on `Unbound` (see below).
-  - [`run.rs`](../../cryptography/src/handshake/sake/formal/model/run.rs), runs of the steps on
-    `Native` against the attacker. The claims about runs are stated over what a run records:
+  - [`trace.rs`](../../cryptography/src/handshake/sake/formal/model/trace.rs), runs of the steps on
+    `Native` against the attacker. The claims about runs are stated over what a run records, its `Trace`:
     - A run executes a list of actions, all chosen by the attacker: who dials or answers whom, in
       which namespace and version, every clock value and window, which message a step reads, which
       messages it builds and sends, and when an identity key or what a peer keeps leaks.

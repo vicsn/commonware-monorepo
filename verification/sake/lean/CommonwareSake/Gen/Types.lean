@@ -142,10 +142,10 @@ def formal.model.instance.Native := Unit
 @[reducible]
 def formal.model.instance.Unavailable := Unit
 
-/-- [commonware_verification_sake::formal::model::run::Session]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 74:0-90:1 -/
+/-- [commonware_verification_sake::formal::model::trace::Session]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 74:0-90:1 -/
 @[discriminant isize]
-inductive formal.model.run.Session where
+inductive formal.model.trace.Session where
 | Dialer :
   Std.U64 →
   Std.U64 →
@@ -153,63 +153,63 @@ inductive formal.model.run.Session where
   formal.model.terms.Term →
   Std.U64 →
   Std.U64 →
-  formal.model.run.Session
+  formal.model.trace.Session
 | Listener :
   Std.U64 →
   Std.U64 →
   formal.model.terms.Term →
-  formal.model.run.Session
+  formal.model.trace.Session
 
-/-- [commonware_verification_sake::formal::model::run::Event]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 42:0-71:1 -/
+/-- [commonware_verification_sake::formal::model::trace::Event]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 42:0-71:1 -/
 @[discriminant isize]
-inductive formal.model.run.Event where
+inductive formal.model.trace.Event where
 | DialStarted :
   Std.U64 →
   Std.U64 →
   formal.model.terms.Term →
-  formal.model.run.Event
+  formal.model.trace.Event
 | ListenAnswered :
   Std.U64 →
   Std.U64 →
   formal.model.terms.Term →
-  formal.model.run.Event
+  formal.model.trace.Event
 | DialFinished :
   Std.U64 →
   Std.U64 →
   formal.model.terms.Term →
-  formal.model.run.Event
+  formal.model.trace.Event
 | ListenFinished :
   Std.U64 →
   Std.U64 →
   formal.model.terms.Term →
-  formal.model.run.Event
-| KeyCompromised : Std.U64 → formal.model.run.Event
+  formal.model.trace.Event
+| KeyCompromised : Std.U64 → formal.model.trace.Event
 | SessionCompromised :
   Std.U64 →
   formal.model.terms.Term →
-  formal.model.run.Event
+  formal.model.trace.Event
 
-/-- [commonware_verification_sake::formal::model::run::Message]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 32:0-39:1 -/
+/-- [commonware_verification_sake::formal::model::trace::Message]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 32:0-39:1 -/
 @[discriminant isize]
-inductive formal.model.run.Message where
+inductive formal.model.trace.Message where
 | Syn :
   rules.Syn formal.model.terms.Term formal.model.terms.Term →
-  formal.model.run.Message
+  formal.model.trace.Message
 | SynAck :
   rules.SynAck formal.model.terms.Term formal.model.terms.Term
     formal.model.terms.Term →
-  formal.model.run.Message
-| Ack : formal.model.terms.Term → formal.model.run.Message
+  formal.model.trace.Message
+| Ack : formal.model.terms.Term → formal.model.trace.Message
 
-/-- [commonware_verification_sake::formal::model::run::World]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 93:0-106:1 -/
-structure formal.model.run.World where
+/-- [commonware_verification_sake::formal::model::trace::Trace]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 93:0-106:1 -/
+structure formal.model.trace.Trace where
   known : alloc.vec.Vec formal.model.terms.Term
-  network : alloc.vec.Vec formal.model.run.Message
-  events : alloc.vec.Vec formal.model.run.Event
-  sessions : alloc.vec.Vec formal.model.run.Session
+  network : alloc.vec.Vec formal.model.trace.Message
+  events : alloc.vec.Vec formal.model.trace.Event
+  sessions : alloc.vec.Vec formal.model.trace.Session
   finished : alloc.vec.Vec Std.Usize
   fresh : Std.Usize
 
@@ -243,25 +243,25 @@ inductive formal.model.attacker.Recipe where
   formal.model.attacker.Recipe →
   formal.model.attacker.Recipe
 
-/-- [commonware_verification_sake::formal::model::run::Action]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/run.rs', lines 109:0-157:1 -/
+/-- [commonware_verification_sake::formal::model::trace::Action]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 109:0-157:1 -/
 @[discriminant isize]
-inductive formal.model.run.Action where
-| Fresh : formal.model.run.Action
-| CompromiseKey : Std.U64 → formal.model.run.Action
-| CompromiseSession : Std.Usize → formal.model.run.Action
+inductive formal.model.trace.Action where
+| Fresh : formal.model.trace.Action
+| CompromiseKey : Std.U64 → formal.model.trace.Action
+| CompromiseSession : Std.Usize → formal.model.trace.Action
 | SendSyn :
   Std.U64 →
   formal.model.attacker.Recipe →
   formal.model.attacker.Recipe →
-  formal.model.run.Action
+  formal.model.trace.Action
 | SendSynAck :
   Std.U64 →
   formal.model.attacker.Recipe →
   formal.model.attacker.Recipe →
   formal.model.attacker.Recipe →
-  formal.model.run.Action
-| SendAck : formal.model.attacker.Recipe → formal.model.run.Action
+  formal.model.trace.Action
+| SendAck : formal.model.attacker.Recipe → formal.model.trace.Action
 | Dial :
   Std.U64 →
   Std.U64 →
@@ -270,7 +270,7 @@ inductive formal.model.run.Action where
   Std.U64 →
   Std.U64 →
   Std.U64 →
-  formal.model.run.Action
+  formal.model.trace.Action
 | Listen :
   Std.U64 →
   Std.U64 →
@@ -280,9 +280,9 @@ inductive formal.model.run.Action where
   Std.U64 →
   Std.U64 →
   Std.Usize →
-  formal.model.run.Action
-| FinishDial : Std.Usize → Std.Usize → formal.model.run.Action
-| FinishListen : Std.Usize → Std.Usize → formal.model.run.Action
+  formal.model.trace.Action
+| FinishDial : Std.Usize → Std.Usize → formal.model.trace.Action
+| FinishListen : Std.Usize → Std.Usize → formal.model.trace.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 938:4-963:5 -/

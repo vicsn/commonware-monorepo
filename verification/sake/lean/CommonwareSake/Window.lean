@@ -9,7 +9,7 @@ Proves `listen_rejects_outside_window`, `dial_rejects_outside_window`,
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 theorem listen_rejects_outside_window_true {T I P F X C E S G1 G2 : Type _}

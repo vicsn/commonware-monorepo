@@ -10,7 +10,7 @@ nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-- What a listener's session rests on: its dialer started with it and kept a transcript that
@@ -25,12 +25,12 @@ theorem Started.mono {es es' : List Event} (h : ∀ e ∈ es, e ∈ es') {l d : 
   · exact .inr ⟨kept, h _ hk, he⟩
 
 /-- Every listener's session rests on a start of its dialer. -/
-def ListenersStarted (p : PWorld) : Prop :=
+def ListenersStarted (p : PTrace) : Prop :=
   ∀ l d t, Session.Listener l d t ∈ p.sessions → Started p.events l d t
 
 /-- A listener that answers, answers a dialer that started with it, unless the dialer's key
 leaked. -/
-theorem listen_started (p : PWorld) (inv : Inv p) (sent : Sent p) (msg : rules.Syn Term Term)
+theorem listen_started (p : PTrace) (inv : Inv p) (sent : Sent p) (msg : rules.Syn Term Term)
     (hm : Message.Syn msg ∈ p.network) (e : Bool) (ns now : Std.U64) (w : rules.Window)
     (l d : Std.U64) (y : Std.Usize) (agreed : Term) (a : rules.SynAck Term Term Term)
     (hr : listenStart e (start ns e) now w l (ident d) y msg = .Ok (agreed, a)) :
@@ -61,7 +61,7 @@ theorem listenEnd_some {t c agreed : Term} (h : listenEnd t c = .some agreed) : 
 
 /-- A listener's session after an action was there before, or the action is a listener's first
 step that accepted. -/
-theorem listener_session_step (p : PWorld) (a : Action) (l d : Std.U64) (t : Term)
+theorem listener_session_step (p : PTrace) (a : Action) (l d : Std.U64) (t : Term)
     (h : Session.Listener l d t ∈ (pstep p a).sessions) :
     Session.Listener l d t ∈ p.sessions ∨ ∃ msg e ns now w y a',
       Message.Syn msg ∈ p.network ∧
@@ -88,7 +88,7 @@ theorem listener_session_step (p : PWorld) (a : Action) (l d : Std.U64) (t : Ter
     all_goals exact .inl h
 
 /-- Every action keeps every listener's session resting on a start of its dialer. -/
-theorem listeners_step (p : PWorld) (inv : Inv p) (sent : Sent p) (hls : ListenersStarted p) (a : Action) :
+theorem listeners_step (p : PTrace) (inv : Inv p) (sent : Sent p) (hls : ListenersStarted p) (a : Action) :
     ListenersStarted (pstep p a) := by
   intro l d t h
   obtain ⟨new, hev, -⟩ := step_events p inv sent a
@@ -98,7 +98,7 @@ theorem listeners_step (p : PWorld) (inv : Inv p) (sent : Sent p) (hls : Listene
   · exact (listen_started p inv sent msg hm e ns now w l d y t a' hr).mono mono
 
 /-- A finish of a listener that an action appends rests on a start of its dialer before it. -/
-theorem listen_finish_step (p : PWorld) (hls : ListenersStarted p) (a : Action) :
+theorem listen_finish_step (p : PTrace) (hls : ListenersStarted p) (a : Action) :
     ∃ new, (pstep p a).events = p.events ++ new ∧
       ∀ l d t, .ListenFinished l d t ∈ new → Started p.events l d t := by
   cases a with

@@ -12,7 +12,7 @@ a dialer's only with a logged compromise of its session. Checked; nothing here i
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-! ## Secrets that the attacker reaches -/
@@ -54,7 +54,7 @@ def SecretOf : Session → Std.Usize → Prop
   | .Listener l d t, n => ∃ e ns now msg, t = listenSecret e (start ns e) now l (ident d) n msg
 
 /-- What holds on every run about secrets. -/
-structure SInv (p : PWorld) : Prop where
+structure SInv (p : PTrace) : Prop where
   /-- Every part of what the attacker knows may be reached. -/
   secret : ∀ t ∈ p.known, ∀ s ∈ parts t, Secret p.events p.known s
   /-- Every fresh value that the attacker knows was drawn. -/
@@ -73,7 +73,7 @@ structure SInv (p : PWorld) : Prop where
     ∃ x st en, Session.Dialer d l x kept st en ∈ p.sessions
 
 /-- Everything the attacker derives may be reached in every part. -/
-theorem derive_secret (p : PWorld) (sinv : SInv p) (r : Recipe) (t : Term)
+theorem derive_secret (p : PTrace) (sinv : SInv p) (r : Recipe) (t : Term)
     (h : pderive p.known r = some t) : ∀ s ∈ parts t, Secret p.events p.known s := by
   induction r generalizing t with
   | Name n | Version n | Label n | Time n | Identity n =>
@@ -166,7 +166,7 @@ theorem fresh_of_new {es : List Event} {known new : List Term}
 
 /-- An action that adds known terms and events but no session or fresh value keeps the
 invariant if the terms it adds may be reached from what was known. -/
-theorem sinv_grow {p q : PWorld} (sinv : SInv p) (new : List Term)
+theorem sinv_grow {p q : PTrace} (sinv : SInv p) (new : List Term)
     (hk : q.known = p.known ++ new) (hs : q.sessions = p.sessions) (hf : q.fresh = p.fresh)
     (hev : ∀ e ∈ p.events, e ∈ q.events)
     (hstart : ∀ d l kept, Event.DialStarted d l kept ∈ q.events →
@@ -187,7 +187,7 @@ theorem sinv_grow {p q : PWorld} (sinv : SInv p) (new : List Term)
     exact ⟨d, l, kept, st, en, rfl, hev _ h⟩
   · rw [hs]; exact sinv.started d l kept (hstart d l kept h)
 
-theorem sinv_send (p : PWorld) (sinv : SInv p) (m : Message)
+theorem sinv_send (p : PTrace) (sinv : SInv p) (m : Message)
     (hm : ∀ t ∈ fields m, ∀ s ∈ parts t, Secret p.events p.known s) : SInv (psend p m) :=
   sinv_grow sinv (fields m) rfl rfl rfl (fun _ he => he) (fun _ _ _ h => h) hm
 
@@ -196,7 +196,7 @@ theorem secret_code (es : List Event) (known : List Term) (a b : Term) :
   intro s hs; simp [parts] at hs; subst hs
   exact secret_plain (by simp) (by simp) (by simp) (by simp)
 
-theorem sinv_finish_dial (p : PWorld) (sinv : SInv p) (s h : Std.Usize) :
+theorem sinv_finish_dial (p : PTrace) (sinv : SInv p) (s h : Std.Usize) :
     SInv (pfinishDial p s h) := by
   unfold pfinishDial
   split_ifs
@@ -213,7 +213,7 @@ theorem sinv_finish_dial (p : PWorld) (sinv : SInv p) (s h : Std.Usize) :
     · exact sinv_grow sinv [] (by simp) rfl rfl (fun _ he => he) (fun _ _ _ h => h) (by simp)
   · exact sinv
 
-theorem sinv_finish_listen (p : PWorld) (sinv : SInv p) (s h : Std.Usize) :
+theorem sinv_finish_listen (p : PTrace) (sinv : SInv p) (s h : Std.Usize) :
     SInv (pfinishListen p s h) := by
   unfold pfinishListen
   split_ifs
@@ -231,7 +231,7 @@ theorem secret_fresh_known {es : List Event} {known : List Term} {n : Std.Usize}
   exact ⟨⟨fun m e => by simp only [Term.Fresh.injEq] at e; subst e; exact h,
     fun _ _ e => by simp at e, fun _ _ e => by simp at e⟩, fun _ _ e => by simp at e⟩
 
-theorem sinv_fresh (p : PWorld) (sinv : SInv p) (hf : p.fresh.val < Usize.max) :
+theorem sinv_fresh (p : PTrace) (sinv : SInv p) (hf : p.fresh.val < Usize.max) :
     SInv { p with fresh := next p.fresh, known := p.known ++ [.Fresh p.fresh] } := by
   have hn := next_val _ hf
   have sub : ∀ t ∈ p.known, t ∈ p.known ++ [Term.Fresh p.fresh] :=
@@ -253,7 +253,7 @@ theorem sinv_fresh (p : PWorld) (sinv : SInv p) (hf : p.fresh.val < Usize.max) :
     · exact sinv.leaked x hx n h hl
     · have := sinv.session_drawn x hx _ h; omega
 
-theorem sinv_key (p : PWorld) (sinv : SInv p) (q : Std.U64) :
+theorem sinv_key (p : PTrace) (sinv : SInv p) (q : Std.U64) :
     SInv { p with events := p.events ++ [.KeyCompromised q], known := p.known ++ [.Key q] } :=
   sinv_grow sinv [.Key q] rfl rfl rfl (fun e he => by simp [he])
     (fun d l kept h => by simpa using h) (fun t ht s hs => by
@@ -261,7 +261,7 @@ theorem sinv_key (p : PWorld) (sinv : SInv p) (q : Std.U64) :
       simp [parts] at hs; subst hs
       exact secret_plain (by simp) (by simp) (by simp) (by simp))
 
-theorem sinv_compromise (p : PWorld) (inv : Inv p) (sinv : SInv p) (s : Std.Usize) :
+theorem sinv_compromise (p : PTrace) (inv : Inv p) (sinv : SInv p) (s : Std.Usize) :
     SInv (pcompromise p s) := by
   unfold pcompromise
   split_ifs
@@ -317,7 +317,7 @@ theorem listenSecret_fresh {e e' : Bool} {t t' : Term} {now now' l l' : Std.U64}
 
 /-- An action that adds one session with the next fresh value, events and known terms keeps the
 invariant if the terms it adds may be reached from what was known. -/
-theorem sinv_session {p q : PWorld} (sinv : SInv p) (hf : p.fresh.val < Usize.max)
+theorem sinv_session {p q : PTrace} (sinv : SInv p) (hf : p.fresh.val < Usize.max)
     (x : Session) (hx : ∀ n, SecretOf x n → n = p.fresh) (new : List Term)
     (hk : q.known = p.known ++ new) (hs : q.sessions = p.sessions ++ [x])
     (hfr : q.fresh = next p.fresh) (hev : ∀ e ∈ p.events, e ∈ q.events)
@@ -384,7 +384,7 @@ theorem secret_signature (es : List Event) (known : List Term) (k a : Term) (n :
     simp only [Term.Commit.injEq] at e; obtain ⟨-, rfl⟩ := e
     exact ⟨fun _ e => by simp at e, fun _ _ e => by simp at e, fun _ _ e => by simp at e⟩
 
-theorem sinv_dial (p : PWorld) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
+theorem sinv_dial (p : PTrace) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
     (d l ns : Std.U64) (e : Bool) (now st en : Std.U64) :
     SInv (pdial p d l ns e now st en) := by
   refine sinv_session sinv hf (.Dialer d l p.fresh
@@ -401,7 +401,7 @@ theorem sinv_dial (p : PWorld) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
     · exact secret_ephemeral _ _ _
     · exact secret_signature _ _ _ _ _
 
-theorem sinv_listen (p : PWorld) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
+theorem sinv_listen (p : PTrace) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
     (l d ns : Std.U64) (e : Bool) (now st en : Std.U64) (syn : Std.Usize) :
     SInv (plisten p l d ns e now st en syn) := by
   unfold plisten
@@ -429,7 +429,7 @@ theorem sinv_listen (p : PWorld) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
       · have := sinv.session_drawn z hz n h; simp only [hn]; omega
   · exact sinv
 
-theorem sinv_step (p : PWorld) (inv : Inv p) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
+theorem sinv_step (p : PTrace) (inv : Inv p) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
     (a : Action) : SInv (pstep p a) := by
   cases a with
   | Fresh => exact sinv_fresh p sinv hf
@@ -486,7 +486,7 @@ theorem sinv_prun (l : List Action) (h : l.length ≤ Usize.max) : SInv (prun l)
 
 /-- Every finish of a dialer and every answer or finish of a listener was logged by a session
 that is still listed, with the transcript that its step returned. -/
-structure Links (p : PWorld) : Prop where
+structure Links (p : PTrace) : Prop where
   /-- A dialer's finish. -/
   dial : ∀ d l t, Event.DialFinished d l t ∈ p.events →
     ∃ x kept st en msg, Session.Dialer d l x kept st en ∈ p.sessions ∧ t = dialSecret x kept msg
@@ -495,8 +495,8 @@ structure Links (p : PWorld) : Prop where
   /-- A listener's finish. -/
   listen : ∀ l d t, Event.ListenFinished l d t ∈ p.events → Session.Listener l d t ∈ p.sessions
 
-theorem links_step (p : PWorld) (hk : Links p) (a : Action) : Links (pstep p a) := by
-  have keep : ∀ q : PWorld, (∀ x ∈ p.sessions, x ∈ q.sessions) →
+theorem links_step (p : PTrace) (hk : Links p) (a : Action) : Links (pstep p a) := by
+  have keep : ∀ q : PTrace, (∀ x ∈ p.sessions, x ∈ q.sessions) →
       (∀ d l t, Event.DialFinished d l t ∈ q.events → Event.DialFinished d l t ∈ p.events) →
       (∀ l d t, Event.ListenAnswered l d t ∈ q.events → Event.ListenAnswered l d t ∈ p.events) →
       (∀ l d t, Event.ListenFinished l d t ∈ q.events → Event.ListenFinished l d t ∈ p.events) →
@@ -599,7 +599,7 @@ theorem listen_extends_dial {e e' : Bool} {ns ns' now now' l d d' l' : Std.U64} 
 
 /-- The attacker computes a transcript whose last packet is the secret of a dialer's fresh value
 and a listener's only if a compromise logged it, or the dialer's session was compromised. -/
-theorem secret_core (p : PWorld) (sinv : SInv p) (S : Term) (x y : Std.Usize)
+theorem secret_core (p : PTrace) (sinv : SInv p) (S : Term) (x y : Std.Usize)
     (d l : Std.U64) (kept : Term) (st en : Std.U64)
     (hd : Session.Dialer d l x kept st en ∈ p.sessions)
     (l' d' : Std.U64) (t' : Term) (hq : Session.Listener l' d' t' ∈ p.sessions)

@@ -6,9 +6,9 @@
 //! network a step reads, and when keys and kept state leak. It also sends messages that it builds
 //! from what it knows.
 //!
-//! A run records what the attacker knows, the network, the events and the sessions. The attacker
-//! knows every field of every message sent, by the peers and by itself, and every value that
-//! leaked or that it drew, in the order they appeared. The network holds the messages that a
+//! A run records its [`Trace`]: what the attacker knows, the network, the events and the
+//! sessions. The attacker knows every field of every message sent, by the peers and by itself,
+//! and every value that leaked or that it drew, in the order they appeared. The network holds the messages that a
 //! step may read. Events hold what the peers logged and when a compromise happened; an event's
 //! position in the list is its time. Sessions hold what a peer keeps between its steps. A peer's
 //! last step takes its session, as production's `dial_end` and `listen_end` take `DialState` and
@@ -89,8 +89,8 @@ pub(crate) enum Session {
     },
 }
 
-/// The state of a run.
-pub(crate) struct World {
+/// The trace of a run: everything it records.
+pub(crate) struct Trace {
     /// Every term the attacker knows, in the order it learned them.
     pub(crate) known: Vec<Term>,
     /// Every message sent, in order.
@@ -176,33 +176,33 @@ fn copy_syn_ack(msg: &SynAck<Term, Term, Term>) -> SynAck<Term, Term, Term> {
 }
 
 /// Send `message`: the attacker learns each of its fields, and a step may read it.
-fn send(world: &mut World, message: Message) {
+fn send(trace: &mut Trace, message: Message) {
     match &message {
         Message::Syn(msg) => {
-            world.known.push(msg.epk.clone());
-            world.known.push(msg.sig.clone());
+            trace.known.push(msg.epk.clone());
+            trace.known.push(msg.sig.clone());
         }
         Message::SynAck(msg) => {
-            world.known.push(msg.epk.clone());
-            world.known.push(msg.sig.clone());
-            world.known.push(msg.confirmation.clone());
+            trace.known.push(msg.epk.clone());
+            trace.known.push(msg.sig.clone());
+            trace.known.push(msg.confirmation.clone());
         }
-        Message::Ack(confirmation) => world.known.push(confirmation.clone()),
+        Message::Ack(confirmation) => trace.known.push(confirmation.clone()),
     }
-    world.network.push(message);
+    trace.network.push(message);
 }
 
 /// Draw the next fresh value.
-const fn draw(world: &mut World) -> usize {
-    let n = world.fresh;
-    world.fresh = n + 1;
+const fn draw(trace: &mut Trace) -> usize {
+    let n = trace.fresh;
+    trace.fresh = n + 1;
     n
 }
 
 /// A dialer starts: it runs `dial_start`, logs the start, keeps its session and sends the `Syn`.
 #[allow(clippy::too_many_arguments)]
 fn dial(
-    world: &mut World,
+    trace: &mut Trace,
     dialer: u64,
     listener: u64,
     namespace: u64,
@@ -213,7 +213,7 @@ fn dial(
 ) {
     let signer = Signer(dialer);
     let peer = terms::identity(listener);
-    let fresh = draw(world);
+    let fresh = draw(trace);
     let context = Context {
         early,
         transcript: terms::start(namespace, early),
@@ -223,12 +223,12 @@ fn dial(
         peer: &peer,
     };
     let (secret, transcript, syn) = rules::dial_start(&Native, context, Draw(fresh));
-    world.events.push(Event::DialStarted {
+    trace.events.push(Event::DialStarted {
         dialer,
         listener,
         transcript: transcript.clone(),
     });
-    world.sessions.push(Session::Dialer {
+    trace.sessions.push(Session::Dialer {
         dialer,
         listener,
         secret,
@@ -236,14 +236,14 @@ fn dial(
         start,
         end,
     });
-    send(world, Message::Syn(syn));
+    send(trace, Message::Syn(syn));
 }
 
 /// A listener answers: it reads a `Syn`, runs `listen_start`, and if it accepts, logs the answer,
 /// keeps its session and sends the `SynAck`.
 #[allow(clippy::too_many_arguments)]
 fn listen(
-    world: &mut World,
+    trace: &mut Trace,
     listener: u64,
     dialer: u64,
     namespace: u64,
@@ -253,16 +253,16 @@ fn listen(
     end: u64,
     syn: usize,
 ) {
-    if syn >= world.network.len() {
+    if syn >= trace.network.len() {
         return;
     }
-    let msg = match &world.network[syn] {
+    let msg = match &trace.network[syn] {
         Message::Syn(msg) => copy_syn(msg),
         _ => return,
     };
     let signer = Signer(listener);
     let peer = terms::identity(dialer);
-    let fresh = draw(world);
+    let fresh = draw(trace);
     let context = Context {
         early,
         transcript: terms::start(namespace, early),
@@ -272,17 +272,17 @@ fn listen(
         peer: &peer,
     };
     if let Ok((transcript, syn_ack)) = rules::listen_start(&Native, context, Draw(fresh), &msg) {
-        world.events.push(Event::ListenAnswered {
+        trace.events.push(Event::ListenAnswered {
             listener,
             dialer,
             transcript: transcript.clone(),
         });
-        world.sessions.push(Session::Listener {
+        trace.sessions.push(Session::Listener {
             listener,
             dialer,
             transcript,
         });
-        send(world, Message::SynAck(syn_ack));
+        send(trace, Message::SynAck(syn_ack));
     }
 }
 
@@ -299,18 +299,18 @@ fn taken(finished: &[usize], session: usize, i: usize) -> bool {
 
 /// A dialer finishes: it reads a `SynAck`, takes its session and runs `dial_end`. If it accepts,
 /// it logs the finish and sends the `Ack`.
-fn finish_dial(world: &mut World, session: usize, syn_ack: usize) {
-    if syn_ack >= world.network.len()
-        || session >= world.sessions.len()
-        || taken(&world.finished, session, 0)
+fn finish_dial(trace: &mut Trace, session: usize, syn_ack: usize) {
+    if syn_ack >= trace.network.len()
+        || session >= trace.sessions.len()
+        || taken(&trace.finished, session, 0)
     {
         return;
     }
-    let msg = match &world.network[syn_ack] {
+    let msg = match &trace.network[syn_ack] {
         Message::SynAck(msg) => copy_syn_ack(msg),
         _ => return,
     };
-    let (dialer, listener, secret, transcript, start, end) = match &world.sessions[session] {
+    let (dialer, listener, secret, transcript, start, end) = match &trace.sessions[session] {
         Session::Dialer {
             dialer,
             listener,
@@ -328,35 +328,35 @@ fn finish_dial(world: &mut World, session: usize, syn_ack: usize) {
         ),
         Session::Listener { .. } => return,
     };
-    world.finished.push(session);
+    trace.finished.push(session);
     let peer = terms::identity(listener);
     let window = Window { start, end };
     if let Ok((ack, transcript)) =
         rules::dial_end(&Native, secret, transcript, &peer, &window, &msg)
     {
-        world.events.push(Event::DialFinished {
+        trace.events.push(Event::DialFinished {
             dialer,
             listener,
             transcript,
         });
-        send(world, Message::Ack(ack));
+        send(trace, Message::Ack(ack));
     }
 }
 
 /// A listener finishes: it reads an `Ack`, takes its session and runs `listen_end`. If it accepts,
 /// it logs the finish.
-fn finish_listen(world: &mut World, session: usize, ack: usize) {
-    if ack >= world.network.len()
-        || session >= world.sessions.len()
-        || taken(&world.finished, session, 0)
+fn finish_listen(trace: &mut Trace, session: usize, ack: usize) {
+    if ack >= trace.network.len()
+        || session >= trace.sessions.len()
+        || taken(&trace.finished, session, 0)
     {
         return;
     }
-    let confirmation = match &world.network[ack] {
+    let confirmation = match &trace.network[ack] {
         Message::Ack(confirmation) => confirmation.clone(),
         _ => return,
     };
-    let (listener, dialer, transcript) = match &world.sessions[session] {
+    let (listener, dialer, transcript) = match &trace.sessions[session] {
         Session::Listener {
             listener,
             dialer,
@@ -364,9 +364,9 @@ fn finish_listen(world: &mut World, session: usize, ack: usize) {
         } => (*listener, *dialer, transcript.clone()),
         Session::Dialer { .. } => return,
     };
-    world.finished.push(session);
+    trace.finished.push(session);
     if let Some(transcript) = rules::listen_end(&Native, transcript, &confirmation) {
-        world.events.push(Event::ListenFinished {
+        trace.events.push(Event::ListenFinished {
             listener,
             dialer,
             transcript,
@@ -375,11 +375,11 @@ fn finish_listen(world: &mut World, session: usize, ack: usize) {
 }
 
 /// The attacker learns what a session keeps, if it still keeps anything.
-fn compromise_session(world: &mut World, session: usize) {
-    if session >= world.sessions.len() || taken(&world.finished, session, 0) {
+fn compromise_session(trace: &mut Trace, session: usize) {
+    if session >= trace.sessions.len() || taken(&trace.finished, session, 0) {
         return;
     }
-    let (owner, transcript, leak) = match &world.sessions[session] {
+    let (owner, transcript, leak) = match &trace.sessions[session] {
         Session::Dialer {
             dialer,
             secret,
@@ -392,29 +392,29 @@ fn compromise_session(world: &mut World, session: usize) {
             ..
         } => (*listener, transcript.clone(), transcript.clone()),
     };
-    world
+    trace
         .events
         .push(Event::SessionCompromised { owner, transcript });
-    world.known.push(leak);
+    trace.known.push(leak);
 }
 
 /// Run one action.
-fn step(world: &mut World, action: &Action) {
+fn step(trace: &mut Trace, action: &Action) {
     match action {
         Action::Fresh => {
-            let n = draw(world);
-            world.known.push(Term::Fresh(n));
+            let n = draw(trace);
+            trace.known.push(Term::Fresh(n));
         }
         Action::CompromiseKey(p) => {
-            world.events.push(Event::KeyCompromised(*p));
-            world.known.push(Term::Key(*p));
+            trace.events.push(Event::KeyCompromised(*p));
+            trace.known.push(Term::Key(*p));
         }
-        Action::CompromiseSession(s) => compromise_session(world, *s),
+        Action::CompromiseSession(s) => compromise_session(trace, *s),
         Action::SendSyn { time_ms, epk, sig } => {
-            if let (Some(epk), Some(sig)) = (derive(&world.known, epk), derive(&world.known, sig))
+            if let (Some(epk), Some(sig)) = (derive(&trace.known, epk), derive(&trace.known, sig))
             {
                 send(
-                    world,
+                    trace,
                     Message::Syn(Syn {
                         time_ms: *time_ms,
                         epk,
@@ -430,12 +430,12 @@ fn step(world: &mut World, action: &Action) {
             confirmation,
         } => {
             if let (Some(epk), Some(sig), Some(confirmation)) = (
-                derive(&world.known, epk),
-                derive(&world.known, sig),
-                derive(&world.known, confirmation),
+                derive(&trace.known, epk),
+                derive(&trace.known, sig),
+                derive(&trace.known, confirmation),
             ) {
                 send(
-                    world,
+                    trace,
                     Message::SynAck(SynAck {
                         time_ms: *time_ms,
                         epk,
@@ -446,8 +446,8 @@ fn step(world: &mut World, action: &Action) {
             }
         }
         Action::SendAck(confirmation) => {
-            if let Some(confirmation) = derive(&world.known, confirmation) {
-                send(world, Message::Ack(confirmation));
+            if let Some(confirmation) = derive(&trace.known, confirmation) {
+                send(trace, Message::Ack(confirmation));
             }
         }
         Action::Dial {
@@ -459,7 +459,7 @@ fn step(world: &mut World, action: &Action) {
             start,
             end,
         } => dial(
-            world, *dialer, *listener, *namespace, *early, *now, *start, *end,
+            trace, *dialer, *listener, *namespace, *early, *now, *start, *end,
         ),
         Action::Listen {
             listener,
@@ -471,16 +471,16 @@ fn step(world: &mut World, action: &Action) {
             end,
             syn,
         } => listen(
-            world, *listener, *dialer, *namespace, *early, *now, *start, *end, *syn,
+            trace, *listener, *dialer, *namespace, *early, *now, *start, *end, *syn,
         ),
-        Action::FinishDial { session, syn_ack } => finish_dial(world, *session, *syn_ack),
-        Action::FinishListen { session, ack } => finish_listen(world, *session, *ack),
+        Action::FinishDial { session, syn_ack } => finish_dial(trace, *session, *syn_ack),
+        Action::FinishListen { session, ack } => finish_listen(trace, *session, *ack),
     }
 }
 
 /// Run `actions` in order from the empty state.
-pub(crate) fn execute(actions: &[Action]) -> World {
-    let mut world = World {
+pub(crate) fn execute(actions: &[Action]) -> Trace {
+    let mut trace = Trace {
         known: Vec::new(),
         network: Vec::new(),
         events: Vec::new(),
@@ -490,8 +490,8 @@ pub(crate) fn execute(actions: &[Action]) -> World {
     };
     let mut i = 0;
     while i < actions.len() {
-        step(&mut world, &actions[i]);
+        step(&mut trace, &actions[i]);
         i += 1;
     }
-    world
+    trace
 }

@@ -8,7 +8,7 @@ Proves `listener_rejects_other_version` and `dialer_rejects_other_version` of
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
 theorem listener_rejects_other_version_true (ns : Std.U64) (early : Bool) (dialer listener : Std.U64)

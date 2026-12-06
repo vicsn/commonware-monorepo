@@ -11,7 +11,7 @@ nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.run formal.harness formal.claims formal.claims.terms
+open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
 @[expose] public section
 
 /-- `computes` says whether the recipe computes the transcript from the known terms. -/
@@ -24,7 +24,7 @@ theorem computes_ok (k : Slice Term) (r : Recipe) (t : Term) :
 open Classical in
 /-- `kept_secret` holds when a key leaked before `time`, a session that the transcript extends
 leaked, or the recipe does not compute the transcript from what the attacker knows. -/
-theorem kept_secret_ok (w : World) (time : Std.Usize) (peer : Std.U64) (t : Term) (r : Recipe) :
+theorem kept_secret_ok (w : Trace) (time : Std.Usize) (peer : Std.U64) (t : Term) (r : Recipe) :
     formal.claims.terms.kept_secret w time peer t r = RustM.ok (decide (
       (∃ j, j < time.val ∧ ∃ h : j < w.events.val.length,
         satisfiesB w.events.val[j] (.KeyLeaked peer) = true) ∨
@@ -45,7 +45,7 @@ theorem kept_secret_ok (w : World) (time : Std.Usize) (peer : Std.U64) (t : Term
     · by_cases ht : t1 = t <;> simp [ht]
 
 /-- What a finish's secrecy amounts to in the events and knowledge of a run. -/
-theorem kept_secret_of (w : World) (actions : Slice Action) (hrep : rep w = prun actions.val)
+theorem kept_secret_of (w : Trace) (actions : Slice Action) (hrep : rep w = prun actions.val)
     (time : Std.Usize) (peer : Std.U64) (t : Term) (r : Recipe)
     (h : pderive (prun actions.val).known r = some t →
       (∃ i, i < time.val ∧ ∃ h : i < (prun actions.val).events.length,
