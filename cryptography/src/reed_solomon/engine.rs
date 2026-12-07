@@ -54,7 +54,13 @@ pub(crate) use self::shards::Shards;
 #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
 pub use self::{engine_avx2::Avx2, engine_avx512::Avx512};
 pub use self::{
-    engine_default::DefaultEngine, engine_naive::Naive, engine_scalar::Scalar, shards::ShardsRefMut,
+    engine_default::DefaultEngine,
+    engine_naive::Naive,
+    engine_scalar::Scalar,
+    field::{
+        CANTOR_BASIS, GF_BITS, GF_MODULUS, GF_ORDER, GF_POLYNOMIAL, GfElement, SHARD_CHUNK_BYTES,
+    },
+    shards::ShardsRefMut,
 };
 pub(crate) use utils::{fft_skew_end, formal_derivative, ifft_skew_end, xor_within};
 
@@ -70,39 +76,12 @@ mod engine_avx512;
 #[cfg(target_arch = "aarch64")]
 mod engine_neon;
 
+pub(crate) mod field;
 mod fwht;
 mod shards;
 
 pub mod tables;
 pub mod utils;
-
-/// Size of Galois field element [`GfElement`] in bits.
-pub const GF_BITS: usize = 16;
-
-/// Galois field order, i.e. number of elements.
-pub const GF_ORDER: usize = 65536;
-
-/// `GF_ORDER - 1`
-pub const GF_MODULUS: GfElement = 65535;
-
-/// Galois field polynomial.
-pub const GF_POLYNOMIAL: usize = 0x1002D;
-
-/// Byte width of a shard chunk.
-///
-/// [`Engine`] methods process shard buffers as arrays of this size.
-/// Input shards may span multiple chunks. Any partial final chunk is padded
-/// during processing and returned at the original shard length.
-pub const SHARD_CHUNK_BYTES: usize = 64;
-
-/// Cantor basis used by the additive FFT over GF(2^16).
-pub const CANTOR_BASIS: [GfElement; GF_BITS] = [
-    0x0001, 0xACCA, 0x3C0E, 0x163E, 0xC582, 0xED2E, 0x914C, 0x4012, 0x6C98, 0x10D8, 0x6A72, 0xB900,
-    0xFDB8, 0xFB34, 0xFF38, 0x991E,
-];
-
-/// Galois field element expressed in the [`CANTOR_BASIS`].
-pub type GfElement = u16;
 
 /// Trait for compute-intensive low-level algorithms needed
 /// for Reed-Solomon encoding/decoding.

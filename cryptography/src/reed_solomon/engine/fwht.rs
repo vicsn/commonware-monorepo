@@ -46,7 +46,7 @@ pub(crate) fn fwht(data: &mut [GfElement], m_truncated: usize) {
 
 /// Returns `(a + b, a - b)` modulo `GF_MODULUS`.
 #[inline(always)]
-fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
+const fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
     let sum = utils::add_mod(a, b);
     let dif = utils::sub_mod(a, b);
     (sum, dif)

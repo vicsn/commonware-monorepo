@@ -1,5 +1,5 @@
 use crate::reed_solomon::engine::{
-    Engine, GF_MODULUS, GfElement, SHARD_CHUNK_BYTES, ShardsRefMut,
+    Engine, GF_MODULUS, GfElement, SHARD_CHUNK_BYTES, ShardsRefMut, field,
     tables::{self, Mul16, Skew},
     utils,
 };
@@ -56,18 +56,7 @@ impl Engine for Scalar {
         let lut = &self.mul16[log_m as usize];
 
         for x_chunk in x.iter_mut() {
-            let (x_lo, x_hi) = x_chunk.split_at_mut(SHARD_CHUNK_BYTES / 2);
-
-            for i in 0..SHARD_CHUNK_BYTES / 2 {
-                let lo = x_lo[i];
-                let hi = x_hi[i];
-                let prod = lut[0][usize::from(lo & 15)]
-                    ^ lut[1][usize::from(lo >> 4)]
-                    ^ lut[2][usize::from(hi & 15)]
-                    ^ lut[3][usize::from(hi >> 4)];
-                x_lo[i] = prod as u8;
-                x_hi[i] = (prod >> 8) as u8;
-            }
+            field::mul16_chunk(lut, x_chunk);
         }
     }
 }
@@ -92,19 +81,7 @@ impl Scalar {
         let lut = &self.mul16[log_m as usize];
 
         for (x_chunk, y_chunk) in zip(x.iter_mut(), y.iter()) {
-            let (x_lo, x_hi) = x_chunk.split_at_mut(SHARD_CHUNK_BYTES / 2);
-            let (y_lo, y_hi) = y_chunk.split_at(SHARD_CHUNK_BYTES / 2);
-
-            for i in 0..SHARD_CHUNK_BYTES / 2 {
-                let lo = y_lo[i];
-                let hi = y_hi[i];
-                let prod = lut[0][usize::from(lo & 15)]
-                    ^ lut[1][usize::from(lo >> 4)]
-                    ^ lut[2][usize::from(hi & 15)]
-                    ^ lut[3][usize::from(hi >> 4)];
-                x_lo[i] ^= prod as u8;
-                x_hi[i] ^= (prod >> 8) as u8;
-            }
+            field::mul16_add_chunk(lut, x_chunk, y_chunk);
         }
     }
 }

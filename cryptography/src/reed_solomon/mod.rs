@@ -106,6 +106,8 @@ commonware_macros::stability_mod!(ALPHA, pub mod fuzz);
 
 mod decoder_result;
 mod encoder_result;
+#[cfg(all(test, feature = "std"))]
+mod formal;
 mod plan;
 mod wrappers;
 

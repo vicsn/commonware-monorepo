@@ -1,0 +1,205 @@
+//! Arithmetic of GF(2^16): the constants, the logarithm tables and multiplication.
+//!
+//! This file has no imports. `verification/reed_solomon` compiles it unchanged and proves in
+//! Lean that these functions compute the field GF(2)[x] / [`GF_POLYNOMIAL`]. See
+//! `reed_solomon/formal.rs` for the claims.
+
+/// Size of Galois field element [`GfElement`] in bits.
+pub const GF_BITS: usize = 16;
+
+/// Galois field order, i.e. number of elements.
+pub const GF_ORDER: usize = 65536;
+
+/// `GF_ORDER - 1`
+pub const GF_MODULUS: GfElement = 65535;
+
+/// Galois field polynomial.
+pub const GF_POLYNOMIAL: usize = 0x1002D;
+
+/// Byte width of a shard chunk.
+///
+/// [`Engine`] methods process shard buffers as arrays of this size.
+/// Input shards may span multiple chunks. Any partial final chunk is padded
+/// during processing and returned at the original shard length.
+///
+/// A chunk holds `SHARD_CHUNK_BYTES / 2` elements: byte `i` is the low byte of element `i` and
+/// byte `i + SHARD_CHUNK_BYTES / 2` is its high byte.
+///
+/// [`Engine`]: crate::reed_solomon::engine::Engine
+pub const SHARD_CHUNK_BYTES: usize = 64;
+
+/// Cantor basis used by the additive FFT over GF(2^16).
+pub const CANTOR_BASIS: [GfElement; GF_BITS] = [
+    0x0001, 0xACCA, 0x3C0E, 0x163E, 0xC582, 0xED2E, 0x914C, 0x4012, 0x6C98, 0x10D8, 0x6A72, 0xB900,
+    0xFDB8, 0xFB34, 0xFF38, 0x991E,
+];
+
+/// Galois field element expressed in the [`CANTOR_BASIS`].
+pub type GfElement = u16;
+
+/// Used by [`Naive`] engine for multiplications
+/// and by all [`Engine`] implementations to initialize other tables.
+///
+/// Maps a logarithm to its field element. Entries `0` and `GF_MODULUS` both hold one.
+///
+/// [`Naive`]: crate::reed_solomon::engine::Naive
+/// [`Engine`]: crate::reed_solomon::engine
+pub type Exp = [GfElement; GF_ORDER];
+
+/// Used by [`Naive`] engine for multiplications
+/// and by all [`Engine`] implementations to initialize other tables.
+///
+/// Maps a field element to its logarithm in `0..GF_MODULUS`. Zero has no logarithm and maps
+/// to `GF_MODULUS`.
+///
+/// [`Naive`]: crate::reed_solomon::engine::Naive
+/// [`Engine`]: crate::reed_solomon::engine
+pub type Log = [GfElement; GF_ORDER];
+
+/// Multiplication lookups of one multiplier for the [`Scalar`] engine.
+///
+/// Entry `[i][x]` is the product of `x << (4 * i)` and the multiplier.
+///
+/// [`Scalar`]: crate::reed_solomon::engine::Scalar
+pub type Mul16Entry = [[GfElement; 16]; 4];
+
+/// Addition modulo 65535, allowing both 0 and 65535 to represent zero.
+#[inline(always)]
+pub(crate) const fn add_mod(x: GfElement, y: GfElement) -> GfElement {
+    let sum = x as u32 + y as u32;
+    (sum + (sum >> GF_BITS)) as GfElement
+}
+
+/// Subtraction modulo 65535, allowing both 0 and 65535 to represent zero.
+#[inline(always)]
+pub(crate) const fn sub_mod(x: GfElement, y: GfElement) -> GfElement {
+    let dif = (x as u32).wrapping_sub(y as u32);
+    dif.wrapping_add(dif >> GF_BITS) as GfElement
+}
+
+/// Multiply `x` by `exp[log_m]` using [`Exp`] and [`Log`] tables.
+#[inline(always)]
+pub const fn mul(x: GfElement, log_m: GfElement, exp: &Exp, log: &Log) -> GfElement {
+    if x == 0 {
+        0
+    } else {
+        exp[add_mod(log[x as usize], log_m) as usize]
+    }
+}
+
+/// Writes to `exp` the discrete logarithm of every polynomial: `exp[x^i mod GF_POLYNOMIAL] = i`
+/// for `i` in `0..GF_MODULUS`, from a linear-feedback shift register, and `GF_MODULUS` for zero.
+const fn fill_polynomial_logarithms(exp: &mut Exp) {
+    let mut state = 1;
+    let mut i = 0;
+    while i < GF_MODULUS {
+        exp[state] = i;
+        state <<= 1;
+        if state >= GF_ORDER {
+            state ^= GF_POLYNOMIAL;
+        }
+        i += 1;
+    }
+    exp[0] = GF_MODULUS;
+}
+
+/// Writes to `log` the polynomial of every element: the XOR of `CANTOR_BASIS[i]` over the set
+/// bits `i` of its index.
+const fn fill_cantor_polynomials(log: &mut Log) {
+    log[0] = 0;
+    let mut i = 0;
+    while i < GF_BITS {
+        let basis = CANTOR_BASIS[i];
+        let width = 1usize << i;
+        let mut j = 0;
+        while j < width {
+            log[j + width] = log[j] ^ basis;
+            j += 1;
+        }
+        i += 1;
+    }
+}
+
+/// Replaces each polynomial in `log` by its logarithm in `exp`.
+const fn fill_logarithms(exp: &Exp, log: &mut Log) {
+    let mut i = 0;
+    while i < GF_ORDER {
+        let polynomial = log[i];
+        log[i] = exp[polynomial as usize];
+        i += 1;
+    }
+}
+
+/// Overwrites `exp` with the inverse of `log`.
+const fn fill_exponentials(exp: &mut Exp, log: &Log) {
+    let mut i = 0;
+    while i < GF_ORDER {
+        exp[log[i] as usize] = i as GfElement;
+        i += 1;
+    }
+    exp[GF_MODULUS as usize] = exp[0];
+}
+
+/// Fills the [`Exp`] and [`Log`] tables for elements expressed in the [`CANTOR_BASIS`].
+///
+/// Every entry of both tables is overwritten.
+pub(crate) const fn fill_exp_log(exp: &mut Exp, log: &mut Log) {
+    // Generate the LFSR table.
+    fill_polynomial_logarithms(exp);
+
+    // Convert to the Cantor basis.
+    fill_cantor_polynomials(log);
+    fill_logarithms(exp, log);
+    fill_exponentials(exp, log);
+}
+
+/// Fills the [`Mul16Entry`] of the element with logarithm `log_m` from [`Exp`] and [`Log`].
+pub(crate) const fn fill_mul16_entry(lut: &mut Mul16Entry, log_m: GfElement, exp: &Exp, log: &Log) {
+    let mut i = 0;
+    while i < 16 {
+        lut[0][i] = mul(i as GfElement, log_m, exp, log);
+        lut[1][i] = mul((i << 4) as GfElement, log_m, exp, log);
+        lut[2][i] = mul((i << 8) as GfElement, log_m, exp, log);
+        lut[3][i] = mul((i << 12) as GfElement, log_m, exp, log);
+        i += 1;
+    }
+}
+
+/// Multiplies the element with low byte `lo` and high byte `hi` by the multiplier of `lut`,
+/// with one lookup per nibble.
+#[inline(always)]
+pub(crate) const fn mul16(lut: &Mul16Entry, lo: u8, hi: u8) -> GfElement {
+    lut[0][(lo & 15) as usize]
+        ^ lut[1][(lo >> 4) as usize]
+        ^ lut[2][(hi & 15) as usize]
+        ^ lut[3][(hi >> 4) as usize]
+}
+
+/// Multiplies every element of the chunk `x` by the multiplier of `lut`.
+#[inline(always)]
+pub(crate) const fn mul16_chunk(lut: &Mul16Entry, x: &mut [u8; SHARD_CHUNK_BYTES]) {
+    let mut i = 0;
+    while i < SHARD_CHUNK_BYTES / 2 {
+        let prod = mul16(lut, x[i], x[i + SHARD_CHUNK_BYTES / 2]);
+        x[i] = prod as u8;
+        x[i + SHARD_CHUNK_BYTES / 2] = (prod >> 8) as u8;
+        i += 1;
+    }
+}
+
+/// Adds to every element of the chunk `x` the product of the element of `y` at the same position
+/// and the multiplier of `lut`.
+#[inline(always)]
+pub(crate) const fn mul16_add_chunk(
+    lut: &Mul16Entry,
+    x: &mut [u8; SHARD_CHUNK_BYTES],
+    y: &[u8; SHARD_CHUNK_BYTES],
+) {
+    let mut i = 0;
+    while i < SHARD_CHUNK_BYTES / 2 {
+        let prod = mul16(lut, y[i], y[i + SHARD_CHUNK_BYTES / 2]);
+        x[i] ^= prod as u8;
+        x[i + SHARD_CHUNK_BYTES / 2] ^= (prod >> 8) as u8;
+        i += 1;
+    }
+}

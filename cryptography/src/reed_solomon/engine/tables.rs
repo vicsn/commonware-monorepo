@@ -23,9 +23,8 @@
 //! [`Scalar`]: crate::reed_solomon::engine::Scalar
 //! [`Engine`]: crate::reed_solomon::engine
 
-use crate::reed_solomon::engine::{
-    CANTOR_BASIS, GF_BITS, GF_MODULUS, GF_ORDER, GF_POLYNOMIAL, GfElement, fwht, utils,
-};
+pub use crate::reed_solomon::engine::field::{Exp, Log, mul};
+use crate::reed_solomon::engine::{GF_BITS, GF_MODULUS, GF_ORDER, GfElement, field, fwht, utils};
 #[cfg(not(feature = "std"))]
 use alloc::boxed::Box;
 #[cfg(not(feature = "std"))]
@@ -36,25 +35,6 @@ use alloc::vec::Vec;
 use once_cell::race::OnceBox;
 #[cfg(feature = "std")]
 use std::sync::{LazyLock, OnceLock};
-
-/// Used by [`Naive`] engine for multiplications
-/// and by all [`Engine`] implementations to initialize other tables.
-///
-/// Maps a logarithm to its field element. Entries `0` and `GF_MODULUS` both hold one.
-///
-/// [`Naive`]: crate::reed_solomon::engine::Naive
-/// [`Engine`]: crate::reed_solomon::engine
-pub type Exp = [GfElement; GF_ORDER];
-
-/// Used by [`Naive`] engine for multiplications
-/// and by all [`Engine`] implementations to initialize other tables.
-///
-/// Maps a field element to its logarithm in `0..GF_MODULUS`. Zero has no logarithm and maps
-/// to `GF_MODULUS`.
-///
-/// [`Naive`]: crate::reed_solomon::engine::Naive
-/// [`Engine`]: crate::reed_solomon::engine
-pub type Log = [GfElement; GF_ORDER];
 
 /// Used by `Neon` and `Avx2` engines for multiplications.
 ///
@@ -236,48 +216,13 @@ pub fn get_skew() -> &'static Skew {
     }
 }
 
-/// Multiply `x` by `exp[log_m]` using [`Exp`] and [`Log`] tables.
-#[inline(always)]
-pub fn mul(x: GfElement, log_m: GfElement, exp: &Exp, log: &Log) -> GfElement {
-    if x == 0 {
-        0
-    } else {
-        exp[utils::add_mod(log[x as usize], log_m) as usize]
-    }
-}
-
 /// Builds the [`Exp`] and [`Log`] tables for elements expressed in the [`CANTOR_BASIS`].
+///
+/// [`CANTOR_BASIS`]: crate::reed_solomon::engine::CANTOR_BASIS
 fn initialize_exp_log() -> ExpLog {
     let mut exp = Box::new([0; GF_ORDER]);
     let mut log = Box::new([0; GF_ORDER]);
-
-    // Generate the LFSR table.
-    let mut state = 1;
-    for i in 0..GF_MODULUS {
-        exp[state] = i;
-        state <<= 1;
-        if state >= GF_ORDER {
-            state ^= GF_POLYNOMIAL;
-        }
-    }
-    exp[0] = GF_MODULUS;
-
-    // Convert to the Cantor basis.
-    log[0] = 0;
-    for (i, basis) in CANTOR_BASIS.iter().copied().enumerate().take(GF_BITS) {
-        let width = 1usize << i;
-        for j in 0..width {
-            log[j + width] = log[j] ^ basis;
-        }
-    }
-    for value in log.iter_mut() {
-        *value = exp[*value as usize];
-    }
-    for (i, value) in log.iter().copied().enumerate() {
-        exp[value as usize] = i as GfElement;
-    }
-
-    exp[GF_MODULUS as usize] = exp[0];
+    field::fill_exp_log(&mut exp, &mut log);
 
     ExpLog { exp, log }
 }
@@ -320,20 +265,7 @@ fn initialize_mul16() -> Box<Mul16> {
     let mut mul16 = vec![[[0; 16]; 4]; GF_ORDER];
 
     for log_m in 0..=GF_MODULUS {
-        let lut = &mut mul16[log_m as usize];
-        let [row0, row1, row2, row3] = lut;
-        for (i, (((x0, x1), x2), x3)) in row0
-            .iter_mut()
-            .zip(row1.iter_mut())
-            .zip(row2.iter_mut())
-            .zip(row3.iter_mut())
-            .enumerate()
-        {
-            *x0 = mul(i as GfElement, log_m, exp, log);
-            *x1 = mul((i << 4) as GfElement, log_m, exp, log);
-            *x2 = mul((i << 8) as GfElement, log_m, exp, log);
-            *x3 = mul((i << 12) as GfElement, log_m, exp, log);
-        }
+        field::fill_mul16_entry(&mut mul16[log_m as usize], log_m, exp, log);
     }
 
     mul16.into_boxed_slice().try_into().unwrap()

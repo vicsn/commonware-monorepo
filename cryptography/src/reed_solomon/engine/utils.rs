@@ -2,6 +2,7 @@
 //!
 //! [`Engine`]: crate::reed_solomon::engine::Engine
 
+pub(crate) use crate::reed_solomon::engine::field::{add_mod, sub_mod};
 use crate::reed_solomon::engine::{
     Engine, GF_BITS, GF_ORDER, GfElement, SHARD_CHUNK_BYTES, ShardsRefMut, fwht, tables,
 };
@@ -63,20 +64,6 @@ pub fn xor(xs: &mut [[u8; SHARD_CHUNK_BYTES]], ys: &[[u8; SHARD_CHUNK_BYTES]]) {
 pub fn xor_within(data: &mut ShardsRefMut<'_>, x: usize, y: usize, count: usize) {
     let (xs, ys) = data.flat2_mut(x, y, count);
     xor(xs, ys);
-}
-
-/// Addition modulo 65535, allowing both 0 and 65535 to represent zero.
-#[inline(always)]
-pub(crate) fn add_mod(x: GfElement, y: GfElement) -> GfElement {
-    let sum = u32::from(x) + u32::from(y);
-    (sum + (sum >> GF_BITS)) as GfElement
-}
-
-/// Subtraction modulo 65535, allowing both 0 and 65535 to represent zero.
-#[inline(always)]
-pub(crate) fn sub_mod(x: GfElement, y: GfElement) -> GfElement {
-    let dif = u32::from(x).wrapping_sub(u32::from(y));
-    dif.wrapping_add(dif >> GF_BITS) as GfElement
 }
 
 /// XOR-convolve `data` with the field logarithm table over its first `data.len()` positions.
