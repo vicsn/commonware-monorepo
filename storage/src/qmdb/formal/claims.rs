@@ -229,19 +229,9 @@ pub(crate) mod terms {
         value.len() <= usize::MAX / 4 && floor.len() <= usize::MAX / 4
     }
 
-    /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
-    pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
-        if a.len() != b.len() {
-            return false;
-        }
-        let mut i = 0;
-        while i < a.len() {
-            if a[i] != b[i] {
-                return false;
-            }
-            i += 1;
-        }
-        true
+    /// Whether `a` and `b` hold the same bytes.
+    pub(crate) fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+        a == b
     }
 
     /// Whether `a` is a prefix of `b`.
@@ -262,7 +252,7 @@ pub(crate) mod terms {
     /// Whether two operations, given as for [`variable`], are the same: the same variant and the
     /// same parts. The parts a variant does not carry are ignored.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) const fn same_operation(
+    pub(crate) fn same_operation(
         append_a: bool,
         value_a: &[u8],
         present_a: bool,

@@ -72,7 +72,7 @@ def formal.harness.extract.walk.closure_1 (N : Type _) (Clause0_Digest :
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::claims::terms::Collision]
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 501:4-513:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 491:4-503:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Collision (D : Type _) where
 | Leaf : Std.U64 → formal.claims.terms.Collision D

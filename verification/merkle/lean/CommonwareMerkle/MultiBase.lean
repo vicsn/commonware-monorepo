@@ -109,37 +109,6 @@ def AscFrom (l : List Std.U64) (i : Nat) : Prop :=
 termination_by l.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
-/-- `bytes_equal` from index `i` decides equality of the tails. -/
-theorem bytes_equal.spec (a b : Slice Std.U8) (i : Std.Usize) (len : a.length = b.length) :
-    multi.bytes_equal a b i ⦃ r => (r = true ↔ a.val.drop i.val = b.val.drop i.val) ⦄ := by
-  unfold multi.bytes_equal
-  step*
-  · have h1 : a.val.length ≤ i.val := by scalar_tac
-    have h2 : b.val.length ≤ i.val := by scalar_tac
-    rw [List.drop_of_length_le h1, List.drop_of_length_le h2]
-    exact ⟨fun _ => rfl, fun _ => trivial⟩
-  · have lt : i.val < a.val.length := by scalar_tac
-    have ltb : i.val < b.val.length := by scalar_tac
-    constructor
-    · intro h; cases h
-    · intro H
-      rw [List.drop_eq_getElem_cons lt, List.drop_eq_getElem_cons ltb] at H
-      have : a.val[i.val] = b.val[i.val] := (List.cons.inj H).1
-      have : i2 = i3 := by rw [i2_post, i3_post]; exact this
-      subst this
-      simp at *
-  · have lt : i.val < a.val.length := by scalar_tac
-    have ltb : i.val < b.val.length := by scalar_tac
-    have same : i2 = i3 := UScalar.eq_of_val_eq (by simpa using ‹¬(i2 != i3) = true›)
-    have ea := List.drop_eq_getElem_cons lt
-    have eb := List.drop_eq_getElem_cons ltb
-    rw [i4_post] at r_post
-    have : a.val[i.val] = b.val[i.val] := by rw [← i2_post, ← i3_post, same]
-    rw [r_post]
-    simp only [ea, eb, this, List.cons.injEq, true_and]
-termination_by a.length - i.val
-decreasing_by scalar_decr_tac
-
 /-! ## Comparing digests and looking them up -/
 
 variable (law : Lawful H A nodes)
@@ -150,25 +119,9 @@ include law in
   unfold multi.digests_equal
   rw [view_eq law a, view_eq law b]
   simp only [bind_ok]
-  split
-  · rename_i hl
-    have hl' : (viewF law a).length = (viewF law b).length := by
-      have := congrArg UScalar.val hl; simpa using this
-    obtain ⟨r, hr, hp⟩ := spec_exists (bytes_equal.spec (viewF law a) (viewF law b) 0#usize hl')
-    rw [hr]
-    have hp : r = true ↔ (viewF law a).val = (viewF law b).val := by simpa using hp
-    by_cases hab : viewF law a = viewF law b
-    · have : r = true := hp.mpr (by rw [hab])
-      simp [this, hab]
-    · have : r = false := by
-        cases r
-        · rfl
-        · exfalso; apply hab; exact Slice.ext _ _ (hp.mp rfl)
-      simp [this, hab]
-  · rename_i hl
-    have : viewF law a ≠ viewF law b := by
-      intro h; apply hl; rw [h]
-    simp [this]
+  apply WP.spec_mono (slice_eq_u8.spec (viewF law a) (viewF law b))
+  intro r hr
+  cases r <;> simp_all
 
 /-- `witness` as a pure function. -/
 def witnessN (inputs : multi.Multi E D) (p : Nat) : Option D :=

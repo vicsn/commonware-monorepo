@@ -28,6 +28,13 @@ theorem try_branch_bind {T E U : Type _} (r : core.result.Result T E)
       | .Err e => f (.Break (.Err e)) := by
   cases r <;> simp [core.result.Result.Insts.CoreOpsTry.branch]
 
+/-- Slice `==` on bytes decides equality. -/
+@[step] theorem slice_eq_u8.spec (a b : Slice Std.U8) :
+    core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 a b ⦃ r => (r = true ↔ a = b) ⦄ := by
+  apply WP.spec_mono (core.slice.cmp.PartialEqSlice.eq_homo_spec _ a b ?_)
+  · intro r hr; simpa using hr
+  · intro x y; simp [liftFun2]
+
 /-- `?` returns an `Err` of the same error type unchanged. -/
 theorem from_residual_same {T E : Type _} (e : E) :
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual T
@@ -399,18 +406,11 @@ omit law in
 
 omit law in
 /-- `bytes_eq` accepts equal slices. -/
-theorem bytes_eq_loop_refl (a : Slice Std.U8) (i : Std.Usize) (le : i.val ≤ a.length) :
-    bytes_eq_loop a a i ⦃ r => r = true ⦄ := by
-  unfold bytes_eq_loop
-  step*
-termination_by a.length - i.val
-decreasing_by scalar_decr_tac
-
-omit law in
 theorem bytes_eq_refl (a : Slice Std.U8) : bytes_eq a a ⦃ r => r = true ⦄ := by
   unfold bytes_eq
-  step*
-  exact bytes_eq_loop_refl a 0#usize (by simp)
+  apply WP.spec_mono (slice_eq_u8.spec a a)
+  intro r hr
+  exact hr.mpr rfl
 
 end Specs
 

@@ -464,19 +464,9 @@ pub(crate) mod terms {
     use super::Nodes;
     use alloc::vec::Vec;
 
-    /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
-    pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
-        if a.len() != b.len() {
-            return false;
-        }
-        let mut i = 0;
-        while i < a.len() {
-            if a[i] != b[i] {
-                return false;
-            }
-            i += 1;
-        }
-        true
+    /// Whether `a` and `b` hold the same bytes.
+    pub(crate) fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+        a == b
     }
 
     /// Whether digests `a` and `b` have the same bytes.

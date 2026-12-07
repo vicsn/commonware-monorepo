@@ -76,23 +76,9 @@ pub(crate) fn witness<E, D: Copy>(inputs: &Multi<'_, E, D>, position: u64) -> Op
     }
 }
 
-/// Whether `a[i..]` and `b[i..]` hold the same bytes. The caller ensures that both have the
-/// same length.
-fn bytes_equal(a: &[u8], b: &[u8], i: usize) -> bool {
-    if i >= a.len() {
-        return true;
-    }
-    if a[i] != b[i] {
-        return false;
-    }
-    bytes_equal(a, b, i + 1)
-}
-
 /// Whether two digests have the same bytes.
 pub(crate) fn digests_equal<D: AsRef<[u8]>>(a: &D, b: &D) -> bool {
-    let a = a.as_ref();
-    let b = b.as_ref();
-    a.len() == b.len() && bytes_equal(a, b, 0)
+    a.as_ref() == b.as_ref()
 }
 
 /// The digest of the subtree at `position` with `2^height` leaves, the first at location
