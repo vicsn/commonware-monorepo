@@ -1,9 +1,9 @@
 //! What production's floor walk guarantees, stated in Rust and proved in Lean.
 //!
 //! [`claims`] states what the methods of [`Walk`] (`walk.rs`) guarantee together when a driver
-//! calls them, and [`harness`] is that driver. `verification/qmdb` compiles this module and
-//! `walk.rs` unchanged, extracts them to Lean with Aeneas and proves that every function of
-//! [`claims`] returns `true` on every input. An auditor reads only Rust: this file, [`claims`],
+//! calls them, and [`harness`] is that driver. `verification/qmdb` extracts this module and
+//! `walk.rs` to Lean with Charon and Aeneas and proves that every function of [`claims`] returns
+//! `true` on every input. An auditor reads only Rust: this file, [`claims`],
 //! [`harness`] and `walk.rs`.
 //!
 //! The claim [`claims::walk_keeps_floor`] gives the floor invariant: the floor a walk reaches lies

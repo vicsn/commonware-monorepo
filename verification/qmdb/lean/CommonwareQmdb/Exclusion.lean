@@ -21,10 +21,10 @@ open Aeneas Aeneas.Std Result
 
 set_option linter.dupNamespace false
 
-namespace commonware_verification_qmdb.ordered.formal
+namespace commonware_storage.qmdb.current.ordered.formal
 open claims.terms harness
 
-open commonware_verification_qmdb.formal (spansA IsSucc count_spans)
+open commonware_storage.qmdb.floor.formal (spansA IsSucc count_spans)
 
 /-- A byte string as a list of naturals, ordered lexicographically. -/
 def toN (k : List Std.U8) : List Nat := k.map (·.val)
@@ -410,4 +410,4 @@ theorem exclusion_complete_true (keys nexts : Slice Bytes) (query : Bytes) :
     simp only [decide_eq_true_eq]
     scalar_tac
 
-end commonware_verification_qmdb.ordered.formal
+end commonware_storage.qmdb.current.ordered.formal

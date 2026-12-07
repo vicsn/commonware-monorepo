@@ -12,7 +12,10 @@ with its successor search `next_index` in
 
 ## What an auditor reads
 
-The files under proof have no dependencies, so this crate compiles them unchanged:
+Charon extracts the files under proof and the formal modules from `commonware-storage` itself,
+starting from the modules that [`extract.args`](extract.args) names. The formal modules are
+compiled in tests and, for the extraction, with `--cfg commonware_formal`. The files under proof
+are written against plain types and traits:
 
 - [`floor/walk.rs`](../../storage/src/qmdb/floor/walk.rs) holds the walk's arithmetic over `u64`
   locations; the callers in `floor.rs` convert to and from `Location`.
@@ -115,6 +118,7 @@ verification/qmdb/check.sh   # fuzzing, reproducible extraction, Lean proofs
 ```
 
 Before `prove.sh`, `check.sh` runs the fuzz targets `qmdb_any_unordered_operations` and
-`qmdb_any_ordered_operations` for `FUZZ_SECONDS` each (default 60). `FAST=1
-verification/qmdb/check.sh CommonwareQmdb.Walk` skips the fuzzing and builds only the named Lean
+`qmdb_any_ordered_operations` for `FUZZ_SECONDS` each (default 60), and the unit tests that run
+the claims on every small input. `FAST=1
+verification/qmdb/check.sh CommonwareQmdb.Walk` skips the fuzzing and the tests and builds only the named Lean
 targets.

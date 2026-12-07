@@ -1,0 +1,8 @@
+--start-from crate::qmdb::floor::walk
+--start-from crate::qmdb::floor::formal
+--start-from crate::index::chain
+--start-from crate::index::formal
+--start-from crate::qmdb::current::ordered::exclusion
+--start-from crate::qmdb::current::ordered::successor
+--start-from crate::qmdb::current::ordered::formal
+-- --locked --lib -p commonware-storage

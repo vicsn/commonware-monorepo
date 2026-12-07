@@ -15,7 +15,9 @@
 pub(crate) mod db;
 mod exclusion;
 pub mod fixed;
-#[cfg(test)]
+// Compiled for tests, and for the extraction to Lean (`verification/extract.sh`).
+#[cfg(any(test, commonware_formal))]
+#[cfg_attr(not(test), allow(dead_code))]
 mod formal;
 pub mod proof;
 pub(crate) mod successor;

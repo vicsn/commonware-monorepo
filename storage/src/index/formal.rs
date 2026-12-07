@@ -3,8 +3,8 @@
 //! Every key whose translated key is the same shares one chain: production's `Cursor` and `Values`
 //! (`chain.rs`) walk and change it. [`harness`] runs them on one chain, held by the maps `Slot`
 //! and `Chains` in place of the index's hash or tree map, and [`claims`] states what holds.
-//! `verification/qmdb` compiles this module and `chain.rs` unchanged, extracts them to Lean with
-//! Aeneas and proves that every function of [`claims`] returns `true` on every input.
+//! `verification/qmdb` extracts this module and `chain.rs` to Lean with Charon and Aeneas and
+//! proves that every function of [`claims`] returns `true` on every input.
 //!
 //! The claims range over every chain, so over every way an adversary makes keys collide, and over
 //! every way a caller may drive the cursor: how many values it steps over before it updates one,

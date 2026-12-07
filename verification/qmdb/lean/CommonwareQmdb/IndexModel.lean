@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result CommonwareVerification
 
 set_option linter.dupNamespace false
 
-namespace commonware_verification_qmdb.index_formal
+namespace commonware_storage.index.formal
 open claims.terms harness
 
 /-- The chain as a list: the inline value, then the overflow values newest first. -/
@@ -28,4 +28,4 @@ def chainsList (o : Chains) : List Std.U64 :=
   | none => []
   | some c => c.val
 
-end commonware_verification_qmdb.index_formal
+end commonware_storage.index.formal

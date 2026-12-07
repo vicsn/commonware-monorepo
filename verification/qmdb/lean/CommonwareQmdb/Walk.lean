@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result
 
 set_option linter.dupNamespace false
 
-namespace commonware_verification_qmdb.formal
+namespace commonware_storage.qmdb.floor.formal
 
 theorem sat_add_val (x y : Std.U64) :
     (core.num.U64.saturating_add x y).val = min U64.max (x.val + y.val) := by
@@ -67,4 +67,4 @@ theorem walk_decide_spec (w : walk.Walk) (h : 0 < w.entries.val) (h2 : w.floor.v
   unfold walk.Walk.decide
   step*
 
-end commonware_verification_qmdb.formal
+end commonware_storage.qmdb.floor.formal

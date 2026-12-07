@@ -37,7 +37,9 @@
 use crate::merkle::{Family, Location};
 use core::marker::PhantomData;
 
-#[cfg(test)]
+// Compiled for tests, and for the extraction to Lean (`verification/extract.sh`).
+#[cfg(any(test, commonware_formal))]
+#[cfg_attr(not(test), allow(dead_code))]
 mod formal;
 mod walk;
 pub(crate) use walk::Walk;

@@ -7,7 +7,7 @@ public import CommonwareQmdb.Gen.Types
 public import CommonwareVerification.Prelude
 @[expose] public section
 open Aeneas Aeneas.Std RustM ControlFlow Error
-open commonware_verification_qmdb
+open commonware_storage
 
 /-- [alloc::vec::Vec::remove]: removes and returns the element at `index`, shifting the later
 elements down; panics if `index` is at least the length. -/

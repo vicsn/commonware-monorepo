@@ -1,8 +1,7 @@
 //! The cyclic successor of a key among an ordered database's active keys.
 //!
-//! This file has no dependencies, so `verification/qmdb` compiles it unchanged and proves in Lean
-//! that it returns the index of the next key, which link repair (`any::batch::repair_links`)
-//! writes as each active update's next key.
+//! `verification/qmdb` extracts this file to Lean and proves that it returns the index of the next
+//! key, which link repair (`any::batch::repair_links`) writes as each active update's next key.
 
 /// The index of the key that follows `key` within `keys` (sorted ascending and deduplicated):
 /// the first key above `key`, or the first key of all when none is, so the result "cycles

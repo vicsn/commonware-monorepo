@@ -9,7 +9,7 @@ use core::cmp::Ordering;
 pub(crate) struct Bytes(pub(crate) Vec<u8>);
 
 /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
-pub(crate) fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -24,7 +24,7 @@ pub(crate) fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 /// Whether `a` sorts before `b` byte-lexicographically.
-pub(crate) fn bytes_lt(a: &[u8], b: &[u8]) -> bool {
+pub(crate) const fn bytes_lt(a: &[u8], b: &[u8]) -> bool {
     let mut i = 0;
     while i < a.len() && i < b.len() {
         if a[i] != b[i] {

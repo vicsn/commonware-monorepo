@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result
 set_option linter.dupNamespace false
 set_option linter.unusedTactic false
 
-namespace commonware_verification_qmdb.index_formal
+namespace commonware_storage.index.formal
 open claims.terms harness
 attribute [local step] vec_clone_spec visit_spec chains_spec values_spec
 
@@ -110,6 +110,6 @@ theorem insert_appends_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (ne
   apply same_values_spec
   simp [deref_val, v_post, hov, expected1_post, expected_post, orderM]
 
-end commonware_verification_qmdb.index_formal
+end commonware_storage.index.formal
 
 

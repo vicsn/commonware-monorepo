@@ -1,9 +1,9 @@
 # Formal verification
 
 Each target proves claims about production Rust in Lean, the same way: the claims are Rust
-functions that return `true`, in a `formal` module beside the code under proof; a crate here
-compiles that code and the module unchanged; Charon and Aeneas extract it to Lean; and Lean proves
-that every claim returns `true` on every input.
+functions that return `true`, in a `formal` module beside the code under proof; Charon and Aeneas
+extract that code and the module to Lean, unchanged; and Lean proves that every claim returns
+`true` on every input.
 
 | Directory | What it holds |
 | --- | --- |
@@ -15,7 +15,10 @@ that every claim returns `true` on every input.
 | [`reed_solomon/`](reed_solomon/README.md) | The Reed-Solomon codec over GF(2^16): its field arithmetic, transforms, and MDS recovery of both rates on shards of one field element. |
 | [`coverage/`](coverage) | Which public entrypoints reach proved functions, for every target. |
 
-A target `T` has the crate `T/Cargo.toml` and `T/src/lib.rs`, the Lean package `T/lean` (library
+A target `T` has what Charon compiles: either the crate `T/Cargo.toml` and `T/src/lib.rs`, which
+includes the code under proof and the formal module through `#[path]`, or `T/extract.args`, which
+names the modules of a workspace crate to extract, its formal modules compiled with
+`--cfg commonware_formal` (as `qmdb` does). It also has the Lean package `T/lean` (library
 `CommonwareT`, its extraction in `Gen/`, its proofs, `Holds.lean` with one `<claim>.holds` theorem
 per claim, and a root file whose `#check_claims` lists the claims), and `T/check.sh`, which runs
 the target's Rust checks and then `prove.sh T`.

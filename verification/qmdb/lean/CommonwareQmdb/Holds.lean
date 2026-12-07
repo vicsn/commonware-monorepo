@@ -5,13 +5,13 @@ import CommonwareQmdb.Exclusion
 
 /-! # The theorems that `#check_claims` requires
 
-`<claim>.holds` for each claim of `formal::claims`, from the proofs in `WalkFloor.lean`, `Index.lean` and `Exclusion.lean`. Checked;
+`<claim>.holds` for each claim of the three `formal::claims` modules, from the proofs in `WalkFloor.lean`, `Index.lean` and `Exclusion.lean`. Checked;
 nothing here is trusted. Like `Check.lean`, which it imports, this file is not a module.
 -/
 
 open Aeneas Aeneas.Std Result CommonwareVerification
 
-namespace commonware_verification_qmdb.formal
+namespace commonware_storage.qmdb.floor.formal
 
 namespace claims
 
@@ -20,9 +20,9 @@ theorem walk_keeps_floor.holds : claim% walk_keeps_floor := by
   exact ok_true (walk_keeps_floor_true floor tip entries skips active stop)
 
 end claims
-end commonware_verification_qmdb.formal
+end commonware_storage.qmdb.floor.formal
 
-namespace commonware_verification_qmdb.index_formal.claims
+namespace commonware_storage.index.formal.claims
 
 theorem chain_visits.holds : claim% chain_visits := by
   intro head chain
@@ -36,9 +36,9 @@ theorem insert_appends.holds : claim% insert_appends := by
   intro head chain new
   exact ok_true (insert_appends_true head chain new)
 
-end commonware_verification_qmdb.index_formal.claims
+end commonware_storage.index.formal.claims
 
-namespace commonware_verification_qmdb.ordered.formal.claims
+namespace commonware_storage.qmdb.current.ordered.formal.claims
 
 theorem exclusion_sound.holds : claim% exclusion_sound := by
   intro keys nexts i query
@@ -48,4 +48,4 @@ theorem exclusion_complete.holds : claim% exclusion_complete := by
   intro keys nexts query
   exact ok_true (exclusion_complete_true keys nexts query)
 
-end commonware_verification_qmdb.ordered.formal.claims
+end commonware_storage.qmdb.current.ordered.formal.claims

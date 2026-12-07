@@ -1,10 +1,10 @@
 //! The chain of values associated with a translated key, and the cursor and iterator over it.
 //!
 //! The chain is the entry's inline value followed by the key's overflow values in reverse order
-//! (newest first). This file has no dependencies: the maps that hold the chain and the metrics the
-//! cursor updates are reached through [`IndexEntry`], [`OverflowMap`] and [`Tally`], so
-//! `verification/qmdb` compiles it unchanged and proves in Lean that lookups through it find every
-//! value of a translated key, whatever keys collide there.
+//! (newest first). The maps that hold the chain and the metrics the cursor updates are reached
+//! through [`IndexEntry`], [`OverflowMap`] and [`Tally`], so `verification/qmdb` extracts this file
+//! to Lean and proves, on maps of its own, that lookups through it find every value of a
+//! translated key, whatever keys collide there.
 //!
 //! The code avoids `Option::as_ref`, `Option::as_mut` and `&self` methods on [`Cursor`], which
 //! Aeneas does not translate.

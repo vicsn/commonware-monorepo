@@ -1,9 +1,8 @@
 //! Whether an ordered database's update proves a key's exclusion.
 //!
-//! This file has no dependencies, so `verification/qmdb` compiles it unchanged and proves in Lean
-//! that, in a database whose next keys form the cyclic list of its active keys, an update that
-//! [`excludes`] a key proves the key is not active, and every inactive key is excluded by exactly
-//! one active update.
+//! `verification/qmdb` extracts this file to Lean and proves that, in a database whose next keys
+//! form the cyclic list of its active keys, an update that [`excludes`] a key proves the key is not
+//! active, and every inactive key is excluded by exactly one active update.
 
 /// Whether the update of `key`, whose next active key is `next`, proves that `query` is not
 /// active: `query` differs from `key` and lies in the cyclic span from `key` (included) to `next`

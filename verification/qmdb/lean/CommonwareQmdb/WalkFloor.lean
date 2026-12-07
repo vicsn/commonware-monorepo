@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result
 
 set_option linter.dupNamespace false
 
-namespace commonware_verification_qmdb.formal
+namespace commonware_storage.qmdb.floor.formal
 
 /-- The values from index `i` on are strictly ascending. -/
 def Asc (l : List Std.U64) (i : Nat) : Prop :=
@@ -245,4 +245,4 @@ theorem walk_keeps_floor_true (floor tip : Std.U64) (entries : Std.Usize) (skips
       · simp [WP.spec_ok]
     · simp [WP.spec_ok]
 
-end commonware_verification_qmdb.formal
+end commonware_storage.qmdb.floor.formal

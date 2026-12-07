@@ -66,7 +66,7 @@ pub(crate) fn insert_appends(head: u64, chain: Vec<u64>, new: u64) -> bool {
 /// these live in a module of their own.
 pub(crate) mod terms {
     /// Whether two lists of values are equal.
-    pub(crate) fn same_values(a: &[u64], b: &[u64]) -> bool {
+    pub(crate) const fn same_values(a: &[u64], b: &[u64]) -> bool {
         if a.len() != b.len() {
             return false;
         }
