@@ -1,0 +1,9 @@
+[package]
+name = "commonware-verification-coding"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Formal statements about the Reed-Solomon coding scheme, proved in Lean."
+
+# Outside the Commonware workspace: Charon builds this crate with its own nightly.
+[workspace]
