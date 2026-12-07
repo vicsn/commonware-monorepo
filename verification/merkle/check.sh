@@ -10,7 +10,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-targets="proofs_malleability qmdb_keyless_operations"
+targets="proofs_malleability qmdb_keyless_operations merkle_batch_operations"
 logs=$(mktemp -d)
 pids=
 cleanup() {
@@ -20,6 +20,8 @@ cleanup() {
 trap cleanup EXIT
 
 if [ -z "${FAST:-}" ]; then
+  # cargo-fuzz sets RUSTFLAGS itself, which takes precedence over .cargo/config.toml.
+  export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--cfg commonware_stability_WIP"
   nightly=$(sed -n 's/^nightly = "\(.*\)"/\1/p' ../../.github/toolchains.toml)
   for target in $targets; do
     (cd ../../storage/fuzz && exec cargo "+$nightly" fuzz run "$target" --fuzz-dir . -- \

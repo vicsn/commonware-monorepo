@@ -6,7 +6,7 @@
 
 use crate::merkle::{
     Error, Family, Location, MAX_PINNED_NODES, Position, Proof, RangePlan, Readable, batch,
-    hasher::Hasher,
+    hasher::Hasher, overlay,
 };
 use alloc::{
     collections::{BTreeMap, VecDeque},
@@ -249,11 +249,7 @@ impl<F: Family, D: Digest> Mem<F, D> {
 
     /// Return the requested node or `None` if it is not stored.
     pub fn get_node(&self, pos: Position<F>) -> Option<D> {
-        if pos < self.pruning_boundary {
-            return self.pinned_nodes.get(&pos).copied();
-        }
-
-        self.nodes.get(self.pos_to_index(pos)).copied()
+        overlay::read(self, *pos)
     }
 
     /// Get the nodes (position + digest) that need to be pinned when pruned to `prune_loc`.
@@ -394,7 +390,7 @@ impl<F: Family, D: Digest> Mem<F, D> {
     }
 
     /// Return the nodes this structure currently has pinned.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "fuzzing"))]
     pub(crate) fn pinned_nodes(&self) -> BTreeMap<Position<F>, D> {
         self.pinned_nodes.clone()
     }
@@ -412,19 +408,6 @@ impl<F: Family, D: Digest> Mem<F, D> {
     ) -> batch::UnmerkleizedBatch<F, D, S> {
         let root = batch::MerkleizedBatch::from_mem_with_strategy(self, strategy);
         root.new_batch()
-    }
-
-    /// Overwrite the node at `pos`, which may have been pruned since the batch carrying the
-    /// overwrite was merkleized. A pinned node takes the new digest so the root and the proofs of
-    /// retained leaves reflect it. Any other pruned node no longer contributes to either, so its
-    /// digest is discarded.
-    fn overwrite(&mut self, pos: Position<F>, digest: D) {
-        if pos >= self.pruning_boundary {
-            let index = self.pos_to_index(pos);
-            self.nodes[index] = digest;
-        } else if let Some(pinned) = self.pinned_nodes.get_mut(&pos) {
-            *pinned = digest;
-        }
     }
 
     /// Whether the structure has `size` nodes and the peaks `peaks`.
@@ -495,19 +478,38 @@ impl<F: Family, D: Digest> Mem<F, D> {
         batch: &batch::MerkleizedBatch<F, D, S>,
     ) -> Result<(), Error<F>> {
         let start = self.validate_batch(batch)?;
-        for data in batch.ancestors[start..]
-            .iter()
-            .chain(iter::once(&batch.data))
-        {
-            for (&pos, &digest) in &data.overwrites {
-                self.overwrite(pos, digest);
-            }
-            self.nodes.extend(&data.appended);
-        }
-
+        overlay::replay(self, &batch.ancestors, start, &batch.data);
         assert_eq!(self.size(), batch.size());
 
         Ok(())
+    }
+}
+
+impl<F: Family, D: Digest> overlay::Store<D> for Mem<F, D> {
+    fn boundary(&self) -> u64 {
+        *self.pruning_boundary
+    }
+
+    fn retained(&self, index: u64) -> Option<D> {
+        self.nodes.get(index as usize).copied()
+    }
+
+    fn set_retained(&mut self, index: u64, digest: D) {
+        self.nodes[index as usize] = digest;
+    }
+
+    fn pinned(&self, pos: u64) -> Option<D> {
+        self.pinned_nodes.get(&Position::new(pos)).copied()
+    }
+
+    fn set_pinned(&mut self, pos: u64, digest: D) {
+        if let Some(pinned) = self.pinned_nodes.get_mut(&Position::new(pos)) {
+            *pinned = digest;
+        }
+    }
+
+    fn append(&mut self, digests: &[D]) {
+        self.nodes.extend(digests);
     }
 }
 

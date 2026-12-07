@@ -3,17 +3,23 @@
 //! module, and fails if one is missing.
 
 use super::{
-    super::proof::{
-        element::{Nodes, fold_peaks, root_digest},
-        multi::{Multi, find, multi_root},
-        range::{range_root, valid_peaks},
+    super::{
+        overlay::{read, replay, resolve},
+        proof::{
+            element::{Nodes, fold_peaks, root_digest},
+            multi::{Multi, find, multi_root},
+            range::{range_root, valid_peaks},
+        },
     },
     extract::{extract, extract_multi, extract_range, extract_root},
-    harness::{Ranged, peak_digest},
+    harness::{Changes, Plain, Ranged, peak_digest},
     model::{peak_nodes, siblings, sort_nodes, subtree},
 };
 use alloc::vec::Vec;
-use terms::{bytes_eq, descends, fills, is_collision, same, selects};
+use terms::{
+    at_record, bytes_eq, chained, descends, fills, holds_applied, is_collision, same, same_node,
+    selects,
+};
 
 /// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
 /// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
@@ -525,11 +531,159 @@ where
     }
 }
 
+/// **Overlay matches apply.** Reading the node at `pos` through a merkleized batch over its base,
+/// as production does (`resolve` over the batch's records, then `read` of the base if they do not
+/// write the node), gives the node that `read` gives after `replay` applies the batch to the base,
+/// compared by bytes. The one exception is a node the base has pruned and not pinned: the batch
+/// may still hold a digest for it, but the applied structure drops it, so `read` gives nothing.
+///
+/// The batch's records are `ancestors`, oldest first, then `tip`, its own; `store` is the base, and
+/// `start` the first record it has not applied, as production's `Mem::validate_batch` returns it.
+/// The claim assumes what holds of production's records and `validate_batch` (`chained` and
+/// `at_record`), and that the base holds at `pos` what the records it has applied wrote there
+/// (`holds_applied`), which this claim, applied to the earlier batch, guarantees. Each record's
+/// overwrites are written in any order, so the claim holds for every iteration order of
+/// production's hash map. It excludes structures of `usize::MAX` retained nodes or more, which
+/// cannot exist in memory.
+pub(crate) fn overlay_matches_apply<D: Copy + AsRef<[u8]>>(
+    mut store: Plain<D>,
+    ancestors: &[Changes<D>],
+    tip: &Changes<D>,
+    start: usize,
+    pos: u64,
+) -> bool {
+    if !chained(ancestors, tip, 0)
+        || !at_record(&store, ancestors, tip, start)
+        || !holds_applied(&store, ancestors, start, pos)
+    {
+        return true;
+    }
+    let base = read(&store, pos);
+    let overlay = match resolve(tip, ancestors, pos) {
+        Some(digest) => Some(digest),
+        None => base,
+    };
+    let boundary = store.boundary;
+    replay(&mut store, ancestors, start, tip);
+    let applied = read(&store, pos);
+    match base {
+        // Pruned and not pinned: the applied structure drops the node.
+        None if pos < boundary => match applied {
+            Some(_) => false,
+            None => true,
+        },
+        _ => same_node(&overlay, &applied),
+    }
+}
+
 /// The terms the claims are stated in: byte equality, strict order and what a collision is. Lean
 /// checks every function of [`super`] as a claim, so these live in a module of their own.
 pub(crate) mod terms {
-    use super::Nodes;
+    use super::{
+        super::{
+            super::overlay::{read, resolve},
+            harness::{Changes, Plain},
+        },
+        Nodes,
+    };
     use alloc::vec::Vec;
+
+    /// Whether `a` and `b` are both absent or both present with the same bytes.
+    pub(crate) fn same_node<D: AsRef<[u8]>>(a: &Option<D>, b: &Option<D>) -> bool {
+        match (a, b) {
+            (Some(a), Some(b)) => same(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+
+    /// Whether no two of `entries[i..]` share a position and each position is below `bound`, as
+    /// the overwrites of a record are: a hash map keyed by position, below the size before it.
+    pub(crate) fn below_distinct<D>(entries: &[(u64, D)], bound: u64, i: usize) -> bool {
+        if i >= entries.len() {
+            return true;
+        }
+        if entries[i].0 >= bound || occurs(entries, entries[i].0, i + 1) {
+            return false;
+        }
+        below_distinct(entries, bound, i + 1)
+    }
+
+    /// Whether one of `entries[i..]` is at `pos`.
+    pub(crate) fn occurs<D>(entries: &[(u64, D)], pos: u64, i: usize) -> bool {
+        if i >= entries.len() {
+            return false;
+        }
+        entries[i].0 == pos || occurs(entries, pos, i + 1)
+    }
+
+    /// Whether `record`'s size does not overflow and its overwrites are distinct and below the
+    /// size before it.
+    pub(crate) fn well_formed<D>(record: &Changes<D>) -> bool {
+        record.appended.len() as u64 <= u64::MAX - record.parent_size
+            && below_distinct(&record.overwrites, record.parent_size, 0)
+    }
+
+    /// Whether the records `ancestors[i..]` and then `tip` are well formed and each begins at the
+    /// size the one before it ends at, as production's records do.
+    pub(crate) fn chained<D>(ancestors: &[Changes<D>], tip: &Changes<D>, i: usize) -> bool {
+        if i >= ancestors.len() {
+            return well_formed(tip);
+        }
+        let record = &ancestors[i];
+        if !well_formed(record) {
+            return false;
+        }
+        let next = if i + 1 < ancestors.len() {
+            ancestors[i + 1].parent_size
+        } else {
+            tip.parent_size
+        };
+        next == record.parent_size + record.appended.len() as u64 && chained(ancestors, tip, i + 1)
+    }
+
+    /// Whether `store` is at the size before the record `start` (`tip` if `start` is
+    /// `ancestors.len()`), as `Mem::validate_batch` checks, and the records' end leaves fewer than
+    /// `usize::MAX` retained nodes.
+    pub(crate) const fn at_record<D>(
+        store: &Plain<D>,
+        ancestors: &[Changes<D>],
+        tip: &Changes<D>,
+        start: usize,
+    ) -> bool {
+        if start > ancestors.len() || store.nodes.len() as u64 > u64::MAX - store.boundary {
+            return false;
+        }
+        let parent_size = if start < ancestors.len() {
+            ancestors[start].parent_size
+        } else {
+            tip.parent_size
+        };
+        let end = tip.parent_size + tip.appended.len() as u64;
+        store.boundary + store.nodes.len() as u64 == parent_size
+            && end >= store.boundary
+            && end - store.boundary < usize::MAX as u64
+    }
+
+    /// Whether `store` holds at `pos` the node that the records it has applied,
+    /// `ancestors[..start]`, wrote there, if they wrote it, unless `store` has pruned it.
+    pub(crate) fn holds_applied<D: Copy + AsRef<[u8]>>(
+        store: &Plain<D>,
+        ancestors: &[Changes<D>],
+        start: usize,
+        pos: u64,
+    ) -> bool {
+        if start == 0 {
+            return true;
+        }
+        match resolve(&ancestors[start - 1], &ancestors[0..start - 1], pos) {
+            Some(written) => match read(store, pos) {
+                Some(held) => same(&held, &written),
+                None => pos < store.boundary,
+            },
+            None => true,
+        }
+    }
 
     /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
     pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {

@@ -1,9 +1,19 @@
 //! Runs the claims of [`super`] on production's structures, for the `proofs_malleability`
-//! fuzz target. This glue is not extracted or proved.
+//! and `merkle_batch_operations` fuzz targets. This glue is not extracted or proved.
 
+use super::{
+    claims::{
+        overlay_matches_apply,
+        terms::{at_record, chained, holds_applied},
+    },
+    harness::{Changes, Plain},
+};
 use crate::merkle::{
     Family, Location, Position,
+    batch::{BatchData, MerkleizedBatch},
     hasher::Hasher,
+    mem::Mem,
+    overlay::Store,
     proof::{
         FamilyNodes, Proof,
         element::Nodes,
@@ -11,7 +21,9 @@ use crate::merkle::{
         range::range_root,
     },
 };
-use alloc::vec::Vec;
+use alloc::{sync::Arc, vec::Vec};
+use commonware_cryptography::Digest;
+use commonware_parallel::Strategy;
 
 /// Run the formally verified claims about range verification, a single element included, on the
 /// structure of family `F` whose leaf at each location `i` holds `elements[i]` and whose root
@@ -350,11 +362,110 @@ pub fn check_multi_completeness<F: Family, H: Hasher<F>>(
     super::claims::multi_completeness(&nodes, 0, elements, locations, &chosen)
 }
 
+/// Positions [`check_overlay_claims`] runs the claim at, beyond those every record writes, when
+/// the batch has more nodes than this.
+const OVERLAY_SAMPLES: u64 = 64;
+
+/// `base`'s nodes as the claim's [`Plain`] holds them.
+fn plain<F: Family, D: Digest>(base: &Mem<F, D>) -> Plain<D> {
+    let boundary = base.boundary();
+    let nodes = (0..*base.size() - boundary)
+        .map(|index| base.retained(index).expect("retained node"))
+        .collect();
+    let pinned = base
+        .pinned_nodes()
+        .into_iter()
+        .map(|(pos, digest)| (*pos, digest))
+        .collect();
+    Plain {
+        boundary,
+        nodes,
+        pinned,
+    }
+}
+
+/// A batch's record as the claim's [`Changes`] holds it, with the overwrites in the order
+/// production's hash map yields them.
+fn changes<F: Family, D: Digest>(record: &Arc<BatchData<F, D>>) -> Changes<D> {
+    Changes {
+        parent_size: *record.parent_size,
+        appended: record.appended.clone(),
+        overwrites: record
+            .overwrites
+            .iter()
+            .map(|(pos, digest)| (**pos, *digest))
+            .collect(),
+    }
+}
+
+/// Run the formally verified claim [`overlay_matches_apply`] on production's `base` and `batch`,
+/// and compare production's reads directly: at every position, reading through `batch` and then
+/// `base` gives what `base` gives after applying `batch`, except at a node `base` has pruned and
+/// not pinned, which the applied structure no longer has.
+///
+/// The claim runs at every position the records write and at up to [`OVERLAY_SAMPLES`] others,
+/// on production's records and nodes; its assumptions (`chained`, `at_record`, `holds_applied`)
+/// must hold of them. Returns `None` if `base` cannot apply `batch`, and `Some(false)` if a check
+/// fails.
+pub fn check_overlay_claims<F: Family, D: Digest, S: Strategy>(
+    base: &Mem<F, D>,
+    batch: &MerkleizedBatch<F, D, S>,
+) -> Option<bool> {
+    let start = base.validate_batch(batch).ok()?;
+    let mut applied = base.clone();
+    applied.apply_batch(batch).ok()?;
+
+    // Production, at every position and one past the end.
+    let size = *batch.size();
+    for pos in 0..=size {
+        let pos = Position::new(pos);
+        let overlay = batch.get_node(pos).or_else(|| base.get_node(pos));
+        let dropped = pos < Position::new(base.boundary()) && base.get_node(pos).is_none();
+        let expected = if dropped { None } else { overlay };
+        if applied.get_node(pos) != expected {
+            return Some(false);
+        }
+    }
+
+    // The claim, on production's records and nodes.
+    let ancestors: Vec<Changes<D>> = batch.ancestors.iter().map(changes).collect();
+    let tip = changes(&batch.data);
+    let mut positions: Vec<u64> = ancestors
+        .iter()
+        .chain(core::iter::once(&tip))
+        .flat_map(|record| {
+            record
+                .overwrites
+                .iter()
+                .map(|(pos, _)| *pos)
+                .chain(core::iter::once(record.parent_size))
+        })
+        .collect();
+    let stride = (size / OVERLAY_SAMPLES).max(1);
+    positions.extend((0..=size).step_by(stride as usize));
+    positions.sort_unstable();
+    positions.dedup();
+    if !chained(&ancestors, &tip, 0) || !at_record(&plain(base), &ancestors, &tip, start) {
+        return Some(false);
+    }
+    for pos in positions {
+        let store = plain(base);
+        if !holds_applied(&store, &ancestors, start, pos)
+            || !overlay_matches_apply(store, &ancestors, &tip, start, pos)
+        {
+            return Some(false);
+        }
+    }
+    Some(true)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{check_multi_completeness, multi_completeness_applies};
-    use crate::merkle::{Bagging::ForwardFold, Family, hasher::Standard, mmb, mmr};
-    use commonware_cryptography::Sha256;
+    use super::{check_multi_completeness, check_overlay_claims, multi_completeness_applies};
+    use crate::merkle::{
+        Bagging::ForwardFold, Family, Location, hasher::Standard, mem::Mem, mmb, mmr,
+    };
+    use commonware_cryptography::{Sha256, sha256::Digest};
 
     fn check<F: Family>() {
         let hasher = Standard::<Sha256>::new(ForwardFold);
@@ -378,5 +489,72 @@ mod tests {
     #[test]
     fn multi_completeness_applies_to_mmb() {
         check::<mmb::Family>();
+    }
+
+    /// Three stacked batches that append and overwrite, checked against the base as it applies
+    /// them one at a time and prunes in between, so the claim runs from every start and on
+    /// pruned and pinned nodes.
+    fn overlay<F: Family>() {
+        let hasher = Standard::<Sha256>::new(ForwardFold);
+        let mut base = Mem::<F, Digest>::new();
+        let mut batch = base.new_batch();
+        for i in 0..40u8 {
+            batch = batch.add(&hasher, &[i]);
+        }
+        let batch = batch.merkleize(&base, &hasher);
+        base.apply_batch(&batch).unwrap();
+
+        let mut a = base.new_batch();
+        for i in 40..45u8 {
+            a = a.add(&hasher, &[i]);
+        }
+        let a = a
+            .update_leaf(&hasher, Location::new(3), b"a")
+            .unwrap()
+            .merkleize(&base, &hasher);
+        let mut b = a.new_batch();
+        for i in 45..48u8 {
+            b = b.add(&hasher, &[i]);
+        }
+        let b = b
+            .update_leaf(&hasher, Location::new(1), b"b")
+            .unwrap()
+            .update_leaf(&hasher, Location::new(41), b"b")
+            .unwrap()
+            .merkleize(&base, &hasher);
+        let mut c = b.new_batch();
+        for i in 0..3u64 {
+            c = c.update_leaf(&hasher, Location::new(i * 21), b"c").unwrap();
+        }
+        let c = c
+            .add(&hasher, b"c")
+            .add(&hasher, b"d")
+            .merkleize(&base, &hasher);
+
+        for batch in [&a, &b, &c] {
+            assert_eq!(check_overlay_claims(&base, batch), Some(true));
+        }
+        base.apply_batch(&a).unwrap();
+        for batch in [&b, &c] {
+            assert_eq!(check_overlay_claims(&base, batch), Some(true));
+        }
+        base.prune(Location::new(20)).unwrap();
+        for batch in [&b, &c] {
+            assert_eq!(check_overlay_claims(&base, batch), Some(true));
+        }
+        base.apply_batch(&b).unwrap();
+        assert_eq!(check_overlay_claims(&base, &c), Some(true));
+        base.prune(Location::new(44)).unwrap();
+        assert_eq!(check_overlay_claims(&base, &c), Some(true));
+    }
+
+    #[test]
+    fn overlay_matches_apply_on_mmr() {
+        overlay::<mmr::Family>();
+    }
+
+    #[test]
+    fn overlay_matches_apply_on_mmb() {
+        overlay::<mmb::Family>();
     }
 }

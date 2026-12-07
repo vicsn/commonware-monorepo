@@ -133,7 +133,7 @@ def element.reconstruct
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::harness::peak_digest]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 65:0-95:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 68:0-98:1 -/
 def formal.harness.peak_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -165,7 +165,7 @@ def formal.harness.peak_digest
           else ok (core.result.Result.Err element.Error.ExtraDigests)
 
 /-- [commonware_verification_merkle::formal::claims::terms::fills]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 612:4-615:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 766:4-769:5 -/
 def formal.claims.terms.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -183,7 +183,7 @@ def formal.claims.terms.fills
   else ok false
 
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 540:8-547:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 694:8-701:5 -/
 @[rust_loop]
 def formal.claims.terms.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -200,7 +200,7 @@ def formal.claims.terms.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 535:4-547:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 689:4-701:5 -/
 def formal.claims.terms.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -210,7 +210,7 @@ def formal.claims.terms.bytes_eq
   else formal.claims.terms.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::formal::claims::terms::same]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 550:4-552:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 704:4-706:5 -/
 def formal.claims.terms.same
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (a : D) (b : D) :
@@ -221,7 +221,7 @@ def formal.claims.terms.same
   formal.claims.terms.bytes_eq s s1
 
 /-- [commonware_verification_merkle::formal::claims::completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 21:0-50:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 27:0-56:1 -/
 def formal.claims.completeness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -481,7 +481,7 @@ def formal.extract.extract
                     ok found
 
 /-- [commonware_verification_merkle::formal::claims::terms::is_collision]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 583:4-608:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 737:4-762:5 -/
 def formal.claims.terms.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -558,7 +558,7 @@ def formal.claims.terms.is_collision
       formal.claims.terms.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
 
 /-- [commonware_verification_merkle::formal::claims::binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 57:0-89:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 63:0-95:1 -/
 def formal.claims.binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1043,7 +1043,7 @@ def formal.extract.extract_root
       | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::root_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 96:0-131:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 102:0-137:1 -/
 def formal.claims.root_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1092,7 +1092,7 @@ def formal.claims.root_binding
         | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::formal::claims::in_range]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 135:0-151:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 141:0-157:1 -/
 def formal.claims.in_range
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
@@ -1112,7 +1112,7 @@ def formal.claims.in_range
     | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::formal::claims::size_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 157:0-190:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 163:0-196:1 -/
 def formal.claims.size_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1839,7 +1839,7 @@ def range.range_root
     ok (core.result.Result.Err error, collected1)
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::peaks]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 57:4-59:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 60:4-62:5 -/
 def
   formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.peaks
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1849,7 +1849,7 @@ def
   elementNodesInst.peaks self.nodes leaves
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::backward]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 53:4-55:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 56:4-58:5 -/
 def
   formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.backward
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1859,7 +1859,7 @@ def
   elementNodesInst.backward self.nodes
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::commit]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 49:4-51:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 52:4-54:5 -/
 def
   formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.commit
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1870,7 +1870,7 @@ def
   elementNodesInst.commit self.nodes leaves inactive folded
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::fold]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 45:4-47:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 48:4-50:5 -/
 def formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.fold
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (self : formal.harness.Ranged N) (acc : Clause0_Digest)
@@ -1946,7 +1946,7 @@ def range.single_layout
         else ok none
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::layout]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 41:4-43:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 44:4-46:5 -/
 def
   formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.layout
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1957,7 +1957,7 @@ def
   range.single_layout elementNodesInst self.nodes leaves inactive location
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::node_digest]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 32:4-39:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 35:4-42:5 -/
 def
   formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.node_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1968,7 +1968,7 @@ def
   elementNodesInst.node_digest self.nodes position left right
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::leaf_digest]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 28:4-30:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 31:4-33:5 -/
 def
   formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.leaf_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1979,7 +1979,7 @@ def
   elementNodesInst.leaf_digest self.nodes position element1
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::children]:
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 24:4-26:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 27:4-29:5 -/
 def
   formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.children
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -1990,7 +1990,7 @@ def
   elementNodesInst.children self.nodes position height
 
 /-- Trait implementation: [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}]
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 21:0-60:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 24:0-63:1 -/
 @[reducible]
 def formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes {N :
   Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -2023,7 +2023,7 @@ def formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes {N :
 }
 
 /-- [commonware_verification_merkle::formal::claims::single_range]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 196:0-239:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 202:0-245:1 -/
 def formal.claims.single_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2702,7 +2702,7 @@ def formal.extract.extract_range
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::range_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 248:0-321:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 254:0-327:1 -/
 def formal.claims.range_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3595,7 +3595,7 @@ def formal.extract.extract_multi
               folded1))
 
 /-- [commonware_verification_merkle::formal::claims::multi_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 329:0-403:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 335:0-409:1 -/
 def formal.claims.multi_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3728,7 +3728,7 @@ def formal.claims.multi_binding
                                 else ok true
 
 /-- [commonware_verification_merkle::formal::claims::terms::descends]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 556:4-564:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 710:4-718:5 -/
 def formal.claims.terms.descends
   (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
   let i1 ← i + 1#usize
@@ -3744,7 +3744,7 @@ def formal.claims.terms.descends
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::multi_rejects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 413:0-443:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 419:0-449:1 -/
 def formal.claims.multi_rejects
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3901,7 +3901,7 @@ def formal.model.sort_nodes
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::selects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 619:4-639:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 773:4-793:5 -/
 def formal.claims.terms.selects
   {E : Type _} (coreconvertAsRefESliceU8Inst : core.convert.AsRef E (Slice
   Std.U8)) (chosen : Slice E) (locations : Slice Std.U64)
@@ -3937,7 +3937,7 @@ def formal.claims.terms.selects
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::multi_completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 459:0-526:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 465:0-532:1 -/
 def formal.claims.multi_completeness
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -4029,6 +4029,659 @@ def formal.claims.multi_completeness
                           coreconvertAsRefClause0_DigestSliceU8Inst root honest
                 else ok true
           else ok true
+
+/-- [commonware_verification_merkle::overlay::apply]:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 124:0-127:1 -/
+def overlay.apply
+  {D : Type _} {R : Type _} {S : Type _} (coremarkerCopyInst : core.marker.Copy
+  D) (RecordInst : overlay.Record R D) (StoreInst : overlay.Store S D)
+  (store : S) (record : R) :
+  RustM S
+  := do
+  let store1 ← RecordInst.write_overwrites StoreInst record store
+  let s ← RecordInst.appended record
+  StoreInst.append store1 s
+
+/-- [commonware_verification_merkle::overlay::replay]: loop 0:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 137:4-140:5 -/
+@[rust_loop]
+def overlay.replay_loop
+  {D : Type _} {R : Type _} {S : Type _} (coremarkerCopyInst : core.marker.Copy
+  D) (RecordInst : overlay.Record R D) (StoreInst : overlay.Store S D)
+  (store : S) (ancestors : Slice R) (i : Std.Usize) :
+  RustM S
+  := do
+  let i1 := Slice.len ancestors
+  if i < i1
+  then
+    let t ← Slice.index_usize ancestors i
+    let store1 ←
+      overlay.apply coremarkerCopyInst RecordInst StoreInst store t
+    let i2 ← i + 1#usize
+    overlay.replay_loop coremarkerCopyInst RecordInst StoreInst store1
+      ancestors i2
+  else ok store
+partial_fixpoint
+
+/-- [commonware_verification_merkle::overlay::replay]:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 130:0-142:1 -/
+def overlay.replay
+  {D : Type _} {R : Type _} {S : Type _} (coremarkerCopyInst : core.marker.Copy
+  D) (RecordInst : overlay.Record R D) (StoreInst : overlay.Store S D)
+  (store : S) (ancestors : Slice R) (start : Std.Usize) (tip : R) :
+  RustM S
+  := do
+  let store1 ←
+    overlay.replay_loop coremarkerCopyInst RecordInst StoreInst store ancestors
+      start
+  overlay.apply coremarkerCopyInst RecordInst StoreInst store1 tip
+
+/-- [commonware_verification_merkle::overlay::read]:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 101:0-108:1 -/
+def overlay.read
+  {D : Type _} {S : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (StoreInst : overlay.Store S D) (store : S) (pos : Std.U64) :
+  RustM (Option D)
+  := do
+  let boundary ← StoreInst.boundary store
+  if pos < boundary
+  then StoreInst.pinned store pos
+  else let i ← pos - boundary
+       StoreInst.retained store i
+
+/-- [commonware_verification_merkle::overlay::find]:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 65:0-79:1 -/
+def overlay.find
+  {D : Type _} {R : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (RecordInst : overlay.Record R D) (record : R) (pos : Std.U64) :
+  RustM (Option (Option D))
+  := do
+  let parent_size ← RecordInst.parent_size record
+  if pos >= parent_size
+  then
+    let appended ← RecordInst.appended record
+    let index ← pos - parent_size
+    let i := Slice.len appended
+    let i1 ← lift (UScalar.cast .U64 i)
+    if index < i1
+    then
+      let i2 ← lift (UScalar.cast .Usize index)
+      let t ← Slice.index_usize appended i2
+      ok (some (some t))
+    else ok (some none)
+  else
+    let o ← RecordInst.overwritten record pos
+    match o with
+    | none => ok none
+    | some _ => ok (some o)
+
+/-- [commonware_verification_merkle::overlay::size]:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 58:0-60:1 -/
+def overlay.size
+  {D : Type _} {R : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (RecordInst : overlay.Record R D) (record : R) :
+  RustM Std.U64
+  := do
+  let i ← RecordInst.parent_size record
+  let s ← RecordInst.appended record
+  let i1 := Slice.len s
+  let i2 ← lift (UScalar.cast .U64 i1)
+  i + i2
+
+/-- [commonware_verification_merkle::overlay::resolve]: loop 0:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 91:4-98:1 -/
+@[rust_loop]
+def overlay.resolve_loop
+  {D : Type _} {R : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (RecordInst : overlay.Record R D) (ancestors : Slice R) (pos : Std.U64)
+  (i : Std.Usize) :
+  RustM (Option D)
+  := do
+  if i > 0#usize
+  then
+    let i1 ← i - 1#usize
+    let t ← Slice.index_usize ancestors i1
+    let o ← overlay.find coremarkerCopyInst RecordInst t pos
+    match o with
+    | none =>
+      overlay.resolve_loop coremarkerCopyInst RecordInst ancestors pos i1
+    | some found => ok found
+  else ok none
+partial_fixpoint
+
+/-- [commonware_verification_merkle::overlay::resolve]:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 83:0-98:1 -/
+def overlay.resolve
+  {D : Type _} {R : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (RecordInst : overlay.Record R D) (tip : R) (ancestors : Slice R)
+  (pos : Std.U64) :
+  RustM (Option D)
+  := do
+  let i ← overlay.size coremarkerCopyInst RecordInst tip
+  if pos >= i
+  then ok none
+  else
+    let o ← overlay.find coremarkerCopyInst RecordInst tip pos
+    match o with
+    | none =>
+      let i1 := Slice.len ancestors
+      overlay.resolve_loop coremarkerCopyInst RecordInst ancestors pos i1
+    | some found => ok found
+
+/-- [commonware_verification_merkle::overlay::overwrite]:
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 114:0-121:1 -/
+def overlay.overwrite
+  {D : Type _} {S : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (StoreInst : overlay.Store S D) (store : S) (pos : Std.U64) (digest : D) :
+  RustM S
+  := do
+  let boundary ← StoreInst.boundary store
+  if pos >= boundary
+  then let i ← pos - boundary
+       StoreInst.set_retained store i digest
+  else StoreInst.set_pinned store pos digest
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Record<D> for commonware_verification_merkle::formal::harness::Changes<D>}::write_overwrites]: loop 0:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 178:8-182:9 -/
+@[rust_loop]
+def
+  formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.write_overwrites_loop
+  {D : Type _} {S : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (overlayStoreInst : overlay.Store S D) (self : formal.harness.Changes D)
+  (store : S) (i : Std.Usize) :
+  RustM S
+  := do
+  let i1 := alloc.vec.Vec.len self.overwrites
+  if i < i1
+  then
+    let (pos, digest) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U64 ×
+        D)) self.overwrites i
+    let store1 ←
+      overlay.overwrite coremarkerCopyInst overlayStoreInst store pos digest
+    let i2 ← i + 1#usize
+    formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.write_overwrites_loop
+      coremarkerCopyInst overlayStoreInst self store1 i2
+  else ok store
+partial_fixpoint
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Record<D> for commonware_verification_merkle::formal::harness::Changes<D>}::write_overwrites]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 176:4-183:5 -/
+@[reducible]
+def
+  formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.write_overwrites
+  {D : Type _} {S : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (overlayStoreInst : overlay.Store S D) (self : formal.harness.Changes D)
+  (store : S) :
+  RustM S
+  := do
+  formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.write_overwrites_loop
+    coremarkerCopyInst overlayStoreInst self store 0#usize
+
+/-- [commonware_verification_merkle::formal::harness::entry]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 187:0-195:1 -/
+def formal.harness.entry
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (entries : Slice (Std.U64 × D)) (pos : Std.U64) (i : Std.Usize) :
+  RustM (Option D)
+  := do
+  let i1 := Slice.len entries
+  if i >= i1
+  then ok none
+  else
+    let (i2, t) ← Slice.index_usize entries i
+    if i2 = pos
+    then ok (some t)
+    else
+      let i3 ← i + 1#usize
+      formal.harness.entry coremarkerCopyInst entries pos i3
+partial_fixpoint
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Record<D> for commonware_verification_merkle::formal::harness::Changes<D>}::overwritten]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 172:4-174:5 -/
+def
+  formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.overwritten
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Changes D) (pos : Std.U64) :
+  RustM (Option D)
+  := do
+  let s := alloc.vec.Vec.deref self.overwrites
+  formal.harness.entry coremarkerCopyInst s pos 0#usize
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Record<D> for commonware_verification_merkle::formal::harness::Changes<D>}::appended]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 168:4-170:5 -/
+def
+  formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.appended
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Changes D) :
+  RustM (Slice D)
+  := do
+  ok (alloc.vec.Vec.deref self.appended)
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Record<D> for commonware_verification_merkle::formal::harness::Changes<D>}::parent_size]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 164:4-166:5 -/
+def
+  formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.parent_size
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Changes D) :
+  RustM Std.U64
+  := do
+  ok self.parent_size
+
+/-- Trait implementation: [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Record<D> for commonware_verification_merkle::formal::harness::Changes<D>}]
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 163:0-184:1 -/
+@[reducible]
+def formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord {D
+  : Type _} (coremarkerCopyInst1 : core.marker.Copy D) : overlay.Record
+  (formal.harness.Changes D) D := {
+  coremarkerCopyInst := coremarkerCopyInst1
+  parent_size :=
+    formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.parent_size
+    coremarkerCopyInst1
+  appended :=
+    formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.appended
+    coremarkerCopyInst1
+  overwritten :=
+    formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.overwritten
+    coremarkerCopyInst1
+  write_overwrites := fun {S : Type} (overlayStoreInst : overlay.Store S D) =>
+    formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord.write_overwrites
+    coremarkerCopyInst1 overlayStoreInst
+}
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::append]: loop 0:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 145:8-148:9 -/
+@[rust_loop]
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.append_loop
+  {D : Type _} (self : formal.harness.Plain D) (digests : Slice D)
+  (i : Std.Usize) :
+  RustM (formal.harness.Plain D)
+  := do
+  let i1 := Slice.len digests
+  if i < i1
+  then
+    let t ← Slice.index_usize digests i
+    let v ← alloc.vec.Vec.push self.nodes t
+    let i2 ← i + 1#usize
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.append_loop
+      { self with nodes := v } digests i2
+  else ok self
+partial_fixpoint
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::append]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 143:4-149:5 -/
+@[reducible]
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.append
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Plain D) (digests : Slice D) :
+  RustM (formal.harness.Plain D)
+  := do
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.append_loop
+    self digests 0#usize
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::set_pinned]: loop 0:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 135:8-140:9 -/
+@[rust_loop]
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.set_pinned_loop
+  {D : Type _} (self : formal.harness.Plain D) (pos : Std.U64) (digest : D)
+  (i : Std.Usize) :
+  RustM (Std.U64 × (alloc.vec.Vec D) × (alloc.vec.Vec (Std.U64 × D)))
+  := do
+  let i1 := alloc.vec.Vec.len self.pinned
+  if i < i1
+  then
+    let (i2, _) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U64 ×
+        D)) self.pinned i
+    let v ←
+      if i2 = pos
+      then
+        do
+        let ((i3, _), index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            (Std.U64 × D)) self.pinned i
+        ok (index_mut_back (i3, digest))
+      else ok self.pinned
+    let i3 ← i + 1#usize
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.set_pinned_loop
+      { self with pinned := v } pos digest i3
+  else ok (self.boundary, self.nodes, self.pinned)
+partial_fixpoint
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::set_pinned]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 133:4-141:5 -/
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.set_pinned
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Plain D) (pos : Std.U64) (digest : D) :
+  RustM (formal.harness.Plain D)
+  := do
+  let (i, v, v1) ←
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.set_pinned_loop
+      self pos digest 0#usize
+  ok { boundary := i, nodes := v, pinned := v1 }
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::pinned]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 129:4-131:5 -/
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.pinned
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Plain D) (pos : Std.U64) :
+  RustM (Option D)
+  := do
+  let s := alloc.vec.Vec.deref self.pinned
+  formal.harness.entry coremarkerCopyInst s pos 0#usize
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::set_retained]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 125:4-127:5 -/
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.set_retained
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Plain D) (index : Std.U64) (digest : D) :
+  RustM (formal.harness.Plain D)
+  := do
+  let i ← lift (UScalar.cast .Usize index)
+  let (_, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice D)
+      self.nodes i
+  let v := index_mut_back digest
+  ok { self with nodes := v }
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::retained]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 117:4-123:5 -/
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.retained
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Plain D) (index : Std.U64) :
+  RustM (Option D)
+  := do
+  let i := alloc.vec.Vec.len self.nodes
+  let i1 ← lift (UScalar.cast .U64 i)
+  if index < i1
+  then
+    let i2 ← lift (UScalar.cast .Usize index)
+    let t ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice D) self.nodes
+        i2
+    ok (some t)
+  else ok none
+
+/-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}::boundary]:
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 113:4-115:5 -/
+def
+  formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.boundary
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (self : formal.harness.Plain D) :
+  RustM Std.U64
+  := do
+  ok self.boundary
+
+/-- Trait implementation: [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::overlay::Store<D> for commonware_verification_merkle::formal::harness::Plain<D>}]
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 112:0-150:1 -/
+@[reducible]
+def formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore {D :
+  Type _} (coremarkerCopyInst1 : core.marker.Copy D) : overlay.Store
+  (formal.harness.Plain D) D := {
+  coremarkerCopyInst := coremarkerCopyInst1
+  boundary :=
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.boundary
+    coremarkerCopyInst1
+  retained :=
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.retained
+    coremarkerCopyInst1
+  set_retained :=
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.set_retained
+    coremarkerCopyInst1
+  pinned :=
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.pinned
+    coremarkerCopyInst1
+  set_pinned :=
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.set_pinned
+    coremarkerCopyInst1
+  append :=
+    formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore.append
+    coremarkerCopyInst1
+}
+
+/-- [commonware_verification_merkle::formal::claims::terms::holds_applied]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 670:4-686:5 -/
+def formal.claims.terms.holds_applied
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice Std.U8))
+  (store : formal.harness.Plain D)
+  (ancestors : Slice (formal.harness.Changes D)) (start : Std.Usize)
+  (pos : Std.U64) :
+  RustM Bool
+  := do
+  if start = 0#usize
+  then ok true
+  else
+    let i ← start - 1#usize
+    let c ← Slice.index_usize ancestors i
+    let s ←
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+        (formal.harness.Changes D)) ancestors
+        { start := 0#usize, «end» := i }
+    let o ←
+      overlay.resolve coremarkerCopyInst
+        (formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord
+        coremarkerCopyInst) c s pos
+    match o with
+    | none => ok true
+    | some written =>
+      let o1 ←
+        overlay.read coremarkerCopyInst
+          (formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore
+          coremarkerCopyInst) store pos
+      match o1 with
+      | none => ok (pos < store.boundary)
+      | some held =>
+        formal.claims.terms.same coreconvertAsRefDSliceU8Inst held written
+
+/-- [commonware_verification_merkle::formal::claims::terms::at_record]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 648:4-666:5 -/
+def formal.claims.terms.at_record
+  {D : Type _} (store : formal.harness.Plain D)
+  (ancestors : Slice (formal.harness.Changes D))
+  (tip : formal.harness.Changes D) (start : Std.Usize) :
+  RustM Bool
+  := do
+  let i := Slice.len ancestors
+  if start > i
+  then ok false
+  else
+    let i1 := alloc.vec.Vec.len store.nodes
+    let i2 ← lift (UScalar.cast .U64 i1)
+    let i3 ← core.num.U64.MAX - store.boundary
+    if i2 > i3
+    then ok false
+    else
+      let i4 := Slice.len ancestors
+      let (tip1, parent_size) ←
+        if start < i4
+        then
+          do
+          let c ← Slice.index_usize ancestors start
+          ok (tip, c.parent_size)
+        else ok (tip, tip.parent_size)
+      let i5 := alloc.vec.Vec.len tip1.appended
+      let i6 ← lift (UScalar.cast .U64 i5)
+      let «end» ← tip1.parent_size + i6
+      let i7 := alloc.vec.Vec.len store.nodes
+      let i8 ← lift (UScalar.cast .U64 i7)
+      let i9 ← store.boundary + i8
+      if i9 = parent_size
+      then
+        if «end» >= store.boundary
+        then
+          let i10 ← «end» - store.boundary
+          let i11 ← lift (UScalar.cast .U64 core.num.Usize.MAX)
+          ok (i10 < i11)
+        else ok false
+      else ok false
+
+/-- [commonware_verification_merkle::formal::claims::terms::occurs]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 613:4-618:5 -/
+def formal.claims.terms.occurs
+  {D : Type _} (entries : Slice (Std.U64 × D)) (pos : Std.U64) (i : Std.Usize)
+  :
+  RustM Bool
+  := do
+  let i1 := Slice.len entries
+  if i >= i1
+  then ok false
+  else
+    let (i2, _) ← Slice.index_usize entries i
+    if i2 = pos
+    then ok true
+    else let i3 ← i + 1#usize
+         formal.claims.terms.occurs entries pos i3
+partial_fixpoint
+
+/-- [commonware_verification_merkle::formal::claims::terms::below_distinct]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 602:4-610:5 -/
+def formal.claims.terms.below_distinct
+  {D : Type _} (entries : Slice (Std.U64 × D)) (bound : Std.U64)
+  (i : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len entries
+  if i >= i1
+  then ok true
+  else
+    let (i2, _) ← Slice.index_usize entries i
+    if i2 >= bound
+    then ok false
+    else
+      let i3 ← i + 1#usize
+      let b ← formal.claims.terms.occurs entries i2 i3
+      if b
+      then ok false
+      else formal.claims.terms.below_distinct entries bound i3
+partial_fixpoint
+
+/-- [commonware_verification_merkle::formal::claims::terms::well_formed]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 622:4-625:5 -/
+def formal.claims.terms.well_formed
+  {D : Type _} (record : formal.harness.Changes D) : RustM Bool := do
+  let i := alloc.vec.Vec.len record.appended
+  let i1 ← lift (UScalar.cast .U64 i)
+  let i2 ← core.num.U64.MAX - record.parent_size
+  if i1 <= i2
+  then
+    let s := alloc.vec.Vec.deref record.overwrites
+    formal.claims.terms.below_distinct s record.parent_size 0#usize
+  else ok false
+
+/-- [commonware_verification_merkle::formal::claims::terms::chained]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 629:4-643:5 -/
+def formal.claims.terms.chained
+  {D : Type _} (ancestors : Slice (formal.harness.Changes D))
+  (tip : formal.harness.Changes D) (i : Std.Usize) :
+  RustM Bool
+  := do
+  let i1 := Slice.len ancestors
+  if i >= i1
+  then formal.claims.terms.well_formed tip
+  else
+    let record ← Slice.index_usize ancestors i
+    let b ← formal.claims.terms.well_formed record
+    if b
+    then
+      let i2 ← i + 1#usize
+      let i3 := Slice.len ancestors
+      let (tip1, next) ←
+        if i2 < i3
+        then
+          do
+          let c ← Slice.index_usize ancestors i2
+          ok (tip, c.parent_size)
+        else ok (tip, tip.parent_size)
+      let i4 := alloc.vec.Vec.len record.appended
+      let i5 ← lift (UScalar.cast .U64 i4)
+      let i6 ← record.parent_size + i5
+      if next = i6
+      then formal.claims.terms.chained ancestors tip1 i2
+      else ok false
+    else ok false
+partial_fixpoint
+
+/-- [commonware_verification_merkle::formal::claims::terms::same_node]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 592:4-598:5 -/
+def formal.claims.terms.same_node
+  {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
+  Std.U8)) (a : Option D) (b : Option D) :
+  RustM Bool
+  := do
+  match a with
+  | none => match b with
+            | none => ok true
+            | some _ => ok false
+  | some a1 =>
+    match b with
+    | none => ok false
+    | some b1 => formal.claims.terms.same coreconvertAsRefDSliceU8Inst a1 b1
+
+/-- [commonware_verification_merkle::formal::claims::overlay_matches_apply]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 548:0-577:1 -/
+def formal.claims.overlay_matches_apply
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
+  (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice Std.U8))
+  (store : formal.harness.Plain D)
+  (ancestors : Slice (formal.harness.Changes D))
+  (tip : formal.harness.Changes D) (start : Std.Usize) (pos : Std.U64) :
+  RustM Bool
+  := do
+  let b ← formal.claims.terms.chained ancestors tip 0#usize
+  if b
+  then
+    let b1 ← formal.claims.terms.at_record store ancestors tip start
+    if b1
+    then
+      let b2 ←
+        formal.claims.terms.holds_applied coremarkerCopyInst
+          coreconvertAsRefDSliceU8Inst store ancestors start pos
+      if b2
+      then
+        let base ←
+          overlay.read coremarkerCopyInst
+            (formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore
+            coremarkerCopyInst) store pos
+        let o ←
+          overlay.resolve coremarkerCopyInst
+            (formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord
+            coremarkerCopyInst) tip ancestors pos
+        let overlay1 ← match o with
+                         | none => ok base
+                         | some _ => ok o
+        let store1 ←
+          overlay.replay coremarkerCopyInst
+            (formal.harness.Changes.Insts.Commonware_verification_merkleOverlayRecord
+            coremarkerCopyInst)
+            (formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore
+            coremarkerCopyInst) store ancestors start tip
+        let applied ←
+          overlay.read coremarkerCopyInst
+            (formal.harness.Plain.Insts.Commonware_verification_merkleOverlayStore
+            coremarkerCopyInst) store1 pos
+        match base with
+        | none =>
+          if pos < store.boundary
+          then match applied with
+               | none => ok true
+               | some _ => ok false
+          else
+            formal.claims.terms.same_node coreconvertAsRefDSliceU8Inst overlay1
+              applied
+        | some _ =>
+          formal.claims.terms.same_node coreconvertAsRefDSliceU8Inst overlay1
+            applied
+      else ok true
+    else ok true
+  else ok true
 
 /-- [commonware_verification_merkle::formal::extract::extract_commit]:
     Source: 'src/../../../storage/src/merkle/formal/extract.rs', lines 354:0-395:1 -/

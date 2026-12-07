@@ -2,9 +2,12 @@
 //! with production's single-element layout, and production's `reconstruct` on one peak. The
 //! claims hold for every implementation of [`Nodes`], so these need little review.
 
-use super::super::proof::{
-    element::{Error, Layout, Nodes, Peak, reconstruct},
-    range::single_layout,
+use super::super::{
+    overlay::{Record, Store, overwrite},
+    proof::{
+        element::{Error, Layout, Nodes, Peak, reconstruct},
+        range::single_layout,
+    },
 };
 use alloc::vec::Vec;
 
@@ -92,4 +95,101 @@ pub(crate) fn peak_digest<N: Nodes>(
             }
         }
     }
+}
+
+/// The nodes of a structure held in vectors, for [`claims::overlay_matches_apply`]: the retained
+/// nodes from position `boundary` on, and the pinned nodes below it by position. Production's
+/// [`Store`] for `Mem` holds them in a `VecDeque` and a `BTreeMap`.
+pub(crate) struct Plain<D> {
+    /// Position of the first retained node.
+    pub(crate) boundary: u64,
+    /// The retained nodes, from `boundary` on.
+    pub(crate) nodes: Vec<D>,
+    /// The pinned nodes and their positions.
+    pub(crate) pinned: Vec<(u64, D)>,
+}
+
+impl<D: Copy> Store<D> for Plain<D> {
+    fn boundary(&self) -> u64 {
+        self.boundary
+    }
+
+    fn retained(&self, index: u64) -> Option<D> {
+        if index < self.nodes.len() as u64 {
+            Some(self.nodes[index as usize])
+        } else {
+            None
+        }
+    }
+
+    fn set_retained(&mut self, index: u64, digest: D) {
+        self.nodes[index as usize] = digest;
+    }
+
+    fn pinned(&self, pos: u64) -> Option<D> {
+        entry(&self.pinned, pos, 0)
+    }
+
+    fn set_pinned(&mut self, pos: u64, digest: D) {
+        let mut i = 0;
+        while i < self.pinned.len() {
+            if self.pinned[i].0 == pos {
+                self.pinned[i].1 = digest;
+            }
+            i += 1;
+        }
+    }
+
+    fn append(&mut self, digests: &[D]) {
+        let mut i = 0;
+        while i < digests.len() {
+            self.nodes.push(digests[i]);
+            i += 1;
+        }
+    }
+}
+
+/// One batch's changes held in vectors, for [`claims::overlay_matches_apply`]. Production's
+/// [`Record`] for a batch's record holds the overwrites in a hash map.
+pub(crate) struct Changes<D> {
+    /// Number of nodes before the changes.
+    pub(crate) parent_size: u64,
+    /// The nodes the batch appends.
+    pub(crate) appended: Vec<D>,
+    /// The nodes the batch overwrites and their positions, in the order they are written.
+    pub(crate) overwrites: Vec<(u64, D)>,
+}
+
+impl<D: Copy> Record<D> for Changes<D> {
+    fn parent_size(&self) -> u64 {
+        self.parent_size
+    }
+
+    fn appended(&self) -> &[D] {
+        &self.appended
+    }
+
+    fn overwritten(&self, pos: u64) -> Option<D> {
+        entry(&self.overwrites, pos, 0)
+    }
+
+    fn write_overwrites<S: Store<D>>(&self, store: &mut S) {
+        let mut i = 0;
+        while i < self.overwrites.len() {
+            let (pos, digest) = self.overwrites[i];
+            overwrite(store, pos, digest);
+            i += 1;
+        }
+    }
+}
+
+/// The digest of the first of `entries[i..]` at `pos`, if any.
+pub(crate) fn entry<D: Copy>(entries: &[(u64, D)], pos: u64, i: usize) -> Option<D> {
+    if i >= entries.len() {
+        return None;
+    }
+    if entries[i].0 == pos {
+        return Some(entries[i].1);
+    }
+    entry(entries, pos, i + 1)
 }

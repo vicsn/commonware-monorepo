@@ -109,7 +109,9 @@ every input, for every implementation of its traits whose functions return.** Th
 assumed: the claims compare digests by their bytes (`same`), so not even that `==` is equality,
 and a collision is two different inputs whose digests have the same bytes. In particular the
 hash is not assumed collision resistant. The claims hold for every geometry and every digest
-type, so for every Merkle family.
+type, so for every Merkle family. `overlay_matches_apply` is stated over the vectors of
+`harness.rs` instead of a trait (the outcome depends on what a store does with a write), so
+`Plain` and `Changes` are part of its statement.
 
 [`lean/CommonwareMerkle.lean`](lean/CommonwareMerkle.lean) applies that rule with one command,
 `#check_claims commonware_verification_merkle.formal.claims`. It fails unless every definition
@@ -167,6 +169,43 @@ Otherwise the proofs give a hash collision, or the metadata of two commits show 
 codec is not prefix-free. `check_keyless_proof` runs both claims in `qmdb_keyless_operations`, on
 single-operation proofs from the database and an operation that differs from the proved one.
 
+## Reading through a batch matches applying it
+
+Production reads a node of a merkleized batch with `MerkleizedBatch::get_node`, falling back to
+the base's `Mem::get_node` for nodes the batch does not hold (as `range_proof` does), and applies
+the batch with `Mem::apply_batch`. All three run
+[`storage/src/merkle/overlay.rs`](../../storage/src/merkle/overlay.rs), moved out of `batch.rs` and
+`mem.rs` unchanged in behaviour so it has no dependencies: `resolve` reads the batch's records
+newest first, `read` reads the base, and `replay` applies the records the base has not applied,
+oldest first, writing each overwrite with `overwrite`. The maps stay behind the traits `Record`
+(a record's hash map of overwrites) and `Store` (`Mem`'s `VecDeque` and `BTreeMap`).
+[`formal/harness.rs`](../../storage/src/merkle/formal/harness.rs) implements both with vectors
+(`Changes` and `Plain`), and [`formal/claims.rs`](../../storage/src/merkle/formal/claims.rs)
+states:
+
+- `overlay_matches_apply`: for a base `store`, the records of a batch (`ancestors`, oldest first,
+  then `tip`), the first record `start` the base has not applied, and any position `pos`, reading
+  the node through the batch and then the base gives the node `read` gives after `replay`,
+  compared by bytes. That is $\operatorname{overlay}(M,B)[p] = \operatorname{apply}(M,B)[p]$. The
+  one exception is a node the base has pruned and not pinned: the batch may still hold a digest
+  for it, but applying discards it, so `read` gives nothing there.
+
+  The claim assumes what production's records and `validate_batch` guarantee: each record's
+  overwrites are distinct positions below the size before it, and its size fits in a `u64`;
+  each record begins at the size the one before it ends at (`chained`); the base is at the size
+  before record `start` (`at_record`); and the base holds at `pos` what the records it has
+  applied wrote there, unless it pruned the node (`holds_applied`). The claim gives the last for a
+  base that applied those records with `replay`, so it composes along a chain. A record's
+  overwrites are written in their list's order, which is arbitrary, so the claim holds for every
+  iteration order of the hash map. It excludes structures of `usize::MAX` retained nodes or more.
+
+`check_overlay_claims` runs the claim on production's `Mem` and batch, at every position a record
+writes and at up to 64 others, and asserts that its assumptions hold of them. It also compares
+production directly at every position: `get_node` through the batch over the base against
+`get_node` after `apply_batch`, which covers the hash map and deque behind the traits. The fuzz
+target `merkle_batch_operations` calls it on every unapplied batch after each merkleize, after the
+base applies the oldest batch, and after the base prunes with batches unapplied.
+
 ## How the Rust ties to production
 
 - `FamilyNodes` in `proof.rs` gives `element.rs` its geometry and hash: the family's
@@ -222,6 +261,13 @@ proofs.
 - That the witnesses `multi_proof_positions` selects are enough for an honest multi-proof, and
   that the proof `Proof::verify_multi_inclusion` builds from them is accepted: `multi_completeness`
   lists every node. The fuzzer checks it on production's structures.
+- The implementations of `Record` and `Store` in `batch.rs` and `mem.rs` (map lookups and
+  writes, and iterating a record's overwrites), and `validate_batch`, which picks `start` by
+  matching sizes and peaks. `check_overlay_claims` compares production's reads directly.
+- `holds_applied` for a base that reached a record's size and peaks other than by applying the
+  records before it: equal peaks over different nodes need a hash collision.
+- That the batch's root and proofs are those of the applied structure; the claim is about the
+  nodes they are read from.
 
 ## Running
 

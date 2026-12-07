@@ -71,7 +71,7 @@ def formal.extract.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::claims::terms::Collision]
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 568:4-580:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 722:4-734:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Collision (D : Type _) where
 | Leaf : Std.U64 → formal.claims.terms.Collision D
@@ -119,7 +119,7 @@ structure range.RangeLayout where
   listed_after : Std.Usize
 
 /-- [commonware_verification_merkle::formal::harness::Ranged]
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 16:0-19:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 19:0-22:1 -/
 structure formal.harness.Ranged (N : Type _) where
   nodes : N
 
@@ -158,6 +158,41 @@ def formal.extract.walk_multi.closure (N : Type _) (E : Type _) (Clause0_Digest
   : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
+
+/-- Trait declaration: [commonware_verification_merkle::overlay::Store]
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 37:0-55:1 -/
+structure overlay.Store (Self : Type _) (D : Type _) where
+  coremarkerCopyInst : core.marker.Copy D
+  boundary : Self → RustM Std.U64
+  retained : Self → Std.U64 → RustM (Option D)
+  set_retained : Self → Std.U64 → D → RustM Self
+  pinned : Self → Std.U64 → RustM (Option D)
+  set_pinned : Self → Std.U64 → D → RustM Self
+  append : Self → Slice D → RustM Self
+
+/-- Trait declaration: [commonware_verification_merkle::overlay::Record]
+    Source: 'src/../../../storage/src/merkle/overlay.rs', lines 21:0-33:1 -/
+structure overlay.Record (Self : Type _) (D : Type _) where
+  coremarkerCopyInst : core.marker.Copy D
+  parent_size : Self → RustM Std.U64
+  appended : Self → RustM (Slice D)
+  overwritten : Self → Std.U64 → RustM (Option D)
+  write_overwrites : forall {S : Type} (StoreInst : overlay.Store S D), Self
+    → S → RustM S
+
+/-- [commonware_verification_merkle::formal::harness::Changes]
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 154:0-161:1 -/
+structure formal.harness.Changes (D : Type _) where
+  parent_size : Std.U64
+  appended : alloc.vec.Vec D
+  overwrites : alloc.vec.Vec (Std.U64 × D)
+
+/-- [commonware_verification_merkle::formal::harness::Plain]
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 103:0-110:1 -/
+structure formal.harness.Plain (D : Type _) where
+  boundary : Std.U64
+  nodes : alloc.vec.Vec D
+  pinned : alloc.vec.Vec (Std.U64 × D)
 
 /-- Trait declaration: [commonware_verification_merkle::frame::Sink]
     Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 22:0-28:1 -/

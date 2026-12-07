@@ -111,7 +111,7 @@
 
 use crate::merkle::{
     Error, Family, Location, MAX_PINNED_NODES, Position, Readable, hasher::Hasher, mem::Mem,
-    proof::Proof,
+    overlay, proof::Proof,
 };
 use ahash::RandomState;
 use alloc::{sync::Arc, vec, vec::Vec};
@@ -769,6 +769,26 @@ impl<F: Family, D: Digest> BatchData<F, D> {
     }
 }
 
+impl<F: Family, D: Digest> overlay::Record<D> for Arc<BatchData<F, D>> {
+    fn parent_size(&self) -> u64 {
+        *self.parent_size
+    }
+
+    fn appended(&self) -> &[D] {
+        &self.appended
+    }
+
+    fn overwritten(&self, pos: u64) -> Option<D> {
+        self.overwrites.get(&Position::new(pos)).copied()
+    }
+
+    fn write_overwrites<S: overlay::Store<D>>(&self, store: &mut S) {
+        for (&pos, &digest) in &self.overwrites {
+            overlay::overwrite(store, *pos, digest);
+        }
+    }
+}
+
 /// Collect the records a child of `parent` retains, in root-to-tip order: the records `parent`
 /// retains, then `parent`'s own. Skips empty records (e.g. root batches from `from_mem`).
 ///
@@ -870,21 +890,7 @@ impl<F: Family, D: Digest, S: Strategy> MerkleizedBatch<F, D, S> {
     /// Returns `None` for positions that exist only in the committed [`Mem`]. Read those
     /// positions with [`Mem::get_node`] or a reader that combines the batch and base.
     pub fn get_node(&self, pos: Position<F>) -> Option<D> {
-        if pos >= self.size() {
-            return None;
-        }
-
-        // A record's overwrites only hold positions below its parent's size.
-        for data in core::iter::once(&self.data).chain(self.ancestors.iter().rev()) {
-            if pos >= data.parent_size {
-                let i = (*pos - *data.parent_size) as usize;
-                return data.appended.get(i).copied();
-            }
-            if let Some(d) = data.overwrites.get(&pos) {
-                return Some(*d);
-            }
-        }
-        None
+        overlay::resolve(&self.data, &self.ancestors, *pos)
     }
 
     /// The digests of the nodes [`Family::nodes_to_pin`] names for `start`, in its order, each

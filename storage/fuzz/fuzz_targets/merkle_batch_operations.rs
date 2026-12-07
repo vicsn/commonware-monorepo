@@ -2,6 +2,10 @@
 
 //! Mix appends and leaf updates across stacked batches, with `add_many` split into up to 8
 //! ranges, and compare each root against a tree built by appending every final leaf digest.
+//!
+//! Each merkleized batch, and every batch still unapplied after the base applies its oldest
+//! ancestor or prunes, is checked with `check_overlay_claims`: reading through it over the base
+//! gives the nodes that applying it gives, the formally verified claim `overlay_matches_apply`.
 
 use arbitrary::Arbitrary;
 use commonware_codec::Encode;
@@ -11,6 +15,7 @@ use commonware_storage::merkle::{
     Bagging::ForwardFold,
     Error, Family as MerkleFamily, Location,
     batch::{MerkleizedBatch, UnmerkleizedBatch},
+    formal::check_overlay_claims,
     hasher::{Hasher as _, Standard},
     mem::Mem,
     mmb, mmr,
@@ -24,14 +29,36 @@ const LEAF_CAP: usize = 4096;
 
 #[derive(Arbitrary, Debug)]
 enum Operation {
-    Add { data: Vec<u8> },
-    AddMany { count: u16, seed: u8 },
-    AddDigests { count: u16, seed: u8 },
-    Update { location: u16, data: Vec<u8> },
-    UpdateDigests { locations: Vec<u16>, seed: u8 },
+    Add {
+        data: Vec<u8>,
+    },
+    AddMany {
+        count: u16,
+        seed: u8,
+    },
+    AddDigests {
+        count: u16,
+        seed: u8,
+    },
+    Update {
+        location: u16,
+        data: Vec<u8>,
+    },
+    UpdateDigests {
+        locations: Vec<u16>,
+        seed: u8,
+    },
     Merkleize,
     Apply,
-    Prune { location: u16 },
+    /// Apply the oldest unapplied batch and keep the ones after it.
+    ApplyOldest,
+    Prune {
+        location: u16,
+    },
+    /// Prune while batches are unapplied, then apply them.
+    PruneUnapplied {
+        location: u16,
+    },
 }
 
 #[derive(Arbitrary, Debug)]
@@ -106,6 +133,17 @@ fn fuzz_family<F: MerkleFamily>(input: &FuzzInput) {
             );
             chain.push(merkleized);
         };
+
+    // Every unapplied batch reads through to the base as applying it would.
+    let check_overlays = |base: &Mem<F, Digest>, chain: &Chain<F>| {
+        for batch in chain {
+            assert_eq!(
+                check_overlay_claims(base, batch),
+                Some(true),
+                "overlay differs from apply"
+            );
+        }
+    };
 
     for op in &input.operations {
         match op {
@@ -191,7 +229,15 @@ fn fuzz_family<F: MerkleFamily>(input: &FuzzInput) {
             }
             Operation::Merkleize => {
                 merkleize(batch, &base, &mut chain, &leaves);
+                check_overlays(&base, &chain);
                 batch = new_batch(&base, &chain);
+            }
+            Operation::ApplyOldest => {
+                if chain.is_empty() {
+                    continue;
+                }
+                base.apply_batch(&chain.remove(0)).unwrap();
+                check_overlays(&base, &chain);
             }
             Operation::Apply => {
                 merkleize(batch, &base, &mut chain, &leaves);
@@ -210,9 +256,24 @@ fn fuzz_family<F: MerkleFamily>(input: &FuzzInput) {
                 }
                 batch = new_batch(&base, &chain);
             }
+            Operation::PruneUnapplied { location } => {
+                // A batch must be merkleized before the base prunes a leaf it updates.
+                merkleize(batch, &base, &mut chain, &leaves);
+                let loc = Location::new(u64::from(*location) % (*base.leaves() + 1));
+                if loc > base.pruning_boundary() {
+                    base.prune(loc).unwrap();
+                }
+                check_overlays(&base, &chain);
+                // Later updates check the base's pruning boundary, so leave no batch forked
+                // before it.
+                base.apply_batch(chain.last().unwrap()).unwrap();
+                chain.clear();
+                batch = new_batch(&base, &chain);
+            }
         }
     }
     merkleize(batch, &base, &mut chain, &leaves);
+    check_overlays(&base, &chain);
 }
 
 fuzz_target!(|input: FuzzInput| {

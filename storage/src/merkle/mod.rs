@@ -19,6 +19,7 @@ mod location;
 pub mod mem;
 pub mod mmb;
 pub mod mmr;
+pub(crate) mod overlay;
 pub mod path;
 mod position;
 pub(crate) mod proof;

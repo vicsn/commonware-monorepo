@@ -17,6 +17,9 @@ mod multi;
 #[path = "../../../storage/src/merkle/proof/range.rs"]
 mod range;
 
+#[path = "../../../storage/src/merkle/overlay.rs"]
+mod overlay;
+
 mod proof {
     pub(crate) use super::{element, multi, range};
 }
