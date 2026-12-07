@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace commonware_verification_qmdb
 
 /-- Trait declaration: [commonware_verification_qmdb::chain::IndexEntry]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 19:0-34:1
+    Source: 'src/../../../storage/src/index/chain.rs', lines 20:0-35:1
     Visibility: public -/
 structure chain.IndexEntry (Self : Type _) (V : Type _) (Self_Key : Type _)
   where
@@ -33,7 +33,7 @@ structure chain.IndexEntry (Self : Type _) (V : Type _) (Self_Key : Type _)
   remove : Self → RustM Unit
 
 /-- Trait declaration: [commonware_verification_qmdb::chain::OverflowMap]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 37:0-49:1
+    Source: 'src/../../../storage/src/index/chain.rs', lines 38:0-50:1
     Visibility: public -/
 structure chain.OverflowMap (Self : Type _) (K : Type _) (V : Type _) where
   is_empty : Self → RustM Bool
@@ -42,7 +42,7 @@ structure chain.OverflowMap (Self : Type _) (K : Type _) (V : Type _) where
   chain : Self → K → RustM (Slice V)
 
 /-- Trait declaration: [commonware_verification_qmdb::chain::Tally]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 52:0-61:1
+    Source: 'src/../../../storage/src/index/chain.rs', lines 53:0-62:1
     Visibility: public -/
 structure chain.Tally (Self : Type _) where
   item_added : Self → RustM Unit
@@ -50,14 +50,14 @@ structure chain.Tally (Self : Type _) where
   key_removed : Self → RustM Unit
 
 /-- [commonware_verification_qmdb::chain::Position]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 65:0-71:1 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 66:0-72:1 -/
 @[discriminant isize]
 inductive chain.Position where
 | Head : chain.Position
 | Overflow : Std.Usize → chain.Position
 
 /-- [commonware_verification_qmdb::chain::State]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 75:0-86:1 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 76:0-87:1 -/
 @[discriminant isize]
 inductive chain.State where
 | NeedNext : Option chain.Position → chain.State
@@ -66,7 +66,7 @@ inductive chain.State where
 | EntryRemoved : chain.State
 
 /-- [commonware_verification_qmdb::chain::Cursor]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 103:0-114:1
+    Source: 'src/../../../storage/src/index/chain.rs', lines 104:0-115:1
     Visibility: public -/
 structure chain.Cursor (V : Type _) (E : Type _) (O : Type _) (M : Type _)
   (Clause2_Key : Type _) where
@@ -76,15 +76,21 @@ structure chain.Cursor (V : Type _) (E : Type _) (O : Type _) (M : Type _)
   state : chain.State
   tally : M
 
+/-- [commonware_verification_qmdb::chain::OverflowValues]
+    Source: 'src/../../../storage/src/index/chain.rs', lines 356:0-361:1 -/
+@[discriminant isize]
+inductive chain.OverflowValues (K : Type _) (V : Type _) (O : Type _) where
+| Pending : O → K → chain.OverflowValues K V O
+| Iter :
+  core.iter.adapters.rev.Rev (core.slice.iter.Iter V) →
+  chain.OverflowValues K V O
+
 /-- [commonware_verification_qmdb::chain::Values]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 349:0-356:1
+    Source: 'src/../../../storage/src/index/chain.rs', lines 350:0-353:1
     Visibility: public -/
 structure chain.Values (K : Type _) (V : Type _) (O : Type _) where
   head : Option V
-  overflow : O
-  key : K
-  rest : Option (Slice V)
-  left : Std.Usize
+  overflow : chain.OverflowValues K V O
 
 /-- [commonware_verification_qmdb::index_formal::harness::Chains]
     Source: 'src/../../../storage/src/index/formal/harness.rs', lines 32:0-34:1 -/

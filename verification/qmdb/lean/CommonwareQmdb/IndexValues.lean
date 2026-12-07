@@ -46,17 +46,21 @@ theorem iv_rev_take_succ (l : List Std.U64) (i : Nat) (h : i < l.length) :
 
 abbrev ValuesInst := Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
 
-def tailOf (v : chain.Values Unit Std.U64 Chains) : List Std.U64 :=
-  match v.rest with
-  | none => (chainsList v.overflow).reverse
-  | some s => (s.val.take v.left.val).reverse
+abbrev nextLoop := chain.Values.next_value_loop (K := Unit)
+  (V := Std.U64) (O := Chains) ValuesInst
 
-def remOf (v : chain.Values Unit Std.U64 Chains) : List Std.U64 := v.head.toList ++ tailOf v
+/-- The overflow values an iterator has left to yield, newest first. -/
+def tailOf : chain.OverflowValues Unit Std.U64 Chains → List Std.U64
+  | .Pending o _ => (chainsList o).reverse
+  | .Iter r => r.iter.slice.val.reverse
 
-def InvV (v : chain.Values Unit Std.U64 Chains) : Prop :=
-  match v.rest with
-  | none => True
-  | some s => v.left.val ≤ s.val.length
+/-- The values an iterator has left to yield. -/
+def remOf (v : chain.Values Unit Std.U64 Chains) : List Std.U64 := v.head.toList ++ tailOf v.overflow
+
+/-- A slice iterator the values iterator holds is never advanced from the front. -/
+def InvO : chain.OverflowValues Unit Std.U64 Chains → Prop
+  | .Pending _ _ => True
+  | .Iter r => r.iter.i = 0
 
 @[step]
 theorem chains_chain_spec (o : Chains) :
@@ -66,55 +70,83 @@ theorem chains_chain_spec (o : Chains) :
 
 @[step]
 theorem values_new_spec (head : Std.U64) (o : Chains) :
-    chain.Values.new ValuesInst (some head) o () ⦃ v => v.overflow = o ∧ InvV v ∧ remOf v = orderM head (chainsList o) ⦄ := by
+    chain.Values.new ValuesInst (some head) o () ⦃ v => InvO v.overflow ∧
+      remOf v = orderM head (chainsList o) ⦄ := by
   unfold chain.Values.new
-  simp [InvV, remOf, tailOf, orderM]
+  simp [InvO, remOf, tailOf, orderM]
 
 @[step]
-theorem values_next_value_spec (v : chain.Values Unit Std.U64 Chains) (hv : InvV v) :
-    chain.Values.next_value ValuesInst v ⦃ r => r.2.overflow = v.overflow ∧ InvV r.2 ∧
+theorem next_loop_spec (ov : chain.OverflowValues Unit Std.U64 Chains) (h : InvO ov) :
+    nextLoop ov ⦃ r => r.iter.i = 0 ∧ r.iter.slice.val.reverse = tailOf ov ⦄ := by
+  cases ov with
+  | Pending o k =>
+    cases k
+    rw [nextLoop, chain.Values.next_value_loop.eq_def]
+    step*
+    simp only [core.slice.Slice.iter, core.iter.traits.iterator.Iterator.rev.trait_default,
+      core.iter.traits.iterator.Iterator.rev.default, bind_ok]
+    rw [chain.Values.next_value_loop.eq_def]
+    simp [tailOf, *]
+  | Iter r =>
+    rw [nextLoop, chain.Values.next_value_loop.eq_def]
+    simp only [InvO] at h
+    simp [tailOf, h]
+
+theorem rev_next_spec (r : core.iter.adapters.rev.Rev (core.slice.iter.Iter Std.U64))
+    (h : r.iter.i = 0) :
+    core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
+      (core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT Std.U64) r
+    ⦃ p => p.2.iter.i = 0 ∧
+      match r.iter.slice.val.reverse with
+      | [] => p.1 = none
+      | x :: xs => p.1 = some x ∧ p.2.iter.slice.val.reverse = xs ⦄ := by
+  rcases r with ⟨⟨s, i⟩⟩
+  simp only at h
+  subst h
+  simp only [core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next,
+    core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT,
+    core.slice.iter.IteratorSliceIter.next_back]
+  by_cases hs : s.val = []
+  · simp [hs]
+  · have hl : 0 < s.val.length := List.length_pos_iff.mpr hs
+    have e : s.val.reverse = s.val.getLast hs :: s.val.dropLast.reverse := by
+      conv_lhs => rw [← List.dropLast_append_getLast hs]
+      simp
+    simp only [hl, _root_.dite_true, e, bind_ok]
+    simp [WP.spec_ok, List.getLast_eq_getElem, List.dropLast_eq_take]
+    rfl
+
+@[step]
+theorem values_next_spec (v : chain.Values Unit Std.U64 Chains) (hv : InvO v.overflow) :
+    chain.Values.next_value ValuesInst v ⦃ r =>
+      InvO r.2.overflow ∧
       match remOf v with
       | [] => r.1 = none
       | x :: xs => r.1 = some x ∧ remOf r.2 = xs ⦄ := by
-  unfold chain.Values.next_value chain.Values.probe
+  unfold chain.Values.next_value
   simp only [core.option.Option.take]
-  rcases v with ⟨head, ov, k, rest, left⟩
+  rcases v with ⟨head, ov⟩
   cases head
-  · cases k; cases rest
-    · simp [core.option.Option.is_none]
-      step*
-      · have hl : x.val.length = 0 := by scalar_tac
-        have : chainsList ov = [] := by rw [← x_post]; exact List.length_eq_zero_iff.mp hl
-        simp [InvV, remOf, tailOf, this]
-      · have hl : x.val.length = i1.val + 1 := by scalar_tac
-        have e : (chainsList ov).reverse = x.val[i1.val] :: (x.val.take i1.val).reverse := by
-          rw [← x_post, ← iv_rev_take_succ _ _ (by omega), ← hl, List.take_length]
-        refine ⟨by simp [InvV]; omega, ?_⟩
-        simp [remOf, tailOf, e, t2_post]
-    · simp [core.option.Option.is_none]
-      step*
-      · simp [InvV, remOf, tailOf]
-      · simp only [InvV] at hv; scalar_tac
-      · simp only [InvV] at hv
-        have hl : left.val = i1.val + 1 := by scalar_tac
-        refine ⟨by simp [InvV]; omega, ?_⟩
-        simp only [remOf, tailOf, hl]
-        rw [iv_rev_take_succ _ _ (by omega)]
-        simp [t2_post]
-  · cases rest <;> simp [InvV, remOf, tailOf] at hv ⊢ <;> exact hv
-
+  · simp only
+    step with next_loop_spec as ⟨r, hr1, hr2⟩
+    step with rev_next_spec as ⟨o, it, hp1, hp2⟩
+    refine ⟨hp1, ?_⟩
+    simp only [remOf, Option.toList, List.nil_append]
+    rw [← hr2]
+    rcases e : r.iter.slice.val.reverse with _ | ⟨x, xs⟩ <;> rw [e] at hp2
+    · exact hp2
+    · exact ⟨hp2.1, by simp [tailOf, hp2.2]⟩
+  · simp [remOf, hv]
 
 theorem values_loop_false (seen : alloc.vec.Vec Std.U64) (v : chain.Values Unit Std.U64 Chains) :
     values_loop seen v false = ok seen := by
   rw [values_loop]; rfl
 
 theorem values_loop_spec (seen : alloc.vec.Vec Std.U64) (v : chain.Values Unit Std.U64 Chains)
-    (hv : InvV v) (hf : seen.val.length + (remOf v).length ≤ Usize.max) :
+    (hv : InvO v.overflow) (hf : seen.val.length + (remOf v).length ≤ Usize.max) :
     values_loop seen v true ⦃ r => r.val = seen.val ++ remOf v ⦄ := by
   rw [values_loop]
   simp only [ite_true]
-  have e : ({ v with key := () } : chain.Values Unit Std.U64 Chains) = v := rfl
-  rw [e]
   rcases hr : remOf v with _ | ⟨x, xs⟩
   all_goals step*
   all_goals (try simp only [hr] at *)
@@ -128,8 +160,6 @@ theorem values_spec (head : Std.U64) (o : Chains) (fits : (chainsList o).length 
     values (some head) o ⦃ r => r.val = orderM head (chainsList o) ⦄ := by
   unfold values
   step*
-  have e : ({ values with key := () } : chain.Values Unit Std.U64 Chains) = values := rfl
-  rw [e]
   step with values_loop_spec
   · simp_all [orderM]
   · simp_all

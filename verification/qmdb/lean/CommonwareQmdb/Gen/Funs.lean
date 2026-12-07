@@ -26,50 +26,63 @@ noncomputable section
 
 namespace commonware_verification_qmdb
 
+/-- Trait implementation: [core::slice::iter::{impl core::iter::traits::double_ended::DoubleEndedIterator<&'_ T> for core::slice::iter::Iter<'a, T>}]
+    Source: '/rustc/library/core/src/slice/iter/macros.rs', lines 431:8-431:56; this code is generated from a macro invocation at: '/rustc/library/core/src/slice/iter.rs', lines 140:0-148:2
+    Name pattern: [core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>] -/
+@[reducible, rust_trait_impl
+  "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>"]
+def
+  core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT
+  (T : Type _) : core.iter.traits.double_ended.DoubleEndedIterator
+  (core.slice.iter.Iter T) T := {
+  iteratorInst := core.iter.traits.iterator.IteratorSliceIter T
+  next_back := core.slice.iter.IteratorSliceIter.next_back
+}
+
 /-- [commonware_verification_qmdb::chain::{impl core::clone::Clone for commonware_verification_qmdb::chain::Position}::clone]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 64:9-64:14
+    Source: 'src/../../../storage/src/index/chain.rs', lines 65:9-65:14
     Visibility: public -/
 def chain.Position.Insts.CoreCloneClone.clone
   (self : chain.Position) : RustM chain.Position := do
   ok self
 
 /-- Trait implementation: [commonware_verification_qmdb::chain::{impl core::clone::Clone for commonware_verification_qmdb::chain::Position}]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 64:9-64:14 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 65:9-65:14 -/
 @[reducible]
 def chain.Position.Insts.CoreCloneClone : core.clone.Clone chain.Position := {
   clone := chain.Position.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [commonware_verification_qmdb::chain::{impl core::marker::Copy for commonware_verification_qmdb::chain::Position}]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 64:16-64:20 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 65:16-65:20 -/
 @[reducible]
 def chain.Position.Insts.CoreMarkerCopy : core.marker.Copy chain.Position := {
   cloneInst := chain.Position.Insts.CoreCloneClone
 }
 
 /-- [commonware_verification_qmdb::chain::{impl core::clone::Clone for commonware_verification_qmdb::chain::State}::clone]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 74:9-74:14
+    Source: 'src/../../../storage/src/index/chain.rs', lines 75:9-75:14
     Visibility: public -/
 def chain.State.Insts.CoreCloneClone.clone
   (self : chain.State) : RustM chain.State := do
   ok self
 
 /-- Trait implementation: [commonware_verification_qmdb::chain::{impl core::clone::Clone for commonware_verification_qmdb::chain::State}]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 74:9-74:14 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 75:9-75:14 -/
 @[reducible]
 def chain.State.Insts.CoreCloneClone : core.clone.Clone chain.State := {
   clone := chain.State.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [commonware_verification_qmdb::chain::{impl core::marker::Copy for commonware_verification_qmdb::chain::State}]
-    Source: 'src/../../../storage/src/index/chain.rs', lines 74:16-74:20 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 75:16-75:20 -/
 @[reducible]
 def chain.State.Insts.CoreMarkerCopy : core.marker.Copy chain.State := {
   cloneInst := chain.State.Insts.CoreCloneClone
 }
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::new]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 121:4-129:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 122:4-130:5
     Visibility: public -/
 def chain.Cursor.new
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
@@ -90,7 +103,7 @@ def chain.Cursor.new
      }, back)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::key]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 133:4-138:5 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 134:4-139:5 -/
 def chain.Cursor.key
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
   (IndexEntryInst : chain.IndexEntry E V Clause2_Key) (OverflowMapInst :
@@ -107,7 +120,7 @@ def chain.Cursor.key
     ok (t, self, back'a)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::set_head]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 142:4-147:5 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 143:4-148:5 -/
 def chain.Cursor.set_head
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
   (IndexEntryInst : chain.IndexEntry E V Clause2_Key) (OverflowMapInst :
@@ -125,7 +138,7 @@ def chain.Cursor.set_head
     ok ({ self with entry := (some entry1) }, back'a)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::take_chain]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 150:4-165:5 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 151:4-166:5 -/
 def chain.Cursor.take_chain
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
   (IndexEntryInst : chain.IndexEntry E V Clause2_Key) (OverflowMapInst :
@@ -167,7 +180,7 @@ def chain.Cursor.take_chain
     ok (len, self, back'a)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::next]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 169:4-204:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 170:4-205:5
     Visibility: public -/
 def chain.Cursor.next
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
@@ -365,7 +378,7 @@ def chain.Cursor.next
     ok (none, self, back'a)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::update]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 208:4-222:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 209:4-223:5
     Visibility: public -/
 def chain.Cursor.update
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
@@ -406,7 +419,7 @@ def chain.Cursor.update
   | chain.State.EntryRemoved => fail panic
 
 /-- [commonware_verification_qmdb::chain::insert_at]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 336:0-342:1 -/
+    Source: 'src/../../../storage/src/index/chain.rs', lines 337:0-343:1 -/
 def chain.insert_at
   {V : Type _} (chain1 : alloc.vec.Vec V) («at» : Std.Usize) (v : V) :
   RustM (alloc.vec.Vec V)
@@ -417,7 +430,7 @@ def chain.insert_at
   else alloc.vec.Vec.insert chain1 «at» v
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::insert]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 226:4-263:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 227:4-264:5
     Visibility: public -/
 def chain.Cursor.insert
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
@@ -509,7 +522,7 @@ def chain.Cursor.insert
     ok ({ self1 with state := chain.State.Done }, back'a)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::delete]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 266:4-302:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 267:4-303:5
     Visibility: public -/
 def chain.Cursor.delete
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
@@ -587,7 +600,7 @@ def chain.Cursor.delete
   | chain.State.EntryRemoved => fail panic
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::take_entry]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 307:4-309:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 308:4-310:5
     Visibility: public -/
 def chain.Cursor.take_entry
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
@@ -602,7 +615,7 @@ def chain.Cursor.take_entry
   ok (o, { self with entry := o1 }, back'a)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Cursor<'a, V, E, O, M, Clause2_Key>}::finish]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 314:4-328:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 315:4-329:5
     Visibility: public -/
 def chain.Cursor.finish
   {V : Type _} {E : Type _} {O : Type _} {M : Type _} {Clause2_Key : Type _}
@@ -658,7 +671,7 @@ def chain.Cursor.finish
         ok ({ self with taken := o1, state := s }, back'a)
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Values<'a, K, V, O>}::new]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 362:4-374:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 367:4-373:5
     Visibility: public -/
 def chain.Values.new
   {K : Type _} {V : Type _} {O : Type _} (OverflowMapInst : chain.OverflowMap O
@@ -668,22 +681,40 @@ def chain.Values.new
   match head with
   | none =>
     let s ← lift (Array.to_slice (Std.Array.empty V))
-    ok { head := none, overflow, key, rest := (some s), left := 0#usize }
-  | some _ => ok { head, overflow, key, rest := none, left := 0#usize }
+    let i ← core.slice.Slice.iter s
+    let r ←
+      core.iter.traits.iterator.Iterator.rev.trait_default
+        (core.iter.traits.iterator.IteratorSliceIter V)
+        (core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT
+        V) i
+    ok { head := none, overflow := (chain.OverflowValues.Iter r) }
+  | some _ =>
+    ok { head, overflow := (chain.OverflowValues.Pending overflow key) }
 
-/-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Values<'a, K, V, O>}::probe]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 395:4-399:5 -/
-def chain.Values.probe
+/-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Values<'a, K, V, O>}::next_value]: loop 0:
+    Source: 'src/../../../storage/src/index/chain.rs', lines 383:8-391:9
+    Visibility: public -/
+@[rust_loop]
+def chain.Values.next_value_loop
   {K : Type _} {V : Type _} {O : Type _} (OverflowMapInst : chain.OverflowMap O
-  K V) (self : chain.Values K V O) :
-  RustM (chain.Values K V O)
+  K V) (ov : chain.OverflowValues K V O) :
+  RustM (core.iter.adapters.rev.Rev (core.slice.iter.Iter V))
   := do
-  let chain1 ← OverflowMapInst.chain self.overflow self.key
-  let i := Slice.len chain1
-  ok { self with rest := (some chain1), left := i }
+  match ov with
+  | chain.OverflowValues.Pending overflow key =>
+    let values ← OverflowMapInst.chain overflow key
+    let i ← core.slice.Slice.iter values
+    let r ←
+      core.iter.traits.iterator.Iterator.rev.trait_default
+        (core.iter.traits.iterator.IteratorSliceIter V)
+        (core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT
+        V) i
+    chain.Values.next_value_loop OverflowMapInst (chain.OverflowValues.Iter r)
+  | chain.OverflowValues.Iter r => ok r
+partial_fixpoint
 
 /-- [commonware_verification_qmdb::chain::{commonware_verification_qmdb::chain::Values<'a, K, V, O>}::next_value]:
-    Source: 'src/../../../storage/src/index/chain.rs', lines 377:4-392:5
+    Source: 'src/../../../storage/src/index/chain.rs', lines 379:4-392:5
     Visibility: public -/
 def chain.Values.next_value
   {K : Type _} {V : Type _} {O : Type _} (OverflowMapInst : chain.OverflowMap O
@@ -693,29 +724,12 @@ def chain.Values.next_value
   let (o, o1) := core.option.Option.take self.head
   match o with
   | none =>
-    let b := core.option.Option.is_none self.rest
-    let (o2, t, t1, o3, i) ←
-      if b
-      then
-        do
-        let self1 ←
-          chain.Values.probe OverflowMapInst { self with head := o1 }
-        ok (self1.head, self1.overflow, self1.key, self1.rest, self1.left)
-      else ok (o1, self.overflow, self.key, self.rest, self.left)
-    if i = 0#usize
-    then
-      ok (none,
-        { head := o2, overflow := t, key := t1, rest := o3, left := i })
-    else
-      let i1 ← i - 1#usize
-      match o3 with
-      | none =>
-        ok (none,
-          { head := o2, overflow := t, key := t1, rest := none, left := i1 })
-      | some chain1 =>
-        let t2 ← Slice.index_usize chain1 i1
-        ok (some t2,
-          { head := o2, overflow := t, key := t1, rest := o3, left := i1 })
+    let values ← chain.Values.next_value_loop OverflowMapInst self.overflow
+    let (o2, values1) ←
+      core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
+        (core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT
+        V) values
+    ok (o2, { head := o1, overflow := (chain.OverflowValues.Iter values1) })
   | some _ => ok (o, { self with head := o1 })
 
 /-- [commonware_verification_qmdb::index_formal::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::harness::Chains}::chain]:
@@ -790,7 +804,7 @@ def index_formal.harness.values_loop
     let (o, values1) ←
       chain.Values.next_value
         index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-        { values with key := () }
+        values
     match o with
     | none => index_formal.harness.values_loop seen values1 false
     | some value =>
@@ -809,8 +823,7 @@ def index_formal.harness.values
     chain.Values.new
       index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       head overflow ()
-  index_formal.harness.values_loop (alloc.vec.Vec.new Std.U64)
-    { values with key := () } true
+  index_formal.harness.values_loop (alloc.vec.Vec.new Std.U64) values true
 
 /-- [commonware_verification_qmdb::index_formal::harness::chains]:
     Source: 'src/../../../storage/src/index/formal/harness.rs', lines 73:0-79:1 -/

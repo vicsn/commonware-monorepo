@@ -88,7 +88,7 @@ impl<T: Translator, V: Send + Sync> Index<T, V> {
 
     /// Returns an iterator over the values associated with the translated key `k`, given that
     /// key's inline (head) value.
-    const fn values<'a>(&'a self, k: &T::Key, head: &'a V) -> Values<'a, T::Key, V, T> {
+    fn values<'a>(&'a self, k: &T::Key, head: &'a V) -> Values<'a, T::Key, V, T> {
         Values::new(Some(head), &self.overflow, *k)
     }
 

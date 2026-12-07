@@ -13,6 +13,7 @@
 #![allow(clippy::option_if_let_else, clippy::len_zero)]
 
 use alloc::vec::Vec;
+use core::{iter::Rev, slice};
 
 /// An occupied entry in an index's map, abstracting over the hash- and tree-map entry types so
 /// the shared [Cursor] can operate on either.
@@ -348,53 +349,45 @@ fn insert_at<V>(chain: &mut Vec<V>, at: usize, v: V) {
 /// that consume just the first value (e.g. existence checks) never touch the overflow map.
 pub struct Values<'a, K, V, O: OverflowMap<K, V>> {
     head: Option<&'a V>,
-    overflow: &'a O,
-    key: K,
-    // The key's overflow values once probed, and how many of them remain to visit.
-    rest: Option<&'a [V]>,
-    left: usize,
+    overflow: OverflowValues<'a, K, V, O>,
+}
+
+/// The overflow portion of a [Values] iterator.
+enum OverflowValues<'a, K, V, O: OverflowMap<K, V>> {
+    /// The overflow map has not been probed yet.
+    Pending { overflow: &'a O, key: K },
+    /// Iterating the key's overflow values (an empty iterator when the key has none).
+    Iter(Rev<slice::Iter<'a, V>>),
 }
 
 impl<'a, K, V, O: OverflowMap<K, V>> Values<'a, K, V, O> {
     /// Creates a [Values] iterator from a key's optional inline value and the index's overflow
     /// map. If `head` is `None` (the key is absent), the iterator is empty and the overflow map
     /// is never probed.
-    pub const fn new(head: Option<&'a V>, overflow: &'a O, key: K) -> Self {
-        let chain: Option<&'a [V]> = match head {
-            Some(_) => None,
-            None => Some(&[]),
+    pub fn new(head: Option<&'a V>, overflow: &'a O, key: K) -> Self {
+        let overflow = match head {
+            Some(_) => OverflowValues::Pending { overflow, key },
+            None => OverflowValues::Iter([].iter().rev()),
         };
-        Self {
-            head,
-            overflow,
-            key,
-            rest: chain,
-            left: 0,
-        }
+        Self { head, overflow }
     }
 
     /// The next value, or `None` past the last one.
+    ///
+    /// The index implements `Iterator` with it outside this file: Aeneas translates an `Iterator`
+    /// implementation with a `rev` field, which the `Iterator` of its Lean library lacks.
     pub fn next_value(&mut self) -> Option<&'a V> {
         if let Some(head) = self.head.take() {
             return Some(head);
         }
-        if self.rest.is_none() {
-            self.probe();
+        loop {
+            match &mut self.overflow {
+                OverflowValues::Pending { overflow, key } => {
+                    let values = overflow.chain(key);
+                    self.overflow = OverflowValues::Iter(values.iter().rev());
+                }
+                OverflowValues::Iter(values) => return values.next(),
+            }
         }
-        if self.left == 0 {
-            return None;
-        }
-        self.left -= 1;
-        match self.rest {
-            Some(chain) => Some(&chain[self.left]),
-            None => None,
-        }
-    }
-
-    /// Probes the overflow map for the key's overflow values.
-    fn probe(&mut self) {
-        let chain = self.overflow.chain(&self.key);
-        self.left = chain.len();
-        self.rest = Some(chain);
     }
 }
