@@ -20,6 +20,9 @@
 //! which is all the rules above depend on. The rest of what the methods do, such as the entries
 //! and skips each spends, is proved in Lean as lemmas of the claim.
 
+// One branch per way a driver stops keeps the harness beside the rules above.
+#![allow(clippy::if_same_then_else)]
+
 #[path = "formal/claims.rs"]
 pub(crate) mod claims;
 #[path = "formal/harness.rs"]

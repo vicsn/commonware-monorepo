@@ -205,7 +205,7 @@ struct ScalarQuad<'a> {
 impl ScalarQuad<'_> {
     /// Returns shards `x` and `y`, for `x != y`.
     #[inline(always)]
-    fn pair(&mut self, x: usize, y: usize) -> (&mut Shard, &mut Shard) {
+    const fn pair(&mut self, x: usize, y: usize) -> (&mut Shard, &mut Shard) {
         if x < y {
             let (head, tail) = self.shards.split_at_mut(y);
             (&mut *head[x], &mut *tail[0])

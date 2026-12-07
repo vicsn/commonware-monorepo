@@ -339,7 +339,7 @@ fn mark_missing<R: Received>(erasures: &mut [GfElement], received: &R, start: us
 }
 
 /// Sets `erasures[start..end]` to one.
-fn fill_ones(erasures: &mut [GfElement], start: usize, end: usize) {
+const fn fill_ones(erasures: &mut [GfElement], start: usize, end: usize) {
     let mut i = start;
     while i < end {
         erasures[i] = 1;
@@ -427,7 +427,7 @@ fn known_positions<R: Received>(
 }
 
 /// Sets `erasures[i]` to the negated sum of `log[i ^ j]` over the known positions `j`.
-fn direct_sums(erasures: &mut [GfElement], known: &[usize], log: &Log) {
+const fn direct_sums(erasures: &mut [GfElement], known: &[usize], log: &Log) {
     let mut i = 0;
     while i < erasures.len() {
         // At most DIRECT_EVALUATION_LIMIT terms fit comfortably in u32.

@@ -32,7 +32,7 @@ pub(crate) fn fwht(data: &mut [GfElement], m_truncated: usize) {
 /// Returns the distance of the first layer that was not applied: `data.len() / 2` if
 /// `log2(data.len())` is odd and `data.len()` otherwise.
 #[inline(always)]
-fn fwht_passes(data: &mut [GfElement], m_truncated: usize) -> usize {
+const fn fwht_passes(data: &mut [GfElement], m_truncated: usize) -> usize {
     // A radix-8 pass (`fwht_8`) is slightly faster on x86 (AMD Ryzen 5 3600) but slower on ARM
     // (Apple silicon M1). A radix-16 pass (`fwht_16`) is always slower. See branch
     // AndersTrier/FWHT_8_and_16.
@@ -58,7 +58,7 @@ fn fwht_passes(data: &mut [GfElement], m_truncated: usize) -> usize {
 
 /// Applies the radix-2 layer at distance `dist`.
 #[inline(always)]
-fn fwht_last_layer(data: &mut [GfElement], m_truncated: usize, dist: usize) {
+const fn fwht_last_layer(data: &mut [GfElement], m_truncated: usize, dist: usize) {
     let mut r = 0;
     while r < m_truncated {
         let mut i = r;
@@ -85,7 +85,7 @@ const fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
 ///
 /// `offset + 3 * dist` must fit in a `u16`.
 #[inline(always)]
-fn fwht_4(data: &mut [GfElement], offset: u16, dist: u16) {
+const fn fwht_4(data: &mut [GfElement], offset: u16, dist: u16) {
     // Indices. u16 arithmetic keeps each index below GF_ORDER (u16::MAX + 1), so bounds
     // checks can be elided when `data.len() == GF_ORDER`.
     let i0 = offset as usize;
@@ -114,7 +114,7 @@ const fn mul_mod(a: GfElement, b: GfElement) -> GfElement {
 /// Multiplies each entry of `data` by the entry of `kernel` at the same position, modulo
 /// `GF_MODULUS`, over the positions both have.
 #[inline(always)]
-fn scale(data: &mut [GfElement], kernel: &[GfElement]) {
+const fn scale(data: &mut [GfElement], kernel: &[GfElement]) {
     let count = if data.len() < kernel.len() {
         data.len()
     } else {
@@ -156,7 +156,7 @@ const fn log2(n: usize) -> u32 {
 }
 
 /// Copies the first `kernel.len()` entries of `log` to `kernel`.
-fn copy_logarithms(kernel: &mut [GfElement], log: &Log) {
+const fn copy_logarithms(kernel: &mut [GfElement], log: &Log) {
     let mut i = 0;
     while i < kernel.len() {
         kernel[i] = log[i];
@@ -165,7 +165,7 @@ fn copy_logarithms(kernel: &mut [GfElement], log: &Log) {
 }
 
 /// Rotates every entry of `kernel` right by `shift` bits.
-fn rotate_entries(kernel: &mut [GfElement], shift: u32) {
+const fn rotate_entries(kernel: &mut [GfElement], shift: u32) {
     let mut i = 0;
     while i < kernel.len() {
         kernel[i] = kernel[i].rotate_right(shift);

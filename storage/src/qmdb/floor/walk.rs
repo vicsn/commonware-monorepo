@@ -53,7 +53,7 @@ impl Walk {
     /// The number of leading `candidates`, the ascending locations of active updates, that the
     /// walk's remaining entries and skips let it reach. A policy may stop the walk before it
     /// decides them all.
-    pub(crate) fn reachable(&self, candidates: &[u64]) -> usize {
+    pub(crate) const fn reachable(&self, candidates: &[u64]) -> usize {
         let (mut floor, mut skips) = (self.floor, self.skips);
         let mut count = 0;
         while count < candidates.len() && count < self.entries {

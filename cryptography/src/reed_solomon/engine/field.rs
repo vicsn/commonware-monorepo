@@ -1,7 +1,7 @@
 //! Arithmetic of GF(2^16): the constants, the logarithm tables and multiplication.
 //!
 //! This file has no imports. `verification/reed_solomon` compiles it unchanged and proves in
-//! Lean that these functions compute the field GF(2)[x] / [`GF_POLYNOMIAL`]. See
+//! Lean that these functions compute the field `GF(2)[x]` / [`GF_POLYNOMIAL`]. See
 //! `reed_solomon/formal.rs` for the claims.
 
 /// Size of Galois field element [`GfElement`] in bits.

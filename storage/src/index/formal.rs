@@ -21,7 +21,8 @@
     clippy::option_if_let_else,
     clippy::manual_map,
     clippy::single_match,
-    clippy::len_zero
+    clippy::len_zero,
+    clippy::manual_unwrap_or_default
 )]
 
 #[path = "formal/claims.rs"]
