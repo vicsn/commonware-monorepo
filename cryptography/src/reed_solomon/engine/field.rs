@@ -63,6 +63,14 @@ pub type Log = [GfElement; GF_ORDER];
 /// [`Scalar`]: crate::reed_solomon::engine::Scalar
 pub type Mul16Entry = [[GfElement; 16]; 4];
 
+/// Used by all [`Engine`] implementations for FFT and IFFT.
+///
+/// Holds the logarithms of the butterfly coefficients. A `GF_MODULUS` entry encodes a zero
+/// coefficient.
+///
+/// [`Engine`]: crate::reed_solomon::engine
+pub type Skew = [GfElement; GF_MODULUS as usize];
+
 /// Addition modulo 65535, allowing both 0 and 65535 to represent zero.
 #[inline(always)]
 pub(crate) const fn add_mod(x: GfElement, y: GfElement) -> GfElement {
@@ -202,4 +210,75 @@ pub(crate) const fn mul16_add_chunk(
         x[i + SHARD_CHUNK_BYTES / 2] ^= (prod >> 8) as u8;
         i += 1;
     }
+}
+
+/// Writes to `basis` the elements of the Cantor basis after the first: entry `i` is
+/// `1 << (i + 1)`.
+const fn fill_skew_basis(basis: &mut [GfElement; GF_BITS - 1]) {
+    let mut i = 0;
+    while i < GF_BITS - 1 {
+        basis[i] = 1 << (i + 1);
+        i += 1;
+    }
+}
+
+/// Writes to `skew` the coefficients of layer `m`, as elements: entry `j + 2^m - 1`, for `j` a
+/// multiple of `2^(m + 1)`, is the XOR of `basis[i]` over the set bits `i + 1` of `j`.
+const fn fill_skew_layer(skew: &mut Skew, basis: &[GfElement; GF_BITS - 1], m: usize) {
+    let step: usize = 1 << (m + 1);
+
+    skew[(1 << m) - 1] = 0;
+
+    let mut i = m;
+    while i < GF_BITS - 1 {
+        let s: usize = 1 << (i + 1);
+        let mut j = (1 << m) - 1;
+        while j < s {
+            skew[j + s] = skew[j] ^ basis[i];
+            j += step;
+        }
+        i += 1;
+    }
+}
+
+/// Replaces each `basis[i]` after entry `m` by `basis[i] * (basis[i] + 1)`, divided by the same
+/// product for `basis[m]`. Entry `m` is left holding the logarithm of that divisor's inverse.
+const fn advance_skew_basis(basis: &mut [GfElement; GF_BITS - 1], m: usize, exp: &Exp, log: &Log) {
+    let product = mul(basis[m], log[(basis[m] ^ 1) as usize], exp, log);
+    basis[m] = GF_MODULUS - log[product as usize];
+
+    let mut i = m + 1;
+    while i < GF_BITS - 1 {
+        let sum = add_mod(log[(basis[i] ^ 1) as usize], basis[m]);
+        basis[i] = mul(basis[i], sum, exp, log);
+        i += 1;
+    }
+}
+
+/// Replaces each element in `skew` by its logarithm.
+const fn fill_skew_logarithms(skew: &mut Skew, log: &Log) {
+    let mut i = 0;
+    while i < GF_MODULUS as usize {
+        let element = skew[i];
+        skew[i] = log[element as usize];
+        i += 1;
+    }
+}
+
+/// Fills [`Skew`], the logarithms of the FFT butterfly coefficients, from [`Exp`] and [`Log`].
+///
+/// A zero coefficient is stored as `GF_MODULUS`, the logarithm [`Log`] assigns to zero. Entry
+/// `GF_ORDER / 2 - 1` is only read, so `skew` must start zeroed.
+pub(crate) const fn fill_skew(skew: &mut Skew, exp: &Exp, log: &Log) {
+    let mut basis = [0; GF_BITS - 1];
+    fill_skew_basis(&mut basis);
+
+    let mut m = 0;
+    while m < GF_BITS - 1 {
+        fill_skew_layer(skew, &basis, m);
+        advance_skew_basis(&mut basis, m, exp, log);
+        m += 1;
+    }
+
+    fill_skew_logarithms(skew, log);
 }

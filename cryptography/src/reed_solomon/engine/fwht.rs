@@ -1,6 +1,8 @@
 //! Fast Walsh-Hadamard transform modulo `GF_MODULUS`, used by `eval_poly` and the Walsh tables.
+//!
+//! This file depends only on `field.rs`. `verification/reed_solomon` compiles it unchanged.
 
-use crate::reed_solomon::engine::{GF_ORDER, GfElement, utils};
+use super::field::{GF_BITS, GF_ORDER, GfElement, Log, add_mod, sub_mod};
 
 /// Decimation in time (DIT) Fast Walsh-Hadamard Transform modulo `GF_MODULUS`.
 ///
@@ -16,39 +18,65 @@ pub(crate) fn fwht(data: &mut [GfElement], m_truncated: usize) {
     assert!(data.len().is_power_of_two() && data.len() <= GF_ORDER);
     assert!(m_truncated <= data.len());
 
+    let dist = fwht_passes(data, m_truncated);
+
+    // An odd log2(data.len()) leaves one radix-2 layer at dist == data.len() / 2.
+    if dist < data.len() {
+        fwht_last_layer(data, m_truncated, dist);
+    }
+}
+
+/// Applies the radix-2 layers at distances `1` up to `data.len() / 2` or `data.len() / 4`, two
+/// per pass.
+///
+/// Returns the distance of the first layer that was not applied: `data.len() / 2` if
+/// `log2(data.len())` is odd and `data.len()` otherwise.
+#[inline(always)]
+fn fwht_passes(data: &mut [GfElement], m_truncated: usize) -> usize {
     // A radix-8 pass (`fwht_8`) is slightly faster on x86 (AMD Ryzen 5 3600) but slower on ARM
     // (Apple silicon M1). A radix-16 pass (`fwht_16`) is always slower. See branch
     // AndersTrier/FWHT_8_and_16.
     let mut dist = 1;
     let mut dist4 = 4;
     while dist4 <= data.len() {
-        for r in (0..m_truncated).step_by(dist4) {
-            for offset in r..r + dist {
+        let mut r = 0;
+        while r < m_truncated {
+            let end = r + dist;
+            let mut offset = r;
+            while offset != end {
                 fwht_4(data, offset as u16, dist as u16);
+                offset += 1;
             }
+            r += dist4;
         }
 
         dist = dist4;
         dist4 <<= 2;
     }
+    dist
+}
 
-    // An odd log2(data.len()) leaves one radix-2 layer at dist == data.len() / 2.
-    if dist < data.len() {
-        for r in (0..m_truncated).step_by(2 * dist) {
-            for i in r..r + dist {
-                let (sum, difference) = fwht_2(data[i], data[i + dist]);
-                data[i] = sum;
-                data[i + dist] = difference;
-            }
+/// Applies the radix-2 layer at distance `dist`.
+#[inline(always)]
+fn fwht_last_layer(data: &mut [GfElement], m_truncated: usize, dist: usize) {
+    let mut r = 0;
+    while r < m_truncated {
+        let mut i = r;
+        while i < r + dist {
+            let (sum, difference) = fwht_2(data[i], data[i + dist]);
+            data[i] = sum;
+            data[i + dist] = difference;
+            i += 1;
         }
+        r += 2 * dist;
     }
 }
 
 /// Returns `(a + b, a - b)` modulo `GF_MODULUS`.
 #[inline(always)]
 const fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
-    let sum = utils::add_mod(a, b);
-    let dif = utils::sub_mod(a, b);
+    let sum = add_mod(a, b);
+    let dif = sub_mod(a, b);
     (sum, dif)
 }
 
@@ -60,10 +88,10 @@ const fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
 fn fwht_4(data: &mut [GfElement], offset: u16, dist: u16) {
     // Indices. u16 arithmetic keeps each index below GF_ORDER (u16::MAX + 1), so bounds
     // checks can be elided when `data.len() == GF_ORDER`.
-    let i0 = usize::from(offset);
-    let i1 = usize::from(offset + dist);
-    let i2 = usize::from(offset + dist * 2);
-    let i3 = usize::from(offset + dist * 3);
+    let i0 = offset as usize;
+    let i1 = (offset + dist) as usize;
+    let i2 = (offset + dist * 2) as usize;
+    let i3 = (offset + dist * 3) as usize;
 
     let (s0, d0) = fwht_2(data[i0], data[i1]);
     let (s1, d1) = fwht_2(data[i2], data[i3]);
@@ -74,6 +102,98 @@ fn fwht_4(data: &mut [GfElement], offset: u16, dist: u16) {
     data[i1] = s3;
     data[i2] = d2;
     data[i3] = d3;
+}
+
+/// Returns `a * b` modulo `GF_MODULUS`, allowing both 0 and 65535 to represent zero.
+#[inline(always)]
+const fn mul_mod(a: GfElement, b: GfElement) -> GfElement {
+    let product = a as u32 * b as u32;
+    add_mod(product as GfElement, (product >> GF_BITS) as GfElement)
+}
+
+/// Multiplies each entry of `data` by the entry of `kernel` at the same position, modulo
+/// `GF_MODULUS`, over the positions both have.
+#[inline(always)]
+fn scale(data: &mut [GfElement], kernel: &[GfElement]) {
+    let count = if data.len() < kernel.len() {
+        data.len()
+    } else {
+        kernel.len()
+    };
+    let mut i = 0;
+    while i < count {
+        data[i] = mul_mod(data[i], kernel[i]);
+        i += 1;
+    }
+}
+
+/// Transforms `data`, multiplies it pointwise by `kernel` and transforms it again.
+///
+/// When `kernel` is the transform of a table `t`, entry `i` of the result is `data.len()` times
+/// the sum over `j` of `data[j] * t[i ^ j]`, modulo `GF_MODULUS`. Entries at and after
+/// `truncated_size` must be zero.
+///
+/// # Panics
+///
+/// If `data.len()` is not a power of two no larger than `GF_ORDER`, or
+/// `truncated_size > data.len()`.
+#[inline(always)]
+pub(crate) fn convolve(data: &mut [GfElement], truncated_size: usize, kernel: &[GfElement]) {
+    fwht(data, truncated_size);
+    scale(data, kernel);
+    fwht(data, data.len());
+}
+
+/// Returns `log2(n)` for a power of two `n`.
+const fn log2(n: usize) -> u32 {
+    let mut shift = 0;
+    let mut rest = n;
+    while rest > 1 {
+        rest >>= 1;
+        shift += 1;
+    }
+    shift
+}
+
+/// Copies the first `kernel.len()` entries of `log` to `kernel`.
+fn copy_logarithms(kernel: &mut [GfElement], log: &Log) {
+    let mut i = 0;
+    while i < kernel.len() {
+        kernel[i] = log[i];
+        i += 1;
+    }
+}
+
+/// Rotates every entry of `kernel` right by `shift` bits.
+fn rotate_entries(kernel: &mut [GfElement], shift: u32) {
+    let mut i = 0;
+    while i < kernel.len() {
+        kernel[i] = kernel[i].rotate_right(shift);
+        i += 1;
+    }
+}
+
+/// Writes the kernel with which [`convolve`] sums logarithms over `n = kernel.len()`
+/// positions: the transform of `log[..n]` with entry zero replaced by zero, scaled by `n^-1`
+/// modulo `GF_MODULUS`.
+///
+/// The unnormalized transform applied twice multiplies by `n`, so with this kernel entry `i`
+/// of [`convolve`] is the sum over `j != i` of `data[j] * log[i ^ j]`. Multiplying by `2^j`
+/// modulo `2^16 - 1` rotates left by `j` bits, so the scale is a right rotation by `log2(n)`.
+/// `GF_ORDER` is one modulo `GF_MODULUS` and needs none.
+///
+/// # Panics
+///
+/// If `kernel.len()` is not a power of two no larger than `GF_ORDER`.
+pub(crate) fn fill_log_walsh(kernel: &mut [GfElement], log: &Log) {
+    copy_logarithms(kernel, log);
+    kernel[0] = 0;
+    fwht(kernel, kernel.len());
+
+    let shift = log2(kernel.len());
+    if shift < GF_BITS as u32 {
+        rotate_entries(kernel, shift);
+    }
 }
 
 #[cfg(test)]

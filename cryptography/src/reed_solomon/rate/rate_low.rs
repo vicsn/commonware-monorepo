@@ -1,16 +1,15 @@
+pub(crate) use super::schedule::DIRECT_EVALUATION_LIMIT;
 use crate::reed_solomon::{
     DecoderResult, EncoderResult, Error, Plan,
-    engine::{self, Engine, GF_MODULUS, GF_ORDER, GfElement, SHARD_CHUNK_BYTES, tables},
-    rate::{DecoderWork, EncoderWork, Rate, RateDecoder, RateEncoder},
+    engine::{Engine, GF_ORDER, GfElement, tables},
+    rate::{
+        DecoderWork, EncoderWork, Rate, RateDecoder, RateEncoder, engine_work::EngineWork, schedule,
+    },
 };
 #[cfg(not(feature = "std"))]
 use alloc::vec;
 use core::marker::PhantomData;
 use fixedbitset::FixedBitSet;
-
-/// Largest decoding domain that `with_erasures` evaluates directly, bounding the quadratic
-/// calculation and its stack storage.
-pub(crate) const DIRECT_EVALUATION_LIMIT: usize = 32;
 
 /// Evaluate the log erasure locator for each position below `end` and pass those entries to
 /// `f`, where `end = original_count.next_power_of_two() + recovery_count`.
@@ -38,29 +37,12 @@ pub(crate) fn with_erasures<E: Engine, T>(
 /// `erasures.len()` is the domain end `original_count.next_power_of_two() + recovery_count` and
 /// must not exceed [`DIRECT_EVALUATION_LIMIT`].
 fn eval_direct(erasures: &mut [GfElement], original_count: usize, received: &FixedBitSet) {
-    let chunk_size = original_count.next_power_of_two();
-    let mut known = [0; DIRECT_EVALUATION_LIMIT];
-    let mut count = 0;
-    for i in 0..erasures.len() {
-        // Padded original positions are known zeros, even though no shard was received.
-        if received[i] || (original_count..chunk_size).contains(&i) {
-            known[count] = i;
-            count += 1;
-        }
-    }
-
-    // The product over the nonzero field elements is one. The erased-position
-    // product is therefore the reciprocal of the known-position product.
-    let log = &tables::get_exp_log().log;
-    for (i, erasure) in erasures.iter_mut().enumerate() {
-        // At most DIRECT_EVALUATION_LIMIT terms fit comfortably in u32.
-        let mut sum = 0u32;
-        for &j in &known[..count] {
-            // log[0] is GF_MODULUS, so the self term vanishes modulo GF_MODULUS.
-            sum += u32::from(log[i ^ j]);
-        }
-        *erasure = GF_MODULUS - (sum % u32::from(GF_MODULUS)) as GfElement;
-    }
+    schedule::locator_direct(
+        erasures,
+        original_count,
+        received,
+        &tables::get_exp_log().log,
+    );
 }
 
 /// Write the log erasure locator for each position in `erasures[..end]` with Walsh
@@ -78,21 +60,12 @@ pub(crate) fn eval_walsh<E: Engine>(
     recovery_count: usize,
     received: &FixedBitSet,
 ) {
-    let chunk_size = original_count.next_power_of_two();
-    let end = chunk_size + recovery_count;
-
     // Every position at and after `end` is erased. For each `i`, the values `i ^ j` with
     // `j != i` cover every nonzero field element, whose product is one. So evaluate the
     // known positions, which lie below `end`, and negate the logarithm.
-    for i in 0..end {
-        if received[i] || (original_count..chunk_size).contains(&i) {
-            erasures[i] = 1;
-        }
-    }
+    let end = schedule::indicator_low(erasures, original_count, recovery_count, received);
     super::eval_locator::<E>(erasures, end);
-    for value in &mut erasures[..end] {
-        *value = GF_MODULUS - *value;
-    }
+    schedule::negate_logs(erasures, end);
 }
 
 /// Reed-Solomon encoder/decoder generator using only low rate.
@@ -139,33 +112,9 @@ impl<E: Engine> RateEncoder<E> for LowRateEncoder<E> {
     }
 
     fn encode(&mut self) -> Result<EncoderResult<'_>, Error> {
-        let (mut work, original_count, recovery_count) = self.work.encode_begin()?;
-        let chunk_size = original_count.next_power_of_two();
-        let engine = &self.engine;
-
-        // Zero-pad the originals to `chunk_size` and IFFT them.
-        work.zero(original_count..chunk_size);
-        engine.ifft(&mut work, 0, chunk_size, original_count, 0);
-
-        // Copy the IFFT result into each remaining chunk.
-        let mut chunk_start = chunk_size;
-        while chunk_start < recovery_count {
-            work.copy_within(0, chunk_start, chunk_size);
-            chunk_start += chunk_size;
-        }
-
-        // FFT each full chunk.
-        let mut chunk_start = 0;
-        while chunk_start + chunk_size <= recovery_count {
-            engine::fft_skew_end(engine, &mut work, chunk_start, chunk_size, chunk_size);
-            chunk_start += chunk_size;
-        }
-
-        // FFT the final partial chunk.
-        let last_count = recovery_count % chunk_size;
-        if last_count > 0 {
-            engine::fft_skew_end(engine, &mut work, chunk_start, chunk_size, last_count);
-        }
+        let (work, original_count, recovery_count) = self.work.encode_begin()?;
+        let mut work = EngineWork::new(&self.engine, work);
+        schedule::encode_low(&mut work, original_count, recovery_count);
 
         self.work.undo_last_chunk_encoding();
 
@@ -334,8 +283,7 @@ impl<E: Engine> LowRateDecoder<E> {
         if let Some(plan) = plan {
             self.work.validate_plan(plan, false)?;
         }
-        let Some((mut work, original_count, recovery_count, received)) =
-            self.work.decode_begin()?
+        let Some((work, original_count, recovery_count, received)) = self.work.decode_begin()?
         else {
             // Every original was provided: nothing to reconstruct. Clear the received state and
             // report nothing.
@@ -343,61 +291,19 @@ impl<E: Engine> LowRateDecoder<E> {
             return Ok(None);
         };
 
-        let chunk_size = original_count.next_power_of_two();
-        let recovery_end = chunk_size + recovery_count;
-        let work_count = work.len();
-
         // Take the erasure locators from the plan, or evaluate them with `with_erasures`.
         // `with_erasures` lends coefficients from its own scratch buffer, so the rest of decoding
         // is a closure over either those or the plan's coefficients.
+        let mut work = EngineWork::new(&self.engine, work);
         let mut decode = |erasures: &[GfElement]| {
-            // Multiply received shards by their erasure locators and zero everything else:
-            //
-            // work[               .. original_count] = original * erasures
-            // work[original_count .. chunk_size    ] = 0
-            // work[chunk_size     .. recovery_end  ] = recovery * erasures
-            // work[recovery_end   ..               ] = 0
-            for i in 0..original_count {
-                if received[i] {
-                    self.engine.mul(&mut work[i], erasures[i]);
-                } else {
-                    work[i].fill([0; SHARD_CHUNK_BYTES]);
-                }
-            }
-            work.zero(original_count..chunk_size);
-            for i in chunk_size..recovery_end {
-                if received[i] {
-                    self.engine.mul(&mut work[i], erasures[i]);
-                } else {
-                    work[i].fill([0; SHARD_CHUNK_BYTES]);
-                }
-            }
-            work.zero(recovery_end..);
-
-            // Take the formal derivative between an IFFT and an FFT.
-            self.engine.ifft(&mut work, 0, work_count, recovery_end, 0);
-            engine::formal_derivative(&mut work);
-            self.engine.fft(&mut work, 0, work_count, recovery_end, 0);
-
-            // Reveal the missing originals by scaling them by the inverse locator.
-            for i in 0..original_count {
-                if !received[i] {
-                    self.engine.mul(&mut work[i], GF_MODULUS - erasures[i]);
-                }
-            }
-
-            // When the caller passed `compute_recovery = true` to `decode`, reveal the missing
-            // recovery shards at `work[chunk_size..recovery_end]`. Scale them by the inverse
-            // locator so they hold the canonical recovery values, mirroring the reveal of the
-            // originals above. This lets `RecoveryDecoderResult::recovery` return them without a
-            // separate re-encode.
-            if compute_recovery {
-                for i in chunk_size..recovery_end {
-                    if !received[i] {
-                        self.engine.mul(&mut work[i], GF_MODULUS - erasures[i]);
-                    }
-                }
-            }
+            schedule::decode_low(
+                &mut work,
+                original_count,
+                recovery_count,
+                erasures,
+                received,
+                compute_recovery,
+            );
         };
         match plan {
             Some(plan) => decode(plan.coefficients()),
@@ -456,7 +362,10 @@ impl<E: Engine> LowRateDecoder<E> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::reed_solomon::{engine::Scalar, test_util};
+    use crate::reed_solomon::{
+        engine::{GF_MODULUS, Scalar},
+        test_util,
+    };
     use commonware_macros::test_group;
     use commonware_utils::test_rng;
     use rand::RngExt as _;

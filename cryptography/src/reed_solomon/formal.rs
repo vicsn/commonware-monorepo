@@ -11,8 +11,13 @@
 //! - [`claims`]: the claims. An auditor reads all of it.
 //! - [`reference`]: the textbook definitions the claims compare production with: multiplication
 //!   of polynomials over GF(2) modulo `GF_POLYNOMIAL`, and the change from Cantor-basis
-//!   coordinates to polynomial coefficients. An auditor reads all of it.
+//!   coordinates to polynomial coefficients, and the polynomials vanishing on the spans of the
+//!   first basis elements. An auditor reads all of it.
 //! - [`harness`]: plumbing that builds production's tables for the claims. It adds no assumption.
+//! - [`model`]: shards of one field element each, on which the schedules of
+//!   `engine/transform.rs` run as they do on production's chunks.
+//! - [`model_rate`]: the same shards as the work buffer of the encoding and decoding schedules
+//!   of `rate/schedule.rs`.
 //!
 //! The tests run every claim on production's functions.
 
@@ -25,6 +30,10 @@
 pub(crate) mod claims;
 #[path = "formal/harness.rs"]
 pub(crate) mod harness;
+#[path = "formal/model.rs"]
+pub(crate) mod model;
+#[path = "formal/model_rate.rs"]
+pub(crate) mod model_rate;
 #[path = "formal/reference.rs"]
 pub(crate) mod reference;
 

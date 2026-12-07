@@ -1,6 +1,6 @@
 //! Owned shard storage and mutable shard views, laid out as flat arrays of chunks.
 
-use crate::reed_solomon::engine::SHARD_CHUNK_BYTES;
+use crate::reed_solomon::engine::{SHARD_CHUNK_BYTES, transform::ShardXor, utils};
 #[cfg(not(feature = "std"))]
 use alloc::vec::Vec;
 use core::ops::{Bound, Index, IndexMut, Range, RangeBounds};
@@ -318,6 +318,33 @@ impl ShardsRefMut<'_> {
         } else {
             let (head, tail) = self.data.split_at_mut(x);
             (&mut tail[..count], &mut head[y..y + count])
+        }
+    }
+}
+
+impl ShardXor for ShardsRefMut<'_> {
+    #[inline(always)]
+    fn shard_count(&self) -> usize {
+        self.shard_count
+    }
+
+    #[inline(always)]
+    fn xor_within(&mut self, x: usize, y: usize, count: usize) {
+        utils::xor_within(self, x, y, count);
+    }
+
+    #[inline(always)]
+    fn xor_leaf(&mut self, base: usize) {
+        let (a, b, c, d) = self.dist4_mut(base, 1);
+        for (((a, b), c), d) in a.iter_mut().zip(b).zip(c).zip(d) {
+            for j in 0..SHARD_CHUNK_BYTES {
+                let bj = b[j];
+                let cj = c[j];
+                let dj = d[j];
+                a[j] ^= bj ^ cj;
+                b[j] = bj ^ dj;
+                c[j] = cj ^ dj;
+            }
         }
     }
 }

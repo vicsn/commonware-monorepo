@@ -1,7 +1,9 @@
 use crate::reed_solomon::{
     DecoderResult, EncoderResult, Error, Plan,
-    engine::{self, Engine, GF_MODULUS, GF_ORDER, GfElement, SHARD_CHUNK_BYTES},
-    rate::{DecoderWork, EncoderWork, Rate, RateDecoder, RateEncoder},
+    engine::{Engine, GF_ORDER, GfElement},
+    rate::{
+        DecoderWork, EncoderWork, Rate, RateDecoder, RateEncoder, engine_work::EngineWork, schedule,
+    },
 };
 #[cfg(not(feature = "std"))]
 use alloc::vec;
@@ -24,19 +26,7 @@ pub(crate) fn eval_erasures<E: Engine>(
     recovery_count: usize,
     received: &FixedBitSet,
 ) {
-    let chunk_size = recovery_count.next_power_of_two();
-    let end = chunk_size + original_count;
-    for i in 0..recovery_count {
-        if !received[i] {
-            erasures[i] = 1;
-        }
-    }
-    erasures[recovery_count..chunk_size].fill(1);
-    for i in chunk_size..end {
-        if !received[i] {
-            erasures[i] = 1;
-        }
-    }
+    let end = schedule::indicator_high(erasures, original_count, recovery_count, received);
     super::eval_locator::<E>(erasures, end);
 }
 
@@ -84,34 +74,9 @@ impl<E: Engine> RateEncoder<E> for HighRateEncoder<E> {
     }
 
     fn encode(&mut self) -> Result<EncoderResult<'_>, Error> {
-        let (mut work, original_count, recovery_count) = self.work.encode_begin()?;
-        let chunk_size = recovery_count.next_power_of_two();
-        let engine = &self.engine;
-
-        // Zero-pad the first chunk past `first_count` and IFFT it.
-        let first_count = core::cmp::min(original_count, chunk_size);
-        work.zero(first_count..chunk_size);
-        engine::ifft_skew_end(engine, &mut work, 0, chunk_size, first_count);
-
-        if original_count > chunk_size {
-            // IFFT each full chunk and XOR it into the first chunk.
-            let mut chunk_start = chunk_size;
-            while chunk_start + chunk_size <= original_count {
-                engine::ifft_skew_end(engine, &mut work, chunk_start, chunk_size, chunk_size);
-                engine::xor_within(&mut work, 0, chunk_start, chunk_size);
-                chunk_start += chunk_size;
-            }
-
-            // Zero-pad the final partial chunk, IFFT it, and XOR it into the first chunk.
-            let last_count = original_count % chunk_size;
-            if last_count > 0 {
-                work.zero(chunk_start + last_count..);
-                engine::ifft_skew_end(engine, &mut work, chunk_start, chunk_size, last_count);
-                engine::xor_within(&mut work, 0, chunk_start, chunk_size);
-            }
-        }
-
-        engine.fft(&mut work, 0, chunk_size, recovery_count, 0);
+        let (work, original_count, recovery_count) = self.work.encode_begin()?;
+        let mut work = EngineWork::new(&self.engine, work);
+        schedule::encode_high(&mut work, original_count, recovery_count);
 
         self.work.undo_last_chunk_encoding();
 
@@ -279,8 +244,7 @@ impl<E: Engine> HighRateDecoder<E> {
         if let Some(plan) = plan {
             self.work.validate_plan(plan, true)?;
         }
-        let Some((mut work, original_count, recovery_count, received)) =
-            self.work.decode_begin()?
+        let Some((work, original_count, recovery_count, received)) = self.work.decode_begin()?
         else {
             // Every original was provided: nothing to reconstruct. Clear the received state and
             // report nothing.
@@ -288,9 +252,7 @@ impl<E: Engine> HighRateDecoder<E> {
             return Ok(None);
         };
 
-        let chunk_size = recovery_count.next_power_of_two();
-        let original_end = chunk_size + original_count;
-        let work_count = work.len();
+        let original_end = recovery_count.next_power_of_two() + original_count;
 
         // Take the erasure locators from the plan, or evaluate them from the received shards.
         let mut owned_erasures;
@@ -312,52 +274,15 @@ impl<E: Engine> HighRateDecoder<E> {
             }
         };
 
-        // Multiply received shards by their erasure locators and zero everything else:
-        //
-        // work[               .. recovery_count] = recovery * erasures
-        // work[recovery_count .. chunk_size    ] = 0
-        // work[chunk_size     .. original_end  ] = original * erasures
-        // work[original_end   ..               ] = 0
-        for i in 0..recovery_count {
-            if received[i] {
-                self.engine.mul(&mut work[i], erasures[i]);
-            } else {
-                work[i].fill([0; SHARD_CHUNK_BYTES]);
-            }
-        }
-        work.zero(recovery_count..chunk_size);
-        for i in chunk_size..original_end {
-            if received[i] {
-                self.engine.mul(&mut work[i], erasures[i]);
-            } else {
-                work[i].fill([0; SHARD_CHUNK_BYTES]);
-            }
-        }
-        work.zero(original_end..);
-
-        // Take the formal derivative between an IFFT and an FFT.
-        self.engine.ifft(&mut work, 0, work_count, original_end, 0);
-        engine::formal_derivative(&mut work);
-        self.engine.fft(&mut work, 0, work_count, original_end, 0);
-
-        // Reveal the missing originals by scaling them by the inverse locator.
-        for i in chunk_size..original_end {
-            if !received[i] {
-                self.engine.mul(&mut work[i], GF_MODULUS - erasures[i]);
-            }
-        }
-
-        // When the caller passed `compute_recovery = true` to `decode`, reveal the missing
-        // recovery shards at `work[0..recovery_count]`. Scale them by the inverse locator so they
-        // hold the canonical recovery values, mirroring the reveal of the originals above. This
-        // lets `RecoveryDecoderResult::recovery` return them without a separate re-encode.
-        if compute_recovery {
-            for i in 0..recovery_count {
-                if !received[i] {
-                    self.engine.mul(&mut work[i], GF_MODULUS - erasures[i]);
-                }
-            }
-        }
+        let mut work = EngineWork::new(&self.engine, work);
+        schedule::decode_high(
+            &mut work,
+            original_count,
+            recovery_count,
+            erasures,
+            received,
+            compute_recovery,
+        );
 
         // Undo the last chunk encoding of the originals, and of the recovery shards if computed.
         self.work.undo_last_chunk_encoding();

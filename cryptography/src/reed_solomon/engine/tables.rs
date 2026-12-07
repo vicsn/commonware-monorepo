@@ -23,8 +23,8 @@
 //! [`Scalar`]: crate::reed_solomon::engine::Scalar
 //! [`Engine`]: crate::reed_solomon::engine
 
-pub use crate::reed_solomon::engine::field::{Exp, Log, mul};
-use crate::reed_solomon::engine::{GF_BITS, GF_MODULUS, GF_ORDER, GfElement, field, fwht, utils};
+pub use crate::reed_solomon::engine::field::{Exp, Log, Skew, mul};
+use crate::reed_solomon::engine::{GF_BITS, GF_MODULUS, GF_ORDER, GfElement, field, fwht};
 #[cfg(not(feature = "std"))]
 use alloc::boxed::Box;
 #[cfg(not(feature = "std"))]
@@ -90,14 +90,6 @@ pub type LogWalsh = [GfElement; GF_ORDER];
 ///
 /// [`Scalar`]: crate::reed_solomon::engine::Scalar
 pub type Mul16 = [[[GfElement; 16]; 4]; GF_ORDER];
-
-/// Used by all [`Engine`] implementations for FFT and IFFT.
-///
-/// Holds the logarithms of the butterfly coefficients. A `GF_MODULUS` entry encodes a zero
-/// coefficient.
-///
-/// [`Engine`]: crate::reed_solomon::engine
-pub type Skew = [GfElement; GF_MODULUS as usize];
 
 /// Struct holding the [`Exp`] and [`Log`] lookup tables.
 pub struct ExpLog {
@@ -229,14 +221,8 @@ fn initialize_exp_log() -> ExpLog {
 
 /// Builds [`LogWalsh`], the FWHT of [`Log`] with entry zero replaced by zero.
 fn initialize_log_walsh() -> Box<LogWalsh> {
-    let log = get_exp_log().log.as_slice();
-
     let mut log_walsh: Box<LogWalsh> = Box::new([0; GF_ORDER]);
-
-    log_walsh.copy_from_slice(log);
-    log_walsh[0] = 0;
-    fwht::fwht(log_walsh.as_mut(), GF_ORDER);
-
+    fwht::fill_log_walsh(log_walsh.as_mut(), &get_exp_log().log);
     log_walsh
 }
 
@@ -245,16 +231,8 @@ fn initialize_log_walsh() -> Box<LogWalsh> {
 ///
 /// `n` must be a power of two no larger than `GF_ORDER`.
 fn initialize_short_log_walsh(n: usize) -> Vec<GfElement> {
-    let log = &get_exp_log().log;
-    let mut kernel = log[..n].to_vec();
-    kernel[0] = 0;
-    fwht::fwht(&mut kernel, n);
-
-    // Scale by n^-1 = GF_ORDER / n modulo GF_MODULUS. Multiplying by 2^j modulo 2^16 - 1
-    // rotates left by j bits, so the scale is a right rotation by log2(n).
-    for factor in &mut kernel {
-        *factor = factor.rotate_right(n.trailing_zeros());
-    }
+    let mut kernel = vec![0; n];
+    fwht::fill_log_walsh(&mut kernel, &get_exp_log().log);
     kernel
 }
 
@@ -368,43 +346,9 @@ fn initialize_mul_gfni() -> Box<MulGfni> {
 ///
 /// A zero coefficient is stored as `GF_MODULUS`, the logarithm [`Log`] assigns to zero.
 fn initialize_skew() -> Box<Skew> {
-    let exp = &get_exp_log().exp;
-    let log = &get_exp_log().log;
-
+    let tables = get_exp_log();
     let mut skew = Box::new([0; GF_MODULUS as usize]);
-
-    let mut temp = [0; GF_BITS - 1];
-
-    for (i, value) in temp.iter_mut().enumerate() {
-        *value = 1 << (i + 1);
-    }
-
-    for m in 0..GF_BITS - 1 {
-        let step: usize = 1 << (m + 1);
-
-        skew[(1 << m) - 1] = 0;
-
-        for (i, temp_i) in temp.iter().copied().enumerate().skip(m) {
-            let s: usize = 1 << (i + 1);
-            let mut j = (1 << m) - 1;
-            while j < s {
-                skew[j + s] = skew[j] ^ temp_i;
-                j += step;
-            }
-        }
-
-        temp[m] = GF_MODULUS - log[mul(temp[m], log[(temp[m] ^ 1) as usize], exp, log) as usize];
-
-        for i in m + 1..GF_BITS - 1 {
-            let sum = utils::add_mod(log[(temp[i] ^ 1) as usize], temp[m]);
-            temp[i] = mul(temp[i], sum, exp, log);
-        }
-    }
-
-    for value in skew.iter_mut() {
-        *value = log[*value as usize];
-    }
-
+    field::fill_skew(&mut skew, &tables.exp, &tables.log);
     skew
 }
 

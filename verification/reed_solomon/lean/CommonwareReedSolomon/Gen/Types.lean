@@ -22,10 +22,74 @@ set_option maxRecDepth 2048
 namespace commonware_verification_reed_solomon
 
 /-- [commonware_verification_reed_solomon::formal::harness::Tables]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/harness.rs', lines 8:0-13:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/harness.rs', lines 18:0-23:1
     Visibility: public -/
 structure formal.harness.Tables where
   exp : Array Std.U16 65536#usize
   log : Array Std.U16 65536#usize
+
+/-- Trait declaration: [commonware_verification_reed_solomon::engine::transform::Butterflies]
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 35:0-44:1 -/
+structure engine.transform.Butterflies (Self : Type _) where
+  xor : Self → Std.Usize → Std.Usize → RustM Self
+  fft_butterfly : Self → Std.Usize → Std.Usize → Std.U16 → RustM Self
+  ifft_butterfly : Self → Std.Usize → Std.Usize → Std.U16 → RustM Self
+
+/-- Trait declaration: [commonware_verification_reed_solomon::engine::transform::Quads]
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 51:0-73:1 -/
+structure engine.transform.Quads (Self : Type _) where
+  ButterfliesInst : engine.transform.Butterflies Self
+  fft_quad : Self → Std.Usize → Std.Usize → Std.U16 → Std.U16 →
+    Std.U16 → RustM Self
+  ifft_quad : Self → Std.Usize → Std.Usize → Std.U16 → Std.U16 →
+    Std.U16 → RustM Self
+
+/-- [commonware_verification_reed_solomon::formal::model::Elements]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 14:0-21:1
+    Visibility: public -/
+structure formal.model.Elements where
+  data : alloc.vec.Vec Std.U16
+  exp : Array Std.U16 65536#usize
+  log : Array Std.U16 65536#usize
+
+/-- Trait declaration: [commonware_verification_reed_solomon::engine::transform::ShardXor]
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 16:0-26:1 -/
+structure engine.transform.ShardXor (Self : Type _) where
+  shard_count : Self → RustM Std.Usize
+  xor_within : Self → Std.Usize → Std.Usize → Std.Usize → RustM Self
+  xor_leaf : Self → Std.Usize → RustM Self
+
+/-- Trait declaration: [commonware_verification_reed_solomon::rate::schedule::Work]
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 19:0-46:1 -/
+structure rate.schedule.Work (Self : Type _) where
+  shard_count : Self → RustM Std.Usize
+  zero : Self → Std.Usize → Std.Usize → RustM Self
+  clear : Self → Std.Usize → RustM Self
+  mul : Self → Std.Usize → Std.U16 → RustM Self
+  xor_within : Self → Std.Usize → Std.Usize → Std.Usize → RustM Self
+  copy_within : Self → Std.Usize → Std.Usize → Std.Usize → RustM Self
+  fft : Self → Std.Usize → Std.Usize → Std.Usize → Std.Usize → RustM
+    Self
+  ifft : Self → Std.Usize → Std.Usize → Std.Usize → Std.Usize → RustM
+    Self
+  formal_derivative : Self → RustM Self
+
+/-- [commonware_verification_reed_solomon::formal::model_rate::ElementWork]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 21:0-26:1
+    Visibility: public -/
+structure formal.model_rate.ElementWork where
+  elements : formal.model.Elements
+  skew : Array Std.U16 65535#usize
+
+/-- Trait declaration: [commonware_verification_reed_solomon::rate::schedule::Received]
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 49:0-52:1 -/
+structure rate.schedule.Received (Self : Type _) where
+  received : Self → Std.Usize → RustM Bool
+
+/-- [commonware_verification_reed_solomon::formal::model_rate::Flags]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 103:0-106:1
+    Visibility: public -/
+structure formal.model_rate.Flags where
+  data : alloc.vec.Vec Bool
 
 end commonware_verification_reed_solomon

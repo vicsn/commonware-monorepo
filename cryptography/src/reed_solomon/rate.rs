@@ -42,9 +42,11 @@ use commonware_utils::MAX_ALLOCATION_BYTES;
 
 mod decoder_work;
 mod encoder_work;
+mod engine_work;
 pub(crate) mod rate_default;
 pub(crate) mod rate_high;
 pub(crate) mod rate_low;
+pub(crate) mod schedule;
 
 /// Returns [`Error::InvalidShardSize`] if `work_count` shards of `shard_bytes` bytes, each
 /// rounded up to whole `SHARD_CHUNK_BYTES` chunks, exceed [`MAX_ALLOCATION_BYTES`] in total.

@@ -1,6 +1,8 @@
 use crate::reed_solomon::engine::{
-    Engine, GF_MODULUS, GfElement, SHARD_CHUNK_BYTES, ShardsRefMut, field,
+    Engine, GfElement, SHARD_CHUNK_BYTES, ShardsRefMut,
+    field::{self, Mul16Entry},
     tables::{self, Mul16, Skew},
+    transform::{self, Butterflies, Quads, ShardXor},
     utils,
 };
 use core::iter::zip;
@@ -37,7 +39,18 @@ impl Engine for Scalar {
         skew_delta: usize,
     ) {
         super::validate_transform(data, pos, size, truncated_size, skew_delta);
-        self.fft_private(data, pos, size, truncated_size, skew_delta);
+        let mut shards = ScalarShards {
+            shards: data,
+            mul16: self.mul16,
+        };
+        transform::fft(
+            &mut shards,
+            self.skew,
+            pos,
+            size,
+            truncated_size,
+            skew_delta,
+        );
     }
 
     fn ifft(
@@ -49,7 +62,18 @@ impl Engine for Scalar {
         skew_delta: usize,
     ) {
         super::validate_transform(data, pos, size, truncated_size, skew_delta);
-        self.ifft_private(data, pos, size, truncated_size, skew_delta);
+        let mut shards = ScalarShards {
+            shards: data,
+            mul16: self.mul16,
+        };
+        transform::ifft(
+            &mut shards,
+            self.skew,
+            pos,
+            size,
+            truncated_size,
+            skew_delta,
+        );
     }
 
     fn mul(&self, x: &mut [[u8; SHARD_CHUNK_BYTES]], log_m: GfElement) {
@@ -67,227 +91,150 @@ impl Default for Scalar {
     }
 }
 
-impl Scalar {
-    /// Computes `x ^= y * m` for each chunk, where `m` is the field element with logarithm
-    /// `log_m`.
-    ///
-    /// Processes `min(x.len(), y.len())` chunks.
-    fn mul_add(
-        &self,
-        x: &mut [[u8; SHARD_CHUNK_BYTES]],
-        y: &[[u8; SHARD_CHUNK_BYTES]],
-        log_m: GfElement,
+/// Computes `x ^= y * m` for each chunk, where `m` is the multiplier of `lut`.
+///
+/// Processes `min(x.len(), y.len())` chunks.
+fn mul_add(lut: &Mul16Entry, x: &mut [[u8; SHARD_CHUNK_BYTES]], y: &[[u8; SHARD_CHUNK_BYTES]]) {
+    for (x_chunk, y_chunk) in zip(x.iter_mut(), y.iter()) {
+        field::mul16_add_chunk(lut, x_chunk, y_chunk);
+    }
+}
+
+/// One shard as chunks.
+type Shard = [[u8; SHARD_CHUNK_BYTES]];
+
+/// `x ^= y * m`, then `y ^= x`, where `m` is the multiplier of `lut`.
+#[inline(always)]
+fn fft_butterfly(lut: &Mul16Entry, x: &mut Shard, y: &mut Shard) {
+    mul_add(lut, x, y);
+    utils::xor(y, x);
+}
+
+/// `y ^= x`, then `x ^= y * m`, where `m` is the multiplier of `lut`.
+#[inline(always)]
+fn ifft_butterfly(lut: &Mul16Entry, x: &mut Shard, y: &mut Shard) {
+    utils::xor(y, x);
+    mul_add(lut, x, y);
+}
+
+/// Shards as chunks, multiplied through [`Mul16`]: what the schedules of [`transform`] run on.
+struct ScalarShards<'a, 'b> {
+    shards: &'a mut ShardsRefMut<'b>,
+    mul16: &'static Mul16,
+}
+
+impl ShardXor for ScalarShards<'_, '_> {
+    #[inline(always)]
+    fn shard_count(&self) -> usize {
+        self.shards.shard_count()
+    }
+
+    #[inline(always)]
+    fn xor_within(&mut self, x: usize, y: usize, count: usize) {
+        self.shards.xor_within(x, y, count);
+    }
+
+    #[inline(always)]
+    fn xor_leaf(&mut self, base: usize) {
+        self.shards.xor_leaf(base);
+    }
+}
+
+impl Butterflies for ScalarShards<'_, '_> {
+    #[inline(always)]
+    fn xor(&mut self, x: usize, y: usize) {
+        self.shards.xor_within(x, y, 1);
+    }
+
+    #[inline(always)]
+    fn fft_butterfly(&mut self, x: usize, y: usize, log_m: GfElement) {
+        let (x, y) = self.shards.dist2_mut(x, y - x);
+        fft_butterfly(&self.mul16[log_m as usize], x, y);
+    }
+
+    #[inline(always)]
+    fn ifft_butterfly(&mut self, x: usize, y: usize, log_m: GfElement) {
+        let (x, y) = self.shards.dist2_mut(x, y - x);
+        ifft_butterfly(&self.mul16[log_m as usize], x, y);
+    }
+}
+
+impl Quads for ScalarShards<'_, '_> {
+    #[inline(always)]
+    fn fft_quad(
+        &mut self,
+        pos: usize,
+        dist: usize,
+        log_m01: GfElement,
+        log_m23: GfElement,
+        log_m02: GfElement,
     ) {
+        let (s0, s1, s2, s3) = self.shards.dist4_mut(pos, dist);
+        let mut quad = ScalarQuad {
+            shards: [s0, s1, s2, s3],
+            mul16: self.mul16,
+        };
+        transform::fft_two_layers(&mut quad, 0, 1, log_m01, log_m23, log_m02);
+    }
+
+    #[inline(always)]
+    fn ifft_quad(
+        &mut self,
+        pos: usize,
+        dist: usize,
+        log_m01: GfElement,
+        log_m23: GfElement,
+        log_m02: GfElement,
+    ) {
+        let (s0, s1, s2, s3) = self.shards.dist4_mut(pos, dist);
+        let mut quad = ScalarQuad {
+            shards: [s0, s1, s2, s3],
+            mul16: self.mul16,
+        };
+        transform::ifft_two_layers(&mut quad, 0, 1, log_m01, log_m23, log_m02);
+    }
+}
+
+/// The four shards that a two-layer butterfly combines, borrowed once and addressed as shards
+/// `0..4`.
+struct ScalarQuad<'a> {
+    shards: [&'a mut Shard; 4],
+    mul16: &'static Mul16,
+}
+
+impl ScalarQuad<'_> {
+    /// Returns shards `x` and `y`, for `x != y`.
+    #[inline(always)]
+    fn pair(&mut self, x: usize, y: usize) -> (&mut Shard, &mut Shard) {
+        if x < y {
+            let (head, tail) = self.shards.split_at_mut(y);
+            (&mut *head[x], &mut *tail[0])
+        } else {
+            let (head, tail) = self.shards.split_at_mut(x);
+            (&mut *tail[0], &mut *head[y])
+        }
+    }
+}
+
+impl Butterflies for ScalarQuad<'_> {
+    #[inline(always)]
+    fn xor(&mut self, x: usize, y: usize) {
+        let (x, y) = self.pair(x, y);
+        utils::xor(x, y);
+    }
+
+    #[inline(always)]
+    fn fft_butterfly(&mut self, x: usize, y: usize, log_m: GfElement) {
         let lut = &self.mul16[log_m as usize];
-
-        for (x_chunk, y_chunk) in zip(x.iter_mut(), y.iter()) {
-            field::mul16_add_chunk(lut, x_chunk, y_chunk);
-        }
-    }
-}
-
-impl Scalar {
-    /// Partial butterfly. The caller handles a `GF_MODULUS` coefficient with `xor`.
-    #[inline(always)]
-    fn fft_butterfly_partial(
-        &self,
-        x: &mut [[u8; SHARD_CHUNK_BYTES]],
-        y: &mut [[u8; SHARD_CHUNK_BYTES]],
-        log_m: GfElement,
-    ) {
-        self.mul_add(x, y, log_m);
-        utils::xor(y, x);
+        let (x, y) = self.pair(x, y);
+        fft_butterfly(lut, x, y);
     }
 
-    /// Applies two FFT layers to shards `pos`, `pos + dist`, `pos + 2 * dist`, and
-    /// `pos + 3 * dist`.
-    ///
-    /// A `GF_MODULUS` coefficient encodes zero, so its butterfly reduces to an XOR.
     #[inline(always)]
-    fn fft_butterfly_two_layers(
-        &self,
-        data: &mut ShardsRefMut<'_>,
-        pos: usize,
-        dist: usize,
-        log_m01: GfElement,
-        log_m23: GfElement,
-        log_m02: GfElement,
-    ) {
-        let (s0, s1, s2, s3) = data.dist4_mut(pos, dist);
-
-        // First layer: (s0, s2) and (s1, s3).
-        if log_m02 == GF_MODULUS {
-            utils::xor(s2, s0);
-            utils::xor(s3, s1);
-        } else {
-            self.fft_butterfly_partial(s0, s2, log_m02);
-            self.fft_butterfly_partial(s1, s3, log_m02);
-        }
-
-        // Second layer: (s0, s1) and (s2, s3).
-        if log_m01 == GF_MODULUS {
-            utils::xor(s1, s0);
-        } else {
-            self.fft_butterfly_partial(s0, s1, log_m01);
-        }
-        if log_m23 == GF_MODULUS {
-            utils::xor(s3, s2);
-        } else {
-            self.fft_butterfly_partial(s2, s3, log_m23);
-        }
-    }
-
-    /// In-place FFT of `data[pos..pos + size]`, as specified by [`Engine::fft`].
-    #[inline(always)]
-    fn fft_private(
-        &self,
-        data: &mut ShardsRefMut<'_>,
-        pos: usize,
-        size: usize,
-        truncated_size: usize,
-        skew_delta: usize,
-    ) {
-        // Apply two butterfly layers per pass.
-        let mut dist4 = size;
-        let mut dist = size >> 2;
-        while dist != 0 {
-            let mut r = 0;
-            while r < truncated_size {
-                let base = r + dist + skew_delta - 1;
-
-                let log_m01 = self.skew[base];
-                let log_m02 = self.skew[base + dist];
-                let log_m23 = self.skew[base + dist * 2];
-
-                for i in r..r + dist {
-                    self.fft_butterfly_two_layers(data, pos + i, dist, log_m01, log_m23, log_m02);
-                }
-
-                r += dist4;
-            }
-            dist4 = dist;
-            dist >>= 2;
-        }
-
-        // An odd log2(size) leaves one final layer.
-        if dist4 == 2 {
-            let mut r = 0;
-            while r < truncated_size {
-                let log_m = self.skew[r + skew_delta];
-
-                let (x, y) = data.dist2_mut(pos + r, 1);
-
-                if log_m == GF_MODULUS {
-                    utils::xor(y, x);
-                } else {
-                    self.fft_butterfly_partial(x, y, log_m);
-                }
-
-                r += 2;
-            }
-        }
-    }
-}
-
-impl Scalar {
-    /// Partial IFFT butterfly. The caller handles a `GF_MODULUS` coefficient with `xor`.
-    #[inline(always)]
-    fn ifft_butterfly_partial(
-        &self,
-        x: &mut [[u8; SHARD_CHUNK_BYTES]],
-        y: &mut [[u8; SHARD_CHUNK_BYTES]],
-        log_m: GfElement,
-    ) {
-        utils::xor(y, x);
-        self.mul_add(x, y, log_m);
-    }
-
-    /// Applies two IFFT layers to shards `pos`, `pos + dist`, `pos + 2 * dist`, and
-    /// `pos + 3 * dist`.
-    ///
-    /// A `GF_MODULUS` coefficient encodes zero, so its butterfly reduces to an XOR.
-    #[inline(always)]
-    fn ifft_butterfly_two_layers(
-        &self,
-        data: &mut ShardsRefMut<'_>,
-        pos: usize,
-        dist: usize,
-        log_m01: GfElement,
-        log_m23: GfElement,
-        log_m02: GfElement,
-    ) {
-        let (s0, s1, s2, s3) = data.dist4_mut(pos, dist);
-
-        // First layer: (s0, s1) and (s2, s3).
-        if log_m01 == GF_MODULUS {
-            utils::xor(s1, s0);
-        } else {
-            self.ifft_butterfly_partial(s0, s1, log_m01);
-        }
-        if log_m23 == GF_MODULUS {
-            utils::xor(s3, s2);
-        } else {
-            self.ifft_butterfly_partial(s2, s3, log_m23);
-        }
-
-        // Second layer: (s0, s2) and (s1, s3).
-        if log_m02 == GF_MODULUS {
-            utils::xor(s2, s0);
-            utils::xor(s3, s1);
-        } else {
-            self.ifft_butterfly_partial(s0, s2, log_m02);
-            self.ifft_butterfly_partial(s1, s3, log_m02);
-        }
-    }
-
-    /// In-place IFFT of `data[pos..pos + size]`, as specified by [`Engine::ifft`].
-    #[inline(always)]
-    fn ifft_private(
-        &self,
-        data: &mut ShardsRefMut<'_>,
-        pos: usize,
-        size: usize,
-        truncated_size: usize,
-        skew_delta: usize,
-    ) {
-        // Apply two butterfly layers per pass.
-        let mut dist = 1;
-        let mut dist4 = 4;
-        while dist4 <= size {
-            let mut r = 0;
-            while r < truncated_size {
-                let base = r + dist + skew_delta - 1;
-
-                let log_m01 = self.skew[base];
-                let log_m02 = self.skew[base + dist];
-                let log_m23 = self.skew[base + dist * 2];
-
-                for i in r..r + dist {
-                    self.ifft_butterfly_two_layers(data, pos + i, dist, log_m01, log_m23, log_m02);
-                }
-
-                r += dist4;
-            }
-            dist = dist4;
-            dist4 <<= 2;
-        }
-
-        // An odd log2(size) leaves one final layer.
-        if dist < size {
-            let log_m = self.skew[dist + skew_delta - 1];
-            if log_m == GF_MODULUS {
-                utils::xor_within(data, pos + dist, pos, dist);
-            } else {
-                let (mut a, mut b) = data.split_at_mut(pos + dist);
-                for i in 0..dist {
-                    self.ifft_butterfly_partial(
-                        &mut a[pos + i], // data[pos + i]
-                        &mut b[i],       // data[pos + i + dist]
-                        log_m,
-                    );
-                }
-            }
-        }
+    fn ifft_butterfly(&mut self, x: usize, y: usize, log_m: GfElement) {
+        let lut = &self.mul16[log_m as usize];
+        let (x, y) = self.pair(x, y);
+        ifft_butterfly(lut, x, y);
     }
 }
 

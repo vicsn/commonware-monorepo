@@ -2,9 +2,8 @@
 //!
 //! [`Engine`]: crate::reed_solomon::engine::Engine
 
-pub(crate) use crate::reed_solomon::engine::field::{add_mod, sub_mod};
 use crate::reed_solomon::engine::{
-    Engine, GF_BITS, GF_ORDER, GfElement, SHARD_CHUNK_BYTES, ShardsRefMut, fwht, tables,
+    GF_ORDER, GfElement, SHARD_CHUNK_BYTES, ShardsRefMut, fwht, tables, transform,
 };
 #[cfg(target_arch = "x86")]
 use core::arch::x86::{_mm512_loadu_si512, _mm512_storeu_si512, _mm512_xor_si512};
@@ -27,16 +26,7 @@ use core::iter::zip;
 #[inline(always)]
 pub fn eval_poly(erasures: &mut [GfElement; GF_ORDER], truncated_size: usize) {
     assert!(truncated_size <= GF_ORDER);
-    let log_walsh = tables::get_log_walsh();
-
-    fwht::fwht(erasures, truncated_size);
-
-    for (e, factor) in zip(erasures.iter_mut(), log_walsh.iter()) {
-        let product = u32::from(*e) * u32::from(*factor);
-        *e = add_mod(product as GfElement, (product >> GF_BITS) as GfElement);
-    }
-
-    fwht::fwht(erasures, GF_ORDER);
+    fwht::convolve(erasures, truncated_size, tables::get_log_walsh());
 }
 
 /// `x[] ^= y[]`
@@ -79,51 +69,14 @@ pub(crate) fn eval_poly_short(data: &mut [GfElement], truncated_size: usize) {
     let n = data.len();
     assert!(n.is_power_of_two() && n < GF_ORDER && truncated_size <= n);
     let kernel = tables::get_short_log_walsh(n);
-    fwht::fwht(data, truncated_size);
-    for (value, factor) in zip(data.iter_mut(), kernel) {
-        let product = u32::from(*value) * u32::from(*factor);
-        *value = add_mod(product as GfElement, (product >> GF_BITS) as GfElement);
-    }
-    fwht::fwht(data, n);
-}
-
-/// FFT with `skew_delta = pos + size`.
-#[inline(always)]
-pub(crate) fn fft_skew_end(
-    engine: &impl Engine,
-    data: &mut ShardsRefMut<'_>,
-    pos: usize,
-    size: usize,
-    truncated_size: usize,
-) {
-    engine.fft(data, pos, size, truncated_size, pos + size);
-}
-
-/// IFFT with `skew_delta = pos + size`.
-#[inline(always)]
-pub(crate) fn ifft_skew_end(
-    engine: &impl Engine,
-    data: &mut ShardsRefMut<'_>,
-    pos: usize,
-    size: usize,
-    truncated_size: usize,
-) {
-    engine.ifft(data, pos, size, truncated_size, pos + size);
+    fwht::convolve(data, truncated_size, kernel);
 }
 
 /// Formal derivative, in place.
 ///
-/// The reference schedule runs `data[i - w..i] ^= data[i..i + w]` for each `i` in
-/// `1..data.len()` in ascending order, where `w = 1 << i.trailing_zeros()`. Pass `i` reads
-/// only shards at or above `i`, which no earlier pass writes. So output `k` is input `k`
-/// XOR input `k + 2^b` for each clear bit `b` of `k` with `k + 2^b < data.len()`. Clamping
-/// each pass at `data.len()` matches zero-extending `data` to a power of two, so any shard
-/// count is accepted. Decoders pass power-of-two counts.
-///
-/// Passes with `w` below the leaf size stay inside one aligned block of 4 (or 16) shards,
-/// so each block computes them together from its loaded inputs. The pass at `i = base`
-/// reads the whole block, so it runs before the block's leaf passes. Shards after the last
-/// full block of four take the reference passes.
+/// [`transform::formal_derivative`] describes the schedule and runs it in blocks of four shards.
+/// Passes with `w` below 16 stay inside one aligned block of 16 shards, so the AVX-512 leaf
+/// computes them together from its loaded inputs, after the pass at `i = base`.
 ///
 /// The 16-shard AVX-512 leaf depends only on the CPU, not on the selected `Engine`. When the
 /// `Avx512` engine's feature check passes (AVX-512F and GFNI), rate decoders for every engine,
@@ -158,35 +111,7 @@ pub(crate) fn formal_derivative(data: &mut ShardsRefMut<'_>) {
         unsafe { formal_derivative_16_avx512(data, base) };
     }
 
-    let fused4_end = data.len() / 4 * 4;
-    for base in (fused16_end..fused4_end).step_by(4) {
-        // The pass at `base` reads the whole block, so it runs before the block's leaf passes.
-        if base != 0 {
-            let width = 1 << base.trailing_zeros();
-            let count = width.min(data.len() - base);
-            xor_within(data, base - width, base, count);
-        }
-
-        // Leaf passes `base + 1..base + 4` give `a ^= b ^ c`, `b ^= d`, and `c ^= d`.
-        let (a, b, c, d) = data.dist4_mut(base, 1);
-        for (((a, b), c), d) in a.iter_mut().zip(b).zip(c).zip(d) {
-            for j in 0..SHARD_CHUNK_BYTES {
-                let bj = b[j];
-                let cj = c[j];
-                let dj = d[j];
-                a[j] ^= bj ^ cj;
-                b[j] = bj ^ dj;
-                c[j] = cj ^ dj;
-            }
-        }
-    }
-
-    // There is no pass at 0.
-    for i in fused4_end.max(1)..data.len() {
-        let width: usize = 1 << i.trailing_zeros();
-        let count = width.min(data.len() - i);
-        xor_within(data, i - width, i, count);
-    }
+    transform::formal_derivative(data, fused16_end);
 }
 
 /// Applies leaf passes `base + 1..base + 16` of `formal_derivative` to the 16 shards starting

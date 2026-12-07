@@ -1,0 +1,90 @@
+module
+public import CommonwareReedSolomon.Algebra
+public import CommonwareReedSolomon.Scalar
+
+/-! # Subspace polynomials
+
+`W_m(x)` is the product of `x + u` over the span of the first `m` elements of the Cantor basis,
+which is `0..2^m` in Cantor coordinates. This file proves `W_m(x) = x >> m` and the claim
+`subspace_polynomial_is_shift`. Checked; nothing here is trusted. -/
+
+namespace commonware_verification_reed_solomon.subspace
+open Aeneas Aeneas.Std CommonwareVerification
+open commonware_verification_reed_solomon.bits commonware_verification_reed_solomon.reference
+open commonware_verification_reed_solomon.tables commonware_verification_reed_solomon.field
+open commonware_verification_reed_solomon.algebra commonware_verification_reed_solomon.scalar
+@[expose] public section
+
+/-- The subspace polynomial `W_m` at `x`. -/
+def W (m x : Nat) : Nat := gprod (fun u => x ^^^ u) (2 ^ m)
+
+theorem W_lt (m x : Nat) : W m x < 65536 := gprod_lt _ _
+
+/-- `W_(m+1)(x) = W_m(x) W_m(x + b_m)`: the span splits into two cosets. -/
+theorem W_succ (m x : Nat) : W (m + 1) x = gmul (W m x) (W m (x ^^^ 2 ^ m)) := by
+  unfold W
+  rw [show 2 ^ (m + 1) = 2 ^ m + 2 ^ m by omega, gprod_add]
+  congr 1
+  apply gprod_congr
+  intro u hu
+  have := xor_disjoint u 1 m hu
+  rw [Nat.mul_one] at this
+  rw [← this, Nat.xor_comm u, Nat.xor_assoc]
+
+/-- The subspace polynomial is a shift of Cantor coordinates. -/
+theorem W_eq_shift (m : Nat) (hm : m ≤ 16) : ∀ x < 65536, W m x = x >>> m := by
+  induction m with
+  | zero =>
+    intro x hx
+    show gmul 1 (x ^^^ 0) = x
+    rw [Nat.xor_zero, one_gmul x hx]
+  | succ m ih =>
+    intro x hx
+    have hp : 2 ^ m < 2 ^ 16 := Nat.pow_lt_pow_right (by decide) (by omega)
+    have hlt : x >>> m < 65536 := Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) hx
+    rw [W_succ, ih (by omega) x hx, ih (by omega) _ (Nat.xor_lt_two_pow (n := 16) hx hp),
+      Nat.shiftRight_xor_distrib, Nat.shiftRight_eq_div_pow (2 ^ m) m,
+      Nat.div_self (by positivity), gmul_xor_one _ hlt, ← Nat.shiftRight_add]
+
+theorem subspace_polynomial_loop.spec (x : Std.U16) (exp log : Table) (size : Std.Usize)
+    (value : Std.U16) (u : Std.Usize) (h : TableSpec exp log) (hu : u.val ≤ size.val)
+    (hs : size.val ≤ 65536) (hv : value.val = gprod (fun u => x.val ^^^ u) u.val) :
+    formal.reference.subspace_polynomial_loop x exp log size value u ⦃ r =>
+      r.val = gprod (fun u => x.val ^^^ u) size.val ⦄ := by
+  unfold formal.reference.subspace_polynomial_loop
+  step*
+  · have hi : i.val = u.val := by
+      rw [i_post, UScalar.cast_val_eq]
+      change _ % 2 ^ 16 = _
+      simp only [Nat.reducePow]
+      exact Nat.mod_eq_of_lt (by scalar_tac)
+    rw [u1_post, gprod, value1_post, hv, i1_post, UScalar.val_xor, hi]
+termination_by size.val - u.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem subspace_polynomial.spec (m : Std.Usize) (x : Std.U16) (exp log : Table)
+    (h : TableSpec exp log) (hm : m.val < 16) :
+    formal.reference.subspace_polynomial m x exp log ⦃ r => r.val = x.val >>> m.val ⦄ := by
+  unfold formal.reference.subspace_polynomial
+  have hnb := numBits_ge
+  have hsz := usize_size_ge
+  step as ⟨size, hsize⟩
+  have hp : 2 ^ m.val < 2 ^ 16 := Nat.pow_lt_pow_right (by decide) hm
+  have hsize' : size.val = 2 ^ m.val := by
+    rw [hsize, Nat.shiftLeft_eq, Nat.one_mul]
+    exact Nat.mod_eq_of_lt (by omega)
+  step with subspace_polynomial_loop.spec x exp log size 1#u16 0#usize h (by simp) (by omega)
+    (by simp [gprod]) as ⟨r, hr⟩
+  rw [hr, hsize']
+  exact W_eq_shift m.val (by omega) x.val (u16_lt x)
+
+theorem subspace_polynomial_is_shift_true (m : Std.Usize) (x : Std.U16) :
+    formal.claims.subspace_polynomial_is_shift m x = RustM.ok true := by
+  apply ok_true
+  unfold formal.claims.subspace_polynomial_is_shift
+  simp only [engine.field.GF_BITS]
+  have hnb := numBits_ge
+  step*
+
+end
+end commonware_verification_reed_solomon.subspace

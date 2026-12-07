@@ -62,7 +62,7 @@ pub use self::{
     },
     shards::ShardsRefMut,
 };
-pub(crate) use utils::{fft_skew_end, formal_derivative, ifft_skew_end, xor_within};
+pub(crate) use utils::{formal_derivative, xor_within};
 
 mod engine_default;
 mod engine_naive;
@@ -77,8 +77,9 @@ mod engine_avx512;
 mod engine_neon;
 
 pub(crate) mod field;
-mod fwht;
+pub(crate) mod fwht;
 mod shards;
+pub(crate) mod transform;
 
 pub mod tables;
 pub mod utils;
