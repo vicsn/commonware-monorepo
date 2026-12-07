@@ -193,7 +193,7 @@ theorem collide_with_true (pv : T → Std.U32 → Option P)
       have hlen : w.length = values.val.length := by rw [hwf.1]; exact hvl.symm
       have hdiff : ∃ j, ∃ (h1 : j < w.length) (h2 : j < values.val.length), w[j] ≠ values.val[j] := by
         by_contra hc
-        push_neg at hc
+        push Not at hc
         apply hne
         rw [Slice.eq_iff]; simp only [basic.deref_val, hsw]
         exact List.ext_getElem hlen (fun j h1 h2 => hc j h1 h2)
@@ -222,9 +222,7 @@ theorem checkP_digest {P : Type _} (lv : P → Std.U32) (vf : P → Std.U32 → 
     c.digest = hs f c.shard ∧ c.root = commitment ∧ c.shard = shard ∧ c.index = index := by
   unfold checkP at h
   split_ifs at h
-  all_goals first
-    | (injection h with h; rw [← h]; exact ⟨rfl, rfl, rfl, rfl⟩)
-    | (exfalso; injection h)
+  all_goals (injection h with h; rw [← h]; exact ⟨rfl, rfl, rfl, rfl⟩)
 
 include hf in
 theorem open_at_loop_spec (lv : P → Std.U32) (hlv : ∀ p, ci.leaves model.commitment p = ok (lv p))

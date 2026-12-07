@@ -59,7 +59,7 @@ theorem checks_at_true (total : Std.U16) (root : Digest) (i : Std.Usize)
       have c4 : ¬ chunk.index ≠ i2 := by simp [hidx]
       have c5 : vf chunk.proof (UScalar.cast .U32 i2) (f (alloc.vec.Vec.deref chunk.shard)) root
           = true := by rw [← hidx]; exact ho.2
-      simp only [c1, c2, c3, c4, c5, if_false, if_true]
+      simp only [c1, c2, c3, c4, c5, ite_false, ite_true]
     rw [check_eq hi ci model f hf lv hlv vf hvf, hcp]
     simp only [vec_eq_ok, hf, basic.array_eq_ok]
     step*

@@ -724,11 +724,6 @@ theorem recover_spec (k m : Std.Usize) (po pr : Slice (Std.Usize × Shard))
     obtain ⟨v, hv, rfl⟩ := hx
     exact h v (by simpa using hv) hwf
 
-theorem hash_eq (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
-    (s : Shard) : (MB hi ci).hash model s = ok (f (alloc.vec.Vec.deref s)) := by
-  simp [MB, formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple,
-    formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.hash, hf]
-
 theorem hash_many_spec (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
     (shards : Slice Shard) :
     (MB hi ci).hash_many model shards ⦃ ds =>
@@ -885,13 +880,6 @@ theorem check_all_spec (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.
 
 end
 
-theorem distinct_spec (indices : Slice Std.U16) :
-    formal.harness.distinct indices ⦃ b => (b = true ↔ (indices.val.map (fun i => i.val)).Nodup) ⦄ := by
-  unfold formal.harness.distinct
-  step*
-  rw [List.nodup_map_iff (fun a b h => UScalar.val_eq_imp_iff.mpr h)]
-  simpa using b_post
-
 theorem permutation_spec (order : Slice Std.Usize) (len : Std.Usize) :
     formal.harness.permutation order len ⦃ b => b = true →
       order.length = len.val ∧ (order.val.map (fun i => i.val)).Nodup ∧
@@ -937,12 +925,6 @@ theorem count_index_spec (chunks : Slice (rules.Checked Digest Shard)) (index : 
 theorem shards_of_spec {P : Type _} (chunks : Slice (rules.Chunk Shard P)) :
     formal.harness.shards_of chunks ⦃ s => s.val = chunks.val.map (fun c => c.shard) ⦄ := by
   unfold formal.harness.shards_of
-  step*
-  simpa using s_post
-
-theorem indices_of_spec {P : Type _} (chunks : Slice (rules.Chunk Shard P)) :
-    formal.harness.indices_of chunks ⦃ s => s.val = chunks.val.map (fun c => c.index) ⦄ := by
-  unfold formal.harness.indices_of
   step*
   simpa using s_post
 

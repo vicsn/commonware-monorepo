@@ -61,19 +61,6 @@ theorem exists_of_spec {α : Type _} {m : Result α} {p : α → Prop} (h : m �
     ∃ v, m = ok v ∧ p v := by
   cases m <;> simp_all
 
-/-- The table check of the claims, on the model's table. -/
-theorem mds_call {H C : Type _} (model : formal.model.Model H C) (total min : Std.U16) :
-    ∃ b, formal.model.mds (alloc.vec.Vec.deref model.words) (UScalar.cast .Usize total)
-      (UScalar.cast .Usize min) = ok b ∧ (b = true → MDS (table model) total.val min.val) := by
-  obtain ⟨b, h1, h2⟩ := exists_of_spec (mds_spec (alloc.vec.Vec.deref model.words)
-    (UScalar.cast .Usize total) (UScalar.cast .Usize min))
-  refine ⟨b, h1, fun hb => ?_⟩
-  have := h2 hb
-  have e1 : (UScalar.cast .Usize total).val = total.val := by scalar_tac
-  have e2 : (UScalar.cast .Usize min).val = min.val := by scalar_tac
-  rw [e1, e2] at this
-  simpa [table] using this
-
 theorem index_full (d : alloc.vec.Vec Std.U8) :
     alloc.vec.Vec.index (core.slice.index.SliceIndexRangeFullSlice Std.U8) d () =
       ok (alloc.vec.Vec.deref d) := by
@@ -128,9 +115,7 @@ theorem decode_commits_canonically_true {H C T P : Type _} (hi : formal.model.Ha
       have := hcs j (by simp only [alloc.vec.Vec.length] at hcsl; omega) hj
       unfold checkP at this
       split_ifs at this
-      all_goals first
-        | (injection this with h; rw [← h])
-        | (exfalso; injection this)
+      all_goals (injection this with h; rw [← h])
     simp only []
     apply WP.spec_bind (decode_sound hi ci model f hf bd hbd rt hrt total min hval.1 hval.2 root
       (alloc.vec.Vec.deref cs) hdig)

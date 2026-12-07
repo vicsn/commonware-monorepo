@@ -109,7 +109,6 @@ theorem canonical_total (len k : Std.Usize) (hk : 0 < k.val) :
             have := Nat.mul_le_mul_left shard_len.val (show 2 ≤ k.val by omega); omega
           scalar_tac
     · step*
-      all_goals (apply key; scalar_tac)
   have hP : rules.PREFIX.val = 4 := by unfold rules.PREFIX; rfl
   by_cases hl : len > i
   · simp only [hl, ite_true]
