@@ -2,7 +2,9 @@
 //! a term records how a value was computed, and two terms are equal when they were computed the
 //! same way, so every function on terms is free. A transcript fixes every packet committed to it,
 //! a signature verifies only for the key and message it was made with, and a code is computed only
-//! from its transcript and label.
+//! from its transcript and label. The claims about single steps do not compare transcripts and
+//! codes as terms but by their digests under any hash, in [`super::hashed`], so for them a
+//! transcript need not be fixed by its digest.
 //!
 //! Public values are numbered rather than spelled out: a namespace is `Name(n)`, and a label of a
 //! confirmation is its last byte. Production's two labels end in different bytes. Were two labels

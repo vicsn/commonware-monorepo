@@ -3,30 +3,37 @@
 //! this module, and fails if one is missing.
 //!
 //! The steps are production's own: `dial_start`, `listen_start`, `dial_end` and `listen_end` in
-//! [`rules`](super::super::rules). The claims run them on the symbolic instance of
-//! [`super::model::instance`], over the terms of [`super::model::terms`].
+//! [`rules`](super::super::rules). The claims about single steps run them on the hashed instance
+//! of [`super::model::hashed`], for every [`Hash`]: where a hash with collisions could break one,
+//! the claim exhibits a collision instead. The claims about runs run them on the symbolic
+//! instance of [`super::model::instance`], over the terms of [`super::model::terms`].
 
 use super::{
     super::rules::{Context, Syn, SynAck, Window, dial_end, dial_start, listen_end, listen_start},
-    harness::{dialer_signature, listen_rejects_syn, listener_signature, rejects_syn},
+    harness::{
+        dial_checks, dialer_signature, listen_checks, listen_rejects_syn, listener_signature,
+        rejects_syn, signed_against, signed_both,
+    },
     model::{
         self,
         attacker::Recipe,
-        instance::{Draw, Native, Signer, Unavailable},
+        hashed::{Hash, Hashed, Keyed},
+        instance::{Draw, Signer, Unavailable},
         terms::Term,
         trace::{Action, Event, execute},
     },
 };
 use terms::{
-    Witness, both_finished, computes, copy, inside, kept_secret, signed_by, signed_over, too_long,
-    within, witnessed,
+    Witness, alike, both_finished, computes, copy, inside, is_collision, kept_secret, signed_by,
+    signed_over, too_long, within, witnessed,
 };
 
 /// **P2. A listener draws its ephemeral secret only after the dialer's signature verifies.**
 /// (Safety.) When a listener rejects a `Syn` for its timestamp or signature, it does so even if
 /// drawing a secret panics.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn listen_draws_after_verifying(
+pub(crate) fn listen_draws_after_verifying<H: Hash>(
+    hash: &H,
     early: bool,
     transcript: Term,
     now: u64,
@@ -35,26 +42,44 @@ pub(crate) fn listen_draws_after_verifying(
     peer: &Term,
     fresh: usize,
     msg: &Syn<Term, Term>,
-) -> bool {
-    if !listen_rejects_syn(early, &transcript, now, &window, signer, peer, fresh, msg) {
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    if !listen_rejects_syn(
+        hash,
+        early,
+        &transcript,
+        now,
+        &window,
+        signer,
+        peer,
+        fresh,
+        msg,
+    ) {
         return true;
     }
+    let peer = Keyed {
+        hash,
+        identity: peer.clone(),
+    };
     let context = Context {
         early,
         transcript,
         now,
         window,
         signer,
-        peer,
+        peer: &peer,
     };
-    rejects_syn(&listen_start(&Native, context, Unavailable, msg))
+    rejects_syn(&listen_start(&Hashed { hash }, context, Unavailable, msg))
 }
 
 /// **P3. Honest runs complete.** (Safety and liveness.) When each peer's timestamp is inside the
 /// other's window, the four steps accept each other's messages and both peers return the same
-/// secret transcript, in either version.
+/// secret transcript, in either version, whatever the hash.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn handshake_completes(
+pub(crate) fn handshake_completes<H: Hash>(
+    hash: &H,
     namespace: u64,
     early: bool,
     dialer: u64,
@@ -65,16 +90,26 @@ pub(crate) fn handshake_completes(
     listener_now: u64,
     listener_window: Window,
     listener_secret: usize,
-) -> bool {
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
     if !inside(&listener_window, dialer_now) || !inside(&dialer_window, listener_now) {
         return true;
     }
+    let terms = Hashed { hash };
     let dialer_signer = Signer(dialer);
     let listener_signer = Signer(listener);
-    let dialer_identity = model::terms::identity(dialer);
-    let listener_identity = model::terms::identity(listener);
+    let dialer_identity = Keyed {
+        hash,
+        identity: model::terms::identity(dialer),
+    };
+    let listener_identity = Keyed {
+        hash,
+        identity: model::terms::identity(listener),
+    };
     let (secret, kept, syn) = dial_start(
-        &Native,
+        &terms,
         Context {
             early,
             transcript: model::terms::start(namespace, early),
@@ -86,7 +121,7 @@ pub(crate) fn handshake_completes(
         Draw(dialer_secret),
     );
     let (answered, syn_ack) = match listen_start(
-        &Native,
+        &terms,
         Context {
             early,
             transcript: model::terms::start(namespace, early),
@@ -102,7 +137,7 @@ pub(crate) fn handshake_completes(
         Err(_) => return false,
     };
     let (ack, dialed) = match dial_end(
-        &Native,
+        &terms,
         secret,
         kept,
         &listener_identity,
@@ -112,7 +147,7 @@ pub(crate) fn handshake_completes(
         Ok(finish) => finish,
         Err(_) => return false,
     };
-    match listen_end(&Native, answered, &ack) {
+    match listen_end(&terms, answered, &ack) {
         Some(finished) => finished == dialed,
         None => false,
     }
@@ -120,18 +155,35 @@ pub(crate) fn handshake_completes(
 
 /// **P1, P4. A dialer accepts only a timely `SynAck` of the listener it expects.** (Safety.) A
 /// dialer that accepts a `SynAck` has the timestamp of the `SynAck` inside its window, and the
-/// `SynAck` is signed with the identity key of the listener it expects over a transcript that
-/// extends the one the dialer kept. P2 shows that the window is checked first.
-pub(crate) fn dial_accepts_only(
+/// `SynAck` is signed with the identity key of the listener it expects, over a transcript that
+/// extends the one the dialer kept or that collides with the one the dialer checked. P2 shows that
+/// the window is checked first.
+pub(crate) fn dial_accepts_only<H: Hash>(
+    hash: &H,
     secret: usize,
     transcript: Term,
     listener: u64,
     window: &Window,
-    msg: &SynAck<Term, Term, Term>,
-) -> bool {
-    let peer = model::terms::identity(listener);
-    let bound = inside(window, msg.time_ms) && signed_over(&msg.sig, listener, &transcript);
-    match dial_end(&Native, secret, transcript, &peer, window, msg) {
+    msg: &SynAck<Term, Term, H::Digest>,
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    let peer = Keyed {
+        hash,
+        identity: model::terms::identity(listener),
+    };
+    let bound = inside(window, msg.time_ms)
+        && signed_by(&msg.sig, listener)
+        && (signed_over(&msg.sig, listener, &transcript)
+            || match signed_against(
+                &msg.sig,
+                dial_checks(&transcript, msg.time_ms, &msg.epk),
+            ) {
+                Some(collision) => is_collision(hash, collision),
+                None => false,
+            });
+    match dial_end(&Hashed { hash }, secret, transcript, &peer, window, msg) {
         Ok(_) => bound,
         Err(_) => true,
     }
@@ -142,7 +194,8 @@ pub(crate) fn dial_accepts_only(
 /// is signed with the identity key of the dialer it expects. P2 shows that the window is checked
 /// first.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn listen_accepts_only(
+pub(crate) fn listen_accepts_only<H: Hash>(
+    hash: &H,
     early: bool,
     transcript: Term,
     now: u64,
@@ -151,9 +204,15 @@ pub(crate) fn listen_accepts_only(
     dialer: u64,
     fresh: usize,
     msg: &Syn<Term, Term>,
-) -> bool {
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
     let timely = inside(&window, msg.time_ms);
-    let peer = model::terms::identity(dialer);
+    let peer = Keyed {
+        hash,
+        identity: model::terms::identity(dialer),
+    };
     let context = Context {
         early,
         transcript,
@@ -162,16 +221,18 @@ pub(crate) fn listen_accepts_only(
         signer,
         peer: &peer,
     };
-    match listen_start(&Native, context, Draw(fresh), msg) {
+    match listen_start(&Hashed { hash }, context, Draw(fresh), msg) {
         Ok(_) => timely && signed_by(&msg.sig, dialer),
         Err(_) => true,
     }
 }
 
 /// **P5. A dialer's signature binds.** (Safety.) A dialer's signature fixes the namespace, the
-/// version, its timestamp, both identities and its ephemeral key.
+/// version, its timestamp, both identities and its ephemeral key: two signatures that a verifier
+/// cannot tell apart, of dialers that differ in any of these, yield a collision.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn dialer_signature_binds(
+pub(crate) fn dialer_signature_binds<H: Hash>(
+    hash: &H,
     namespace: u64,
     early: bool,
     now: u64,
@@ -184,28 +245,42 @@ pub(crate) fn dialer_signature_binds(
     other_dialer: u64,
     other_listener: &Term,
     other_secret: usize,
-) -> bool {
-    dialer_signature(namespace, early, now, dialer, listener, secret)
-        != dialer_signature(
-            other_namespace,
-            other_early,
-            other_now,
-            other_dialer,
-            other_listener,
-            other_secret,
-        )
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    let signature = dialer_signature(hash, namespace, early, now, dialer, listener, secret);
+    let other = dialer_signature(
+        hash,
+        other_namespace,
+        other_early,
+        other_now,
+        other_dialer,
+        other_listener,
+        other_secret,
+    );
+    if !alike(hash, &signature, &other)
         || (namespace == other_namespace
             && early == other_early
             && now == other_now
             && dialer == other_dialer
             && *listener == *other_listener
             && secret == other_secret)
+    {
+        return true;
+    }
+    match signed_both(&signature, &other) {
+        Some(collision) => is_collision(hash, collision),
+        None => false,
+    }
 }
 
 /// **P5. A listener's signature binds.** (Safety.) A listener's signature fixes the namespace, the
-/// version, both timestamps, both identities and both ephemeral keys.
+/// version, both timestamps, both identities and both ephemeral keys: two signatures that a
+/// verifier cannot tell apart, of listeners that differ in any of these, yield a collision.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn listener_signature_binds(
+pub(crate) fn listener_signature_binds<H: Hash>(
+    hash: &H,
     namespace: u64,
     early: bool,
     now: u64,
@@ -222,10 +297,15 @@ pub(crate) fn listener_signature_binds(
     other_dialer: &Term,
     other_secret: usize,
     other_msg: &Syn<Term, Term>,
-) -> bool {
-    let signature =
-        listener_signature(namespace, early, now, window, listener, dialer, secret, msg);
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    let signature = listener_signature(
+        hash, namespace, early, now, window, listener, dialer, secret, msg,
+    );
     let other = listener_signature(
+        hash,
         other_namespace,
         other_early,
         other_now,
@@ -237,7 +317,7 @@ pub(crate) fn listener_signature_binds(
     );
     match (signature, other) {
         (Some(signature), Some(other)) => {
-            signature != other
+            if !alike(hash, &signature, &other)
                 || (namespace == other_namespace
                     && early == other_early
                     && now == other_now
@@ -246,15 +326,24 @@ pub(crate) fn listener_signature_binds(
                     && secret == other_secret
                     && msg.time_ms == other_msg.time_ms
                     && msg.epk == other_msg.epk)
+            {
+                return true;
+            }
+            match signed_both(&signature, &other) {
+                Some(collision) => is_collision(hash, collision),
+                None => false,
+            }
         }
         _ => true,
     }
 }
 
 /// **P5. The roles sign different transcripts.** (Safety.) No transcript is signed both by a dialer
-/// and by a listener.
+/// and by a listener: a dialer's signature and a listener's that a verifier cannot tell apart
+/// yield a collision.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn roles_sign_different_transcripts(
+pub(crate) fn roles_sign_different_transcripts<H: Hash>(
+    hash: &H,
     namespace: u64,
     early: bool,
     now: u64,
@@ -269,8 +358,12 @@ pub(crate) fn roles_sign_different_transcripts(
     other_dialer: &Term,
     other_secret: usize,
     msg: &Syn<Term, Term>,
-) -> bool {
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
     match listener_signature(
+        hash,
         other_namespace,
         other_early,
         other_now,
@@ -280,7 +373,16 @@ pub(crate) fn roles_sign_different_transcripts(
         other_secret,
         msg,
     ) {
-        Some(answer) => dialer_signature(namespace, early, now, dialer, listener, secret) != answer,
+        Some(answer) => {
+            let signature = dialer_signature(hash, namespace, early, now, dialer, listener, secret);
+            if !alike(hash, &signature, &answer) {
+                return true;
+            }
+            match signed_both(&signature, &answer) {
+                Some(collision) => is_collision(hash, collision),
+                None => false,
+            }
+        }
         None => true,
     }
 }
@@ -560,9 +662,11 @@ pub(crate) fn erasure(actions: &[Action], dialed: usize, answered: usize, recipe
 
 /// **P13. A listener rejects the other version.** (Safety.) A listener whose version differs from
 /// the dialer's rejects the dialer's `Syn`, in the same namespace and with the same identities,
-/// because the two versions sign different transcripts.
+/// because the two versions sign different transcripts; if it accepts, the transcript the dialer
+/// signed and the one the listener checked collide.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn listener_rejects_other_version(
+pub(crate) fn listener_rejects_other_version<H: Hash>(
+    hash: &H,
     namespace: u64,
     early: bool,
     dialer: u64,
@@ -572,13 +676,23 @@ pub(crate) fn listener_rejects_other_version(
     listener_now: u64,
     listener_window: Window,
     listener_secret: usize,
-) -> bool {
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    let terms = Hashed { hash };
     let dialer_signer = Signer(dialer);
     let listener_signer = Signer(listener);
-    let dialer_identity = model::terms::identity(dialer);
-    let listener_identity = model::terms::identity(listener);
+    let dialer_identity = Keyed {
+        hash,
+        identity: model::terms::identity(dialer),
+    };
+    let listener_identity = Keyed {
+        hash,
+        identity: model::terms::identity(listener),
+    };
     let (_, _, syn) = dial_start(
-        &Native,
+        &terms,
         Context {
             early,
             transcript: model::terms::start(namespace, early),
@@ -589,6 +703,13 @@ pub(crate) fn listener_rejects_other_version(
         },
         Draw(dialer_secret),
     );
+    let checked = listen_checks(
+        !early,
+        &model::terms::start(namespace, !early),
+        &listener_signer,
+        &dialer_identity.identity,
+        &syn,
+    );
     let context = Context {
         early: !early,
         transcript: model::terms::start(namespace, !early),
@@ -597,16 +718,21 @@ pub(crate) fn listener_rejects_other_version(
         signer: &listener_signer,
         peer: &dialer_identity,
     };
-    match listen_start(&Native, context, Draw(listener_secret), &syn) {
-        Ok(_) => false,
+    match listen_start(&terms, context, Draw(listener_secret), &syn) {
+        Ok(_) => match signed_against(&syn.sig, checked) {
+            Some(collision) => is_collision(hash, collision),
+            None => false,
+        },
         Err(_) => true,
     }
 }
 
 /// **P13. A dialer rejects the other version.** (Safety.) A dialer rejects every answer of a
-/// listener whose version differs from its own, whatever `Syn` the listener answered.
+/// listener whose version differs from its own, whatever `Syn` the listener answered; if it
+/// accepts, the transcript the listener signed and the one the dialer checked collide.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn dialer_rejects_other_version(
+pub(crate) fn dialer_rejects_other_version<H: Hash>(
+    hash: &H,
     namespace: u64,
     early: bool,
     dialer: u64,
@@ -618,13 +744,23 @@ pub(crate) fn dialer_rejects_other_version(
     listener_window: Window,
     listener_secret: usize,
     msg: &Syn<Term, Term>,
-) -> bool {
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    let terms = Hashed { hash };
     let dialer_signer = Signer(dialer);
     let listener_signer = Signer(listener);
-    let dialer_identity = model::terms::identity(dialer);
-    let listener_identity = model::terms::identity(listener);
+    let dialer_identity = Keyed {
+        hash,
+        identity: model::terms::identity(dialer),
+    };
+    let listener_identity = Keyed {
+        hash,
+        identity: model::terms::identity(listener),
+    };
     let (secret, kept, _) = dial_start(
-        &Native,
+        &terms,
         Context {
             early,
             transcript: model::terms::start(namespace, early),
@@ -643,18 +779,24 @@ pub(crate) fn dialer_rejects_other_version(
         signer: &listener_signer,
         peer: &dialer_identity,
     };
-    match listen_start(&Native, context, Draw(listener_secret), msg) {
-        Ok((_, syn_ack)) => match dial_end(
-            &Native,
-            secret,
-            kept,
-            &listener_identity,
-            &dialer_window,
-            &syn_ack,
-        ) {
-            Ok(_) => false,
-            Err(_) => true,
-        },
+    match listen_start(&terms, context, Draw(listener_secret), msg) {
+        Ok((_, syn_ack)) => {
+            let checked = dial_checks(&kept, syn_ack.time_ms, &syn_ack.epk);
+            match dial_end(
+                &terms,
+                secret,
+                kept,
+                &listener_identity,
+                &dialer_window,
+                &syn_ack,
+            ) {
+                Ok(_) => match signed_against(&syn_ack.sig, checked) {
+                    Some(collision) => is_collision(hash, collision),
+                    None => false,
+                },
+                Err(_) => true,
+            }
+        }
         Err(_) => true,
     }
 }
@@ -665,6 +807,7 @@ pub(crate) mod terms {
     use super::{
         super::model::{
             attacker::{Recipe, derive},
+            hashed::{Hash, same},
             terms::Term,
             trace::{Action, Event, Trace},
         },
@@ -713,6 +856,37 @@ pub(crate) mod terms {
             }
             _ => false,
         }
+    }
+
+    /// Whether a verifier cannot tell signatures `a` and `b` apart: they are made with the same
+    /// key, and the digests under `hash` of what they sign have the same bytes.
+    pub(crate) fn alike<H: Hash>(hash: &H, a: &Term, b: &Term) -> bool
+    where
+        H::Digest: AsRef<[u8]>,
+    {
+        match (a, b) {
+            (Term::Signature(k, x), Term::Signature(l, y)) => {
+                **k == **l && same(&hash.hash(x), &hash.hash(y))
+            }
+            _ => *a == *b,
+        }
+    }
+
+    /// Two terms, for a claim to check that they collide.
+    pub(crate) struct Collision {
+        /// The first term.
+        pub(crate) a: Term,
+        /// The second term.
+        pub(crate) b: Term,
+    }
+
+    /// Whether `collision` is a collision of `hash`: two different terms whose digests have the
+    /// same bytes.
+    pub(crate) fn is_collision<H: Hash>(hash: &H, collision: Collision) -> bool
+    where
+        H::Digest: AsRef<[u8]>,
+    {
+        !(collision.a == collision.b) && same(&hash.hash(&collision.a), &hash.hash(&collision.b))
     }
 
     /// Whether `transcript` is `prefix` with zero or more packets committed after it.

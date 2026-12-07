@@ -8,6 +8,7 @@ use super::{
     claims,
     model::{
         attacker::{Recipe, derive},
+        hashed::{Hash, Hashed, Keyed},
         instance::{Draw, Native, Signer},
         terms::{self, Term},
         trace::{Action, Event, Trace, execute},
@@ -165,6 +166,7 @@ fn claims_hold_on_small_runs() {
             7, early, 1, 2, 10, 0, 100, 20, 0, 100
         ));
         assert!(claims::handshake_completes(
+            &Rendered,
             7,
             early,
             1,
@@ -280,15 +282,23 @@ fn run_production(s: &Scenario) -> Vec<Outcome> {
     outcomes
 }
 
-/// The outcome of each step that runs, on the symbolic instance.
+/// The outcome of each step that runs, on the hashed instance with a hash without collisions.
 fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
     let mut outcomes = Vec::new();
+    let hash = &Rendered;
+    let terms = Hashed { hash };
     let dialer = Signer(s.dialer);
     let listener = Signer(s.listener);
-    let dialer_peer = terms::identity(s.dialer_expects);
-    let listener_peer = terms::identity(s.listener_expects);
+    let dialer_peer = Keyed {
+        hash,
+        identity: terms::identity(s.dialer_expects),
+    };
+    let listener_peer = Keyed {
+        hash,
+        identity: terms::identity(s.listener_expects),
+    };
     let (secret, kept, syn) = rules::dial_start(
-        &Native,
+        &terms,
         Context {
             early: s.dialer_v1,
             transcript: terms::start(u64::from(s.dialer_namespace), s.dialer_v1),
@@ -303,7 +313,7 @@ fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
         Draw(0),
     );
     let (answered, syn_ack) = match rules::listen_start(
-        &Native,
+        &terms,
         Context {
             early: s.listener_v1,
             transcript: terms::start(u64::from(s.listener_namespace), s.listener_v1),
@@ -329,7 +339,7 @@ fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
         start: s.dialer_window.0,
         end: s.dialer_window.1,
     };
-    let ack: Term = match rules::dial_end(&Native, secret, kept, &dialer_peer, &window, &syn_ack) {
+    let ack = match rules::dial_end(&terms, secret, kept, &dialer_peer, &window, &syn_ack) {
         Ok((ack, _)) => ack,
         Err(r) => {
             outcomes.push(symbolic(&r));
@@ -337,14 +347,14 @@ fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
         }
     };
     outcomes.push(Outcome::Accepted);
-    outcomes.push(match rules::listen_end(&Native, answered, &ack) {
+    outcomes.push(match rules::listen_end(&terms, answered, &ack) {
         Some(_) => Outcome::Accepted,
         None => Outcome::Confirmation,
     });
     outcomes
 }
 
-/// Production's public steps and the symbolic instance accept and reject the same messages, for
+/// Production's public steps and the hashed instance accept and reject the same messages, for
 /// the same reason, on every combination of namespaces, versions, expected peers and timestamps
 /// below. This checks the glue in `protocol.rs` that the proofs do not cover: the version's flag,
 /// the window built from the accepted range, and the mapping of rejections to errors.
@@ -392,35 +402,70 @@ fn production_and_model_agree() {
     assert_eq!(completed, 2);
 }
 
+/// A hash whose digest is the term's rendering, so it has no collisions.
+struct Rendered;
+
+impl Hash for Rendered {
+    type Digest = Vec<u8>;
+
+    fn hash(&self, value: &Term) -> Vec<u8> {
+        format!("{value:?}").into_bytes()
+    }
+}
+
+/// A hash that maps every term to one digest, so any two different terms collide.
+struct Constant;
+
+impl Hash for Constant {
+    type Digest = Vec<u8>;
+
+    fn hash(&self, _value: &Term) -> Vec<u8> {
+        vec![0]
+    }
+}
+
 /// The claims about single steps hold on the messages of an honest run, and on those messages
-/// with each field replaced.
+/// with each field replaced, for a hash without collisions and for one where every comparison
+/// collides.
 #[test]
 fn step_claims_hold() {
+    step_claims_hold_for(&Rendered);
+    step_claims_hold_for(&Constant);
+}
+
+fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
     let window = || Window { start: 0, end: 100 };
     let dialer = Signer(1);
     let listener = Signer(2);
+    let terms = Hashed { hash };
     for early in [false, true] {
         let (secret, kept, syn) = rules::dial_start(
-            &Native,
+            &terms,
             Context {
                 early,
                 transcript: terms::start(7, early),
                 now: 10,
                 window: window(),
                 signer: &dialer,
-                peer: &terms::identity(2),
+                peer: &Keyed {
+                    hash,
+                    identity: terms::identity(2),
+                },
             },
             Draw(0),
         );
         let (_, syn_ack) = rules::listen_start(
-            &Native,
+            &terms,
             Context {
                 early,
                 transcript: terms::start(7, early),
                 now: 20,
                 window: window(),
                 signer: &listener,
-                peer: &terms::identity(1),
+                peer: &Keyed {
+                    hash,
+                    identity: terms::identity(1),
+                },
             },
             Draw(1),
             &syn,
@@ -458,15 +503,22 @@ fn step_claims_hold() {
             },
             rules::SynAck {
                 time_ms: syn_ack.time_ms,
+                epk: Term::Ephemeral(5),
+                sig: syn_ack.sig.clone(),
+                confirmation: syn_ack.confirmation.clone(),
+            },
+            rules::SynAck {
+                time_ms: syn_ack.time_ms,
                 epk: syn_ack.epk.clone(),
                 sig: syn_ack.sig,
-                confirmation: Term::Time(0),
+                confirmation: hash.hash(&Term::Time(0)),
             },
         ];
         for msg in &syns {
             for expects in [1, 3] {
                 let peer = terms::identity(expects);
                 assert!(claims::listen_draws_after_verifying(
+                    hash,
                     early,
                     terms::start(7, early),
                     20,
@@ -477,6 +529,7 @@ fn step_claims_hold() {
                     msg
                 ));
                 assert!(claims::listen_accepts_only(
+                    hash,
                     early,
                     terms::start(7, early),
                     20,
@@ -487,6 +540,7 @@ fn step_claims_hold() {
                     msg
                 ));
                 assert!(claims::listener_signature_binds(
+                    hash,
                     7,
                     early,
                     20,
@@ -505,6 +559,7 @@ fn step_claims_hold() {
                     &syns[0]
                 ));
                 assert!(claims::roles_sign_different_transcripts(
+                    hash,
                     7,
                     early,
                     10,
@@ -521,6 +576,7 @@ fn step_claims_hold() {
                     msg
                 ));
                 assert!(claims::dialer_rejects_other_version(
+                    hash,
                     7,
                     early,
                     1,
@@ -538,6 +594,7 @@ fn step_claims_hold() {
         for msg in &syn_acks {
             for expects in [2, 3] {
                 assert!(claims::dial_accepts_only(
+                    hash,
                     secret,
                     kept.clone(),
                     expects,
@@ -548,6 +605,7 @@ fn step_claims_hold() {
         }
         for other in [false, true] {
             assert!(claims::dialer_signature_binds(
+                hash,
                 7,
                 early,
                 10,
@@ -563,6 +621,7 @@ fn step_claims_hold() {
             ));
         }
         assert!(claims::listener_rejects_other_version(
+            hash,
             7,
             early,
             1,
@@ -574,6 +633,56 @@ fn step_claims_hold() {
             1
         ));
     }
+}
+
+/// With a hash where every comparison collides, a dialer accepts a `SynAck` signed over a
+/// transcript unrelated to its own, and the claim reports the collision instead.
+#[test]
+fn collisions_are_reported() {
+    let hash = &Constant;
+    let window = Window { start: 0, end: 100 };
+    let kept = terms::start(7, true);
+    let forged = rules::SynAck {
+        time_ms: 20,
+        epk: Term::Ephemeral(1),
+        sig: Term::Signature(Box::new(Term::Key(2)), Box::new(Term::Name(9))),
+        confirmation: vec![0],
+    };
+    let accepted = rules::dial_end(
+        &Hashed { hash },
+        0,
+        kept.clone(),
+        &Keyed {
+            hash,
+            identity: terms::identity(2),
+        },
+        &window,
+        &forged,
+    );
+    assert!(accepted.is_ok());
+    assert!(claims::dial_accepts_only(
+        hash, 0, kept.clone(), 2, &window, &forged
+    ));
+    // Without collisions, the same `SynAck` is rejected.
+    assert!(
+        rules::dial_end(
+            &Hashed { hash: &Rendered },
+            0,
+            kept,
+            &Keyed {
+                hash: &Rendered,
+                identity: terms::identity(2),
+            },
+            &window,
+            &rules::SynAck {
+                time_ms: 20,
+                epk: Term::Ephemeral(1),
+                sig: Term::Signature(Box::new(Term::Key(2)), Box::new(Term::Name(9))),
+                confirmation: vec![0],
+            },
+        )
+        .is_err()
+    );
 }
 
 /// The attacker computes every kind of term from what it knows, and replays and forges messages.

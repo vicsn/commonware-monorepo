@@ -19,31 +19,32 @@ files. Checked; nothing here is trusted. Like `Check.lean`, which it imports, th
 module.
 -/
 
-open Aeneas Aeneas.Std
+open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_sake.formal.claims
 open commonware_verification_sake.formal
 
+
 theorem listen_draws_after_verifying.holds : claim% listen_draws_after_verifying := by
-  intros; apply listen_draws_after_verifying_true
+  intros; apply listen_draws_after_verifying_true; exact Lawful.of ‹_› ‹_›
 
 theorem handshake_completes.holds : claim% handshake_completes := by
-  intros; apply handshake_completes_true
+  intros; apply handshake_completes_true; exact Lawful.of ‹_› ‹_›
 
 theorem dial_accepts_only.holds : claim% dial_accepts_only := by
-  intros; apply dial_accepts_only_true
+  intros; apply dial_accepts_only_true; exact Lawful.of ‹_› ‹_›
 
 theorem listen_accepts_only.holds : claim% listen_accepts_only := by
-  intros; apply listen_accepts_only_true
+  intros; apply listen_accepts_only_true; exact Lawful.of ‹_› ‹_›
 
 theorem dialer_signature_binds.holds : claim% dialer_signature_binds := by
-  intros; apply dialer_signature_binds_true
+  intros; apply dialer_signature_binds_true; exact Lawful.of ‹_› ‹_›
 
 theorem listener_signature_binds.holds : claim% listener_signature_binds := by
-  intros; apply listener_signature_binds_true
+  intros; apply listener_signature_binds_true; exact Lawful.of ‹_› ‹_›
 
 theorem roles_sign_different_transcripts.holds : claim% roles_sign_different_transcripts := by
-  intros; apply roles_sign_different_transcripts_true
+  intros; apply roles_sign_different_transcripts_true; exact Lawful.of ‹_› ‹_›
 
 theorem handshake_reachable.holds : claim% handshake_reachable := by
   intros; apply handshake_reachable_true
@@ -70,9 +71,9 @@ theorem erasure.holds : claim% erasure := by
   intros; apply erasure_true
 
 theorem listener_rejects_other_version.holds : claim% listener_rejects_other_version := by
-  intros; apply listener_rejects_other_version_true
+  intros; apply listener_rejects_other_version_true; exact Lawful.of ‹_› ‹_›
 
 theorem dialer_rejects_other_version.holds : claim% dialer_rejects_other_version := by
-  intros; apply dialer_rejects_other_version_true
+  intros; apply dialer_rejects_other_version_true; exact Lawful.of ‹_› ‹_›
 
 end commonware_verification_sake.formal.claims

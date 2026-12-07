@@ -32,6 +32,13 @@ split by how much review each part needs:
   - [`instance.rs`](../../cryptography/src/handshake/sake/formal/model/instance.rs), the honest
     peers' side: `Native`, the instance of production's traits on terms that the steps run on,
     and the `Signer` of a participant.
+  - [`hashed.rs`](../../cryptography/src/handshake/sake/formal/model/hashed.rs), the same
+    instance with the hash opened: `Hash` is any function from a term to a digest, and
+    `Hashed` and `Keyed` compare transcripts and confirmations only by the bytes of their
+    digests under it. A signature verifies when the digest of what it signs has the bytes of the
+    digest of the transcript it is checked against, and a confirmation is the digest of a code.
+    The claims about single steps run on it, so they do not assume that the hash has no
+    collisions.
   - [`attacker.rs`](../../cryptography/src/handshake/sake/formal/model/attacker.rs), the
     attacker. `Recipe` and `derive`: a Dolev-Yao attacker. It knows a list of terms, and `derive` computes a
     term from it by a recipe: it reads every known term and every public value, builds terms with
@@ -58,8 +65,8 @@ split by how much review each part needs:
 | --- | --- | --- |
 | P2. A listener draws its ephemeral secret only after the dialer's signature verifies: a `Syn` rejected for its timestamp or signature is rejected the same way when drawing panics | `listen_draws_after_verifying` | Safety |
 | P3. Honest runs complete: when each timestamp is inside the other's window, the four steps accept and both peers return the same secret transcript, in V0 and V1 | `handshake_completes` | Safety and liveness |
-| P1, P4. A last step accepts only a message whose timestamp is inside its window and that is signed with the expected peer's key; a dialer accepts only the listener's signature of a transcript that extends its own | `dial_accepts_only`, `listen_accepts_only` | Safety |
-| P5. A dialer's signature fixes the namespace, the version, its timestamp, both identities and its ephemeral key; a listener's fixes those and its own timestamp and key; no transcript is signed in both roles | `dialer_signature_binds`, `listener_signature_binds`, `roles_sign_different_transcripts` | Safety |
+| P1, P4. A last step accepts only a message whose timestamp is inside its window and that is signed with the expected peer's key; a dialer accepts only the listener's signature of a transcript that extends its own, or that collides with the one it checked | `dial_accepts_only`, `listen_accepts_only` | Safety |
+| P5. A dialer's signature fixes the namespace, the version, its timestamp, both identities and its ephemeral key; a listener's fixes those and its own timestamp and key; no transcript is signed in both roles. Two signatures that a verifier cannot tell apart and that differ in any of these yield a collision | `dialer_signature_binds`, `listener_signature_binds`, `roles_sign_different_transcripts` | Safety |
 | P6. The claims about runs are not empty: the run in which a dialer dials, the listener answers and both finish ends with both finished with one transcript | `handshake_reachable` | Liveness (reachability witness) |
 | P7. Dialer authentication: a dialer that finishes with a listener and a secret transcript finishes one that this listener answered earlier for this dialer with this transcript, unless the listener's identity key leaked earlier | `dialer_authentication` | Safety |
 | P8. Listener authentication: a listener that finishes with a dialer finishes one that this dialer started earlier with this listener, unless the dialer's identity key leaked earlier; a replayed `Syn` satisfies it | `listener_authentication` | Safety |
@@ -67,7 +74,7 @@ split by how much review each part needs:
 | P10. Key confirmation for the listener: a listener that finishes finishes one that its dialer finished earlier with the same transcript, unless before that the dialer's identity key or what one of the peers kept leaked; so replaying a `Syn` does not by itself get a listener to finish, and a listener does not finish on its own confirmation sent back | `listener_key_confirmation` | Safety |
 | P11. Injective agreement: no two finishes of dialers share a secret transcript, and no two finishes of listeners do, whatever leaked | `injective_agreement` | Safety |
 | P12. Erasure: once both peers finished with one transcript, a compromise of anything afterwards does not reveal it | `erasure` | Safety |
-| P13. Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version | `listener_rejects_other_version`, `dialer_rejects_other_version` | Safety |
+| P13. Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version, or the transcript signed and the one checked collide | `listener_rejects_other_version`, `dialer_rejects_other_version` | Safety |
 
 Each row is labelled with the kind of property its claims state about production's behaviour. Every
 Lean theorem says that the claim function returns `true`, so the claim function itself terminates;
@@ -78,6 +85,16 @@ reject an honest peer (safety) and the run must finish with equal transcripts (l
 reachability witness, labelled liveness: it shows by an explicit run that a state is reachable, so
 that the safety claims about runs are not vacuous.
 
+The claims about single steps (P1 to P5 and P13) hold for every `Hash` whose functions return,
+as the Merkle claims hold for every `Nodes`: they assume nothing of the hash, not even that it has
+no collisions. Where a hash with collisions could make a step accept what the claim rules out, the
+claim instead exhibits a collision, two different terms whose digests have the same bytes, and
+checks it with `is_collision` in `claims.rs`. The searches in `harness.rs` that find the two
+terms need no review: a claim returns `true` on a collision only if `is_collision` accepts it.
+P2 and P3 need no collision: a hash is a function, so equal transcripts have equal digests. The
+claims about runs (P6 to P12) are stated on `Native`, whose terms are equal only when they were
+computed the same way: for them the hash is still ideal.
+
 The claims about runs hold for every list of actions, so for every attacker strategy. They
 exclude lists of more than `usize::MAX / 3` actions, which cannot exist in memory: each action
 teaches the attacker at most three terms, and the run's lists must stay representable.
@@ -86,8 +103,8 @@ teaches the attacker at most three terms, and the run's lists must stay represen
 [`verification/lean`](../lean) (a Lake path dependency shared by every target), which fails unless every extracted function of
 `formal::claims` has a theorem stating exactly that it returns `true`, using only `propext`,
 `Classical.choice` and `Quot.sound`. The rest of the Lean is checked proof: `Run.lean` equates the
-extracted runs with a fold over lists, `Steps.lean` states what each production step computes on
-terms, and the run invariants live in `Invariant.lean` (every identity key the attacker knows
+extracted runs with a fold over lists, `Steps.lean` and `Hashed.lean` state what each production
+step computes on the symbolic and the hashed instance, and the run invariants live in `Invariant.lean` (every identity key the attacker knows
 leaked, and every signature under one was made by its owner's honest step), `Secrecy.lean` and
 `Confirmation.lean`. The trusted base is that of every target: Charon, Aeneas and its library, Lean, and `Check.lean`
 and `Prelude.lean` of `verification/lean`.
@@ -122,7 +139,7 @@ The extraction covers `rules.rs`, not the glue in `protocol.rs`: the version's f
 built from the accepted range, and the mapping of rejections to errors. The test
 `production_and_model_agree` in
 [`formal/tests.rs`](../../cryptography/src/handshake/sake/formal/tests.rs) runs production's public
-steps (BLAKE3, X25519 and Ed25519) beside the symbolic instance on 288 combinations of namespaces,
+steps (BLAKE3, X25519 and Ed25519) beside the hashed instance on 288 combinations of namespaces,
 versions, expected peers and timestamps, and checks that both accept and reject the same messages
 for the same reason. This is a test, not a proof. The other tests run every claim on small runs.
 
@@ -130,7 +147,8 @@ for the same reason. This is a test, not a proof. The other tests run every clai
 
 | Gap | Why |
 | --- | --- |
-| The production instance: BLAKE3 transcripts and their framing, X25519, the identity signatures, zeroization. | The claims hold for the symbolic instance; its terms are the assumptions. |
+| The production instance: BLAKE3 transcripts and their framing, X25519, the identity signatures, zeroization. | The claims hold for the symbolic and hashed instances; their terms are the assumptions. The hashed instance assumes nothing of the hash, but its digests are of terms, not of BLAKE3's framing of their bytes. |
+| Hash collisions in runs. | P6 to P12 run on `Native`, whose transcripts are equal only when they were committed the same way. |
 | Non-contributory exchanges. | Symbolic Diffie-Hellman has no low-order points; `test_non_contributory_exchange_fails` covers the rejection in production. |
 | Time. Timestamps are attacker-chosen numbers; the window appears only in P1, P3 and P6. | The clock is outside the steps. |
 | `protocol.rs`, the codecs, the stream wrapper and the record protocol. | Outside `rules.rs`; the glue is tested, not proved. |

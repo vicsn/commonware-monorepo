@@ -96,7 +96,7 @@ structure rules.Terms (Self : Type _) (Self_Transcript : Type _)
   same : Self → Self_Confirmation → Self_Confirmation → RustM Bool
 
 /-- [commonware_verification_sake::formal::model::terms::Term]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 24:0-51:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 26:0-53:1 -/
 @[discriminant isize]
 inductive formal.model.terms.Term where
 | Name : Std.U64 → formal.model.terms.Term
@@ -132,6 +132,22 @@ def formal.model.instance.Unavailable := Unit
 @[reducible]
 def formal.model.instance.Signer := Std.U64
 
+/-- [commonware_verification_sake::formal::model::hashed::Keyed]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 95:0-100:1 -/
+structure formal.model.hashed.Keyed (H : Type _) where
+  hash : H
+  identity : formal.model.terms.Term
+
+/-- Trait declaration: [commonware_verification_sake::formal::model::hashed::Hash]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 25:0-31:1 -/
+structure formal.model.hashed.Hash (Self : Type _) (Self_Digest : Type _) where
+  hash : Self → formal.model.terms.Term → RustM Self_Digest
+
+/-- [commonware_verification_sake::formal::model::hashed::Hashed]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 55:0-58:1 -/
+structure formal.model.hashed.Hashed (H : Type _) where
+  hash : H
+
 /-- [commonware_verification_sake::formal::model::instance::Native]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 10:0-10:25 -/
 @[reducible]
@@ -141,6 +157,12 @@ def formal.model.instance.Native := Unit
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 78:0-78:41 -/
 @[reducible]
 def formal.model.instance.Draw := Std.Usize
+
+/-- [commonware_verification_sake::formal::claims::terms::Collision]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 876:4-881:5 -/
+structure formal.claims.terms.Collision where
+  a : formal.model.terms.Term
+  b : formal.model.terms.Term
 
 /-- [commonware_verification_sake::formal::model::trace::Session]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 74:0-90:1 -/
@@ -285,7 +307,7 @@ inductive formal.model.trace.Action where
 | FinishListen : Std.Usize → Std.Usize → formal.model.trace.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 759:4-784:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 933:4-958:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :
