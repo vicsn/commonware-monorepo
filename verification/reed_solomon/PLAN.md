@@ -36,15 +36,25 @@ with 4.
 ## Refactors the extraction needs
 
 `field.rs` shows the pattern: move the loop bodies into a file without imports, as functions over
-arrays with index loops, and let the engines call them.
+arrays and slices, and let the engines call them. Loops over ranges, `step_by` on a range,
+`split_at_mut`, `copy_from_slice`, `min`, `max` and `From` conversions translate at the pinned
+versions, so production keeps them.
 
-- One loop per function. A function with a nested loop followed by further loops failed in Aeneas
-  (`Unimplemented`, `interp/Interp.ml` line 685); `fill_exp_log` is split for that reason.
-- Statics (`LazyLock`, `OnceBox`), `Box<dyn Engine>`, `FixedBitSet`, iterator adaptors (`zip`,
-  `iter_mut`, `step_by`, `enumerate`) and the split borrows of `ShardsRefMut`
-  (`dist2_mut`, `dist4_mut`, `split_at_mut`, `flat2_mut`) are outside the subset Aeneas
-  translates. The transforms and the decoders can be made generic over a trait of butterflies on
-  shard indices, which `ShardsRefMut` implements with chunks and the formal module with one
+- Loops. A function may hold several loops, nested or in sequence: `fwht` runs one loop nest and
+  then another. What fails is joining loans where a loop starts. A loop in a `&self` method over
+  a field that holds a shared borrow fails with "Joining region abstractions containing shared
+  loans", and some joins of a shared and a mutable loan are not implemented
+  (`InterpMatchCtxs.ml` line 420). The original body of `initialize_exp_log`, whose loop nests
+  are separated by the writes `exp[0] = GF_MODULUS` and `log[0] = 0`, still fails
+  (`Unimplemented`, `interp/Interp.ml` line 685), so `fill_exp_log` calls one function per loop
+  nest.
+- Statics (`LazyLock`, `OnceBox`), `Box<dyn Engine>`, `FixedBitSet` and the iterator adaptors
+  `zip`, `iter_mut` and `enumerate` are outside the subset Aeneas translates. The split borrows
+  of `ShardsRefMut` (`dist2_mut`, `dist4_mut`, `split_at_mut`, `flat2_mut`) translate and the
+  result typechecks, although Aeneas logs "Could not find var for symbolic value" for
+  `dist2_mut`; they are not extracted, because the chunk loops of the engines that use them go
+  through `zip` and `iter_mut`. The transforms and the decoders can be made generic over a trait
+  of butterflies on shard indices, which `ShardsRefMut` implements with chunks and the formal module with one
   element per shard; the schedules are then extracted unchanged and P8 connects the two
   instances.
   Done for the transforms, the formal derivative and the Walsh transform (not proved):
