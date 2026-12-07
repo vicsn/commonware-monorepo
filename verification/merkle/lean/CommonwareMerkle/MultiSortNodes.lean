@@ -4,7 +4,7 @@ public import CommonwareMerkle.MultiSort
 
 /-! # `sort_nodes`
 
-The extracted `sort_nodes` in `storage/src/merkle/formal.rs` places each pair of a list of nodes
+The extracted `sort_nodes` in `storage/src/merkle/formal/model.rs` places each pair of a list of nodes
 into a second list. Whatever place it picks, no pair is lost and the pairs stay together; the
 claim checks at run time that the result ascends. Checked; nothing here is trusted.
 -/

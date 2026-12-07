@@ -13,6 +13,10 @@ use terms::{ascends, at_least};
 /// floor in `floor..=tip`, no higher than its end, and at or below every active update that it
 /// did not decide: those from index `decided` on. None of the calls overflows. The walk rewrites
 /// each decided update at the tip or deletes its key, so no active update lies below the floor.
+/// Replay from the floor, pruning and sync rely on this: a floor past an active update that was
+/// not rewritten would prune the only copy of a live value. Its hypotheses hold for every honest
+/// batch, and a `decide` that moved the floor past more than its update, or limits that wrapped
+/// instead of saturating in `Walk::new`, would break it.
 pub(crate) fn walk_keeps_floor(
     floor: u64,
     tip: u64,

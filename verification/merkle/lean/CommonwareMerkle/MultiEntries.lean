@@ -4,8 +4,9 @@ public import CommonwareMerkle.MultiRebuild
 
 /-! # The honest list of nodes
 
-Pure models of `nodes_of`, `peak_nodes` and `selects` in `storage/src/merkle/formal.rs`, and the
-specs that the extracted functions compute them. Checked; nothing here is trusted.
+Pure models of `nodes_of` and `peak_nodes` in `storage/src/merkle/formal/model.rs` and `selects`
+in `storage/src/merkle/formal/claims.rs`, and the specs that the extracted functions compute
+them. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false

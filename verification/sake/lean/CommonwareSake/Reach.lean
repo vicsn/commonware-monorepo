@@ -2,7 +2,7 @@ module
 public import CommonwareSake.Run
 import CommonwareSake.Completion
 
-/-! # P6: the statements about runs are not empty
+/-! # The statements about runs are not empty
 
 Proves `handshake_reachable` of `cryptography/src/handshake/sake/formal/claims.rs`: an honest
 dial and listen inside their validity windows run, in the four actions of the claim, to two

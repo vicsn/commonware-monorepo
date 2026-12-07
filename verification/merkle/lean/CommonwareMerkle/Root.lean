@@ -6,7 +6,7 @@ public import CommonwareMerkle.Binding
 
 Models of production's peak bagging (`fold_from`, `bag_back`, `fold_peaks`, `peak_list`,
 `opened_peaks`) and specs of `walk_fold`, `walk_bag`, `walk_peaks` and `extract_root` from
-`storage/src/merkle/proof/formal.rs`. Checked; nothing here is trusted.
+`storage/src/merkle/formal/harness/extract.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false

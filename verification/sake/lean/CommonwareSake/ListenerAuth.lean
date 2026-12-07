@@ -3,7 +3,7 @@ public import CommonwareSake.DialerAuth
 
 /-! # Listener authentication
 
-P8: the claim `listener_authentication` of `cryptography/src/handshake/sake/formal/claims.rs`
+The claim `listener_authentication` of `cryptography/src/handshake/sake/formal/claims.rs`
 returns true on every run. Every finish of a listener has an earlier start of its dialer whose
 kept transcript the finished one extends, or an earlier compromise of the dialer's key. Checked;
 nothing here is trusted. -/

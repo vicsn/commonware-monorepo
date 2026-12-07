@@ -6,6 +6,10 @@ use terms::{active, linked};
 
 /// **Exclusion soundness.** (Safety.) In a database whose active updates are linked, an active
 /// update that production's `excludes` accepts for `query` proves `query` is not active.
+/// `ExclusionProof::verify` accepts on `excludes`, so this rules out a server denying that an
+/// active key exists. Every honest database is linked, and an `excludes` that omitted the
+/// `query == key` check, included `next` in the span or treated every span as wrapping would
+/// accept an active key.
 pub(crate) fn exclusion_sound(keys: &[Bytes], nexts: &[Bytes], i: usize, query: &Bytes) -> bool {
     if i >= keys.len() || !linked(keys, nexts) || !excluded_by(keys, nexts, i, query) {
         return true;
@@ -16,6 +20,9 @@ pub(crate) fn exclusion_sound(keys: &[Bytes], nexts: &[Bytes], i: usize, query: 
 /// **Exclusion completeness.** (Safety and liveness.) In a database whose active updates are linked
 /// and not empty, every key that is not active is excluded by exactly one active update, so an
 /// honest prover can always prove it absent and no two updates disagree on whose span holds it.
+/// An `excludes` that ignored the span wrapping past the largest key would leave keys below the
+/// smallest and above the largest without a proof, and one that treated every span as wrapping
+/// would let several updates claim the same key.
 pub(crate) fn exclusion_complete(keys: &[Bytes], nexts: &[Bytes], query: &Bytes) -> bool {
     if keys.len() == 0 || !linked(keys, nexts) || active(keys, query) {
         return true;

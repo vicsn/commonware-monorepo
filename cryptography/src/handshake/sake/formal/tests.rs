@@ -992,8 +992,8 @@ fn attacker_builds_terms_and_messages() {
 /// to the other and computes both secret transcripts; the same attack against the symbolic
 /// instance of production's steps fails, because the dialer's check of the listener's signature
 /// covers the keys. This is the flaw of Dolev and Yao's example of a message and its sender's name
-/// encrypted separately; P7 and P9 rule the attack out for the production steps because they
-/// commit the keys that are signed.
+/// encrypted separately; `dialer_authentication` and `dialer_secrecy` rule the attack out for the
+/// production steps because they commit the keys that are signed.
 #[test]
 fn unbound_keys_admit_man_in_the_middle() {
     let window = || Window { start: 0, end: 100 };

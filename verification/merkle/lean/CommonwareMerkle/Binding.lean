@@ -4,8 +4,8 @@ public import CommonwareMerkle.Peak
 
 /-! # Two accepted openings of different elements give a collision
 
-Specs of `bytes_eq`, `lowest`, `walk`, `extract` and `is_collision` from
-`storage/src/merkle/proof/formal.rs`. Checked; nothing here is trusted.
+Specs of `bytes_eq` and `is_collision` from `storage/src/merkle/formal/claims.rs`, and of
+`lowest`, `walk` and `extract` from `storage/src/merkle/formal/harness/extract.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false

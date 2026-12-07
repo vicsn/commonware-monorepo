@@ -1,7 +1,7 @@
 module
 public import CommonwareSake.Sanity
 
-/-! # P13: versions do not mix
+/-! # Versions do not mix
 
 Proves `listener_rejects_other_version` and `dialer_rejects_other_version` of
 `cryptography/src/handshake/sake/formal/claims.rs`: a peer of one version accepts a message of

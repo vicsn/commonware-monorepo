@@ -1,7 +1,7 @@
 module
 public import CommonwareSake.Hashed
 
-/-! # P3: honest runs complete
+/-! # Honest runs complete
 
 Proves `handshake_completes` of
 `cryptography/src/handshake/sake/formal/claims.rs`. Checked; nothing here is trusted. -/

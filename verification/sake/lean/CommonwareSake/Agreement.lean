@@ -3,7 +3,7 @@ public import CommonwareSake.Confirmation
 
 /-! # Injective agreement
 
-P11: the claim `injective_agreement` of `cryptography/src/handshake/sake/formal/claims.rs` returns
+The claim `injective_agreement` of `cryptography/src/handshake/sake/formal/claims.rs` returns
 true on every input: no two finishes of dialers share a transcript, and no two finishes of
 listeners do. A finish names the session that took it, a secret transcript fixes its session's
 fresh value and so the session, and a session is taken once. Checked; nothing here is trusted. -/

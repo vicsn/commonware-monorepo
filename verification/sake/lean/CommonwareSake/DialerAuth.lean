@@ -3,8 +3,10 @@ public import CommonwareSake.Invariant
 public import CommonwareSake.Witness
 import CommonwareSake.Completion
 
-/-! P7: dialer authentication. Checked. Proves the contract `dialer_authentication` of
-`cryptography/src/handshake/sake/formal/claims.rs`. -/
+/-! # Dialer authentication
+
+Proves `dialer_authentication` of `cryptography/src/handshake/sake/formal/claims.rs`. Checked;
+nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std

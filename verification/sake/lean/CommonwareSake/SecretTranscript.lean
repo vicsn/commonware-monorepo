@@ -1,9 +1,9 @@
 module
 public import CommonwareSake.Secrecy
 
-/-! # Secrecy of the transcript
+/-! # Secrecy of the transcript, with forward secrecy
 
-P9: secrecy of the transcript, with forward secrecy. The claims `dialer_secrecy` and
+The claims `dialer_secrecy` and
 `listener_secrecy` of `cryptography/src/handshake/sake/formal/claims.rs` return true on every input:
 no recipe over what the attacker knows computes a finished transcript, unless the peer's key
 leaked before the finish or a session that the transcript extends was compromised. Checked;

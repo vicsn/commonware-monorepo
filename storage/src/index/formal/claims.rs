@@ -11,6 +11,10 @@ use terms::{same_values, too_long};
 /// **Every value is visited.** (Safety.) On a chain whose inline value is `head` and whose overflow
 /// values are `chain`, a `Cursor` visits exactly the values `Values`, which `get` iterates, yields,
 /// in the same order, starting with the inline value, and writes the inline value back unchanged.
+/// Lookups read a chain through `Values` while updates and deletes walk it with `Cursor`, so a
+/// cursor that skipped, repeated or reordered a value, for example where it moves from the inline
+/// value into the overflow values, would make a writer miss a location that `get` returns. It
+/// pins the exact sequence of values on every chain, including the collisions an adversary forces.
 pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
     if too_long(&chain) {
         return true;
@@ -24,7 +28,10 @@ pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
 
 /// **An update replaces one value.** (Safety.) A `Cursor` that steps to the `steps`-th value of a
 /// chain and updates it to `new` leaves a chain whose values, as `Values` yields them, are the old
-/// ones in the same order with that value replaced by `new`.
+/// ones in the same order with that value replaced by `new`. A cursor that wrote the wrong slot,
+/// dropped the values after it or lost the inline value would silently remove the location of
+/// another key that shares the translated key. It pins every value of the resulting chain for
+/// every position a caller updates, the inline value and the last overflow value included.
 pub(crate) fn update_replaces(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> bool {
     if too_long(&chain) || steps == 0 || steps > chain.len() + 1 {
         return true;
@@ -39,7 +46,10 @@ pub(crate) fn update_replaces(head: u64, chain: Vec<u64>, steps: usize, new: u64
 
 /// **An insert appends.** (Safety.) A `Cursor` that steps past the last value of a chain and
 /// inserts `new` leaves a chain whose values, as `Values` yields them, are the old ones in the same
-/// order followed by `new`.
+/// order followed by `new`. The index adds the location of a key that collides with others this
+/// way, so a cursor that overwrote the last value instead, or lost the chain while creating its
+/// overflow values, would drop an existing key from the index. It pins the whole resulting chain,
+/// including on a chain with no overflow values yet.
 pub(crate) fn insert_appends(head: u64, chain: Vec<u64>, new: u64) -> bool {
     if too_long(&chain) {
         return true;
@@ -70,9 +80,9 @@ pub(crate) mod terms {
         true
     }
 
-    /// Whether a chain of `chain.len()` overflow values, with its inline value and one more value, could
-    /// not be held in a vector. Such a chain cannot exist in memory; excluding it keeps the claims'
-    /// lists representable.
+    /// Whether a chain of `chain.len()` overflow values, with its inline value and one more value,
+    /// could not be held in a vector. Such a chain cannot exist in memory; excluding it keeps the
+    /// claims' lists representable.
     pub(crate) const fn too_long(chain: &[u64]) -> bool {
         chain.len() > usize::MAX - 2
     }

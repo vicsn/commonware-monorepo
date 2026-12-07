@@ -981,7 +981,7 @@ def index_formal.harness.visit
   | some entry => alloc.vec.Vec.push seen entry.value
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::too_long]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 76:4-78:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 86:4-88:5 -/
 def index_formal.claims.terms.too_long
   (chain1 : Slice Std.U64) : RustM Bool := do
   let i := Slice.len chain1
@@ -989,7 +989,7 @@ def index_formal.claims.terms.too_long
   ok (i > i1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 64:8-71:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 74:8-81:5 -/
 @[rust_loop]
 def index_formal.claims.terms.same_values_loop
   (a : Slice Std.U64) (b : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
@@ -1007,7 +1007,7 @@ def index_formal.claims.terms.same_values_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 59:4-71:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 69:4-81:5 -/
 def index_formal.claims.terms.same_values
   (a : Slice Std.U64) (b : Slice Std.U64) : RustM Bool := do
   let i := Slice.len a
@@ -1017,7 +1017,7 @@ def index_formal.claims.terms.same_values
   else index_formal.claims.terms.same_values_loop a b 0#usize
 
 /-- [commonware_verification_qmdb::index_formal::claims::chain_visits]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 14:0-23:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 18:0-27:1 -/
 def index_formal.claims.chain_visits
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) : RustM Bool := do
   let s := alloc.vec.Vec.deref chain1
@@ -1148,7 +1148,7 @@ def index_formal.harness.updated
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::update_replaces]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 28:0-38:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 35:0-45:1 -/
 def index_formal.claims.update_replaces
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
   (new : Std.U64) :
@@ -1286,7 +1286,7 @@ def index_formal.harness.appended
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::insert_appends]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 43:0-53:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 53:0-63:1 -/
 def index_formal.claims.insert_appends
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
   RustM Bool
@@ -1516,7 +1516,7 @@ def ordered.successor.next_index
   else ok 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::terms::ascending]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 49:8-56:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 56:8-63:5 -/
 @[rust_loop]
 def ordered.formal.claims.terms.ascending_loop
   (keys : Slice ordered.formal.harness.Bytes) (i : Std.Usize) :
@@ -1540,14 +1540,14 @@ def ordered.formal.claims.terms.ascending_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::terms::ascending]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 47:4-56:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 54:4-63:5 -/
 @[reducible]
 def ordered.formal.claims.terms.ascending
   (keys : Slice ordered.formal.harness.Bytes) : RustM Bool := do
   ordered.formal.claims.terms.ascending_loop keys 1#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::terms::linked]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 67:8-74:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 74:8-81:5 -/
 @[rust_loop]
 def ordered.formal.claims.terms.linked_loop
   (keys : Slice ordered.formal.harness.Bytes)
@@ -1575,7 +1575,7 @@ def ordered.formal.claims.terms.linked_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::terms::linked]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 62:4-74:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 69:4-81:5 -/
 def ordered.formal.claims.terms.linked
   (keys : Slice ordered.formal.harness.Bytes)
   (nexts : Slice ordered.formal.harness.Bytes) :
@@ -1592,7 +1592,7 @@ def ordered.formal.claims.terms.linked
     else ok false
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::terms::active]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 37:8-44:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 44:8-51:5 -/
 @[rust_loop]
 def ordered.formal.claims.terms.active_loop
   (keys : Slice ordered.formal.harness.Bytes)
@@ -1615,7 +1615,7 @@ def ordered.formal.claims.terms.active_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::terms::active]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 35:4-44:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 42:4-51:5 -/
 @[reducible]
 def ordered.formal.claims.terms.active
   (keys : Slice ordered.formal.harness.Bytes)
@@ -1625,7 +1625,7 @@ def ordered.formal.claims.terms.active
   ordered.formal.claims.terms.active_loop keys key 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_sound]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 9:0-14:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 13:0-18:1 -/
 def ordered.formal.claims.exclusion_sound
   (keys : Slice ordered.formal.harness.Bytes)
   (nexts : Slice ordered.formal.harness.Bytes) (i : Std.Usize)
@@ -1679,7 +1679,7 @@ def ordered.formal.harness.excluding
   ordered.formal.harness.excluding_loop keys nexts query 0#usize 0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_complete]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 19:0-24:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 26:0-31:1 -/
 def ordered.formal.claims.exclusion_complete
   (keys : Slice ordered.formal.harness.Bytes)
   (nexts : Slice ordered.formal.harness.Bytes)
@@ -1794,7 +1794,7 @@ def formal.harness.drive
   formal.harness.drive_loop active stop walk1 0#usize true
 
 /-- [commonware_verification_qmdb::formal::claims::terms::at_least]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 50:4-58:5 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 54:4-62:5 -/
 def formal.claims.terms.at_least
   (values : Slice Std.U64) (i : Std.Usize) (bound : Std.U64) : RustM Bool := do
   let i1 := Slice.len values
@@ -1809,7 +1809,7 @@ def formal.claims.terms.at_least
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::formal::claims::terms::ascends]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 39:4-47:5 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 43:4-51:5 -/
 def formal.claims.terms.ascends
   (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
   let i1 := Slice.len values
@@ -1830,7 +1830,7 @@ def formal.claims.terms.ascends
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::formal::claims::walk_keeps_floor]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 16:0-33:1 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 20:0-37:1 -/
 def formal.claims.walk_keeps_floor
   (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64)
   (active : Slice Std.U64) (stop : Std.Usize) :

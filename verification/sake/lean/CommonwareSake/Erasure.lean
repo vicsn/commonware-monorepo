@@ -3,7 +3,7 @@ public import CommonwareSake.Agreement
 
 /-! # Erasure
 
-P12: the claim `erasure` of `cryptography/src/handshake/sake/formal/claims.rs` returns true on
+The claim `erasure` of `cryptography/src/handshake/sake/formal/claims.rs` returns true on
 every input. A session is compromised only before its last step takes it, so once both peers
 finished, nothing that the attacker learns later reveals their transcript. Checked; nothing here
 is trusted. -/

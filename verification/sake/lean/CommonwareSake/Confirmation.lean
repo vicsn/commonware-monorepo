@@ -3,7 +3,7 @@ public import CommonwareSake.SecretTranscript
 
 /-! # Key confirmation for the listener
 
-P10: the claim `listener_key_confirmation` of `cryptography/src/handshake/sake/formal/claims.rs`
+The claim `listener_key_confirmation` of `cryptography/src/handshake/sake/formal/claims.rs`
 returns true on every input. A dialer's confirmation that the attacker knows was sent by a dialer
 that finished with its transcript, or the attacker computes the transcript; so every finish of a
 listener has an earlier finish of its dialer with its transcript, or the dialer's key or a session

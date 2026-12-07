@@ -1,7 +1,7 @@
 module
 public import CommonwareSake.Hashed
 
-/-! # P5: signatures bind what the handshake agrees on, and the two roles sign different transcripts
+/-! # Signatures bind what the handshake agrees on, and the two roles sign different transcripts
 
 Proves `dialer_signature_binds`, `listener_signature_binds` and
 `roles_sign_different_transcripts` of `cryptography/src/handshake/sake/formal/claims.rs`: two

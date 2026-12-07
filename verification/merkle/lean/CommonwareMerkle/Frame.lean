@@ -4,8 +4,8 @@ public import CommonwareMerkle.Gen.Funs
 
 /-! # The encoding of keyless operations
 
-Specs of `storage/src/qmdb/operation/frame.rs` and `storage/src/qmdb/formal.rs`, and proofs of the
-claims in `storage/src/qmdb/formal/claims.rs`. Checked; nothing here is trusted.
+Specs of `storage/src/qmdb/operation/frame.rs` and `storage/src/qmdb/formal/harness.rs`, and
+proofs of the claims in `storage/src/qmdb/formal/claims.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false

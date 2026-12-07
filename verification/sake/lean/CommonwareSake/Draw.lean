@@ -1,7 +1,7 @@
 module
 public import CommonwareSake.Hashed
 
-/-! # P2: a listener draws its ephemeral secret only after the dialer's signature verifies
+/-! # A listener draws its ephemeral secret only after the dialer's signature verifies
 
 Proves `listen_draws_after_verifying` of `cryptography/src/handshake/sake/formal/claims.rs`.
 Checked; nothing here is trusted. -/

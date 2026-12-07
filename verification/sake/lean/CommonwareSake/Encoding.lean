@@ -1,7 +1,7 @@
 module
 public import CommonwareSake.Sanity
 
-/-! # P14: keys of small order and re-encoded keys
+/-! # Keys of small order and re-encoded keys
 
 Proves `steps_reject_low_order` and `listener_rejects_reencoded_key` of
 `cryptography/src/handshake/sake/formal/claims.rs`. Checked; nothing here is trusted. -/

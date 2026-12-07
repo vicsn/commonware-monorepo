@@ -1,7 +1,7 @@
 module
 public import CommonwareSake.Completion
 
-/-! # P1 and P4: what the last steps accept
+/-! # What the last steps accept
 
 Proves `dial_accepts_only` and `listen_accepts_only` of
 `cryptography/src/handshake/sake/formal/claims.rs`. Checked; nothing here is trusted. -/
