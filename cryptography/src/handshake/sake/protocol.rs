@@ -70,12 +70,7 @@ impl Version {
 
 /// First handshake message sent by the dialer.
 /// Contains the dialer's timestamp, ephemeral key, and transcript signature.
-#[cfg_attr(test, derive(Debug, PartialEq))]
-pub struct Syn<S: Signature> {
-    time_ms: u64,
-    epk: EphemeralPublicKey,
-    sig: S,
-}
+pub type Syn<S> = rules::Syn<EphemeralPublicKey, S>;
 
 impl<S: Signature> FixedSize for Syn<S> {
     const SIZE: usize = u64::SIZE + EphemeralPublicKey::SIZE + S::SIZE;
@@ -117,13 +112,7 @@ where
 
 /// Second handshake message sent by the listener.
 /// Contains the listener's timestamp, ephemeral key, transcript signature, and confirmation tag.
-#[cfg_attr(test, derive(Debug, PartialEq))]
-pub struct SynAck<S: Signature> {
-    time_ms: u64,
-    epk: EphemeralPublicKey,
-    sig: S,
-    confirmation: Summary,
-}
+pub type SynAck<S> = rules::SynAck<EphemeralPublicKey, S, Summary>;
 
 impl<S: Signature> FixedSize for SynAck<S> {
     const SIZE: usize = u64::SIZE + EphemeralPublicKey::SIZE + S::SIZE + Summary::SIZE;
@@ -380,11 +369,7 @@ pub fn dial_start<S: Signer, P: PublicKey>(
             transcript,
             ok_timestamps,
         },
-        Syn {
-            time_ms: syn.time_ms,
-            epk: syn.epk,
-            sig: syn.sig,
-        },
+        syn,
     )
 }
 
@@ -402,21 +387,15 @@ pub fn dial_end<P: PublicKey>(
         ok_timestamps,
     } = state;
 
-    let time_ms = msg.time_ms;
     let (confirmation, transcript) = rules::dial_end(
         &Scheme,
         esk,
         transcript,
         &peer_identity,
         &rules::Window::new(&ok_timestamps),
-        &rules::SynAck {
-            time_ms,
-            epk: msg.epk,
-            sig: msg.sig,
-            confirmation: msg.confirmation,
-        },
+        &msg,
     )
-    .map_err(|rejection| rejection.error(time_ms, ok_timestamps))?;
+    .map_err(|rejection| rejection.error(msg.time_ms, ok_timestamps))?;
     Ok((Ack { confirmation }, transcript))
 }
 
@@ -436,7 +415,6 @@ pub fn listen_start<S: Signer, P: PublicKey>(
         transcript,
     } = ctx;
 
-    let time_ms = msg.time_ms;
     let (transcript, syn_ack) = rules::listen_start(
         &Scheme,
         rules::Context {
@@ -448,22 +426,10 @@ pub fn listen_start<S: Signer, P: PublicKey>(
             peer: &peer_identity,
         },
         rng,
-        &rules::Syn {
-            time_ms,
-            epk: msg.epk,
-            sig: msg.sig,
-        },
+        &msg,
     )
-    .map_err(|rejection| rejection.error(time_ms, ok_timestamps))?;
-    Ok((
-        ListenState { transcript },
-        SynAck {
-            time_ms: syn_ack.time_ms,
-            epk: syn_ack.epk,
-            sig: syn_ack.sig,
-            confirmation: syn_ack.confirmation,
-        },
-    ))
+    .map_err(|rejection| rejection.error(msg.time_ms, ok_timestamps))?;
+    Ok((ListenState { transcript }, syn_ack))
 }
 
 /// Completes the handshake as the listener.

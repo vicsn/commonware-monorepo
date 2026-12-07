@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace commonware_verification_sake
 
 /-- [commonware_verification_sake::rules::Rejection]
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 142:0-151:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 144:0-153:1 -/
 @[discriminant isize]
 inductive rules.Rejection where
 | Timestamp : rules.Rejection
@@ -31,7 +31,8 @@ inductive rules.Rejection where
 | Confirmation : rules.Rejection
 
 /-- [commonware_verification_sake::rules::SynAck]
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 130:0-139:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 132:0-141:1
+    Visibility: public -/
 structure rules.SynAck (E : Type _) (G : Type _) (C : Type _) where
   time_ms : Std.U64
   epk : E
@@ -39,7 +40,8 @@ structure rules.SynAck (E : Type _) (G : Type _) (C : Type _) where
   confirmation : C
 
 /-- [commonware_verification_sake::rules::Syn]
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 120:0-127:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 121:0-128:1
+    Visibility: public -/
 structure rules.Syn (E : Type _) (G : Type _) where
   time_ms : Std.U64
   epk : E

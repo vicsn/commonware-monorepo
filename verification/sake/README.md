@@ -6,8 +6,9 @@ Production runs every step of the SAKE handshake through
 checks, and in which order, over the traits `Terms`, `Identity`, `Peer` and `Fresh`.
 [`protocol.rs`](../../cryptography/src/handshake/sake/protocol.rs) instantiates them with BLAKE3
 transcripts, X25519, the identity signatures of its peers and a random number generator, and keeps
-every public type and signature. The claims run the four steps of `rules.rs` against a Dolev-Yao
-attacker. [`verification/README.md`](../README.md) describes the method.
+every public signature. Its public `Syn` and `SynAck` are the messages of `rules.rs` with X25519
+keys and BLAKE3 summaries, so the steps read and build the messages that travel. The claims run the
+four steps of `rules.rs` against a Dolev-Yao attacker. [`verification/README.md`](../README.md) describes the method.
 
 ## What an auditor reads
 

@@ -117,7 +117,8 @@ pub(crate) struct Context<'a, X, S, P> {
 }
 
 /// The first message, from the dialer.
-pub(crate) struct Syn<E, G> {
+#[cfg_attr(test, derive(Debug, PartialEq))]
+pub struct Syn<E, G> {
     /// The dialer's time in milliseconds.
     pub(crate) time_ms: u64,
     /// The dialer's ephemeral public key.
@@ -127,7 +128,8 @@ pub(crate) struct Syn<E, G> {
 }
 
 /// The second message, from the listener.
-pub(crate) struct SynAck<E, G, C> {
+#[cfg_attr(test, derive(Debug, PartialEq))]
+pub struct SynAck<E, G, C> {
     /// The listener's time in milliseconds.
     pub(crate) time_ms: u64,
     /// The listener's ephemeral public key.
