@@ -20,8 +20,8 @@ use terms::{
     binding_broken, collide, each_checks, foreign, hash_collision, rejects_before_slots, valid,
 };
 
-/// **Completeness.** Every shard that encoding returns is at its own index and passes `check`
-/// there, with its own bytes and digest, unless the commitment rejects the opening it made
+/// **Completeness.** (Safety.) Every shard that encoding returns is at its own index and passes
+/// `check` there, with its own bytes and digest, unless the commitment rejects the opening it made
 /// itself.
 pub(crate) fn encoded_shards_check<H: Hash, C: Commitment>(
     model: &Model<H, C>,
@@ -40,8 +40,8 @@ pub(crate) fn encoded_shards_check<H: Hash, C: Commitment>(
     }
 }
 
-/// **Correctness.** Any `min` or more distinct shards of an encoding, checked against its
-/// commitment and given in any order, decode to the encoded data.
+/// **Correctness.** (Safety and liveness.) Any `min` or more distinct shards of an encoding,
+/// checked against its commitment and given in any order, decode to the encoded data.
 pub(crate) fn encoded_shards_decode<H: Hash, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
@@ -67,8 +67,9 @@ pub(crate) fn encoded_shards_decode<H: Hash, C: Commitment>(
     }
 }
 
-/// **Agreement.** Two sets of shards checked against one commitment do not decode to different
-/// data, unless the encodings of the two decode to commitments that collide ([`collide`]).
+/// **Agreement.** (Safety.) Two sets of shards checked against one commitment do not decode to
+/// different data, unless the encodings of the two decode to commitments that collide
+/// ([`collide`]).
 pub(crate) fn decodes_agree<H: Hash, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
@@ -96,10 +97,10 @@ pub(crate) fn decodes_agree<H: Hash, C: Commitment>(
     }
 }
 
-/// **All or nothing.** If one set of shards checked against a commitment decodes to some data,
-/// every set of `min` or more shards with distinct indices checked against it decodes to the
-/// same data, unless one of its shards opens the commitment to another digest than the
-/// encoding of that data has there, or collides with that encoding's shard
+/// **All or nothing.** (Safety and liveness.) If one set of shards checked against a commitment
+/// decodes to some data, every set of `min` or more shards with distinct indices checked against it
+/// decodes to the same data, unless one of its shards opens the commitment to another digest than
+/// the encoding of that data has there, or collides with that encoding's shard
 /// ([`binding_broken`]).
 pub(crate) fn decoding_is_all_or_nothing<H: Hash, C: Commitment>(
     model: &Model<H, C>,
@@ -131,9 +132,9 @@ pub(crate) fn decoding_is_all_or_nothing<H: Hash, C: Commitment>(
     }
 }
 
-/// **Unique commitments.** If shards checked against a commitment decode to some data, the
-/// commitment is the one encoding that data returns, unless the commitment has no opening for
-/// a position of that encoding ([`unopened`]).
+/// **Unique commitments.** (Safety.) If shards checked against a commitment decode to some data,
+/// the commitment is the one encoding that data returns, unless the commitment has no opening for a
+/// position of that encoding ([`unopened`]).
 pub(crate) fn decode_commits_canonically<H: Hash, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
@@ -158,11 +159,11 @@ pub(crate) fn decode_commits_canonically<H: Hash, C: Commitment>(
     }
 }
 
-/// **Malicious encoder.** A dishonest encoder commits to `values`, any `total` shards, and hands
-/// out their openings. If any of them decode, `values` is exactly the encoding of the decoded
-/// data, unless the two collide ([`collide_with`](terms::collide_with)): a commitment to
-/// anything but a canonical encoding fails to decode, whether every original is among the
-/// shards or not.
+/// **Malicious encoder.** (Safety.) A dishonest encoder commits to `values`, any `total` shards,
+/// and hands out their openings. If any of them decode, `values` is exactly the encoding of the
+/// decoded data, unless the two collide ([`collide_with`](terms::collide_with)): a commitment to
+/// anything but a canonical encoding fails to decode, whether every original is among the shards or
+/// not.
 pub(crate) fn forged_codeword_fails<H: Hash, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
@@ -188,10 +189,10 @@ pub(crate) fn forged_codeword_fails<H: Hash, C: Commitment>(
     }
 }
 
-/// **Commitment binding.** Decoding under a commitment rejects any set holding a shard checked
-/// against another commitment, each of `chunks` checked against the commitment at its position
-/// in `commitments`. If every shard was, it rejects them with `CommitmentMismatch`, unless the
-/// first shard is wider than any encoding produces.
+/// **Commitment binding.** (Safety.) Decoding under a commitment rejects any set holding a shard
+/// checked against another commitment, each of `chunks` checked against the commitment at its
+/// position in `commitments`. If every shard was, it rejects them with `CommitmentMismatch`, unless
+/// the first shard is wider than any encoding produces.
 pub(crate) fn decode_rejects_other_commitments<H: Hash, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
@@ -219,8 +220,8 @@ pub(crate) fn decode_rejects_other_commitments<H: Hash, C: Commitment>(
     }
 }
 
-/// **Check binding.** Two shards that pass `check` at one index against one commitment are
-/// equal, unless the commitment opens that index to two digests or the shards collide.
+/// **Check binding.** (Safety.) Two shards that pass `check` at one index against one commitment
+/// are equal, unless the commitment opens that index to two digests or the shards collide.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_binds<H: Hash, C: Commitment>(
     model: &Model<H, C>,
@@ -252,8 +253,8 @@ pub(crate) fn check_binds<H: Hash, C: Commitment>(
     hash_collision(model, &a.shard, &b.shard)
 }
 
-/// **Order independence.** Decoding a list of checked shards and any reordering of it both
-/// succeed with the same data or both fail.
+/// **Order independence.** (Safety.) Decoding a list of checked shards and any reordering of it
+/// both succeed with the same data or both fail.
 pub(crate) fn decode_ignores_order<H: Hash, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
@@ -276,8 +277,8 @@ pub(crate) fn decode_ignores_order<H: Hash, C: Commitment>(
     }
 }
 
-/// **Duplicate rejection.** Decoding fails when two shards share an index, so no shard counts
-/// twice. When every shard passes the per-shard checks that come first, it fails with
+/// **Duplicate rejection.** (Safety.) Decoding fails when two shards share an index, so no shard
+/// counts twice. When every shard passes the per-shard checks that come first, it fails with
 /// `DuplicateIndex` of a repeated index.
 pub(crate) fn decode_rejects_duplicates<H: Hash, C: Commitment>(
     model: &Model<H, C>,

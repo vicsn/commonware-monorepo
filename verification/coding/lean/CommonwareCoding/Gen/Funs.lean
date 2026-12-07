@@ -843,7 +843,7 @@ def rules.check
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [commonware_verification_coding::formal::claims::terms::opens]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 324:4-337:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 325:4-338:5 -/
 def formal.claims.terms.opens
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -864,7 +864,7 @@ def formal.claims.terms.opens
   else ok false
 
 /-- [commonware_verification_coding::formal::claims::terms::checks_at]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 359:4-389:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 360:4-390:5 -/
 def formal.claims.terms.checks_at
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -915,7 +915,7 @@ def formal.claims.terms.checks_at
     else ok true
 
 /-- [commonware_verification_coding::formal::claims::terms::each_checks]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 348:8-355:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 349:8-356:5 -/
 @[rust_loop]
 def formal.claims.terms.each_checks_loop
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
@@ -944,7 +944,7 @@ def formal.claims.terms.each_checks_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::formal::claims::terms::each_checks]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 341:4-355:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 342:4-356:5 -/
 @[reducible]
 def formal.claims.terms.each_checks
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
@@ -959,7 +959,7 @@ def formal.claims.terms.each_checks
     total root chunks 0#usize
 
 /-- [commonware_verification_coding::formal::claims::terms::valid]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 313:4-315:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 314:4-316:5 -/
 def formal.claims.terms.valid
   (total : Std.U16) (min : Std.U16) : RustM Bool := do
   if min > 0#u16
@@ -2096,7 +2096,7 @@ def formal.harness.digests_of
     (Array Std.U8 32#usize)) 0#usize
 
 /-- [commonware_verification_coding::formal::claims::terms::hash_collision]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 318:4-320:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 319:4-321:5 -/
 def formal.claims.terms.hash_collision
   {H : Type _} {C : Type _} (modelHashInst : formal.model.Hash H)
   (model : formal.model.Model H C) (a : Slice Std.U8) (b : Slice Std.U8) :
@@ -2113,7 +2113,7 @@ def formal.claims.terms.hash_collision
   else ok false
 
 /-- [commonware_verification_coding::formal::claims::terms::shards_collide]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 423:8-430:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 424:8-431:5 -/
 @[rust_loop]
 def formal.claims.terms.shards_collide_loop
   {H : Type _} {C : Type _} (modelHashInst : formal.model.Hash H)
@@ -2142,7 +2142,7 @@ def formal.claims.terms.shards_collide_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::formal::claims::terms::shards_collide]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 417:4-430:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 418:4-431:5 -/
 @[reducible]
 def formal.claims.terms.shards_collide
   {H : Type _} {C : Type _} (modelHashInst : formal.model.Hash H)
@@ -2153,7 +2153,7 @@ def formal.claims.terms.shards_collide
   formal.claims.terms.shards_collide_loop modelHashInst model a b 0#usize
 
 /-- [commonware_verification_coding::formal::claims::terms::root_collision]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 406:4-414:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 407:4-415:5 -/
 def formal.claims.terms.root_collision
   {H : Type _} {C : Type _} {Clause0_Tree : Type _} {Clause0_Proof : Type _}
   (modelCommitmentInst : formal.model.Commitment C Clause0_Tree Clause0_Proof)
@@ -2174,7 +2174,7 @@ def formal.claims.terms.root_collision
   else ok false
 
 /-- [commonware_verification_coding::formal::claims::terms::collide_with]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 435:4-456:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 436:4-457:5 -/
 def formal.claims.terms.collide_with
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2232,7 +2232,7 @@ def formal.claims.terms.collide_with
     | rules.Error.CommitmentMismatch => ok false
 
 /-- [commonware_verification_coding::formal::claims::terms::unopened]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 393:4-403:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 394:4-404:5 -/
 def formal.claims.terms.unopened
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2263,7 +2263,7 @@ def formal.claims.terms.unopened
     | rules.Error.CommitmentMismatch => ok false
 
 /-- [commonware_verification_coding::formal::claims::terms::collide]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 461:4-476:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 462:4-477:5 -/
 def formal.claims.terms.collide
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2306,7 +2306,7 @@ def formal.claims.terms.collide
       | rules.Error.CommitmentMismatch => ok false
 
 /-- [commonware_verification_coding::formal::claims::decodes_agree]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 72:0-97:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 73:0-98:1 -/
 def formal.claims.decodes_agree
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2394,7 +2394,7 @@ def formal.harness.indices_of
   formal.harness.indices_of_loop chunks (alloc.vec.Vec.new Std.U16) 0#usize
 
 /-- [commonware_verification_coding::formal::claims::terms::breaks]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 510:4-531:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 511:4-532:5 -/
 def formal.claims.terms.breaks
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2432,7 +2432,7 @@ def formal.claims.terms.breaks
         alloc.vec.partial_eq.PartialEqVec.ne core.cmp.PartialEqU8 chunk.shard v
 
 /-- [commonware_verification_coding::formal::claims::terms::binding_broken]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 498:8-505:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 499:8-506:5 -/
 @[rust_loop]
 def formal.claims.terms.binding_broken_loop
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
@@ -2465,7 +2465,7 @@ def formal.claims.terms.binding_broken_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::formal::claims::terms::binding_broken]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 482:4-505:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 483:4-506:5 -/
 def formal.claims.terms.binding_broken
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2510,7 +2510,7 @@ def formal.claims.terms.binding_broken
     | rules.Error.CommitmentMismatch => ok false
 
 /-- [commonware_verification_coding::formal::claims::decoding_is_all_or_nothing]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 104:0-132:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 105:0-133:1 -/
 def formal.claims.decoding_is_all_or_nothing
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2585,7 +2585,7 @@ def formal.claims.decoding_is_all_or_nothing
   else ok true
 
 /-- [commonware_verification_coding::formal::claims::decode_commits_canonically]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 137:0-159:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 138:0-160:1 -/
 def formal.claims.decode_commits_canonically
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2714,7 +2714,7 @@ def formal.harness.open_at
     32#usize) (alloc.vec.Vec Std.U8))) 0#usize
 
 /-- [commonware_verification_coding::formal::claims::forged_codeword_fails]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 166:0-189:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 167:0-190:1 -/
 def formal.claims.forged_codeword_fails
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2818,7 +2818,7 @@ def formal.harness.check_against
     32#usize) (alloc.vec.Vec Std.U8))) 0#usize
 
 /-- [commonware_verification_coding::formal::claims::terms::foreign]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 537:8-542:9 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 538:8-543:9 -/
 @[rust_loop]
 def formal.claims.terms.foreign_loop
   (root : Array Std.U8 32#usize) (commitments : Slice (Array Std.U8 32#usize))
@@ -2839,7 +2839,7 @@ def formal.claims.terms.foreign_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::formal::claims::terms::foreign]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 534:4-544:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 535:4-545:5 -/
 @[reducible]
 def formal.claims.terms.foreign
   (root : Array Std.U8 32#usize) (commitments : Slice (Array Std.U8 32#usize))
@@ -2849,7 +2849,7 @@ def formal.claims.terms.foreign
   formal.claims.terms.foreign_loop root commitments 0#usize 0#usize
 
 /-- [commonware_verification_coding::formal::claims::decode_rejects_other_commitments]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 195:0-220:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 196:0-221:1 -/
 def formal.claims.decode_rejects_other_commitments
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -2915,7 +2915,7 @@ def formal.claims.decode_rejects_other_commitments
   else ok true
 
 /-- [commonware_verification_coding::formal::claims::check_binds]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 225:0-253:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 226:0-254:1 -/
 def formal.claims.check_binds
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -3121,7 +3121,7 @@ def formal.harness.permutation
   else formal.harness.permutation_loop order len 0#usize
 
 /-- [commonware_verification_coding::formal::claims::decode_ignores_order]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 257:0-277:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 258:0-278:1 -/
 def formal.claims.decode_ignores_order
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :
@@ -3193,7 +3193,7 @@ def formal.harness.count_index
   formal.harness.count_index_loop chunks index 0#usize 0#usize
 
 /-- [commonware_verification_coding::formal::claims::terms::rejected]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 569:4-571:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 570:4-572:5 -/
 def formal.claims.terms.rejected
   (total : Std.U16) (root : Array Std.U8 32#usize) (width : Std.Usize)
   (chunk : rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec Std.U8)) :
@@ -3210,7 +3210,7 @@ def formal.claims.terms.rejected
     else ok (chunk.index >= total)
 
 /-- [commonware_verification_coding::formal::claims::terms::rejects_before_slots]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 558:8-565:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 559:8-566:5 -/
 @[rust_loop]
 def formal.claims.terms.rejects_before_slots_loop
   (total : Std.U16) (root : Array Std.U8 32#usize)
@@ -3232,7 +3232,7 @@ def formal.claims.terms.rejects_before_slots_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::formal::claims::terms::rejects_before_slots]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 549:4-565:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 550:4-566:5 -/
 def formal.claims.terms.rejects_before_slots
   (total : Std.U16) (root : Array Std.U8 32#usize)
   (chunks : Slice (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
@@ -3258,7 +3258,7 @@ def formal.claims.terms.rejects_before_slots
       else ok true
 
 /-- [commonware_verification_coding::formal::claims::decode_rejects_duplicates]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 282:0-302:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 283:0-303:1 -/
 def formal.claims.decode_rejects_duplicates
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (modelHashInst : formal.model.Hash H) (modelCommitmentInst :

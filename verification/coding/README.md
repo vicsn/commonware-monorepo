@@ -57,18 +57,27 @@ vectors with one commitment (`root_collision`), or an opening that verifies a di
 committed one at a position (`binding_broken`, `check_binds`). The commitment's own completeness is
 named the same way (`opens`, `unopened`).
 
-| Property | Claim |
-| --- | --- |
-| C1. Completeness: every shard `encode` returns is at its own index and passes `check` there with its own bytes, digest, commitment and index, unless the commitment rejects the opening it made | `encoded_shards_check` |
-| C2. Correctness: any `min` or more distinct shards of an encoding, checked against its commitment, in any order, decode to the data | `encoded_shards_decode` |
-| C3. Agreement: two sets of shards checked against one commitment never decode to different data, unless the encodings of the two results collide | `decodes_agree` |
-| C3'. All or nothing: if one set checked against a commitment decodes to some data, every set of `min` or more distinct shards checked against it decodes to that data, unless one of its shards breaks the binding to that data's encoding | `decoding_is_all_or_nothing` |
-| C4. Unique commitments: if shards checked against a commitment decode to some data, the commitment is the one `encode` returns for that data, unless the commitment has no opening for a position of that encoding | `decode_commits_canonically` |
-| C5. Malicious encoder: if an encoder commits to any `total` values and hands out their openings, a successful decode of any of them returns data whose encoding is exactly those values, unless they collide; so a commitment to anything else fails, with every original present (re-encode and compare) or not (reconstruct and rebuild the root) | `forged_codeword_fails` |
-| C6. Commitment binding: decode under a commitment rejects every set holding a shard checked against another commitment; if all were, the error is `CommitmentMismatch` unless the first shard is wider than any encoding | `decode_rejects_other_commitments` |
-| C7. Check binding: two shards that pass `check` at one index against one commitment are equal, unless the commitment opens that index to two digests or the shards collide | `check_binds` |
-| C8. Order independence: decoding a list of checked shards and any reordering of it both return the same data or both fail (no premise beyond the configuration) | `decode_ignores_order` |
-| C9. Duplicate rejection: a repeated index makes decode fail, so no shard counts twice; when every shard passes the per-shard checks that come first, the error is `DuplicateIndex` of a repeated index | `decode_rejects_duplicates` |
+| Property | Claim | Kind |
+| --- | --- | --- |
+| C1. Completeness: every shard `encode` returns is at its own index and passes `check` there with its own bytes, digest, commitment and index, unless the commitment rejects the opening it made | `encoded_shards_check` | Safety |
+| C2. Correctness: any `min` or more distinct shards of an encoding, checked against its commitment, in any order, decode to the data | `encoded_shards_decode` | Safety and liveness |
+| C3. Agreement: two sets of shards checked against one commitment never decode to different data, unless the encodings of the two results collide | `decodes_agree` | Safety |
+| C3'. All or nothing: if one set checked against a commitment decodes to some data, every set of `min` or more distinct shards checked against it decodes to that data, unless one of its shards breaks the binding to that data's encoding | `decoding_is_all_or_nothing` | Safety and liveness |
+| C4. Unique commitments: if shards checked against a commitment decode to some data, the commitment is the one `encode` returns for that data, unless the commitment has no opening for a position of that encoding | `decode_commits_canonically` | Safety |
+| C5. Malicious encoder: if an encoder commits to any `total` values and hands out their openings, a successful decode of any of them returns data whose encoding is exactly those values, unless they collide; so a commitment to anything else fails, with every original present (re-encode and compare) or not (reconstruct and rebuild the root) | `forged_codeword_fails` | Safety |
+| C6. Commitment binding: decode under a commitment rejects every set holding a shard checked against another commitment; if all were, the error is `CommitmentMismatch` unless the first shard is wider than any encoding | `decode_rejects_other_commitments` | Safety |
+| C7. Check binding: two shards that pass `check` at one index against one commitment are equal, unless the commitment opens that index to two digests or the shards collide | `check_binds` | Safety |
+| C8. Order independence: decoding a list of checked shards and any reordering of it both return the same data or both fail (no premise beyond the configuration) | `decode_ignores_order` | Safety |
+| C9. Duplicate rejection: a repeated index makes decode fail, so no shard counts twice; when every shard passes the per-shard checks that come first, the error is `DuplicateIndex` of a repeated index | `decode_rejects_duplicates` | Safety |
+
+Each claim is labelled with the kind of property it states about production's behaviour. Every
+Lean theorem says that the claim function returns `true`, so the claim function itself terminates;
+the label ignores that. A *safety* claim says that something bad never happens: an honest shard
+rejected, a wrong or disagreeing decode, a noncanonical commitment decoding, a repeated index
+counted. A *liveness* claim promises that something good does happen. C2 and C3' are both: they
+promise that decoding an eligible set returns `Ok` with the data (C3': every eligible set, so no
+set may fail where another succeeds). C6 and C9 name the error a rejection returns; that constrains
+which outcome is returned, not whether decoding eventually answers, so they stay safety.
 
 [`lean/CommonwareCoding.lean`](lean/CommonwareCoding.lean) runs `#check_claims`, the generic command of
 [`verification/lean`](../lean), which fails unless every extracted function of `formal::claims` has a
