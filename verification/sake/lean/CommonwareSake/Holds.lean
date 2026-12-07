@@ -1,5 +1,4 @@
 import CommonwareVerification.Check
-import CommonwareSake.Window
 import CommonwareSake.Draw
 import CommonwareSake.Completion
 import CommonwareSake.Sanity
@@ -12,7 +11,6 @@ import CommonwareSake.Confirmation
 import CommonwareSake.Agreement
 import CommonwareSake.Erasure
 import CommonwareSake.Versions
-import CommonwareSake.Attack
 
 /-! # The theorems that `#check_claims` requires
 
@@ -26,35 +24,17 @@ open Aeneas Aeneas.Std
 namespace commonware_verification_sake.formal.claims
 open commonware_verification_sake.formal
 
-theorem listen_rejects_outside_window.holds : claim% listen_rejects_outside_window := by
-  intros; apply listen_rejects_outside_window_true
-
-theorem dial_rejects_outside_window.holds : claim% dial_rejects_outside_window := by
-  intros; apply dial_rejects_outside_window_true
-
-theorem listen_accepts_inside_window.holds : claim% listen_accepts_inside_window := by
-  intros; apply listen_accepts_inside_window_true
-
-theorem dial_accepts_inside_window.holds : claim% dial_accepts_inside_window := by
-  intros; apply dial_accepts_inside_window_true
-
 theorem listen_draws_after_verifying.holds : claim% listen_draws_after_verifying := by
   intros; apply listen_draws_after_verifying_true
 
 theorem handshake_completes.holds : claim% handshake_completes := by
   intros; apply handshake_completes_true
 
-theorem dial_accepts_only_listener.holds : claim% dial_accepts_only_listener := by
-  intros; apply dial_accepts_only_listener_true
+theorem dial_accepts_only.holds : claim% dial_accepts_only := by
+  intros; apply dial_accepts_only_true
 
-theorem listen_accepts_only_dialer.holds : claim% listen_accepts_only_dialer := by
-  intros; apply listen_accepts_only_dialer_true
-
-theorem listen_rejects_own_confirmation.holds : claim% listen_rejects_own_confirmation := by
-  intros; apply listen_rejects_own_confirmation_true
-
-theorem dial_rejects_other_transcript.holds : claim% dial_rejects_other_transcript := by
-  intros; apply dial_rejects_other_transcript_true
+theorem listen_accepts_only.holds : claim% listen_accepts_only := by
+  intros; apply listen_accepts_only_true
 
 theorem dialer_signature_binds.holds : claim% dialer_signature_binds := by
   intros; apply dialer_signature_binds_true
@@ -94,9 +74,5 @@ theorem listener_rejects_other_version.holds : claim% listener_rejects_other_ver
 
 theorem dialer_rejects_other_version.holds : claim% dialer_rejects_other_version := by
   intros; apply dialer_rejects_other_version_true
-
-theorem unbound_keys_admit_man_in_the_middle.holds :
-    claim% unbound_keys_admit_man_in_the_middle := by
-  intros; apply unbound_keys_admit_man_in_the_middle_true
 
 end commonware_verification_sake.formal.claims

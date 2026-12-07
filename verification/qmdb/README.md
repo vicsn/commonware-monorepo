@@ -17,8 +17,8 @@ something bad never happens: a wrong value, a wrong acceptance or a violated pos
 *liveness* claim promises that something good does happen: a call completes successfully or a
 state is reachable. `exclusion_complete` is both: no update disagrees on whose span holds an
 absent key (safety), and an honest prover always finds an update that proves it absent
-(liveness). The floor-walk postconditions, `decide_passes_one` included, constrain the state
-after one step, so they are safety.
+(liveness). The floor-walk claim states an invariant of every state a driver reaches, so it is
+safety.
 
 ## What an auditor reads
 
@@ -28,23 +28,21 @@ Only Rust:
   `floor.rs` unchanged in behaviour so it has no dependencies. It works on `u64` locations; the
   callers convert to and from `Location`.
 - [`floor/formal.rs`](../../storage/src/qmdb/floor/formal.rs): the rules a driver of the walk
-  follows, and the claims in [`formal/claims.rs`](../../storage/src/qmdb/floor/formal/claims.rs). Each claim runs
-  one method of `Walk` on every walk state that meets the method's precondition, so no driver loop
-  is restated.
+  follows, the driver [`formal/harness.rs`](../../storage/src/qmdb/floor/formal/harness.rs)
+  (`drive`, which calls `new`, `reach`, `decide` and `exhaust` as `any`'s batch does, over any
+  ascending list of active updates and any stop point), and the claim in
+  [`formal/claims.rs`](../../storage/src/qmdb/floor/formal/claims.rs).
 
-- **`walk_starts` (safety):** `Walk::new` starts at the floor with the given limits and ends in `floor..=tip`.
-- **`reach_stops_at` (safety):** reaching the update at `loc`, in `floor..end`, moves the floor up to at
-  most `loc`, and to `loc` exactly when it returns `true`.
-- **`decide_passes_one` (safety):** deciding the update at the floor, below the end, with an entry left,
-  moves the floor one past it, at most to the end.
-- **`exhaust_within` (safety):** exhausting moves the floor up to at most the end.
-
-None of them overflows. For a driver that reaches the active updates in ascending order, skipping
-none, decides only after `reach` returned `true` and exhausts only when no active update remains
-below the end, they give the floor invariant: the floor stays in `floor..=tip` and at or below every
-active update the walk did not decide. The walk rewrites each decided update at the tip or deletes
-its key, so no active update lies below the new floor, which replay from the floor, pruning and sync
-rely on.
+- **`walk_keeps_floor` (safety):** the driver `drive` runs `Walk::new`, then `reach` and `decide`
+  over any ascending list of active updates at or above the floor, stopping where `reach` returns
+  `false` or a policy stops at any index, and `exhaust` once no active update remains below the end.
+  Whatever the limits, the floor ends in `floor..=tip`, at most at the walk's end, and at or below
+  every active update the walk did not decide, and no call overflows. The walk rewrites each
+  decided update at the tip or deletes its key, so no active update lies below the new floor,
+  which replay from the floor, pruning and sync rely on. The proof is an induction over the driver's
+  loop, using lemmas about each method (`walk_new_spec`, `walk_reach_spec`, `walk_decide_spec`,
+  `walk_exhaust_spec` in `Walk.lean`). `any`'s batch reads the active updates in rounds and `drive`
+  visits them in the same order; that the batch matches `drive` is not proved.
 
 [`lean/CommonwareQmdb.lean`](lean/CommonwareQmdb.lean) runs `#check_claims`, the generic command of
 [`verification/lean`](../lean) (a Lake path dependency shared by every target), which fails unless every extracted function of

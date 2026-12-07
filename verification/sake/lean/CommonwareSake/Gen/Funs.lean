@@ -89,138 +89,21 @@ def rules.listen_start
     else ok (core.result.Result.Err rules.Rejection.Signature)
   else ok (core.result.Result.Err rules.Rejection.Timestamp)
 
-/-- [commonware_verification_sake::formal::claims::terms::inside]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 877:4-879:5 -/
-def formal.claims.terms.inside
-  (window : rules.Window) (time_ms : Std.U64) : RustM Bool := do
-  if window.start <= time_ms
-  then ok (time_ms < window.end)
-  else ok false
-
-/-- [commonware_verification_sake::formal::claims::listen_rejects_outside_window]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 32:0-51:1 -/
-def formal.claims.listen_rejects_outside_window
-  {T : Type _} {I : Type _} {P : Type _} {F : Type _} {Clause0_Transcript :
-  Type _} {Clause0_Confirmation : Type _} {Clause0_Ephemeral : Type _}
-  {Clause0_Secret : Type _} {Clause1_Signature : Type _} {Clause2_Signature :
-  Type _} (rulesTermsInst : rules.Terms T Clause0_Transcript
-  Clause0_Confirmation Clause0_Ephemeral Clause0_Secret) (rulesIdentityInst :
-  rules.Identity I Clause0_Transcript Clause1_Signature) (rulesPeerInst :
-  rules.Peer P Clause0_Transcript Clause2_Signature) (rulesFreshInst :
-  rules.Fresh F Clause0_Secret) (terms : T)
-  (context : rules.Context Clause0_Transcript I P) (fresh : F)
-  (msg : rules.Syn Clause0_Ephemeral Clause2_Signature) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.inside context.window msg.time_ms
-  if b
-  then ok true
-  else
-    let r ←
-      rules.listen_start rulesTermsInst rulesIdentityInst rulesPeerInst
-        rulesFreshInst terms context fresh msg
-    match r with
-    | core.result.Result.Ok _ => ok false
-    | core.result.Result.Err r1 =>
-      match r1 with
-      | rules.Rejection.Timestamp => ok true
-      | rules.Rejection.Signature => ok false
-      | rules.Rejection.Ephemeral => ok false
-      | rules.Rejection.Confirmation => ok false
-
-/-- [commonware_verification_sake::rules::LABEL_CONFIRMATION_D2L]
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 12:0-12:58 -/
-@[global_simps, irreducible]
-def rules.LABEL_CONFIRMATION_D2L : Slice Std.U8 :=
-  Array.to_slice
-    (Array.make 16#usize [
-      99#u8, 111#u8, 110#u8, 102#u8, 105#u8, 114#u8, 109#u8, 97#u8, 116#u8,
-      105#u8, 111#u8, 110#u8, 95#u8, 100#u8, 50#u8, 108#u8
-      ])
-
-/-- [commonware_verification_sake::rules::dial_end]:
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 264:0-293:1 -/
-def rules.dial_end
-  {T : Type _} {P : Type _} {Clause0_Transcript : Type _} {Clause0_Confirmation
-  : Type _} {Clause0_Ephemeral : Type _} {Clause0_Secret : Type _}
-  {Clause1_Signature : Type _} (TermsInst : rules.Terms T Clause0_Transcript
-  Clause0_Confirmation Clause0_Ephemeral Clause0_Secret) (PeerInst : rules.Peer
-  P Clause0_Transcript Clause1_Signature) (terms : T) (secret : Clause0_Secret)
-  (transcript : Clause0_Transcript) (peer : P) (window : rules.Window)
-  (msg : rules.SynAck Clause0_Ephemeral Clause1_Signature Clause0_Confirmation)
-  :
-  RustM (core.result.Result (Clause0_Confirmation × Clause0_Transcript)
-    rules.Rejection)
-  := do
-  let b ← rules.Window.contains window msg.time_ms
-  if b
-  then
-    let transcript1 ← TermsInst.time terms transcript msg.time_ms
-    let transcript2 ← TermsInst.ephemeral terms transcript1 msg.epk
-    let b1 ← PeerInst.verify peer transcript2 msg.sig
-    if b1
-    then
-      let (b2, transcript3) ←
-        TermsInst.exchange terms transcript2 secret msg.epk
-      if b2
-      then
-        let listener ←
-          TermsInst.confirmation terms transcript3 rules.LABEL_CONFIRMATION_L2D
-        let dialer ←
-          TermsInst.confirmation terms transcript3 rules.LABEL_CONFIRMATION_D2L
-        let b3 ← TermsInst.same terms msg.confirmation listener
-        if b3
-        then ok (core.result.Result.Ok (dialer, transcript3))
-        else ok (core.result.Result.Err rules.Rejection.Confirmation)
-      else ok (core.result.Result.Err rules.Rejection.Ephemeral)
-    else ok (core.result.Result.Err rules.Rejection.Signature)
-  else ok (core.result.Result.Err rules.Rejection.Timestamp)
-
-/-- [commonware_verification_sake::formal::claims::dial_rejects_outside_window]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 56:0-75:1 -/
-def formal.claims.dial_rejects_outside_window
-  {T : Type _} {P : Type _} {Clause0_Transcript : Type _} {Clause0_Confirmation
-  : Type _} {Clause0_Ephemeral : Type _} {Clause0_Secret : Type _}
-  {Clause1_Signature : Type _} (rulesTermsInst : rules.Terms T
-  Clause0_Transcript Clause0_Confirmation Clause0_Ephemeral Clause0_Secret)
-  (rulesPeerInst : rules.Peer P Clause0_Transcript Clause1_Signature)
-  (terms : T) (secret : Clause0_Secret) (transcript : Clause0_Transcript)
-  (peer : P) (window : rules.Window)
-  (msg : rules.SynAck Clause0_Ephemeral Clause1_Signature Clause0_Confirmation)
-  :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.inside window msg.time_ms
-  if b
-  then ok true
-  else
-    let r ←
-      rules.dial_end rulesTermsInst rulesPeerInst terms secret transcript peer
-        window msg
-    match r with
-    | core.result.Result.Ok _ => ok false
-    | core.result.Result.Err r1 =>
-      match r1 with
-      | rules.Rejection.Timestamp => ok true
-      | rules.Rejection.Signature => ok false
-      | rules.Rejection.Ephemeral => ok false
-      | rules.Rejection.Confirmation => ok false
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 81:4-83:5 -/
+/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}::draw]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 90:4-92:5 -/
 def
-  formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
-  (self : formal.model.instance.Draw) : RustM Std.Usize := do
-  ok self
+  formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+  (self : formal.model.instance.Unavailable) : RustM Std.Usize := do
+  fail panic
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 80:0-84:1 -/
+/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 89:0-93:1 -/
 @[reducible]
 def
-  formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-  : rules.Fresh formal.model.instance.Draw Std.Usize := {
+  formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
+  : rules.Fresh formal.model.instance.Unavailable Std.Usize := {
   draw :=
-    formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+    formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
 }
 
 /-- [commonware_verification_sake::formal::model::terms::{impl core::cmp::PartialEq<commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}::eq]:
@@ -763,77 +646,21 @@ def
     formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
 }
 
-/-- [commonware_verification_sake::formal::claims::listen_accepts_inside_window]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 80:0-105:1 -/
-def formal.claims.listen_accepts_inside_window
-  (early : Bool) (transcript : formal.model.terms.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.model.instance.Signer)
-  (peer : formal.model.terms.Term) (fresh : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.inside window msg.time_ms
-  if b
-  then
-    let r ←
-      rules.listen_start
-        formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-        formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-        formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-        () { early, transcript, now, window, signer, peer } fresh msg
-    match r with
-    | core.result.Result.Ok _ => ok true
-    | core.result.Result.Err r1 =>
-      match r1 with
-      | rules.Rejection.Timestamp => ok false
-      | rules.Rejection.Signature => ok true
-      | rules.Rejection.Ephemeral => ok true
-      | rules.Rejection.Confirmation => ok true
-  else ok true
-
-/-- [commonware_verification_sake::formal::claims::dial_accepts_inside_window]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 109:0-123:1 -/
-def formal.claims.dial_accepts_inside_window
-  (secret : Std.Usize) (transcript : formal.model.terms.Term)
-  (peer : formal.model.terms.Term) (window : rules.Window)
-  (msg : rules.SynAck formal.model.terms.Term formal.model.terms.Term
-  formal.model.terms.Term) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.inside window msg.time_ms
-  if b
-  then
-    let r ←
-      rules.dial_end
-        formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-        formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        () secret transcript peer window msg
-    match r with
-    | core.result.Result.Ok _ => ok true
-    | core.result.Result.Err r1 =>
-      match r1 with
-      | rules.Rejection.Timestamp => ok false
-      | rules.Rejection.Signature => ok true
-      | rules.Rejection.Ephemeral => ok true
-      | rules.Rejection.Confirmation => ok true
-  else ok true
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 90:4-92:5 -/
+/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}::draw]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 81:4-83:5 -/
 def
-  formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
-  (self : formal.model.instance.Unavailable) : RustM Std.Usize := do
-  fail panic
+  formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+  (self : formal.model.instance.Draw) : RustM Std.Usize := do
+  ok self
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 89:0-93:1 -/
+/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 80:0-84:1 -/
 @[reducible]
 def
-  formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
-  : rules.Fresh formal.model.instance.Unavailable Std.Usize := {
+  formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+  : rules.Fresh formal.model.instance.Draw Std.Usize := {
   draw :=
-    formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+    formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
 }
 
 /-- [commonware_verification_sake::formal::harness::rejects_syn]:
@@ -871,7 +698,7 @@ def formal.harness.listen_rejects_syn
   formal.harness.rejects_syn r
 
 /-- [commonware_verification_sake::formal::claims::listen_draws_after_verifying]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 129:0-151:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 29:0-51:1 -/
 def formal.claims.listen_draws_after_verifying
   (early : Bool) (transcript : formal.model.terms.Term) (now : Std.U64)
   (window : rules.Window) (signer : formal.model.instance.Signer)
@@ -894,6 +721,16 @@ def formal.claims.listen_draws_after_verifying
     formal.harness.rejects_syn r
   else ok true
 
+/-- [commonware_verification_sake::rules::LABEL_CONFIRMATION_D2L]
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 12:0-12:58 -/
+@[global_simps, irreducible]
+def rules.LABEL_CONFIRMATION_D2L : Slice Std.U8 :=
+  Array.to_slice
+    (Array.make 16#usize [
+      99#u8, 111#u8, 110#u8, 102#u8, 105#u8, 114#u8, 109#u8, 97#u8, 116#u8,
+      105#u8, 111#u8, 110#u8, 95#u8, 100#u8, 50#u8, 108#u8
+      ])
+
 /-- [commonware_verification_sake::rules::listen_end]:
     Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 298:0-308:1 -/
 def rules.listen_end
@@ -910,6 +747,44 @@ def rules.listen_end
   if b
   then ok (some transcript)
   else ok none
+
+/-- [commonware_verification_sake::rules::dial_end]:
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 264:0-293:1 -/
+def rules.dial_end
+  {T : Type _} {P : Type _} {Clause0_Transcript : Type _} {Clause0_Confirmation
+  : Type _} {Clause0_Ephemeral : Type _} {Clause0_Secret : Type _}
+  {Clause1_Signature : Type _} (TermsInst : rules.Terms T Clause0_Transcript
+  Clause0_Confirmation Clause0_Ephemeral Clause0_Secret) (PeerInst : rules.Peer
+  P Clause0_Transcript Clause1_Signature) (terms : T) (secret : Clause0_Secret)
+  (transcript : Clause0_Transcript) (peer : P) (window : rules.Window)
+  (msg : rules.SynAck Clause0_Ephemeral Clause1_Signature Clause0_Confirmation)
+  :
+  RustM (core.result.Result (Clause0_Confirmation × Clause0_Transcript)
+    rules.Rejection)
+  := do
+  let b ← rules.Window.contains window msg.time_ms
+  if b
+  then
+    let transcript1 ← TermsInst.time terms transcript msg.time_ms
+    let transcript2 ← TermsInst.ephemeral terms transcript1 msg.epk
+    let b1 ← PeerInst.verify peer transcript2 msg.sig
+    if b1
+    then
+      let (b2, transcript3) ←
+        TermsInst.exchange terms transcript2 secret msg.epk
+      if b2
+      then
+        let listener ←
+          TermsInst.confirmation terms transcript3 rules.LABEL_CONFIRMATION_L2D
+        let dialer ←
+          TermsInst.confirmation terms transcript3 rules.LABEL_CONFIRMATION_D2L
+        let b3 ← TermsInst.same terms msg.confirmation listener
+        if b3
+        then ok (core.result.Result.Ok (dialer, transcript3))
+        else ok (core.result.Result.Err rules.Rejection.Confirmation)
+      else ok (core.result.Result.Err rules.Rejection.Ephemeral)
+    else ok (core.result.Result.Err rules.Rejection.Signature)
+  else ok (core.result.Result.Err rules.Rejection.Timestamp)
 
 /-- [commonware_verification_sake::rules::dial_start]:
     Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 156:0-196:1 -/
@@ -952,12 +827,20 @@ def formal.model.terms.start
     «namespace») (formal.model.terms.Term.Version early))
 
 /-- [commonware_verification_sake::formal::claims::terms::copy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 887:4-892:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 692:4-697:5 -/
 def formal.claims.terms.copy (window : rules.Window) : RustM rules.Window := do
   ok window
 
+/-- [commonware_verification_sake::formal::claims::terms::inside]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 682:4-684:5 -/
+def formal.claims.terms.inside
+  (window : rules.Window) (time_ms : Std.U64) : RustM Bool := do
+  if window.start <= time_ms
+  then ok (time_ms < window.end)
+  else ok false
+
 /-- [commonware_verification_sake::formal::claims::handshake_completes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 157:0-219:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 57:0-119:1 -/
 def formal.claims.handshake_completes
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_window : rules.Window)
@@ -1030,107 +913,8 @@ def formal.claims.handshake_completes
     else ok true
   else ok true
 
-/-- [commonware_verification_sake::formal::claims::terms::signed_by]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 895:4-900:5 -/
-def formal.claims.terms.signed_by
-  (signature : formal.model.terms.Term) (participant : Std.U64) :
-  RustM Bool
-  := do
-  match signature with
-  | formal.model.terms.Term.Name _ => ok false
-  | formal.model.terms.Term.Version _ => ok false
-  | formal.model.terms.Term.Label _ => ok false
-  | formal.model.terms.Term.Time _ => ok false
-  | formal.model.terms.Term.Fresh _ => ok false
-  | formal.model.terms.Term.Key _ => ok false
-  | formal.model.terms.Term.Identity _ => ok false
-  | formal.model.terms.Term.Signature key _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq key
-      (formal.model.terms.Term.Key participant)
-  | formal.model.terms.Term.Ephemeral _ => ok false
-  | formal.model.terms.Term.Shared _ _ => ok false
-  | formal.model.terms.Term.Exchange _ _ => ok false
-  | formal.model.terms.Term.Commit _ _ => ok false
-  | formal.model.terms.Term.Code _ _ => ok false
-
-/-- [commonware_verification_sake::formal::claims::dial_accepts_only_listener]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 223:0-238:1 -/
-def formal.claims.dial_accepts_only_listener
-  (secret : Std.Usize) (transcript : formal.model.terms.Term)
-  (listener : Std.U64) (window : rules.Window)
-  (msg : rules.SynAck formal.model.terms.Term formal.model.terms.Term
-  formal.model.terms.Term) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.signed_by msg.sig listener
-  if b
-  then ok true
-  else
-    let peer ← formal.model.terms.identity listener
-    let r ←
-      rules.dial_end
-        formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-        formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        () secret transcript peer window msg
-    match r with
-    | core.result.Result.Ok _ => ok false
-    | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_sake::formal::claims::listen_accepts_only_dialer]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 243:0-269:1 -/
-def formal.claims.listen_accepts_only_dialer
-  (early : Bool) (transcript : formal.model.terms.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.model.instance.Signer)
-  (dialer : Std.U64) (fresh : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.signed_by msg.sig dialer
-  if b
-  then ok true
-  else
-    let peer ← formal.model.terms.identity dialer
-    let r ←
-      rules.listen_start
-        formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-        formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-        formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-        () { early, transcript, now, window, signer, peer } fresh msg
-    match r with
-    | core.result.Result.Ok _ => ok false
-    | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_sake::formal::claims::listen_rejects_own_confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 274:0-299:1 -/
-def formal.claims.listen_rejects_own_confirmation
-  (early : Bool) (transcript : formal.model.terms.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.model.instance.Signer)
-  (peer : formal.model.terms.Term) (fresh : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
-  RustM Bool
-  := do
-  let r ←
-    rules.listen_start
-      formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-      () { early, transcript, now, window, signer, peer } fresh msg
-  match r with
-  | core.result.Result.Ok p =>
-    let (kept, syn_ack) := p
-    let o ←
-      rules.listen_end
-        formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-        () kept syn_ack.confirmation
-    match o with
-    | none => ok true
-    | some _ => ok false
-  | core.result.Result.Err _ => ok true
-
 /-- [commonware_verification_sake::formal::claims::terms::extends]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 903:4-911:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 719:4-727:5 -/
 def formal.claims.terms.extends
   (transcript : formal.model.terms.Term) («prefix» : formal.model.terms.Term)
   :
@@ -1158,38 +942,105 @@ def formal.claims.terms.extends
     | formal.model.terms.Term.Code _ _ => ok false
 partial_fixpoint
 
-/-- [commonware_verification_sake::formal::claims::dial_rejects_other_transcript]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 305:0-329:1 -/
-def formal.claims.dial_rejects_other_transcript
-  (secret : Std.Usize) (transcript : formal.model.terms.Term)
-  (listener : Std.U64) (window : rules.Window) (time_ms : Std.U64)
-  (epk : formal.model.terms.Term) (signed : formal.model.terms.Term)
-  (confirmation : formal.model.terms.Term) :
+/-- [commonware_verification_sake::formal::claims::terms::signed_over]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 709:4-716:5 -/
+def formal.claims.terms.signed_over
+  (signature : formal.model.terms.Term) (participant : Std.U64)
+  («prefix» : formal.model.terms.Term) :
   RustM Bool
   := do
-  let b ← formal.claims.terms.extends signed transcript
-  if b
-  then ok true
-  else
-    let peer ← formal.model.terms.identity listener
-    let r ←
-      rules.dial_end
-        formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-        formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        () secret transcript peer window
-        {
-          time_ms,
-          epk,
-          sig :=
-            (formal.model.terms.Term.Signature
-              (formal.model.terms.Term.Key
-              listener)
-              signed),
-          confirmation
-        }
-    match r with
-    | core.result.Result.Ok _ => ok false
-    | core.result.Result.Err _ => ok true
+  match signature with
+  | formal.model.terms.Term.Name _ => ok false
+  | formal.model.terms.Term.Version _ => ok false
+  | formal.model.terms.Term.Label _ => ok false
+  | formal.model.terms.Term.Time _ => ok false
+  | formal.model.terms.Term.Fresh _ => ok false
+  | formal.model.terms.Term.Key _ => ok false
+  | formal.model.terms.Term.Identity _ => ok false
+  | formal.model.terms.Term.Signature key signed =>
+    let b ←
+      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq key
+        (formal.model.terms.Term.Key participant)
+    if b
+    then formal.claims.terms.extends signed «prefix»
+    else ok false
+  | formal.model.terms.Term.Ephemeral _ => ok false
+  | formal.model.terms.Term.Shared _ _ => ok false
+  | formal.model.terms.Term.Exchange _ _ => ok false
+  | formal.model.terms.Term.Commit _ _ => ok false
+  | formal.model.terms.Term.Code _ _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::dial_accepts_only]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 125:0-138:1 -/
+def formal.claims.dial_accepts_only
+  (secret : Std.Usize) (transcript : formal.model.terms.Term)
+  (listener : Std.U64) (window : rules.Window)
+  (msg : rules.SynAck formal.model.terms.Term formal.model.terms.Term
+  formal.model.terms.Term) :
+  RustM Bool
+  := do
+  let peer ← formal.model.terms.identity listener
+  let b ← formal.claims.terms.inside window msg.time_ms
+  let bound ←
+    if b
+    then formal.claims.terms.signed_over msg.sig listener transcript
+    else ok false
+  let r ←
+    rules.dial_end
+      formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+      formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      () secret transcript peer window msg
+  match r with
+  | core.result.Result.Ok _ => ok bound
+  | core.result.Result.Err _ => ok true
+
+/-- [commonware_verification_sake::formal::claims::terms::signed_by]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 700:4-705:5 -/
+def formal.claims.terms.signed_by
+  (signature : formal.model.terms.Term) (participant : Std.U64) :
+  RustM Bool
+  := do
+  match signature with
+  | formal.model.terms.Term.Name _ => ok false
+  | formal.model.terms.Term.Version _ => ok false
+  | formal.model.terms.Term.Label _ => ok false
+  | formal.model.terms.Term.Time _ => ok false
+  | formal.model.terms.Term.Fresh _ => ok false
+  | formal.model.terms.Term.Key _ => ok false
+  | formal.model.terms.Term.Identity _ => ok false
+  | formal.model.terms.Term.Signature key _ =>
+    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq key
+      (formal.model.terms.Term.Key participant)
+  | formal.model.terms.Term.Ephemeral _ => ok false
+  | formal.model.terms.Term.Shared _ _ => ok false
+  | formal.model.terms.Term.Exchange _ _ => ok false
+  | formal.model.terms.Term.Commit _ _ => ok false
+  | formal.model.terms.Term.Code _ _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::listen_accepts_only]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 145:0-169:1 -/
+def formal.claims.listen_accepts_only
+  (early : Bool) (transcript : formal.model.terms.Term) (now : Std.U64)
+  (window : rules.Window) (signer : formal.model.instance.Signer)
+  (dialer : Std.U64) (fresh : Std.Usize)
+  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
+  RustM Bool
+  := do
+  let timely ← formal.claims.terms.inside window msg.time_ms
+  let peer ← formal.model.terms.identity dialer
+  let r ←
+    rules.listen_start
+      formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      () { early, transcript, now, window, signer, peer } fresh msg
+  match r with
+  | core.result.Result.Ok _ =>
+    if timely
+    then formal.claims.terms.signed_by msg.sig dialer
+    else ok false
+  | core.result.Result.Err _ => ok true
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::terms::{impl core::cmp::PartialEq<commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 54:0-73:1 -/
@@ -1227,7 +1078,7 @@ def formal.harness.dialer_signature
   ok syn.sig
 
 /-- [commonware_verification_sake::formal::claims::dialer_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 334:0-363:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 174:0-203:1 -/
 def formal.claims.dialer_signature_binds
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (dialer : Std.U64)
   (listener : formal.model.terms.Term) (secret : Std.Usize)
@@ -1292,7 +1143,7 @@ def formal.harness.listener_signature
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::listener_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 368:0-412:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 208:0-252:1 -/
 def formal.claims.listener_signature_binds
   («namespace» : Std.U64) (early : Bool) (now : Std.U64)
   (window : rules.Window) (listener : Std.U64)
@@ -1350,7 +1201,7 @@ def formal.claims.listener_signature_binds
         else ok false
 
 /-- [commonware_verification_sake::formal::claims::roles_sign_different_transcripts]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 417:0-446:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 257:0-286:1 -/
 def formal.claims.roles_sign_different_transcripts
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (dialer : Std.U64)
   (listener : formal.model.terms.Term) (secret : Std.Usize)
@@ -1687,7 +1538,7 @@ def formal.model.trace.dial
     (formal.model.trace.Message.Syn syn)
 
 /-- [commonware_verification_sake::formal::model::attacker::derive]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 61:0-108:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 54:0-101:1 -/
 def formal.model.attacker.derive
   (known : Slice formal.model.terms.Term)
   (recipe : formal.model.attacker.Recipe) :
@@ -1921,7 +1772,7 @@ def formal.model.trace.execute
     } 0#usize
 
 /-- [commonware_verification_sake::formal::claims::terms::both_finished]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 915:4-940:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 731:4-756:5 -/
 def formal.claims.terms.both_finished
   (trace : formal.model.trace.Trace) (dialer : Std.U64) (listener : Std.U64) :
   RustM Bool
@@ -1966,7 +1817,7 @@ def formal.claims.terms.both_finished
     | formal.model.trace.Event.SessionCompromised _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::within]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 882:4-884:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 687:4-689:5 -/
 def formal.claims.terms.within
   (start : Std.U64) («end» : Std.U64) (time_ms : Std.U64) : RustM Bool := do
   if start <= time_ms
@@ -1974,7 +1825,7 @@ def formal.claims.terms.within
   else ok false
 
 /-- [commonware_verification_sake::formal::claims::handshake_reachable]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 453:0-497:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 293:0-337:1 -/
 def formal.claims.handshake_reachable
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_start : Std.U64)
@@ -2004,7 +1855,7 @@ def formal.claims.handshake_reachable
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::satisfies]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 971:4-1021:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 787:4-837:5 -/
 def formal.claims.terms.satisfies
   (event : formal.model.trace.Event) (witness : formal.claims.terms.Witness) :
   RustM Bool
@@ -2067,7 +1918,7 @@ def formal.claims.terms.satisfies
       formal.claims.terms.extends transcript kept
 
 /-- [commonware_verification_sake::formal::claims::terms::witnessed]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1024:4-1032:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 840:4-848:5 -/
 def formal.claims.terms.witnessed
   (events : Slice formal.model.trace.Event) («from» : Std.Usize)
   («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
@@ -2090,7 +1941,7 @@ def formal.claims.terms.witnessed
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::too_long]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 872:4-874:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 677:4-679:5 -/
 def formal.claims.terms.too_long
   (actions : Slice formal.model.trace.Action) : RustM Bool := do
   let i := Slice.len actions
@@ -2098,7 +1949,7 @@ def formal.claims.terms.too_long
   ok (i > i1)
 
 /-- [commonware_verification_sake::formal::claims::dialer_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 504:0-529:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 344:0-369:1 -/
 def formal.claims.dialer_authentication
   (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
@@ -2128,7 +1979,7 @@ def formal.claims.dialer_authentication
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 536:0-561:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 376:0-401:1 -/
 def formal.claims.listener_authentication
   (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
@@ -2158,7 +2009,7 @@ def formal.claims.listener_authentication
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::computes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1035:4-1040:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 851:4-856:5 -/
 def formal.claims.terms.computes
   (known : Slice formal.model.terms.Term)
   (recipe : formal.model.attacker.Recipe)
@@ -2172,7 +2023,7 @@ def formal.claims.terms.computes
     formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t transcript
 
 /-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1045:4-1065:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 861:4-881:5 -/
 def formal.claims.terms.kept_secret
   (trace : formal.model.trace.Trace) (time : Std.Usize) (peer : Std.U64)
   (transcript : formal.model.terms.Term)
@@ -2200,7 +2051,7 @@ def formal.claims.terms.kept_secret
       ok (¬ b2)
 
 /-- [commonware_verification_sake::formal::claims::dialer_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 568:0-584:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 408:0-424:1 -/
 def formal.claims.dialer_secrecy
   (actions : Slice formal.model.trace.Action) (time : Std.Usize)
   (recipe : formal.model.attacker.Recipe) :
@@ -2228,7 +2079,7 @@ def formal.claims.dialer_secrecy
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 589:0-603:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 429:0-443:1 -/
 def formal.claims.listener_secrecy
   (actions : Slice formal.model.trace.Action) (time : Std.Usize)
   (recipe : formal.model.attacker.Recipe) :
@@ -2256,7 +2107,7 @@ def formal.claims.listener_secrecy
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_key_confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 610:0-644:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 452:0-486:1 -/
 def formal.claims.listener_key_confirmation
   (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
@@ -2293,7 +2144,7 @@ def formal.claims.listener_key_confirmation
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::injective_agreement]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 649:0-667:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 491:0-509:1 -/
 def formal.claims.injective_agreement
   (actions : Slice formal.model.trace.Action) (first : Std.Usize)
   (second : Std.Usize) :
@@ -2348,7 +2199,7 @@ def formal.claims.injective_agreement
           | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::erasure]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 675:0-717:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 517:0-559:1 -/
 def formal.claims.erasure
   (actions : Slice formal.model.trace.Action) (dialed : Std.Usize)
   (answered : Std.Usize) (recipe : formal.model.attacker.Recipe) :
@@ -2427,7 +2278,7 @@ def formal.claims.erasure
         | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 723:0-762:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 565:0-604:1 -/
 def formal.claims.listener_rejects_other_version
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_secret : Std.Usize)
@@ -2474,7 +2325,7 @@ def formal.claims.listener_rejects_other_version
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 767:0-818:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 609:0-660:1 -/
 def formal.claims.dialer_rejects_other_version
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_window : rules.Window)
@@ -2530,280 +2381,6 @@ def formal.claims.dialer_rejects_other_version
     | core.result.Result.Ok _ => ok false
     | core.result.Result.Err _ => ok true
   | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Unbound}::same]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 125:4-127:5 -/
-def
-  formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
-  (self : formal.model.instance.Unbound) (a : formal.model.terms.Term)
-  (b : formal.model.terms.Term) :
-  RustM Bool
-  := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
-    () a b
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Unbound}::confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 121:4-123:5 -/
-def
-  formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
-  (self : formal.model.instance.Unbound) (transcript : formal.model.terms.Term)
-  (label : Slice Std.U8) :
-  RustM formal.model.terms.Term
-  := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
-    () transcript label
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Unbound}::exchange]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 117:4-119:5 -/
-def
-  formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
-  (self : formal.model.instance.Unbound) (transcript : formal.model.terms.Term)
-  (secret : Std.Usize) (peer : formal.model.terms.Term) :
-  RustM (Bool × formal.model.terms.Term)
-  := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
-    () transcript secret peer
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Unbound}::public]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 113:4-115:5 -/
-def
-  formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
-  (self : formal.model.instance.Unbound) (secret : Std.Usize) :
-  RustM formal.model.terms.Term
-  := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
-    () secret
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Unbound}::ephemeral]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 111:4-111:63 -/
-def
-  formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
-  (self : formal.model.instance.Unbound)
-  (_transcript : formal.model.terms.Term) (_key : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
-  := do
-  ok _transcript
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Unbound}::time]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 107:4-109:5 -/
-def
-  formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
-  (self : formal.model.instance.Unbound) (transcript : formal.model.terms.Term)
-  (time_ms : Std.U64) :
-  RustM formal.model.terms.Term
-  := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
-    () transcript time_ms
-
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Unbound}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 101:0-128:1 -/
-@[reducible]
-def
-  formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-  : rules.Terms formal.model.instance.Unbound formal.model.terms.Term
-  formal.model.terms.Term formal.model.terms.Term Std.Usize := {
-  time :=
-    formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
-  ephemeral :=
-    formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
-  «public» :=
-    formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
-  exchange :=
-    formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
-  confirmation :=
-    formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
-  same :=
-    formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
-}
-
-/-- [commonware_verification_sake::formal::model::attacker::man_in_the_middle::{impl core::ops::function::Fn<(usize,), alloc::boxed::Box<commonware_verification_sake::formal::model::attacker::Recipe>> for commonware_verification_sake::formal::model::attacker::man_in_the_middle::{closure}<T>}::call]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 190:12-190:42 -/
-def
-  formal.model.attacker.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
-  {T : Type _} (rulesTermsTTermTermTermUsizeInst : rules.Terms T
-  formal.model.terms.Term formal.model.terms.Term formal.model.terms.Term
-  Std.Usize) (c : formal.model.attacker.man_in_the_middle.closure T)
-  (tupled_args : Std.Usize) :
-  RustM formal.model.attacker.Recipe
-  := do
-  ok (formal.model.attacker.Recipe.Known tupled_args)
-
-/-- [commonware_verification_sake::formal::model::attacker::man_in_the_middle]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 121:0-246:1 -/
-def formal.model.attacker.man_in_the_middle
-  {T : Type _} (rulesTermsTTermTermTermUsizeInst : rules.Terms T
-  formal.model.terms.Term formal.model.terms.Term formal.model.terms.Term
-  Std.Usize) (terms : T) («namespace» : Std.U64) (early : Bool)
-  (dialer : Std.U64) (listener : Std.U64) (dialer_now : Std.U64)
-  (dialer_window : rules.Window) (listener_now : Std.U64)
-  (listener_window : rules.Window) :
-  RustM Bool
-  := do
-  let dialer_identity ← formal.model.terms.identity dialer
-  let listener_identity ← formal.model.terms.identity listener
-  let t ← formal.model.terms.start «namespace» early
-  let (secret, kept, syn) ←
-    rules.dial_start rulesTermsTTermTermTermUsizeInst
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-      terms
-      {
-        early,
-        transcript := t,
-        now := dialer_now,
-        window := dialer_window,
-        signer := dialer,
-        peer := listener_identity
-      } 0#usize
-  let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone syn.epk
-  let known ←
-    alloc.vec.Vec.push (alloc.vec.Vec.new formal.model.terms.Term) t1
-  let t2 ← formal.model.terms.Term.Insts.CoreCloneClone.clone syn.sig
-  let known1 ← alloc.vec.Vec.push known t2
-  let known2 ←
-    alloc.vec.Vec.push known1 (formal.model.terms.Term.Fresh 2#usize)
-  let known3 ←
-    alloc.vec.Vec.push known2 (formal.model.terms.Term.Fresh 3#usize)
-  let s := alloc.vec.Vec.deref known3
-  let o ←
-    formal.model.attacker.derive s (formal.model.attacker.Recipe.Ephemeral
-      (formal.model.attacker.Recipe.Known 2#usize))
-  match o with
-  | none => ok false
-  | some epk =>
-    let r ←
-      rules.listen_start rulesTermsTTermTermTermUsizeInst
-        formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-        formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-        terms
-        {
-          early,
-          transcript := t,
-          now := listener_now,
-          window := listener_window,
-          signer := listener,
-          peer := dialer_identity
-        } 1#usize { syn with epk }
-    match r with
-    | core.result.Result.Ok answer =>
-      let (answered, syn_ack) := answer
-      let t3 ← formal.model.terms.Term.Insts.CoreCloneClone.clone syn_ack.epk
-      let known4 ← alloc.vec.Vec.push known3 t3
-      let t4 ← formal.model.terms.Term.Insts.CoreCloneClone.clone syn_ack.sig
-      let known5 ← alloc.vec.Vec.push known4 t4
-      let t5 ←
-        formal.model.terms.Term.Insts.CoreCloneClone.clone syn_ack.confirmation
-      let known6 ← alloc.vec.Vec.push known5 t5
-      let r1 ←
-        formal.model.attacker.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
-          rulesTermsTTermTermTermUsizeInst () 1#usize
-      let dialer_kept ←
-        if early
-        then ok (formal.model.attacker.Recipe.Signed r1)
-        else
-          ok (formal.model.attacker.Recipe.Commit
-            (formal.model.attacker.Recipe.Signed r1)
-            (formal.model.attacker.Recipe.Identity dialer))
-      let r2 ←
-        formal.model.attacker.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
-          rulesTermsTTermTermTermUsizeInst () 3#usize
-      let r3 ←
-        formal.model.attacker.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
-          rulesTermsTTermTermTermUsizeInst () 0#usize
-      let r4 ←
-        formal.model.attacker.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
-          rulesTermsTTermTermTermUsizeInst () 5#usize
-      let r5 ←
-        formal.model.attacker.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
-          rulesTermsTTermTermTermUsizeInst () 2#usize
-      let r6 ←
-        formal.model.attacker.man_in_the_middle.closure.Insts.CoreOpsFunctionFnTupleUsizeBoxRecipe.call
-          rulesTermsTTermTermTermUsizeInst () 4#usize
-      let s1 := alloc.vec.Vec.deref known6
-      let o1 ←
-        formal.model.attacker.derive s1 (formal.model.attacker.Recipe.Commit
-          (formal.model.attacker.Recipe.Commit dialer_kept
-          (formal.model.attacker.Recipe.Time syn_ack.time_ms))
-          (formal.model.attacker.Recipe.Shared r2 r3))
-      let s2 := alloc.vec.Vec.deref known6
-      let o2 ←
-        formal.model.attacker.derive s2 (formal.model.attacker.Recipe.Commit
-          (formal.model.attacker.Recipe.Signed r4)
-          (formal.model.attacker.Recipe.Shared r5 r6))
-      match o1 with
-      | none => ok false
-      | some dialer_knows =>
-        match o2 with
-        | none => ok false
-        | some listener_knows =>
-          let t6 ←
-            formal.model.terms.Term.Insts.CoreCloneClone.clone dialer_knows
-          let r7 ←
-            rules.dial_end rulesTermsTTermTermTermUsizeInst
-              formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-              terms secret kept listener_identity dialer_window
-              {
-                syn_ack
-                  with
-                  epk := (formal.model.terms.Term.Ephemeral 3#usize),
-                  confirmation :=
-                    (formal.model.terms.Term.Code
-                      t6
-                      (formal.model.terms.Term.Label
-                      100#u8))
-              }
-          match r7 with
-          | core.result.Result.Ok p =>
-            let (_, dialed) := p
-            let t7 ←
-              formal.model.terms.Term.Insts.CoreCloneClone.clone listener_knows
-            let o3 ←
-              rules.listen_end rulesTermsTTermTermTermUsizeInst terms answered
-                (formal.model.terms.Term.Code t7 (formal.model.terms.Term.Label
-                108#u8))
-            match o3 with
-            | none => ok false
-            | some finished =>
-              let b ←
-                formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq dialed
-                  dialer_knows
-              if b
-              then
-                let b1 ←
-                  formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
-                    finished listener_knows
-                if b1
-                then
-                  core.cmp.PartialEq.ne.trait_default
-                    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm dialed
-                    finished
-                else ok false
-              else ok false
-          | core.result.Result.Err _ => ok false
-    | core.result.Result.Err _ => ok false
-
-/-- [commonware_verification_sake::formal::claims::unbound_keys_admit_man_in_the_middle]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 829:0-853:1 -/
-def formal.claims.unbound_keys_admit_man_in_the_middle
-  («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
-  (listener : Std.U64) (dialer_now : Std.U64) (dialer_window : rules.Window)
-  (listener_now : Std.U64) (listener_window : rules.Window) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.inside listener_window dialer_now
-  if b
-  then
-    let b1 ← formal.claims.terms.inside dialer_window listener_now
-    if b1
-    then
-      formal.model.attacker.man_in_the_middle
-        formal.model.instance.Unbound.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-        () «namespace» early dialer listener dialer_now dialer_window
-        listener_now listener_window
-    else ok true
-  else ok true
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::terms::{impl core::clone::Clone for commonware_verification_sake::formal::model::terms::Term}]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 22:9-22:14 -/

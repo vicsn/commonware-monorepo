@@ -40,12 +40,7 @@ theorem root_binding.holds : claim% root_binding := by
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, peaks nodes, as_ref⟩ location a na ia da b nb ib db)
 
-theorem size_binding.holds : claim% size_binding := by
-  intro N D H A nodes location a na ia da b nb ib db
-    children leaf node layout fold commit backward peaks as_ref
-  exact ok_true (size_binding_true
-    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ location a na ia da b nb ib db)
+
 theorem range_binding.holds : claim% range_binding := by
   intro N E D H AE A nodes location na ia sa ea da nb ib sb eb db
     children leaf node layout fold commit backward peaks ae as_ref
@@ -61,11 +56,11 @@ theorem single_range.holds : claim% single_range := by
       backward nodes, peaks nodes, as_ref⟩ ae leaves inactive location elements digests)
 
 theorem multi_binding.holds : claim% multi_binding := by
-  intro N E D H AE A nodes location na ia la ea pa da nb ib lb eb pb db
+  intro N E D H AE A nodes location na ia ka la ea pa da nb ib kb lb eb pb db
     children leaf node layout fold commit backward peaks ae as_ref
   exact ok_true (multi_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ ae location na ia la ea pa da nb ib lb eb pb db)
+      backward nodes, peaks nodes, as_ref⟩ ae location na ia ka la ea pa da nb ib kb lb eb pb db)
 
 theorem multi_completeness.holds : claim% multi_completeness := by
   intro N E D H AE A nodes inactive elements locations chosen
@@ -74,27 +69,9 @@ theorem multi_completeness.holds : claim% multi_completeness := by
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
       backward nodes, peaks nodes, as_ref⟩ ae inactive elements locations chosen)
 
-theorem multi_rejects.holds : claim% multi_rejects := by
-  intro N E D H AE A nodes leaves inactive locations elements positions digests
-    children leaf node layout fold commit backward peaks ae as_ref
-  exact ok_true (multi_rejects_true
-    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ ae leaves inactive locations elements positions digests)
-
-/-- `in_range` compares no digests, so any `as_ref` that returns completes `Lawful`. -/
-theorem in_range.holds : claim% in_range := by
-  intro N D H nodes leaves inactive location e digests
-    children leaf node layout fold commit backward peaks
-  exact ok_true (in_range_true (A := ⟨fun _ => ok e⟩)
-    ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, fun _ => ⟨_, rfl⟩⟩ leaves inactive location e digests)
-
 end commonware_verification_merkle.formal.claims
 
 namespace commonware_verification_merkle.qmdb_formal.claims
-
-theorem tags_differ.holds : claim% tags_differ :=
-  ok_true tags_differ_true
 
 theorem variable_injective.holds : claim% variable_injective := by
   intro aa va pa fa ab vb pb fb

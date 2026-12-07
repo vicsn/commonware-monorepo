@@ -165,7 +165,7 @@ def formal.harness.peak_digest
           else ok (core.result.Result.Err element.Error.ExtraDigests)
 
 /-- [commonware_verification_merkle::formal::claims::terms::fills]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 613:4-616:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 518:4-521:5 -/
 def formal.claims.terms.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -183,7 +183,7 @@ def formal.claims.terms.fills
   else ok false
 
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 541:8-548:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 446:8-453:5 -/
 @[rust_loop]
 def formal.claims.terms.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -200,7 +200,7 @@ def formal.claims.terms.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 536:4-548:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 441:4-453:5 -/
 def formal.claims.terms.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -210,7 +210,7 @@ def formal.claims.terms.bytes_eq
   else formal.claims.terms.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::formal::claims::terms::same]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 551:4-553:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 456:4-458:5 -/
 def formal.claims.terms.same
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (a : D) (b : D) :
@@ -481,7 +481,7 @@ def formal.extract.extract
                     ok found
 
 /-- [commonware_verification_merkle::formal::claims::terms::is_collision]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 584:4-609:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 489:4-514:5 -/
 def formal.claims.terms.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1043,7 +1043,7 @@ def formal.extract.extract_root
       | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::root_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 96:0-131:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 98:0-136:1 -/
 def formal.claims.root_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1053,148 +1053,86 @@ def formal.claims.root_binding
   (ib : Std.Usize) (db : Slice Clause0_Digest) :
   RustM Bool
   := do
-  let b1 ← formal.claims.terms.bytes_eq a b
-  if b1
-  then ok true
-  else
-    let i := Slice.len da
-    if i = core.num.Usize.MAX
-    then ok true
-    else
-      let i1 := Slice.len db
-      if i1 = core.num.Usize.MAX
-      then ok true
-      else
-        let r ←
-          element.root_digest elementNodesInst nodes na ia location a da
-        let r1 ←
-          element.root_digest elementNodesInst nodes nb ib location b db
-        match r with
-        | core.result.Result.Ok ra =>
-          match r1 with
-          | core.result.Result.Ok rb =>
-            let b2 ←
-              formal.claims.terms.same
-                coreconvertAsRefClause0_DigestSliceU8Inst ra rb
-            if b2
-            then
-              let o ←
-                formal.extract.extract_root elementNodesInst
-                  coreconvertAsRefClause0_DigestSliceU8Inst nodes location a na
-                  ia da b nb ib db
-              match o with
-              | none => ok false
-              | some collision =>
-                formal.claims.terms.is_collision elementNodesInst
-                  coreconvertAsRefClause0_DigestSliceU8Inst nodes a b collision
-            else ok true
-          | core.result.Result.Err _ => ok true
-        | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_merkle::formal::claims::in_range]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 135:0-151:1 -/
-def formal.claims.in_range
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
-  (location : Std.U64) (element1 : Slice Std.U8)
-  (digests : Slice Clause0_Digest) :
-  RustM Bool
-  := do
-  let i := Slice.len digests
+  let i := Slice.len da
   if i = core.num.Usize.MAX
   then ok true
   else
-    let r ←
-      element.root_digest elementNodesInst nodes leaves inactive location
-        element1 digests
-    match r with
-    | core.result.Result.Ok _ => ok (location < leaves)
-    | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_merkle::formal::claims::size_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 157:0-190:1 -/
-def formal.claims.size_binding
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
-  (location : Std.U64) (a : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
-  (da : Slice Clause0_Digest) (b : Slice Std.U8) (nb : Std.U64)
-  (ib : Std.Usize) (db : Slice Clause0_Digest) :
-  RustM Bool
-  := do
-  if na = nb
-  then
-    if ia = ib
+    let i1 := Slice.len db
+    if i1 = core.num.Usize.MAX
     then ok true
     else
-      let i := Slice.len da
-      if i = core.num.Usize.MAX
-      then ok true
-      else
-        let i1 := Slice.len db
-        if i1 = core.num.Usize.MAX
-        then ok true
-        else
-          let r ←
-            element.root_digest elementNodesInst nodes na ia location a da
-          let r1 ←
-            element.root_digest elementNodesInst nodes nb ib location b db
-          match r with
-          | core.result.Result.Ok ra =>
-            match r1 with
-            | core.result.Result.Ok rb =>
-              let b1 ←
-                formal.claims.terms.same
-                  coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+      let r ← element.root_digest elementNodesInst nodes na ia location a da
+      let r1 ← element.root_digest elementNodesInst nodes nb ib location b db
+      match r with
+      | core.result.Result.Ok ra =>
+        match r1 with
+        | core.result.Result.Ok rb =>
+          if location >= na
+          then ok false
+          else
+            if location >= nb
+            then ok false
+            else
+              let b1 ← formal.claims.terms.bytes_eq a b
               if b1
               then
-                let o ←
-                  formal.extract.extract_root elementNodesInst
-                    coreconvertAsRefClause0_DigestSliceU8Inst nodes location a
-                    na ia da b nb ib db
-                match o with
-                | none => ok false
-                | some collision =>
-                  formal.claims.terms.is_collision elementNodesInst
-                    coreconvertAsRefClause0_DigestSliceU8Inst nodes a b
-                    collision
-              else ok true
-            | core.result.Result.Err _ => ok true
-          | core.result.Result.Err _ => ok true
-  else
-    let i := Slice.len da
-    if i = core.num.Usize.MAX
-    then ok true
-    else
-      let i1 := Slice.len db
-      if i1 = core.num.Usize.MAX
-      then ok true
-      else
-        let r ←
-          element.root_digest elementNodesInst nodes na ia location a da
-        let r1 ←
-          element.root_digest elementNodesInst nodes nb ib location b db
-        match r with
-        | core.result.Result.Ok ra =>
-          match r1 with
-          | core.result.Result.Ok rb =>
-            let b1 ←
-              formal.claims.terms.same
-                coreconvertAsRefClause0_DigestSliceU8Inst ra rb
-            if b1
-            then
-              let o ←
-                formal.extract.extract_root elementNodesInst
-                  coreconvertAsRefClause0_DigestSliceU8Inst nodes location a na
-                  ia da b nb ib db
-              match o with
-              | none => ok false
-              | some collision =>
-                formal.claims.terms.is_collision elementNodesInst
-                  coreconvertAsRefClause0_DigestSliceU8Inst nodes a b collision
-            else ok true
-          | core.result.Result.Err _ => ok true
+                if na = nb
+                then
+                  if ia = ib
+                  then ok true
+                  else
+                    let b2 ←
+                      formal.claims.terms.same
+                        coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+                    if b2
+                    then
+                      let o ←
+                        formal.extract.extract_root elementNodesInst
+                          coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                          location a na ia da b nb ib db
+                      match o with
+                      | none => ok false
+                      | some collision =>
+                        formal.claims.terms.is_collision elementNodesInst
+                          coreconvertAsRefClause0_DigestSliceU8Inst nodes a b
+                          collision
+                    else ok true
+                else
+                  let b2 ←
+                    formal.claims.terms.same
+                      coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+                  if b2
+                  then
+                    let o ←
+                      formal.extract.extract_root elementNodesInst
+                        coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                        location a na ia da b nb ib db
+                    match o with
+                    | none => ok false
+                    | some collision =>
+                      formal.claims.terms.is_collision elementNodesInst
+                        coreconvertAsRefClause0_DigestSliceU8Inst nodes a b
+                        collision
+                  else ok true
+              else
+                let b2 ←
+                  formal.claims.terms.same
+                    coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+                if b2
+                then
+                  let o ←
+                    formal.extract.extract_root elementNodesInst
+                      coreconvertAsRefClause0_DigestSliceU8Inst nodes location
+                      a na ia da b nb ib db
+                  match o with
+                  | none => ok false
+                  | some collision =>
+                    formal.claims.terms.is_collision elementNodesInst
+                      coreconvertAsRefClause0_DigestSliceU8Inst nodes a b
+                      collision
+                else ok true
         | core.result.Result.Err _ => ok true
+      | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::range::valid_peaks]:
     Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 284:0-297:1 -/
@@ -2023,7 +1961,7 @@ def formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes {N :
 }
 
 /-- [commonware_verification_merkle::formal::claims::single_range]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 197:0-240:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 143:0-186:1 -/
 def formal.claims.single_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2702,7 +2640,7 @@ def formal.extract.extract_range
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::range_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 249:0-322:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 195:0-268:1 -/
 def formal.claims.range_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3595,17 +3533,17 @@ def formal.extract.extract_multi
               folded1))
 
 /-- [commonware_verification_merkle::formal::claims::multi_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 330:0-404:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 278:0-349:1 -/
 def formal.claims.multi_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
   core.convert.AsRef E (Slice Std.U8))
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
   Clause0_Digest (Slice Std.U8)) (nodes : N) (location : Std.U64)
-  (na : Std.U64) (ia : Std.Usize) (la : Slice Std.U64) (ea : Slice E)
-  (pa : Slice Std.U64) (da : Slice Clause0_Digest) (nb : Std.U64)
-  (ib : Std.Usize) (lb : Slice Std.U64) (eb : Slice E) (pb : Slice Std.U64)
-  (db : Slice Clause0_Digest) :
+  (na : Std.U64) (ia : Std.Usize) (ka : Std.Usize) (la : Slice Std.U64)
+  (ea : Slice E) (pa : Slice Std.U64) (da : Slice Clause0_Digest)
+  (nb : Std.U64) (ib : Std.Usize) (kb : Std.Usize) (lb : Slice Std.U64)
+  (eb : Slice E) (pb : Slice Std.U64) (db : Slice Clause0_Digest) :
   RustM Bool
   := do
   let i := Slice.len la
@@ -3641,150 +3579,97 @@ def formal.claims.multi_binding
                 then ok true
                 else
                   let i8 := Slice.len la
-                  let o ← multi.find la location 0#usize i8
-                  match o with
-                  | none => ok true
-                  | some index =>
-                    let i9 := Slice.len lb
-                    let o1 ← multi.find lb location 0#usize i9
-                    match o1 with
-                    | none => ok true
-                    | some index1 =>
-                      let i10 := Slice.len ea
-                      if index >= i10
+                  if ka >= i8
+                  then ok true
+                  else
+                    let i9 := Slice.len ea
+                    if ka >= i9
+                    then ok true
+                    else
+                      let i10 := Slice.len lb
+                      if kb >= i10
                       then ok true
                       else
                         let i11 := Slice.len eb
-                        if index1 >= i11
+                        if kb >= i11
                         then ok true
                         else
-                          let t ← Slice.index_usize ea index
-                          let a ← coreconvertAsRefESliceU8Inst.as_ref t
-                          let t1 ← Slice.index_usize eb index1
-                          let b ← coreconvertAsRefESliceU8Inst.as_ref t1
-                          let b1 ← formal.claims.terms.bytes_eq a b
-                          if b1
+                          let i12 ← Slice.index_usize la ka
+                          if i12 != location
                           then ok true
                           else
-                            let o2 ←
-                              multi.multi_root elementNodesInst
-                                coreconvertAsRefESliceU8Inst
-                                coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                                na ia
-                                {
-                                  locations := la,
-                                  elements := ea,
-                                  positions := pa,
-                                  digests := da
-                                }
-                            let o3 ←
-                              multi.multi_root elementNodesInst
-                                coreconvertAsRefESliceU8Inst
-                                coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                                nb ib
-                                {
-                                  locations := lb,
-                                  elements := eb,
-                                  positions := pb,
-                                  digests := db
-                                }
-                            match o2 with
-                            | none => ok true
-                            | some ra =>
-                              match o3 with
-                              | none => ok true
-                              | some rb =>
-                                let b2 ←
-                                  formal.claims.terms.same
+                            let i13 ← Slice.index_usize lb kb
+                            if i13 != location
+                            then ok true
+                            else
+                              let t ← Slice.index_usize ea ka
+                              let a ← coreconvertAsRefESliceU8Inst.as_ref t
+                              let t1 ← Slice.index_usize eb kb
+                              let b ← coreconvertAsRefESliceU8Inst.as_ref t1
+                              let b1 ← formal.claims.terms.bytes_eq a b
+                              if b1
+                              then ok true
+                              else
+                                let o ←
+                                  multi.multi_root elementNodesInst
+                                    coreconvertAsRefESliceU8Inst
                                     coreconvertAsRefClause0_DigestSliceU8Inst
-                                    ra rb
-                                if b2
-                                then
-                                  let o4 ←
-                                    formal.extract.extract_multi
-                                      elementNodesInst
-                                      coreconvertAsRefESliceU8Inst
-                                      coreconvertAsRefClause0_DigestSliceU8Inst
-                                      nodes location na ia
-                                      {
-                                        locations := la,
-                                        elements := ea,
-                                        positions := pa,
-                                        digests := da
-                                      } nb ib
-                                      {
-                                        locations := lb,
-                                        elements := eb,
-                                        positions := pb,
-                                        digests := db
-                                      }
-                                  match o4 with
-                                  | none => ok false
-                                  | some collision =>
-                                    formal.claims.terms.is_collision
-                                      elementNodesInst
-                                      coreconvertAsRefClause0_DigestSliceU8Inst
-                                      nodes a b collision
-                                else ok true
-
-/-- [commonware_verification_merkle::formal::claims::terms::descends]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 557:4-565:5 -/
-def formal.claims.terms.descends
-  (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
-  let i1 ← i + 1#usize
-  let i2 := Slice.len values
-  if i1 >= i2
-  then ok false
-  else
-    let i3 ← Slice.index_usize values i
-    let i4 ← Slice.index_usize values i1
-    if i3 >= i4
-    then ok true
-    else formal.claims.terms.descends values i1
-partial_fixpoint
-
-/-- [commonware_verification_merkle::formal::claims::multi_rejects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 414:0-444:1 -/
-def formal.claims.multi_rejects
-  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
-  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
-  core.convert.AsRef E (Slice Std.U8))
-  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (nodes : N) (leaves : Std.U64)
-  (inactive : Std.Usize) (locations : Slice Std.U64) (elements : Slice E)
-  (positions : Slice Std.U64) (digests : Slice Clause0_Digest) :
-  RustM Bool
-  := do
-  let i := Slice.len locations
-  let malformed ←
-    if i = 0#usize
-    then ok true
-    else
-      let i1 := Slice.len locations
-      let i2 := Slice.len elements
-      if i1 != i2
-      then ok true
-      else
-        let i3 := Slice.len positions
-        let i4 := Slice.len digests
-        if i3 != i4
-        then ok true
-        else
-          do
-          let b ← formal.claims.terms.descends locations 0#usize
-          if b
-          then ok true
-          else formal.claims.terms.descends positions 0#usize
-  if malformed
-  then
-    let o ←
-      multi.multi_root elementNodesInst coreconvertAsRefESliceU8Inst
-        coreconvertAsRefClause0_DigestSliceU8Inst nodes leaves inactive
-        { locations, elements, positions, digests }
-    match o with
-    | none => ok true
-    | some _ => ok false
-  else ok true
+                                    nodes na ia
+                                    {
+                                      locations := la,
+                                      elements := ea,
+                                      positions := pa,
+                                      digests := da
+                                    }
+                                let o1 ←
+                                  multi.multi_root elementNodesInst
+                                    coreconvertAsRefESliceU8Inst
+                                    coreconvertAsRefClause0_DigestSliceU8Inst
+                                    nodes nb ib
+                                    {
+                                      locations := lb,
+                                      elements := eb,
+                                      positions := pb,
+                                      digests := db
+                                    }
+                                match o with
+                                | none => ok true
+                                | some ra =>
+                                  match o1 with
+                                  | none => ok true
+                                  | some rb =>
+                                    let b2 ←
+                                      formal.claims.terms.same
+                                        coreconvertAsRefClause0_DigestSliceU8Inst
+                                        ra rb
+                                    if b2
+                                    then
+                                      let o2 ←
+                                        formal.extract.extract_multi
+                                          elementNodesInst
+                                          coreconvertAsRefESliceU8Inst
+                                          coreconvertAsRefClause0_DigestSliceU8Inst
+                                          nodes location na ia
+                                          {
+                                            locations := la,
+                                            elements := ea,
+                                            positions := pa,
+                                            digests := da
+                                          } nb ib
+                                          {
+                                            locations := lb,
+                                            elements := eb,
+                                            positions := pb,
+                                            digests := db
+                                          }
+                                      match o2 with
+                                      | none => ok false
+                                      | some collision =>
+                                        formal.claims.terms.is_collision
+                                          elementNodesInst
+                                          coreconvertAsRefClause0_DigestSliceU8Inst
+                                          nodes a b collision
+                                    else ok true
 
 /-- [commonware_verification_merkle::formal::model::nodes_of]:
     Source: 'src/../../../storage/src/merkle/formal/model.rs', lines 69:0-98:1 -/
@@ -3901,7 +3786,7 @@ def formal.model.sort_nodes
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::selects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 620:4-640:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 525:4-545:5 -/
 def formal.claims.terms.selects
   {E : Type _} (coreconvertAsRefESliceU8Inst : core.convert.AsRef E (Slice
   Std.U8)) (chosen : Slice E) (locations : Slice Std.U64)
@@ -3936,8 +3821,24 @@ def formal.claims.terms.selects
         else ok false
 partial_fixpoint
 
+/-- [commonware_verification_merkle::formal::claims::terms::descends]:
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 462:4-470:5 -/
+def formal.claims.terms.descends
+  (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
+  let i1 ← i + 1#usize
+  let i2 := Slice.len values
+  if i1 >= i2
+  then ok false
+  else
+    let i3 ← Slice.index_usize values i
+    let i4 ← Slice.index_usize values i1
+    if i3 >= i4
+    then ok true
+    else formal.claims.terms.descends values i1
+partial_fixpoint
+
 /-- [commonware_verification_merkle::formal::claims::multi_completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 460:0-527:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 365:0-432:1 -/
 def formal.claims.multi_completeness
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -4157,59 +4058,8 @@ def element.Error.Insts.CoreCmpEq : core.cmp.Eq element.Error := {
   partialEqInst := element.Error.Insts.CoreCmpPartialEqError
 }
 
-/-- [commonware_verification_merkle::frame::APPEND]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 16:0-16:32 -/
-@[global_simps, irreducible] def frame.APPEND : Std.U8 := 4#u8
-
-/-- [commonware_verification_merkle::frame::SET]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 14:0-14:29 -/
-@[global_simps, irreducible] def frame.SET : Std.U8 := 3#u8
-
-/-- [commonware_verification_merkle::frame::DELETE]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 12:0-12:32 -/
-@[global_simps, irreducible] def frame.DELETE : Std.U8 := 2#u8
-
-/-- [commonware_verification_merkle::frame::UPDATE]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 10:0-10:32 -/
-@[global_simps, irreducible] def frame.UPDATE : Std.U8 := 1#u8
-
-/-- [commonware_verification_merkle::frame::COMMIT]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 8:0-8:32 -/
-@[global_simps, irreducible] def frame.COMMIT : Std.U8 := 0#u8
-
-/-- [commonware_verification_merkle::qmdb_formal::claims::tags_differ]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 20:0-31:1 -/
-def qmdb_formal.claims.tags_differ : RustM Bool := do
-  if frame.COMMIT != frame.UPDATE
-  then
-    if frame.COMMIT != frame.DELETE
-    then
-      if frame.COMMIT != frame.SET
-      then
-        if frame.COMMIT != frame.APPEND
-        then
-          if frame.UPDATE != frame.DELETE
-          then
-            if frame.UPDATE != frame.SET
-            then
-              if frame.UPDATE != frame.APPEND
-              then
-                if frame.DELETE != frame.SET
-                then
-                  if frame.DELETE != frame.APPEND
-                  then ok (frame.SET != frame.APPEND)
-                  else ok false
-                else ok false
-              else ok false
-            else ok false
-          else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
 /-- [commonware_verification_merkle::frame::metadata]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 37:0-45:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 51:0-59:1 -/
 def frame.metadata
   {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
   S) (sink : S) (metadata : Option V) :
@@ -4222,7 +4072,7 @@ def frame.metadata
     PartInst.write_to value sink1
 
 /-- [commonware_verification_merkle::frame::commit_payload_variable]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 49:0-56:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 63:0-70:1 -/
 def frame.commit_payload_variable
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -4232,8 +4082,12 @@ def frame.commit_payload_variable
   let sink1 ← frame.metadata SinkInst PartInst sink metadata_value
   PartInst1.write_to floor sink1
 
+/-- [commonware_verification_merkle::frame::COMMIT]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 8:0-8:32 -/
+@[global_simps, irreducible] def frame.COMMIT : Std.U8 := 0#u8
+
 /-- [commonware_verification_merkle::frame::commit_variable]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 93:0-100:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 107:0-114:1 -/
 def frame.commit_variable
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -4244,8 +4098,12 @@ def frame.commit_variable
   frame.commit_payload_variable SinkInst PartInst PartInst1 sink1
     metadata_value floor
 
+/-- [commonware_verification_merkle::frame::APPEND]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 16:0-16:32 -/
+@[global_simps, irreducible] def frame.APPEND : Std.U8 := 4#u8
+
 /-- [commonware_verification_merkle::frame::append_variable]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 80:0-83:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 94:0-97:1 -/
 def frame.append_variable
   {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
   S) (sink : S) (value : V) :
@@ -4385,7 +4243,7 @@ def qmdb_formal.harness.variable
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::is_prefix]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 261:8-268:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 243:8-250:5 -/
 @[rust_loop]
 def qmdb_formal.claims.terms.is_prefix_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -4402,7 +4260,7 @@ def qmdb_formal.claims.terms.is_prefix_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::is_prefix]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 256:4-268:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 238:4-250:5 -/
 def qmdb_formal.claims.terms.is_prefix
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -4412,7 +4270,7 @@ def qmdb_formal.claims.terms.is_prefix
   else qmdb_formal.claims.terms.is_prefix_loop a b 0#usize
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::prefix_conflict]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 294:4-307:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 276:4-289:5 -/
 def qmdb_formal.claims.terms.prefix_conflict
   (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
   (append_b : Bool) (value_b : Slice Std.U8) (present_b : Bool) :
@@ -4436,7 +4294,7 @@ def qmdb_formal.claims.terms.prefix_conflict
       else ok false
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 246:8-253:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 228:8-235:5 -/
 @[rust_loop]
 def qmdb_formal.claims.terms.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -4453,7 +4311,7 @@ def qmdb_formal.claims.terms.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::bytes_eq]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 241:4-253:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 223:4-235:5 -/
 def qmdb_formal.claims.terms.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -4463,7 +4321,7 @@ def qmdb_formal.claims.terms.bytes_eq
   else qmdb_formal.claims.terms.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::same_operation]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 273:4-289:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 255:4-271:5 -/
 def qmdb_formal.claims.terms.same_operation
   (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
   (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
@@ -4500,7 +4358,7 @@ def qmdb_formal.claims.terms.same_operation
       else ok false
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::fits]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 236:4-238:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 218:4-220:5 -/
 def qmdb_formal.claims.terms.fits
   (value : Slice Std.U8) (floor : Slice Std.U8) : RustM Bool := do
   let i := Slice.len value
@@ -4511,7 +4369,7 @@ def qmdb_formal.claims.terms.fits
   else ok false
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::variable_injective]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 38:0-62:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 20:0-44:1 -/
 def qmdb_formal.claims.variable_injective
   (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
   (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
@@ -4546,7 +4404,7 @@ def qmdb_formal.claims.variable_injective
   else ok true
 
 /-- [commonware_verification_merkle::frame::commit_payload_fixed]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 60:0-77:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 74:0-91:1 -/
 def frame.commit_payload_fixed
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -4566,7 +4424,7 @@ def frame.commit_payload_fixed
   PartInst1.write_to floor sink1
 
 /-- [commonware_verification_merkle::frame::commit_fixed]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 103:0-111:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 117:0-125:1 -/
 def frame.commit_fixed
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -4578,11 +4436,11 @@ def frame.commit_fixed
     value_size floor
 
 /-- [commonware_verification_merkle::frame::FIXED_FLOOR_SIZE]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 19:0-19:45 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 33:0-33:45 -/
 @[global_simps, irreducible] def frame.FIXED_FLOOR_SIZE : Std.Usize := 8#usize
 
 /-- [commonware_verification_merkle::frame::append_fixed]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 86:0-90:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 100:0-104:1 -/
 def frame.append_fixed
   {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
   S) (sink : S) (value : V) :
@@ -4628,7 +4486,7 @@ def qmdb_formal.harness.fixed
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::fixed_injective]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 68:0-96:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 50:0-78:1 -/
 def qmdb_formal.claims.fixed_injective
   (value_size : Std.Usize) (append_a : Bool) (value_a : Slice Std.U8)
   (present_a : Bool) (floor_a : Slice Std.U8) (append_b : Bool)
@@ -4677,7 +4535,7 @@ def qmdb_formal.claims.fixed_injective
   else ok true
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::value_binding]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 105:0-159:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 87:0-141:1 -/
 def qmdb_formal.claims.value_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -4757,7 +4615,7 @@ def qmdb_formal.claims.value_binding
   else ok true
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::commit_binding]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 167:0-228:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 149:0-210:1 -/
 def qmdb_formal.claims.commit_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -4886,5 +4744,61 @@ def qmdb_formal.claims.commit_binding
                     | core.result.Result.Err _ => ok true
             else ok true
           else ok true
+
+/-- [commonware_verification_merkle::frame::UPDATE]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 10:0-10:32 -/
+@[global_simps, irreducible] def frame.UPDATE : Std.U8 := 1#u8
+
+/-- [commonware_verification_merkle::frame::DELETE]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 12:0-12:32 -/
+@[global_simps, irreducible] def frame.DELETE : Std.U8 := 2#u8
+
+/-- [commonware_verification_merkle::frame::SET]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 14:0-14:29 -/
+@[global_simps, irreducible] def frame.SET : Std.U8 := 3#u8
+
+/-- [commonware_verification_merkle::frame::_]: loop 1:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 24:8-27:9 -/
+@[rust_loop]
+def frame.__loop0_loop0
+  (tags : Array Std.U8 5#usize) (i : Std.Usize) (j : Std.Usize) :
+  RustM Unit
+  := do
+  let s ← lift (Array.to_slice tags)
+  let i1 := Slice.len s
+  if j < i1
+  then
+    let i2 ← Array.index_usize tags i
+    let i3 ← Array.index_usize tags j
+    massert (i2 != i3)
+    let j1 ← j + 1#usize
+    frame.__loop0_loop0 tags i j1
+  else ok ()
+partial_fixpoint
+
+/-- [commonware_verification_merkle::frame::_]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 22:4-29:5 -/
+@[rust_loop]
+def frame.__loop0
+  (tags : Array Std.U8 5#usize) (i : Std.Usize) : RustM Unit := do
+  let s ← lift (Array.to_slice tags)
+  let i1 := Slice.len s
+  if i < i1
+  then
+    let j ← i + 1#usize
+    frame.__loop0_loop0 tags i j
+    let i2 ← i + 1#usize
+    frame.__loop0 tags i2
+  else ok ()
+partial_fixpoint
+
+/-- [commonware_verification_merkle::frame::_]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 19:0-30:2 -/
+@[global_simps, irreducible]
+def frame._ : RustM Unit :=
+  frame.__loop0
+    (Array.make 5#usize [
+      frame.COMMIT, frame.UPDATE, frame.DELETE, frame.SET, frame.APPEND
+      ]) 0#usize
 
 end commonware_verification_merkle

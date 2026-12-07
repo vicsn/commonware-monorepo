@@ -3,124 +3,24 @@
 //! this module, and fails if one is missing.
 //!
 //! The steps are production's own: `dial_start`, `listen_start`, `dial_end` and `listen_end` in
-//! [`rules`](super::super::rules). The claims of P1 hold for every implementation of the
-//! production traits. The others run the steps on the symbolic instance of
+//! [`rules`](super::super::rules). The claims run them on the symbolic instance of
 //! [`super::model::instance`], over the terms of [`super::model::terms`].
 
 use super::{
-    super::rules::{
-        Context, Fresh, Identity, Peer, Rejection, Syn, SynAck, Terms, Window, dial_end,
-        dial_start, listen_end, listen_start,
-    },
+    super::rules::{Context, Syn, SynAck, Window, dial_end, dial_start, listen_end, listen_start},
     harness::{dialer_signature, listen_rejects_syn, listener_signature, rejects_syn},
     model::{
         self,
-        attacker::{Recipe, man_in_the_middle},
-        instance::{Draw, Native, Signer, Unavailable, Unbound},
-        trace::{Action, Event, execute},
+        attacker::Recipe,
+        instance::{Draw, Native, Signer, Unavailable},
         terms::Term,
+        trace::{Action, Event, execute},
     },
 };
 use terms::{
-    Witness, both_finished, computes, copy, extends, inside, kept_secret, signed_by, too_long,
+    Witness, both_finished, computes, copy, inside, kept_secret, signed_by, signed_over, too_long,
     within, witnessed,
 };
-
-/// **P1. A listener rejects a timestamp outside its window first.** (Safety.) A listener rejects a
-/// `Syn` whose timestamp is outside its window with `Rejection::Timestamp`, for every
-/// implementation of the production traits, so before it calls any of them.
-pub(crate) fn listen_rejects_outside_window<T, I, P, F>(
-    terms: &T,
-    context: Context<'_, T::Transcript, I, P>,
-    fresh: F,
-    msg: &Syn<T::Ephemeral, P::Signature>,
-) -> bool
-where
-    T: Terms,
-    I: Identity<T::Transcript>,
-    P: Peer<T::Transcript>,
-    F: Fresh<T::Secret>,
-{
-    if inside(&context.window, msg.time_ms) {
-        return true;
-    }
-    match listen_start(terms, context, fresh, msg) {
-        Err(Rejection::Timestamp) => true,
-        _ => false,
-    }
-}
-
-/// **P1. A dialer rejects a timestamp outside its window first.** (Safety.) A dialer rejects a
-/// `SynAck` whose timestamp is outside its window with `Rejection::Timestamp`, for every
-/// implementation of the production traits, so before it calls any of them.
-pub(crate) fn dial_rejects_outside_window<T, P>(
-    terms: &T,
-    secret: T::Secret,
-    transcript: T::Transcript,
-    peer: &P,
-    window: &Window,
-    msg: &SynAck<T::Ephemeral, P::Signature, T::Confirmation>,
-) -> bool
-where
-    T: Terms,
-    P: Peer<T::Transcript>,
-{
-    if inside(window, msg.time_ms) {
-        return true;
-    }
-    match dial_end(terms, secret, transcript, peer, window, msg) {
-        Err(Rejection::Timestamp) => true,
-        _ => false,
-    }
-}
-
-/// **P1. A listener accepts a timestamp inside its window.** (Safety.) A listener does not reject a
-/// `Syn` for its timestamp when the timestamp is inside its window.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn listen_accepts_inside_window(
-    early: bool,
-    transcript: Term,
-    now: u64,
-    window: Window,
-    signer: &Signer,
-    peer: &Term,
-    fresh: usize,
-    msg: &Syn<Term, Term>,
-) -> bool {
-    if !inside(&window, msg.time_ms) {
-        return true;
-    }
-    let context = Context {
-        early,
-        transcript,
-        now,
-        window,
-        signer,
-        peer,
-    };
-    match listen_start(&Native, context, Draw(fresh), msg) {
-        Err(Rejection::Timestamp) => false,
-        _ => true,
-    }
-}
-
-/// **P1. A dialer accepts a timestamp inside its window.** (Safety.) A dialer does not reject a
-/// `SynAck` for its timestamp when the timestamp is inside its window.
-pub(crate) fn dial_accepts_inside_window(
-    secret: usize,
-    transcript: Term,
-    peer: &Term,
-    window: &Window,
-    msg: &SynAck<Term, Term, Term>,
-) -> bool {
-    if !inside(window, msg.time_ms) {
-        return true;
-    }
-    match dial_end(&Native, secret, transcript, peer, window, msg) {
-        Err(Rejection::Timestamp) => false,
-        _ => true,
-    }
-}
 
 /// **P2. A listener draws its ephemeral secret only after the dialer's signature verifies.**
 /// (Safety.) When a listener rejects a `Syn` for its timestamp or signature, it does so even if
@@ -218,29 +118,31 @@ pub(crate) fn handshake_completes(
     }
 }
 
-/// **P4. A dialer accepts only the listener it expects.** (Safety.) A dialer accepts a `SynAck`
-/// only if it is signed with the identity key of the listener it expects.
-pub(crate) fn dial_accepts_only_listener(
+/// **P1, P4. A dialer accepts only a timely `SynAck` of the listener it expects.** (Safety.) A
+/// dialer that accepts a `SynAck` has the timestamp of the `SynAck` inside its window, and the
+/// `SynAck` is signed with the identity key of the listener it expects over a transcript that
+/// extends the one the dialer kept. P2 shows that the window is checked first.
+pub(crate) fn dial_accepts_only(
     secret: usize,
     transcript: Term,
     listener: u64,
     window: &Window,
     msg: &SynAck<Term, Term, Term>,
 ) -> bool {
-    if signed_by(&msg.sig, listener) {
-        return true;
-    }
     let peer = model::terms::identity(listener);
+    let bound = inside(window, msg.time_ms) && signed_over(&msg.sig, listener, &transcript);
     match dial_end(&Native, secret, transcript, &peer, window, msg) {
-        Ok(_) => false,
+        Ok(_) => bound,
         Err(_) => true,
     }
 }
 
-/// **P4. A listener accepts only the dialer it expects.** (Safety.) A listener accepts a `Syn` only
-/// if it is signed with the identity key of the dialer it expects.
+/// **P1, P4. A listener accepts only a timely `Syn` of the dialer it expects.** (Safety.) A
+/// listener that accepts a `Syn` has the timestamp of the `Syn` inside its window, and the `Syn`
+/// is signed with the identity key of the dialer it expects. P2 shows that the window is checked
+/// first.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn listen_accepts_only_dialer(
+pub(crate) fn listen_accepts_only(
     early: bool,
     transcript: Term,
     now: u64,
@@ -250,9 +152,7 @@ pub(crate) fn listen_accepts_only_dialer(
     fresh: usize,
     msg: &Syn<Term, Term>,
 ) -> bool {
-    if signed_by(&msg.sig, dialer) {
-        return true;
-    }
+    let timely = inside(&window, msg.time_ms);
     let peer = model::terms::identity(dialer);
     let context = Context {
         early,
@@ -263,67 +163,7 @@ pub(crate) fn listen_accepts_only_dialer(
         peer: &peer,
     };
     match listen_start(&Native, context, Draw(fresh), msg) {
-        Ok(_) => false,
-        Err(_) => true,
-    }
-}
-
-/// **P4. A listener does not finish on its own confirmation.** (Safety.) Sending a listener's
-/// `SynAck` confirmation back as the dialer's `Ack` is rejected.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn listen_rejects_own_confirmation(
-    early: bool,
-    transcript: Term,
-    now: u64,
-    window: Window,
-    signer: &Signer,
-    peer: &Term,
-    fresh: usize,
-    msg: &Syn<Term, Term>,
-) -> bool {
-    let context = Context {
-        early,
-        transcript,
-        now,
-        window,
-        signer,
-        peer,
-    };
-    match listen_start(&Native, context, Draw(fresh), msg) {
-        Ok((kept, syn_ack)) => match listen_end(&Native, kept, &syn_ack.confirmation) {
-            Some(_) => false,
-            None => true,
-        },
-        Err(_) => true,
-    }
-}
-
-/// **P4. A dialer rejects a signature of another transcript.** (Safety.) A dialer rejects a
-/// `SynAck` with the listener's signature of a transcript that does not extend the one the dialer
-/// kept.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn dial_rejects_other_transcript(
-    secret: usize,
-    transcript: Term,
-    listener: u64,
-    window: &Window,
-    time_ms: u64,
-    epk: Term,
-    signed: Term,
-    confirmation: Term,
-) -> bool {
-    if extends(&signed, &transcript) {
-        return true;
-    }
-    let peer = model::terms::identity(listener);
-    let msg = SynAck {
-        time_ms,
-        epk,
-        sig: Term::Signature(Box::new(Term::Key(listener)), Box::new(signed)),
-        confirmation,
-    };
-    match dial_end(&Native, secret, transcript, &peer, window, &msg) {
-        Ok(_) => false,
+        Ok(_) => timely && signed_by(&msg.sig, dialer),
         Err(_) => true,
     }
 }
@@ -606,7 +446,9 @@ pub(crate) fn listener_secrecy(actions: &[Action], time: usize, recipe: &Recipe)
 /// handshake with a dialer and a secret transcript finishes one that this dialer finished earlier
 /// with this listener and this secret transcript. This holds unless, before the listener finished,
 /// the dialer's identity key leaked or what one of the two peers kept for this handshake leaked. So
-/// replaying a `Syn` does not by itself get a listener to finish.
+/// replaying a `Syn` does not by itself get a listener to finish. In particular, a listener does not
+/// finish on its own `SynAck` confirmation sent back as the dialer's `Ack`: the attacker can send
+/// that confirmation in any run, and no dialer finished with that transcript.
 pub(crate) fn listener_key_confirmation(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -817,51 +659,14 @@ pub(crate) fn dialer_rejects_other_version(
     }
 }
 
-/// **An insecure SAKE admits a man in the middle.** (Liveness.) With the deliberately insecure
-/// instance [`Unbound`](super::model::instance::Unbound), whose transcripts do not commit ephemeral
-/// keys, an attacker in the middle of an honest dialer and listener, who each expect the other and
-/// whose timestamps are inside each other's window, gets both to finish with different secret
-/// transcripts and computes both: it impersonates each peer to the other and reads what they
-/// protect with the transcript. P7 and P9 rule this out for the production steps on the symbolic
-/// instance; this claim shows that they depend on the steps committing the keys that are signed,
-/// the flaw of Dolev and Yao's example of a message and its sender's name encrypted separately.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn unbound_keys_admit_man_in_the_middle(
-    namespace: u64,
-    early: bool,
-    dialer: u64,
-    listener: u64,
-    dialer_now: u64,
-    dialer_window: Window,
-    listener_now: u64,
-    listener_window: Window,
-) -> bool {
-    if !inside(&listener_window, dialer_now) || !inside(&dialer_window, listener_now) {
-        return true;
-    }
-    man_in_the_middle(
-        &Unbound,
-        namespace,
-        early,
-        dialer,
-        listener,
-        dialer_now,
-        dialer_window,
-        listener_now,
-        listener_window,
-    )
-}
-
 /// What the claims are stated in. A nested module, so that only the claims are functions of
 /// [`super::claims`].
 pub(crate) mod terms {
     use super::{
-        super::{
-            model::{
-                attacker::{Recipe, derive},
-                trace::{Action, Event, Trace},
-                terms::Term,
-            },
+        super::model::{
+            attacker::{Recipe, derive},
+            terms::Term,
+            trace::{Action, Event, Trace},
         },
         Window,
     };
@@ -895,6 +700,17 @@ pub(crate) mod terms {
     pub(crate) fn signed_by(signature: &Term, participant: u64) -> bool {
         match signature {
             Term::Signature(key, _) => **key == Term::Key(participant),
+            _ => false,
+        }
+    }
+
+    /// Whether `signature` was made with the identity key of `participant` over a transcript that
+    /// extends `prefix`.
+    pub(crate) fn signed_over(signature: &Term, participant: u64, prefix: &Term) -> bool {
+        match signature {
+            Term::Signature(key, signed) => {
+                **key == Term::Key(participant) && extends(signed, prefix)
+            }
             _ => false,
         }
     }

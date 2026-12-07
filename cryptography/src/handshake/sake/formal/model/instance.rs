@@ -91,38 +91,3 @@ impl Fresh<usize> for Unavailable {
         panic!("drew an unavailable fresh value")
     }
 }
-
-/// A deliberately insecure instance: like [`Native`], but a transcript does not commit ephemeral
-/// keys, so each key travels beside the message its owner signs rather than inside it. This is
-/// the flaw of Dolev and Yao's example of a public-key protocol that encrypts a message and its
-/// sender's name separately: what is bound together can be taken apart and recombined.
-pub(crate) struct Unbound;
-
-impl Terms for Unbound {
-    type Transcript = Term;
-    type Confirmation = Term;
-    type Ephemeral = Term;
-    type Secret = usize;
-
-    fn time(&self, transcript: &mut Term, time_ms: u64) {
-        Native.time(transcript, time_ms);
-    }
-
-    fn ephemeral(&self, _transcript: &mut Term, _key: &Term) {}
-
-    fn public(&self, secret: &usize) -> Term {
-        Native.public(secret)
-    }
-
-    fn exchange(&self, transcript: &mut Term, secret: usize, peer: &Term) -> bool {
-        Native.exchange(transcript, secret, peer)
-    }
-
-    fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> Term {
-        Native.confirmation(transcript, label)
-    }
-
-    fn same(&self, a: &Term, b: &Term) -> bool {
-        Native.same(a, b)
-    }
-}

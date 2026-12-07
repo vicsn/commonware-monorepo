@@ -1,10 +1,9 @@
 module
 public import CommonwareSake.Steps
 
-/-! # P4: the steps reject signatures of other identities and a reflected confirmation
+/-! # P1 and P4: what the last steps accept
 
-Proves `dial_accepts_only_listener`, `listen_accepts_only_dialer`,
-`listen_rejects_own_confirmation` and `dial_rejects_other_transcript` of
+Proves `dial_accepts_only` and `listen_accepts_only` of
 `cryptography/src/handshake/sake/formal/claims.rs`. Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
@@ -12,85 +11,69 @@ open Aeneas Aeneas.Std
 open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
 @[expose] public section
 
-/-- An honest identity verifies only signatures made with its key. -/
+/-- An honest identity verifies only the signature of its key over the transcript. -/
 theorem verifies_identity {p : Std.U64} {transcript signature : Term}
     (h : verifies (.Identity (.Key p)) transcript signature = true) :
-    ∃ m, signature = .Signature (.Key p) m := by
+    signature = .Signature (.Key p) transcript := by
   cases signature <;> simp [verifies] at h
-  exact ⟨_, by rw [h.1]⟩
-
-/-- `signed_by` is false unless the signature is by the participant's key. -/
-theorem signed_by_false {sig : Term} {p : Std.U64}
-    (h : ∀ m, sig ≠ .Signature (.Key p) m) : formal.claims.terms.signed_by sig p = RustM.ok false := by
-  cases sig with
-  | Signature k m =>
-    simp only [formal.claims.terms.signed_by, eq_ok]
-    have : k ≠ .Key p := fun hk => h m (by rw [hk])
-    simp [this]
-  | _ => simp [formal.claims.terms.signed_by]
+  obtain ⟨rfl, rfl⟩ := h
+  rfl
 
 theorem signed_by_true {p : Std.U64} {m : Term} :
     formal.claims.terms.signed_by (.Signature (.Key p) m) p = RustM.ok true := by
   simp [formal.claims.terms.signed_by, eq_ok]
 
-theorem dial_accepts_only_listener_true (secret : Std.Usize) (transcript : Term) (listener : Std.U64)
-    (window : rules.Window) (msg : rules.SynAck Term Term Term) :
-    formal.claims.dial_accepts_only_listener secret transcript listener window msg =
-      RustM.ok true := by
-  by_cases other : ∃ m, msg.sig = .Signature (.Key listener) m
-  · obtain ⟨m, hm⟩ := other
-    simp [formal.claims.dial_accepts_only_listener, hm, signed_by_true]
-  · push Not at other
-    simp only [formal.claims.dial_accepts_only_listener, signed_by_false other, bind_ok,
-      formal.model.terms.identity, dial_end_eq, dialEnd]
-    split_ifs <;> try simp
-    all_goals
-      obtain ⟨m, hm⟩ := verifies_identity (by assumption)
-      exact absurd hm (other m)
+theorem signed_over_true {p : Std.U64} {m t : Term} (h : extendsB m t = true) :
+    formal.claims.terms.signed_over (.Signature (.Key p) m) p t = RustM.ok true := by
+  simp [formal.claims.terms.signed_over, eq_ok, extends_ok, h]
 
-theorem listen_accepts_only_dialer_true (early : Bool) (transcript : Term) (now : Std.U64)
+theorem signed_over_ok (s : Term) (p : Std.U64) (t : Term) : ∃ b, formal.claims.terms.signed_over s p t = RustM.ok b := by
+  cases s <;> simp [formal.claims.terms.signed_over, eq_ok, extends_ok]
+
+theorem claims_inside_ok (window : rules.Window) (time : Std.U64) :
+    formal.claims.terms.inside window time = RustM.ok (decide (inside window time)) := by
+  unfold formal.claims.terms.inside inside
+  by_cases h1 : window.start.val ≤ time.val
+  · by_cases h2 : time.val < window.end.val
+    · simp [h1, h2]
+    · simp [h1, h2]
+  · simp [h1]
+
+theorem dial_accepts_only_true (secret : Std.Usize) (transcript : Term) (listener : Std.U64)
+    (window : rules.Window) (msg : rules.SynAck Term Term Term) :
+    formal.claims.dial_accepts_only secret transcript listener window msg = RustM.ok true := by
+  simp only [formal.claims.dial_accepts_only, formal.model.terms.identity, bind_ok, dial_end_eq,
+    claims_inside_ok]
+  unfold dialEnd
+  by_cases hw : inside window msg.time_ms
+  · by_cases hv : verifies (.Identity (.Key listener)) (dialSignedBack transcript msg) msg.sig = true
+    · have hs := verifies_identity hv
+      have hb : extendsB (dialSignedBack transcript msg) transcript = true :=
+        extendsB_commit _ (extendsB_commit _ (extendsB_self _))
+      rw [hs]
+      simp [hw, signed_over_true hb]
+      split_ifs <;> simp
+    · obtain ⟨b, hb⟩ := signed_over_ok msg.sig listener transcript
+      simp [hw, hv, hb]
+  · simp [hw]
+
+theorem listen_accepts_only_true (early : Bool) (transcript : Term) (now : Std.U64)
     (window : rules.Window) (signer : Signer) (dialer : Std.U64) (fresh : Std.Usize)
     (msg : rules.Syn Term Term) :
-    formal.claims.listen_accepts_only_dialer early transcript now window signer dialer fresh
-      msg = RustM.ok true := by
-  by_cases other : ∃ m, msg.sig = .Signature (.Key dialer) m
-  · obtain ⟨m, hm⟩ := other
-    simp [formal.claims.listen_accepts_only_dialer, hm, signed_by_true]
-  · push Not at other
-    simp only [formal.claims.listen_accepts_only_dialer, signed_by_false other, bind_ok,
-      formal.model.terms.identity, listen_start_eq, listenStart]
-    split_ifs <;> try simp
-    all_goals
-      obtain ⟨m, hm⟩ := verifies_identity (by assumption)
-      exact absurd hm (other m)
-
-/-- The two labels give different codes. -/
-theorem tags_ne : listenerTag ≠ dialerTag := by
-  simp [listenerTag, dialerTag]
-
-theorem listen_rejects_own_confirmation_true (early : Bool) (transcript : Term)
-    (now : Std.U64) (window : rules.Window) (signer : Signer) (peer : Term) (fresh : Std.Usize)
-    (msg : rules.Syn Term Term) :
-    formal.claims.listen_rejects_own_confirmation early transcript now window signer peer fresh
-      msg = RustM.ok true := by
-  simp only [formal.claims.listen_rejects_own_confirmation, listen_start_eq, bind_ok, listenStart]
-  split_ifs <;> simp [listen_end_eq, listenEnd]
-
-theorem dial_rejects_other_transcript_true (secret : Std.Usize) (transcript : Term)
-    (listener : Std.U64) (window : rules.Window) (time_ms : Std.U64)
-    (epk signed confirmation : Term) :
-    formal.claims.dial_rejects_other_transcript secret transcript listener window time_ms epk
-      signed confirmation = RustM.ok true := by
-  by_cases pre : extendsB signed transcript = true
-  · simp [formal.claims.dial_rejects_other_transcript, extends_ok, pre]
-  · simp only [formal.claims.dial_rejects_other_transcript, extends_ok, Bool.not_eq_true] at *
-    simp only [pre, bind_ok, formal.model.terms.identity, dial_end_eq, dialEnd]
-    split_ifs <;> try simp
-    all_goals
-      rename_i h2 _
-      simp only [verifies, dialSignedBack, decide_eq_true_eq] at h2
-      rw [h2.2, extendsB_commit _ (extendsB_commit _ (extendsB_self _))] at pre
-      simp at pre
+    formal.claims.listen_accepts_only early transcript now window signer dialer fresh msg =
+      RustM.ok true := by
+  simp only [formal.claims.listen_accepts_only, claims_inside_ok, formal.model.terms.identity,
+    bind_ok, listen_start_eq]
+  unfold listenStart
+  by_cases hw : inside window msg.time_ms
+  · by_cases hv : verifies (.Identity (.Key dialer))
+        (listenOpening early transcript signer (.Identity (.Key dialer)) msg) msg.sig = true
+    · have hs := verifies_identity hv
+      have hv' := hv
+      rw [hs] at hv' ⊢
+      simp [hw, hv', signed_by_true]
+    · simp [hw, hv]
+  · simp [hw]
 
 end
 end commonware_verification_sake.formal

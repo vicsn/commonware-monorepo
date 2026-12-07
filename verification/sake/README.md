@@ -31,14 +31,12 @@ split by how much review each part needs:
     first, so both peers compute the same term.
   - [`instance.rs`](../../cryptography/src/handshake/sake/formal/model/instance.rs), the honest
     peers' side: `Native`, the instance of production's traits on terms that the steps run on,
-    the `Signer` of a participant, and `Unbound`, an insecure instance whose transcripts do not
-    commit ephemeral keys.
+    and the `Signer` of a participant.
   - [`attacker.rs`](../../cryptography/src/handshake/sake/formal/model/attacker.rs), the
     attacker. `Recipe` and `derive`: a Dolev-Yao attacker. It knows a list of terms, and `derive` computes a
     term from it by a recipe: it reads every known term and every public value, builds terms with
     every constructor whose inputs it knows, and opens signatures, which is the only way it takes a
     term apart. A table at the top of the file lists the rules. Nothing else of a run reaches it.
-    `man_in_the_middle` is a concrete attack on `Unbound` (see below).
   - [`trace.rs`](../../cryptography/src/handshake/sake/formal/model/trace.rs), runs of the steps on
     `Native` against the attacker. The claims about runs are stated over what a run records, its `Trace`:
     - A run executes a list of actions, all chosen by the attacker: who dials or answers whom, in
@@ -58,32 +56,27 @@ split by how much review each part needs:
 
 | Property | Claims | Kind |
 | --- | --- | --- |
-| P1. A step rejects a peer timestamp outside its window, for every implementation of the traits, so before it calls any; on the symbolic instance it does not reject a timestamp inside the window | `listen_rejects_outside_window`, `dial_rejects_outside_window`, `listen_accepts_inside_window`, `dial_accepts_inside_window` | Safety |
 | P2. A listener draws its ephemeral secret only after the dialer's signature verifies: a `Syn` rejected for its timestamp or signature is rejected the same way when drawing panics | `listen_draws_after_verifying` | Safety |
 | P3. Honest runs complete: when each timestamp is inside the other's window, the four steps accept and both peers return the same secret transcript, in V0 and V1 | `handshake_completes` | Safety and liveness |
-| P4. A step accepts only signatures with the expected peer's key; a dialer rejects the listener's signature of a transcript that does not extend its own; a listener does not finish on its own confirmation | `dial_accepts_only_listener`, `listen_accepts_only_dialer`, `dial_rejects_other_transcript`, `listen_rejects_own_confirmation` | Safety |
+| P1, P4. A last step accepts only a message whose timestamp is inside its window and that is signed with the expected peer's key; a dialer accepts only the listener's signature of a transcript that extends its own | `dial_accepts_only`, `listen_accepts_only` | Safety |
 | P5. A dialer's signature fixes the namespace, the version, its timestamp, both identities and its ephemeral key; a listener's fixes those and its own timestamp and key; no transcript is signed in both roles | `dialer_signature_binds`, `listener_signature_binds`, `roles_sign_different_transcripts` | Safety |
 | P6. The claims about runs are not empty: the run in which a dialer dials, the listener answers and both finish ends with both finished with one transcript | `handshake_reachable` | Liveness (reachability witness) |
 | P7. Dialer authentication: a dialer that finishes with a listener and a secret transcript finishes one that this listener answered earlier for this dialer with this transcript, unless the listener's identity key leaked earlier | `dialer_authentication` | Safety |
 | P8. Listener authentication: a listener that finishes with a dialer finishes one that this dialer started earlier with this listener, unless the dialer's identity key leaked earlier; a replayed `Syn` satisfies it | `listener_authentication` | Safety |
 | P9. Secrecy, with forward secrecy: no recipe computes the secret transcript of a finished dialer (listener) from what the attacker knows, unless the peer's identity key leaked before the finish or what one of the two peers kept for the handshake leaked; identity keys that leak after the finish do not reveal it | `dialer_secrecy`, `listener_secrecy` | Safety |
-| P10. Key confirmation for the listener: a listener that finishes finishes one that its dialer finished earlier with the same transcript, unless before that the dialer's identity key or what one of the peers kept leaked; so replaying a `Syn` does not by itself get a listener to finish | `listener_key_confirmation` | Safety |
+| P10. Key confirmation for the listener: a listener that finishes finishes one that its dialer finished earlier with the same transcript, unless before that the dialer's identity key or what one of the peers kept leaked; so replaying a `Syn` does not by itself get a listener to finish, and a listener does not finish on its own confirmation sent back | `listener_key_confirmation` | Safety |
 | P11. Injective agreement: no two finishes of dialers share a secret transcript, and no two finishes of listeners do, whatever leaked | `injective_agreement` | Safety |
 | P12. Erasure: once both peers finished with one transcript, a compromise of anything afterwards does not reveal it | `erasure` | Safety |
 | P13. Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version | `listener_rejects_other_version`, `dialer_rejects_other_version` | Safety |
-| An insecure SAKE admits a man in the middle: on `Unbound`, an instance whose transcripts do not commit ephemeral keys, an attacker between an honest dialer and listener gets both to finish with different secret transcripts and computes both, impersonating each peer to the other and reading what they protect | `unbound_keys_admit_man_in_the_middle` | Liveness (reachability witness of an attack on an insecure instance) |
 
 Each row is labelled with the kind of property its claims state about production's behaviour. Every
 Lean theorem says that the claim function returns `true`, so the claim function itself terminates;
 the label ignores that. A *safety* claim says that something bad never happens: a wrong acceptance
 or rejection, a leaked secret or a disagreement between peers. A *liveness* claim promises that
 something good does happen: a run completes or a state is reachable. P3 is both: the steps must not
-reject an honest peer (safety) and the run must finish with equal transcripts (liveness). P6 and the
-man-in-the-middle claim are reachability witnesses, labelled liveness: each shows by an explicit run
-that a state is reachable, so that the safety claims about runs are not vacuous (P6) and that they
-depend on the steps committing the signed keys (man in the middle, on the deliberately insecure
-instance). P1 states two directions, each safety: a step rejects an out-of-window timestamp, and does
-not reject an in-window one for its timestamp.
+reject an honest peer (safety) and the run must finish with equal transcripts (liveness). P6 is a
+reachability witness, labelled liveness: it shows by an explicit run that a state is reachable, so
+that the safety claims about runs are not vacuous.
 
 The claims about runs hold for every list of actions, so for every attacker strategy. They
 exclude lists of more than `usize::MAX / 3` actions, which cannot exist in memory: each action
@@ -101,10 +94,13 @@ and `Prelude.lean` of `verification/lean`.
 
 ## Why the keys are signed
 
-`unbound_keys_admit_man_in_the_middle` is Dolev and Yao's lesson about a public-key protocol that
+The test `unbound_keys_admit_man_in_the_middle` in
+[`formal/tests.rs`](../../cryptography/src/handshake/sake/formal/tests.rs) is not a claim and is not
+extracted: it is a concrete run on `Unbound`, a deliberately insecure instance of the traits whose
+transcripts do not commit ephemeral keys, and says nothing about production. It shows Dolev and Yao's lesson about a public-key protocol that
 encrypts a message and its sender's name separately, so that an attacker recombines them: here
 each ephemeral key travels beside the transcript its owner signs, not inside it.
-`man_in_the_middle` in `model/attacker.rs` is the attack, using only what the attacker draws and
+`man_in_the_middle` in that file is the attack, using only what the attacker draws and
 reads off the wire and the rules of `derive`:
 
 1. It forwards the dialer's `Syn` with its own ephemeral key in place of the dialer's. The
@@ -116,10 +112,9 @@ reads off the wire and the rules of `derive`:
 3. It sends the listener a confirmation of the listener's transcript, computed the same way.
 
 Both peers finish, each with a secret transcript the attacker computes, and the two differ, so
-neither shares a key with the other. `unbound_keys_admit_man_in_the_middle` in
-[`formal/tests.rs`](../../cryptography/src/handshake/sake/formal/tests.rs) also runs the same
-attack on the symbolic instance of the production steps, where the dialer rejects the forged
-`SynAck`: the listener's signature covers both keys. P7 and P9 prove that no attack succeeds there.
+neither shares a key with the other. The test also runs the same attack on the symbolic instance of
+the production steps, where the dialer rejects the forged `SynAck`: the listener's signature covers
+both keys. P7 and P9 prove that no attack succeeds there.
 
 ## Production's public steps
 

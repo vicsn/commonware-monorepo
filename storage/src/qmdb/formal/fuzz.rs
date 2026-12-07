@@ -58,7 +58,6 @@ pub fn check_keyless_encoding<F: Family, V: VariableValue>(
     let (pa, pb) = (variable_parts(a), variable_parts(b));
     a.encode()[..] == variable(pa.0, &pa.1, pa.2, &pa.3)[..]
         && b.encode()[..] == variable(pb.0, &pb.1, pb.2, &pb.3)[..]
-        && claims::tags_differ()
         && claims::variable_injective(pa.0, &pa.1, pa.2, &pa.3, pb.0, &pb.1, pb.2, &pb.3)
 }
 

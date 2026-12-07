@@ -1701,41 +1701,23 @@ def ordered.formal.claims.exclusion_complete
         ok (i1 = 1#usize)
     else ok true
 
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::new]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 23:4-31:5 -/
-def walk.Walk.new
-  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
-  RustM walk.Walk
-  := do
-  let i ← lift (core.num.U64.saturating_add floor skips)
-  let i1 ← lift (UScalar.cast .U64 entries)
-  let reach ← lift (core.num.U64.saturating_add i i1)
-  if reach < tip
-  then ok { floor, «end» := reach, entries, skips }
-  else ok { floor, «end» := tip, entries, skips }
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::exhaust]:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-83:5 -/
+def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
+  let window ← self.end - self.floor
+  let gap ← if window < self.skips
+              then ok window
+              else ok self.skips
+  let i ← self.floor + gap
+  let i1 ← self.skips - gap
+  ok { self with floor := i, skips := i1 }
 
-/-- [commonware_verification_qmdb::formal::claims::walk_starts]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 11:0-21:1 -/
-def formal.claims.walk_starts
-  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
-  RustM Bool
-  := do
-  if floor > tip
-  then ok true
-  else
-    let walk1 ← walk.Walk.new floor tip entries skips
-    if walk1.floor = floor
-    then
-      if floor <= walk1.end
-      then
-        if walk1.end <= tip
-        then
-          if walk1.entries = entries
-          then ok (walk1.skips = skips)
-          else ok false
-        else ok false
-      else ok false
-    else ok false
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::decide]:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 48:4-51:5 -/
+def walk.Walk.decide (self : walk.Walk) : RustM walk.Walk := do
+  let i ← self.entries - 1#usize
+  let i1 ← self.floor + 1#u64
+  ok { self with floor := i1, entries := i }
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reach]:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 35:4-45:5 -/
@@ -1750,98 +1732,136 @@ def walk.Walk.reach
     let i ← self.skips - gap
     ok (true, { self with floor := loc, skips := i })
 
-/-- [commonware_verification_qmdb::formal::claims::reach_stops_at]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 26:0-42:1 -/
-def formal.claims.reach_stops_at
-  (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
-  (loc : Std.U64) :
-  RustM Bool
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::new]:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 23:4-31:5 -/
+def walk.Walk.new
+  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
+  RustM walk.Walk
   := do
-  if loc < floor
+  let i ← lift (core.num.U64.saturating_add floor skips)
+  let i1 ← lift (UScalar.cast .U64 entries)
+  let reach ← lift (core.num.U64.saturating_add i i1)
+  if reach < tip
+  then ok { floor, «end» := reach, entries, skips }
+  else ok { floor, «end» := tip, entries, skips }
+
+/-- [commonware_verification_qmdb::formal::harness::drive]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/harness.rs', lines 22:4-34:5 -/
+@[rust_loop]
+def formal.harness.drive_loop
+  (active : Slice Std.U64) (stop : Std.Usize) (walk1 : walk.Walk)
+  (decided : Std.Usize) (running : Bool) :
+  RustM (walk.Walk × Std.Usize)
+  := do
+  if running
+  then
+    if walk1.entries > 0#usize
+    then
+      let i := Slice.len active
+      if decided >= i
+      then
+        let walk2 ← walk.Walk.exhaust walk1
+        formal.harness.drive_loop active stop walk2 decided false
+      else
+        let i1 ← Slice.index_usize active decided
+        if i1 >= walk1.end
+        then
+          let walk2 ← walk.Walk.exhaust walk1
+          formal.harness.drive_loop active stop walk2 decided false
+        else
+          let (b, walk2) ← walk.Walk.reach walk1 i1
+          if b
+          then
+            if decided = stop
+            then formal.harness.drive_loop active stop walk2 decided false
+            else
+              let walk3 ← walk.Walk.decide walk2
+              let decided1 ← decided + 1#usize
+              formal.harness.drive_loop active stop walk3 decided1 running
+          else formal.harness.drive_loop active stop walk2 decided false
+    else ok (walk1, decided)
+  else ok (walk1, decided)
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::formal::harness::drive]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/harness.rs', lines 11:0-36:1 -/
+def formal.harness.drive
+  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64)
+  (active : Slice Std.U64) (stop : Std.Usize) :
+  RustM (walk.Walk × Std.Usize)
+  := do
+  let walk1 ← walk.Walk.new floor tip entries skips
+  formal.harness.drive_loop active stop walk1 0#usize true
+
+/-- [commonware_verification_qmdb::formal::claims::terms::at_least]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 50:4-58:5 -/
+def formal.claims.terms.at_least
+  (values : Slice Std.U64) (i : Std.Usize) (bound : Std.U64) : RustM Bool := do
+  let i1 := Slice.len values
+  if i >= i1
   then ok true
   else
-    if loc >= «end»
+    let i2 ← Slice.index_usize values i
+    if i2 < bound
+    then ok false
+    else let i3 ← i + 1#usize
+         formal.claims.terms.at_least values i3 bound
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::formal::claims::terms::ascends]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 39:4-47:5 -/
+def formal.claims.terms.ascends
+  (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len values
+  if i >= i1
+  then ok true
+  else
+    let i2 := Slice.len values
+    let i3 ← i2 - i
+    if i3 = 1#usize
     then ok true
     else
-      let (reached, walk1) ←
-        walk.Walk.reach { floor, «end», entries, skips } loc
-      if floor <= walk1.floor
+      let i4 ← Slice.index_usize values i
+      let i5 ← i + 1#usize
+      let i6 ← Slice.index_usize values i5
+      if i4 >= i6
+      then ok false
+      else formal.claims.terms.ascends values i5
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::formal::claims::walk_keeps_floor]:
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 16:0-33:1 -/
+def formal.claims.walk_keeps_floor
+  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64)
+  (active : Slice Std.U64) (stop : Std.Usize) :
+  RustM Bool
+  := do
+  if floor > tip
+  then ok true
+  else
+    let b ← formal.claims.terms.ascends active 0#usize
+    if b
+    then
+      let b1 ← formal.claims.terms.at_least active 0#usize floor
+      if b1
       then
-        if walk1.floor <= loc
+        let (walk1, decided) ←
+          formal.harness.drive floor tip entries skips active stop
+        if floor <= walk1.floor
         then
-          if reached = (walk1.floor = loc)
+          if walk1.floor <= walk1.end
           then
-            if walk1.end = «end»
-            then ok (walk1.entries = entries)
+            if walk1.end <= tip
+            then
+              let i := Slice.len active
+              if decided <= i
+              then formal.claims.terms.at_least active decided walk1.floor
+              else ok false
             else ok false
           else ok false
         else ok false
-      else ok false
-
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::decide]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 48:4-51:5 -/
-def walk.Walk.decide (self : walk.Walk) : RustM walk.Walk := do
-  let i ← self.entries - 1#usize
-  let i1 ← self.floor + 1#u64
-  ok { self with floor := i1, entries := i }
-
-/-- [commonware_verification_qmdb::formal::claims::decide_passes_one]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 46:0-58:1 -/
-def formal.claims.decide_passes_one
-  (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
-  :
-  RustM Bool
-  := do
-  if entries = 0#usize
-  then ok true
-  else
-    if floor >= «end»
-    then ok true
-    else
-      let walk1 ← walk.Walk.decide { floor, «end», entries, skips }
-      let i ← floor + 1#u64
-      if walk1.floor = i
-      then
-        if walk1.floor <= «end»
-        then
-          if walk1.end = «end»
-          then let i1 ← entries - 1#usize
-               ok (walk1.entries = i1)
-          else ok false
-        else ok false
-      else ok false
-
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::exhaust]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-83:5 -/
-def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
-  let window ← self.end - self.floor
-  let gap ← if window < self.skips
-              then ok window
-              else ok self.skips
-  let i ← self.floor + gap
-  let i1 ← self.skips - gap
-  ok { self with floor := i, skips := i1 }
-
-/-- [commonware_verification_qmdb::formal::claims::exhaust_within]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 62:0-74:1 -/
-def formal.claims.exhaust_within
-  (floor : Std.U64) («end» : Std.U64) (entries : Std.Usize) (skips : Std.U64)
-  :
-  RustM Bool
-  := do
-  if floor > «end»
-  then ok true
-  else
-    let walk1 ← walk.Walk.exhaust { floor, «end», entries, skips }
-    if floor <= walk1.floor
-    then
-      if walk1.floor <= «end»
-      then
-        if walk1.end = «end»
-        then ok (walk1.entries = entries)
-        else ok false
-      else ok false
-    else ok false
+      else ok true
+    else ok true
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reachable]: loop 0:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 59:8-70:5 -/

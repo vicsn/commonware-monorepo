@@ -15,6 +15,20 @@ pub(crate) const SET: u8 = 3;
 /// Tag of an append operation of a `keyless` database.
 pub(crate) const APPEND: u8 = 4;
 
+// The first byte of an encoded operation names its variant, so the tags must differ.
+const _: () = {
+    let tags = [COMMIT, UPDATE, DELETE, SET, APPEND];
+    let mut i = 0;
+    while i < tags.len() {
+        let mut j = i + 1;
+        while j < tags.len() {
+            assert!(tags[i] != tags[j]);
+            j += 1;
+        }
+        i += 1;
+    }
+};
+
 /// Encoded size of a floor in the fixed encoding.
 pub(crate) const FIXED_FLOOR_SIZE: usize = 8;
 

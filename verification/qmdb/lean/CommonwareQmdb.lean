@@ -10,7 +10,7 @@ proof of exactly that, using only Lean's standard axioms. The proofs it checks n
 -/
 
 /--
-info: checked the claims [decide_passes_one, exhaust_within, reach_stops_at, walk_starts]
+info: checked the claims [walk_keeps_floor]
 of commonware_verification_qmdb.formal.claims
 -/
 #guard_msgs in

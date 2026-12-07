@@ -2,12 +2,10 @@ module
 
 public import CommonwareMerkle.MultiClaim
 
-/-! # `multi_rejects` returns `true`
+/-! # The specification of `descends`
 
-`multi_root` returns `none` unless the proof selects an element, gives one element for each
-selected location and one digest for each position, and has strictly ascending locations and
-positions: `multi_list` fails on every input without these, so no root comes of it. Checked;
-nothing here is trusted.
+`descends` says that a list of positions or locations is not strictly ascending, as `multi_completeness`
+states it. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -57,60 +55,5 @@ are not strictly ascending. -/
       · exact H2 j hj (by scalar_tac)
 termination_by l.length - i.val
 decreasing_by all_goals scalar_decr_tac
-
-theorem multiListN_none (law : Lawful H A nodes)
-    {AE : core.convert.AsRef E (Slice Std.U8)} (ae : ∀ e, ∃ s, AE.as_ref e = ok s)
-    (leaves : Std.U64) (locations : Slice Std.U64) (elements : Slice E) (positions : Slice Std.U64)
-    (digests : Slice D)
-    (h : locations.length = 0 ∨ locations.length ≠ elements.length ∨
-      positions.length ≠ digests.length ∨ ¬AscFrom locations.val 0 ∨ ¬AscFrom positions.val 0) :
-    multiListN law ae leaves
-      { locations := locations, elements := elements, positions := positions,
-        digests := digests } = none := by
-  rw [multiListN, if_pos (by simpa using h)]
-
-/-- A proof with one of the faults has no peak list, so no root. -/
-theorem no_root (law : Lawful H A nodes)
-    {AE : core.convert.AsRef E (Slice Std.U8)} (ae : ∀ e, ∃ s, AE.as_ref e = ok s)
-    (leaves : Std.U64) (inactive : Std.Usize) (locations : Slice Std.U64) (elements : Slice E)
-    (positions : Slice Std.U64) (digests : Slice D) (o : Option D) (v : D)
-    (o_post : o = (multiListN law ae leaves
-          { locations := locations, elements := elements, positions := positions,
-            digests := digests }).bind
-      fun l => Option.map (commitF law leaves inactive) (foldPeaksN law l ↑inactive))
-    (h : locations.length = 0 ∨ locations.length ≠ elements.length ∨
-      positions.length ≠ digests.length ∨ ¬AscFrom locations.val 0 ∨ ¬AscFrom positions.val 0)
-    (ho : o = some v) : False := by
-  rw [multiListN_none law ae leaves locations elements positions digests h] at o_post
-  simp [o_post] at ho
-
-theorem multi_rejects_true (law : Lawful H A nodes)
-    {AE : core.convert.AsRef E (Slice Std.U8)} (ae : ∀ e, ∃ s, AE.as_ref e = ok s)
-    (leaves : Std.U64) (inactive : Std.Usize) (locations : Slice Std.U64)
-    (elements : Slice E) (positions : Slice Std.U64) (digests : Slice D) :
-    claims.multi_rejects H AE A nodes leaves inactive locations elements positions digests ⦃ r =>
-      r = true ⦄ := by
-  unfold claims.multi_rejects
-  dsimp only
-  split
-  · step*
-    exact (no_root law ae leaves inactive locations elements positions digests _ _ o_post
-      (Or.inl ((slice_len_zero _).mp ‹_›)) ‹_›).elim
-  split
-  · step*
-    exact (no_root law ae leaves inactive locations elements positions digests _ _ o_post
-      (Or.inr (Or.inl ((slice_len_bne _ _).mp ‹_›))) ‹_›).elim
-  split
-  · step*
-    exact (no_root law ae leaves inactive locations elements positions digests _ _ o_post
-      (Or.inr (Or.inr (Or.inl ((slice_len_bne _ _).mp ‹_›)))) ‹_›).elim
-  step*
-  split
-  · step*
-    exact (no_root law ae leaves inactive locations elements positions digests _ _ o_post
-      (Or.inr (Or.inr (Or.inr (Or.inl (x_post.mp ‹_›))))) ‹_›).elim
-  step*
-  exact (no_root law ae leaves inactive locations elements positions digests _ _ o_post
-    (Or.inr (Or.inr (Or.inr (Or.inr (malformed_post.mp ‹_›))))) ‹_›).elim
 
 end commonware_verification_merkle.formal

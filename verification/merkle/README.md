@@ -67,18 +67,14 @@ Only Rust:
     by the adversary, that `peak_digest` accepts with the same digest yield a hash collision,
     which `extract` finds and `is_collision` checks. The peak's position, height and start are
     trusted.
-  - `root_binding` (safety): two single-element proofs of different elements at the same location that
-    production's `root_digest` accepts with the same root yield a hash collision, which
-    `extract_root` finds: in the commitment to the leaf count, in the folding of the peaks, or
-    in the opened peak. Both proofs are the adversary's, including the leaf count and the
-    inactive peaks each claims, so the claim holds whatever size the verifier is told: nothing
-    about the structure is trusted. It excludes proofs with `usize::MAX` digests, which cannot
-    exist in memory.
-  - `in_range` (safety): a proof that `root_digest` accepts is for a location below the leaf count it
-    claims. `root_digest` checks this itself, so it holds for every geometry.
-  - `size_binding` (safety): two proofs at the same location, of any elements, that `root_digest`
-    accepts with the same root but that claim different leaf counts or inactive peaks yield a
-    collision of `commit`. The root commits to the size.
+  - `root_binding` (safety): two single-element proofs at the same location that production's
+    `root_digest` accepts are for a location below the leaf count each claims. If they differ in the
+    element or in the leaf count or inactive peaks they claim, and give the same root, they yield a
+    hash collision, which `extract_root` finds: in the commitment to the leaf count, in the folding
+    of the peaks, or in the opened peak. The root commits to the elements and to the size. Both
+    proofs are the adversary's, including the leaf count and the inactive peaks each claims, so the
+    claim holds whatever size the verifier is told: nothing about the structure is trusted. It
+    excludes proofs with `usize::MAX` digests, which cannot exist in memory.
   - `range_binding` (safety): two range proofs whose ranges both hold a location, that give different
     elements there and that production's `range_root` accepts with the same root, yield a hash
     collision, which `extract_range` finds. Both proofs are the adversary's, including their
@@ -93,16 +89,11 @@ Only Rust:
   - `multi_binding` (safety): two multi-proofs that both select a location, that give different
     elements there and that production's `multi_root` accepts with the same root, yield a hash
     collision, which `extract_multi` finds. Both proofs are the adversary's, including their
-    selected locations, digest positions, leaf counts and inactive peaks. `multi_root` runs
+    selected locations and the indices of the location in them, digest positions, leaf counts and
+    inactive peaks. The indices are arbitrary, so the claim does not depend on how `multi_root`
+    treats a location listed twice or out of order. `multi_root` runs
     [`multi.rs`](../../storage/src/merkle/proof/multi.rs), the reconstruction production's
     `verify_multi_inclusion` uses.
-  - `multi_rejects` (safety): `multi_root` rejects every multi-proof that selects nothing, that does not
-    give one element for each selected location and one digest for each position, or whose
-    locations or positions are not strictly ascending, so no location repeats or is out of
-    order. `multi_binding` finds a location in the sorted list, which is sound only because of
-    this; the claim states it, so reintroducing duplicate locations fails the Lean build, not
-    only a test. `descends` in `claims.rs`, which the claim uses to say "not strictly ascending",
-    is written independently of `multi.rs`'s `ascending`.
   - `multi_completeness` (safety and liveness): for a structure whose leaf at each location holds `elements[i]`, and any
     strictly ascending set of locations with their elements, `multi_root` accepts a proof that
     lists every node of the structure with its honest digest, by position and in ascending order,
@@ -143,11 +134,10 @@ library's result monad as the pinned Aeneas build expects (a few lines), and Lea
 Production writes every keyless operation through
 [`storage/src/qmdb/operation/frame.rs`](../../storage/src/qmdb/operation/frame.rs): the tag, then
 the parts, each written by its own codec (`Part`) to a `Sink`. The tags of all five operation kinds
-are defined there. [`formal/harness.rs`](../../storage/src/qmdb/formal/harness.rs) renders an
+are defined there, and a compile-time assertion checks that they differ. [`formal/harness.rs`](../../storage/src/qmdb/formal/harness.rs) renders an
 operation from the encodings of its parts through the same functions, and
 [`formal/claims.rs`](../../storage/src/qmdb/formal/claims.rs) states:
 
-- `tags_differ` (safety): the five tags differ, so the first byte names the kind of operation.
 - `variable_injective` (safety): two different keyless operations have different variable encodings,
   unless the metadata of two commits are encodings of which one is a proper prefix of the other.
   Nothing is assumed about the codecs of values and floors: such a pair shows that the value codec
@@ -196,10 +186,10 @@ leaves and root of an MMR or MMB, the honest range proof of some of its elements
 adversarial range proof. It checks that production's `Proof::verify_range_inclusion` accepts the
 honest proof, and accepts each proof exactly when `range_root` gives the root, and returns
 production's verdict on the adversarial proof. It runs `range_binding` at every location both
-ranges hold and `single_range` and `in_range` on each proof of one element. When the honest proof
+ranges hold and `single_range` and `root_binding` (of the proof with itself) on each proof of one element. When the honest proof
 is of one element, it finds the peak that holds it with `Family::peaks` and runs `completeness`
 on it, and when the adversarial proof is of one element at the same location, `binding` on that
-peak and `root_binding` and `size_binding` on the two proofs. The fuzz target
+peak and `root_binding` on the two proofs. The fuzz target
 `proofs_malleability` calls it for every single element and for one longer range of every
 structure it builds, under every bagging and inactive-peak count it supports, with the honest
 proof, the honest proof with an element changed, the proof with its inactive peaks changed and
@@ -209,9 +199,8 @@ comparison would be a divergence between the proved reconstruction and the rest 
 The peak lookup is not proved; the claims hold for every peak, so a wrong lookup can only make the
 check weaker.
 
-`commonware_storage::merkle::formal::check_multi_verifier` runs `multi_rejects` on a multi-proof
-and its locations and elements, which the adversary may repeat, reorder or truncate, and checks
-that production's `Proof::verify_multi_inclusion` accepts exactly when `multi_root` gives the
+`commonware_storage::merkle::formal::check_multi_verifier` takes a multi-proof and its locations and
+elements, which the adversary may repeat, reorder or truncate, and checks that production's `Proof::verify_multi_inclusion` accepts exactly when `multi_root` gives the
 root over the digest positions `multi_proof_positions` reads. That ties the glue in `proof.rs`,
 which is not extracted, to the proved reconstruction. The fuzz target calls it on the honest
 multi-proof, which production must accept (`multi_completeness` proves it for the proof that

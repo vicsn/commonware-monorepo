@@ -3,32 +3,14 @@
 //! proves it for each function of this module, and fails if one is missing.
 
 use super::harness::{fixed, variable};
-use crate::{
-    merkle::{
-        formal::{
-            claims::terms::{is_collision, same},
-            extract::{extract_commit, extract_root},
-        },
-        proof::element::{Nodes, root_digest},
+use crate::merkle::{
+    formal::{
+        claims::terms::{is_collision, same},
+        extract::{extract_commit, extract_root},
     },
-    qmdb::operation::frame::{APPEND, COMMIT, DELETE, SET, UPDATE},
+    proof::element::{Nodes, root_digest},
 };
 use terms::{bytes_eq, fits, prefix_conflict, same_operation};
-
-/// **Tags.** (Safety.) The five operation tags differ, so the first byte of an encoded operation
-/// names its variant, in every database.
-pub(crate) const fn tags_differ() -> bool {
-    COMMIT != UPDATE
-        && COMMIT != DELETE
-        && COMMIT != SET
-        && COMMIT != APPEND
-        && UPDATE != DELETE
-        && UPDATE != SET
-        && UPDATE != APPEND
-        && DELETE != SET
-        && DELETE != APPEND
-        && SET != APPEND
-}
 
 /// **Variable injectivity.** (Safety.) Two different keyless operations, given by the encodings of
 /// their parts, have different variable encodings, unless the metadata of two commits are encodings

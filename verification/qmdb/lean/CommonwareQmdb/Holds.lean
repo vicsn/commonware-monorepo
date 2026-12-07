@@ -1,5 +1,5 @@
 import CommonwareVerification.Check
-import CommonwareQmdb.Walk
+import CommonwareQmdb.WalkFloor
 import CommonwareQmdb.Index
 import CommonwareQmdb.Exclusion
 
@@ -15,21 +15,9 @@ namespace commonware_verification_qmdb.formal
 
 namespace claims
 
-theorem walk_starts.holds : claim% walk_starts := by
-  intro floor tip entries skips
-  exact ok_true (walk_starts_true floor tip entries skips)
-
-theorem reach_stops_at.holds : claim% reach_stops_at := by
-  intro floor «end» entries skips loc
-  exact ok_true (reach_stops_at_true floor «end» entries skips loc)
-
-theorem decide_passes_one.holds : claim% decide_passes_one := by
-  intro floor «end» entries skips
-  exact ok_true (decide_passes_one_true floor «end» entries skips)
-
-theorem exhaust_within.holds : claim% exhaust_within := by
-  intro floor «end» entries skips
-  exact ok_true (exhaust_within_true floor «end» entries skips)
+theorem walk_keeps_floor.holds : claim% walk_keeps_floor := by
+  intro floor tip entries skips active stop
+  exact ok_true (walk_keeps_floor_true floor tip entries skips active stop)
 
 end claims
 end commonware_verification_qmdb.formal

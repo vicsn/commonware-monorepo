@@ -5,8 +5,9 @@ import all Aeneas.Std.Scalar.SaturatingOps
 
 /-! # The floor walk's methods
 
-Proves the claims of `floor/formal/claims.rs` about production's floor walk (`floor/walk.rs`):
-what each method guarantees from any walk state. Checked; nothing here is trusted.
+What each method of production's floor walk (`floor/walk.rs`) guarantees from any walk state,
+which `WalkFloor.lean` composes into the claim of `floor/formal/claims.rs`. Checked; nothing here
+is trusted.
 -/
 
 @[expose] public section
@@ -63,45 +64,5 @@ theorem walk_decide_spec (w : walk.Walk) (h : 0 < w.entries.val) (h2 : w.floor.v
       r.entries.val = w.entries.val - 1 ⦄ := by
   unfold walk.Walk.decide
   step*
-
-theorem walk_starts_true (floor tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
-    claims.walk_starts floor tip entries skips ⦃ r => r = true ⦄ := by
-  unfold claims.walk_starts
-  split
-  · simp
-  · step*
-
-theorem reach_stops_at_true (floor «end» : Std.U64) (entries : Std.Usize) (skips loc : Std.U64) :
-    claims.reach_stops_at floor «end» entries skips loc ⦃ r => r = true ⦄ := by
-  unfold claims.reach_stops_at
-  split
-  · simp
-  · split
-    · simp
-    · step with walk_reach_spec
-      cases reached
-      · have := reached_post1 rfl
-        have hne : walk1.floor ≠ loc := by intro h; rw [h] at this; scalar_tac
-        have hle : walk1.floor.val ≤ loc.val := by scalar_tac
-        simp [end_post, entries_post, hne, this.1, hle]
-      · have := reached_post rfl
-        have hle : floor.val ≤ loc.val := by scalar_tac
-        simp [end_post, entries_post, this, hle]
-
-theorem decide_passes_one_true (floor «end» : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
-    claims.decide_passes_one floor «end» entries skips ⦃ r => r = true ⦄ := by
-  unfold claims.decide_passes_one
-  split
-  · simp
-  · split
-    · simp
-    · step*
-
-theorem exhaust_within_true (floor «end» : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
-    claims.exhaust_within floor «end» entries skips ⦃ r => r = true ⦄ := by
-  unfold claims.exhaust_within
-  split
-  · simp
-  · step*
 
 end commonware_verification_qmdb.formal

@@ -122,10 +122,10 @@ inductive formal.model.terms.Term where
   formal.model.terms.Term →
   formal.model.terms.Term
 
-/-- [commonware_verification_sake::formal::model::instance::Draw]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 78:0-78:41 -/
+/-- [commonware_verification_sake::formal::model::instance::Unavailable]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 87:0-87:30 -/
 @[reducible]
-def formal.model.instance.Draw := Std.Usize
+def formal.model.instance.Unavailable := Unit
 
 /-- [commonware_verification_sake::formal::model::instance::Signer]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 45:0-45:41 -/
@@ -137,10 +137,10 @@ def formal.model.instance.Signer := Std.U64
 @[reducible]
 def formal.model.instance.Native := Unit
 
-/-- [commonware_verification_sake::formal::model::instance::Unavailable]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 87:0-87:30 -/
+/-- [commonware_verification_sake::formal::model::instance::Draw]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 78:0-78:41 -/
 @[reducible]
-def formal.model.instance.Unavailable := Unit
+def formal.model.instance.Draw := Std.Usize
 
 /-- [commonware_verification_sake::formal::model::trace::Session]
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 74:0-90:1 -/
@@ -214,7 +214,7 @@ structure formal.model.trace.Trace where
   fresh : Std.Usize
 
 /-- [commonware_verification_sake::formal::model::attacker::Recipe]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 31:0-58:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 24:0-51:1 -/
 @[discriminant isize]
 inductive formal.model.attacker.Recipe where
 | Name : Std.U64 → formal.model.attacker.Recipe
@@ -285,7 +285,7 @@ inductive formal.model.trace.Action where
 | FinishListen : Std.Usize → Std.Usize → formal.model.trace.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 943:4-968:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 759:4-784:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :
@@ -305,15 +305,5 @@ inductive formal.claims.terms.Witness where
   formal.claims.terms.Witness
 | KeyLeaked : Std.U64 → formal.claims.terms.Witness
 | SessionLeaked : formal.model.terms.Term → formal.claims.terms.Witness
-
-/-- [commonware_verification_sake::formal::model::instance::Unbound]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 99:0-99:26 -/
-@[reducible]
-def formal.model.instance.Unbound := Unit
-
-/-- [commonware_verification_sake::formal::model::attacker::man_in_the_middle::{closure}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 190:12-190:42 -/
-@[reducible]
-def formal.model.attacker.man_in_the_middle.closure (T : Type _) := Unit
 
 end commonware_verification_sake

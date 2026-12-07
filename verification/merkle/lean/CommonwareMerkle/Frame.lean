@@ -238,10 +238,6 @@ the other. -/
 
 /-! ## The claims -/
 
-theorem tags_differ_true : claims.tags_differ ⦃ r => r = true ⦄ := by
-  unfold claims.tags_differ
-  simp [frame.COMMIT, frame.UPDATE, frame.DELETE, frame.SET, frame.APPEND]
-
 theorem variable_injective_true (aa : Bool) (va : Slice Std.U8) (pa : Bool) (fa : Slice Std.U8)
     (ab : Bool) (vb : Slice Std.U8) (pb : Bool) (fb : Slice Std.U8) :
     claims.variable_injective aa va pa fa ab vb pb fb ⦃ r => r = true ⦄ := by

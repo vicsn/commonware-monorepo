@@ -1,4 +1,4 @@
-//! The attacker: what it computes from the terms it knows, and a concrete attack.
+//! The attacker: what it computes from the terms it knows.
 //!
 //! The attacker is a Dolev-Yao attacker. It knows a list of terms, and [`derive`] computes a term
 //! from that list by a [`Recipe`]. It reads every term in the list and every public value, and it
@@ -17,15 +17,8 @@
 //! Opening a signature is the only way it takes a term apart: it inverts no hash, code or key
 //! exchange. The attacker knows nothing of a run but the list: the runs in [`super::trace`] append
 //! to it every field of every message sent and every value that leaks.
-//!
-//! [`man_in_the_middle`] is an attack that the attacker mounts with these recipes against an
-//! instance whose transcripts do not commit ephemeral keys.
 
-use super::{
-    super::super::rules::{self, Context, Syn, SynAck, Terms, Window},
-    instance::{Draw, Signer},
-    terms::{self, Term, identity, shared},
-};
+use super::terms::{Term, identity, shared};
 
 /// How the attacker computes a term from the terms it knows.
 pub(crate) enum Recipe {
@@ -105,142 +98,4 @@ pub(crate) fn derive(known: &[Term], recipe: &Recipe) -> Option<Term> {
             _ => None,
         },
     }
-}
-
-/// A man in the middle between a dialer and a listener that run the production steps on
-/// `terms`, each expecting the other, with the dialer's ephemeral secret `0` and the listener's
-/// `1`. The attacker draws its own secrets `2` and `3` and knows only what it draws and the fields
-/// of the messages it intercepts. It forwards the dialer's `Syn` with its own ephemeral key `2`
-/// in place of the dialer's, and the listener's `SynAck` with its own key `3` in place of the
-/// listener's; it computes both secret transcripts by recipes, and sends each peer a confirmation
-/// of its own secret transcript.
-///
-/// Returns whether the attack succeeds: both peers finish, each believing it talks to the other,
-/// with different secret transcripts, both of which the attacker computes.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn man_in_the_middle<T>(
-    terms: &T,
-    namespace: u64,
-    early: bool,
-    dialer: u64,
-    listener: u64,
-    dialer_now: u64,
-    dialer_window: Window,
-    listener_now: u64,
-    listener_window: Window,
-) -> bool
-where
-    T: Terms<Transcript = Term, Confirmation = Term, Ephemeral = Term, Secret = usize>,
-{
-    let dialer_signer = Signer(dialer);
-    let listener_signer = Signer(listener);
-    let dialer_identity = terms::identity(dialer);
-    let listener_identity = terms::identity(listener);
-    let (secret, kept, syn) = rules::dial_start(
-        terms,
-        Context {
-            early,
-            transcript: terms::start(namespace, early),
-            now: dialer_now,
-            window: Window {
-                start: dialer_window.start,
-                end: dialer_window.end,
-            },
-            signer: &dialer_signer,
-            peer: &listener_identity,
-        },
-        Draw(0),
-    );
-
-    // The attacker knows the dialer's key and signature and its own two fresh values.
-    let mut known = Vec::new();
-    known.push(syn.epk.clone());
-    known.push(syn.sig.clone());
-    known.push(Term::Fresh(2));
-    known.push(Term::Fresh(3));
-    let forged = Syn {
-        time_ms: syn.time_ms,
-        epk: match derive(&known, &Recipe::Ephemeral(Box::new(Recipe::Known(2)))) {
-            Some(epk) => epk,
-            None => return false,
-        },
-        sig: syn.sig,
-    };
-    let (answered, syn_ack) = match rules::listen_start(
-        terms,
-        Context {
-            early,
-            transcript: terms::start(namespace, early),
-            now: listener_now,
-            window: listener_window,
-            signer: &listener_signer,
-            peer: &dialer_identity,
-        },
-        Draw(1),
-        &forged,
-    ) {
-        Ok(answer) => answer,
-        Err(_) => return false,
-    };
-
-    // It learns the listener's key, signature and confirmation, at positions 4, 5 and 6.
-    known.push(syn_ack.epk.clone());
-    known.push(syn_ack.sig.clone());
-    known.push(syn_ack.confirmation.clone());
-    let k = |n| Box::new(Recipe::Known(n));
-    // The dialer's secret transcript: what it signed, with its identity in V0, the listener's
-    // timestamp, and the secret of the dialer's key with the attacker's fresh value 3.
-    let signed = Recipe::Signed(k(1));
-    let dialer_kept = if early {
-        signed
-    } else {
-        Recipe::Commit(Box::new(signed), Box::new(Recipe::Identity(dialer)))
-    };
-    let dialer_secret = Recipe::Commit(
-        Box::new(Recipe::Commit(
-            Box::new(dialer_kept),
-            Box::new(Recipe::Time(syn_ack.time_ms)),
-        )),
-        Box::new(Recipe::Shared(k(3), k(0))),
-    );
-    // The listener's secret transcript: what it signed, and the secret of the listener's key with
-    // the attacker's fresh value 2.
-    let listener_secret = Recipe::Commit(
-        Box::new(Recipe::Signed(k(5))),
-        Box::new(Recipe::Shared(k(2), k(4))),
-    );
-    let (Some(dialer_knows), Some(listener_knows)) =
-        (derive(&known, &dialer_secret), derive(&known, &listener_secret))
-    else {
-        return false;
-    };
-    // It confirms each secret transcript under the last byte of production's label for it,
-    // `confirmation_l2d` and `confirmation_d2l`, as `Recipe::Code` would, and sends the dialer
-    // the ephemeral key of its fresh value 3.
-    let forged = SynAck {
-        time_ms: syn_ack.time_ms,
-        epk: Term::Ephemeral(3),
-        sig: syn_ack.sig,
-        confirmation: Term::Code(
-            Box::new(dialer_knows.clone()),
-            Box::new(Term::Label(b'd')),
-        ),
-    };
-    let dialed = match rules::dial_end(
-        terms,
-        secret,
-        kept,
-        &listener_identity,
-        &dialer_window,
-        &forged,
-    ) {
-        Ok((_, dialed)) => dialed,
-        Err(_) => return false,
-    };
-    let to_listener = Term::Code(Box::new(listener_knows.clone()), Box::new(Term::Label(b'l')));
-    let finished = match rules::listen_end(terms, answered, &to_listener) {
-        Some(finished) => finished,
-        None => return false,
-    };
-    dialed == dialer_knows && finished == listener_knows && dialed != finished
 }

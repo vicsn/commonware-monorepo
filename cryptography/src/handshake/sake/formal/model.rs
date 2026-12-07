@@ -3,8 +3,7 @@
 //! - [`terms`]: the values of a handshake as terms. These are the cryptographic assumptions.
 //! - [`instance`]: the honest peers' side, the symbolic instance of production's traits that the
 //!   steps run on.
-//! - [`attacker`]: what the attacker computes from the terms it knows, and a concrete attack on an
-//!   insecure instance.
+//! - [`attacker`]: what the attacker computes from the terms it knows.
 //! - [`trace`]: runs of production's steps, in which the attacker chooses every action and learns
 //!   every message, and the trace that a run records.
 //!

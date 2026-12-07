@@ -67,13 +67,6 @@ theorem binding_true (law : Lawful H A nodes) (p : Std.U64) (height : Std.U32)
   unfold binding
   step*
 
-theorem root_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Slice Std.U8)
-    (na : Std.U64) (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64)
-    (ib : Std.Usize) (db : Slice D) :
-    root_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
-  unfold root_binding
-  step*
-
 /-- `root_digest` accepts only a location below the leaf count. -/
 theorem root_digest_inside {n : Std.U64} {i : Std.Usize} {location : Std.U64}
     {e : Slice Std.U8} {digests : Slice D} {root : D}
@@ -84,29 +77,30 @@ theorem root_digest_inside {n : Std.U64} {i : Std.Usize} {location : Std.U64}
   · simp at h
   · scalar_tac
 
-theorem in_range_true (law : Lawful H A nodes) (leaves : Std.U64) (inactive : Std.Usize)
-    (location : Std.U64) (e : Slice Std.U8) (digests : Slice D) :
-    in_range H nodes leaves inactive location e digests ⦃ r => r = true ⦄ := by
-  unfold in_range
-  simp only []
-  split
-  · simp
-  · rename_i room
-    have room : digests.length < Usize.max := by
-      have := digests.property
-      have : digests.len.val ≠ Usize.max := fun h => room (UScalar.eq_of_val_eq (by simpa using h))
-      simp only [Slice.length]; scalar_tac
-    obtain ⟨r, hr, _⟩ := spec_exists (root_digest.spec law leaves inactive location e digests room)
-    rw [hr]
-    cases r with
-    | Ok root => simpa using root_digest_inside hr
-    | Err _ => simp
+/-- `root_digest` accepts only as `Accepts` describes, and only a location below the leaf count. -/
+@[step] theorem root_digest.spec_inside (law : Lawful H A nodes) (n : Std.U64) (i : Std.Usize)
+    (location : Std.U64) (e : Slice Std.U8) (digests : Slice D)
+    (room : digests.length < Usize.max) :
+    element.root_digest H nodes n i location e digests ⦃ r =>
+      ∀ root, r = .Ok root → location.val < n.val ∧ Accepts law n i location e digests root ⦄ := by
+  obtain ⟨r, hr, hp⟩ := spec_exists (root_digest.spec law n i location e digests room)
+  rw [hr]
+  cases r with
+  | Ok root => simpa using ⟨root_digest_inside hr, hp root rfl⟩
+  | Err _ => simp
 
-theorem size_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Slice Std.U8)
+theorem root_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Slice Std.U8)
     (na : Std.U64) (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64)
     (ib : Std.Usize) (db : Slice D) :
-    size_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
-  unfold size_binding
+    root_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
+  unfold root_binding
   step*
+  all_goals
+    have hn : na = nb := ‹_›
+    subst hn
+    obtain ⟨c, hc, hcol⟩ := o_post
+      (Or.inr (Or.inr ‹¬ia = ib›)) ra rb (r_post ra ‹_›).2 (r1_post rb ‹_›).2 (b2_post.mp ‹_›)
+  · simp_all
+  · simp_all
 
 end commonware_verification_merkle.formal

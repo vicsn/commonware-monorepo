@@ -12,10 +12,7 @@ it checks need no review.
 -/
 
 /--
-info: checked the claims [dial_accepts_inside_window,
- dial_accepts_only_listener,
- dial_rejects_other_transcript,
- dial_rejects_outside_window,
+info: checked the claims [dial_accepts_only,
  dialer_authentication,
  dialer_rejects_other_version,
  dialer_secrecy,
@@ -24,18 +21,14 @@ info: checked the claims [dial_accepts_inside_window,
  handshake_completes,
  handshake_reachable,
  injective_agreement,
- listen_accepts_inside_window,
- listen_accepts_only_dialer,
+ listen_accepts_only,
  listen_draws_after_verifying,
- listen_rejects_outside_window,
- listen_rejects_own_confirmation,
  listener_authentication,
  listener_key_confirmation,
  listener_rejects_other_version,
  listener_secrecy,
  listener_signature_binds,
- roles_sign_different_transcripts,
- unbound_keys_admit_man_in_the_middle]
+ roles_sign_different_transcripts]
 of commonware_verification_sake.formal.claims
 -/
 #guard_msgs in

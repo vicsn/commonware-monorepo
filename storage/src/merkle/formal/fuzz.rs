@@ -24,12 +24,12 @@ use alloc::vec::Vec;
 /// - production accepts `honest`, and accepts each proof exactly when `range_root` gives `root`
 ///   for it, compared by bytes;
 /// - `super::claims::range_binding` holds at every location both ranges hold;
-/// - `super::claims::single_range` and `super::claims::in_range` hold for each proof of one
-///   element;
+/// - `super::claims::single_range` and `super::claims::root_binding` (of the proof with itself,
+///   for its location) hold for each proof of one element;
 /// - when `honest` proves one element, `super::claims::completeness` holds for it on the peak
 ///   that `F::peaks` says holds it, and when `other` proves one element at the same location,
-///   `super::claims::root_binding`, `super::claims::size_binding` and `super::claims::binding`
-///   (on that peak) hold for the two proofs.
+///   `super::claims::root_binding` and `super::claims::binding` (on that peak) hold for the two
+///   proofs.
 ///
 /// Lean proves every claim true. Returns whether production accepts `other`, or `None` if a
 /// check fails: with SHA-256, a failed binding claim would show a hash collision, and a failed
@@ -113,12 +113,16 @@ pub fn check_range_claims<F: Family, H: Hasher<F>>(
                 location,
                 elements,
                 &proof.digests,
-            ) && super::claims::in_range(
+            ) && super::claims::root_binding(
                 &nodes,
-                *proof.leaves,
-                proof.inactive_peaks,
                 location,
                 &elements[0],
+                *proof.leaves,
+                proof.inactive_peaks,
+                &proof.digests,
+                &elements[0],
+                *proof.leaves,
+                proof.inactive_peaks,
                 &proof.digests,
             ))
     };
@@ -159,18 +163,7 @@ pub fn check_range_claims<F: Family, H: Hasher<F>>(
                 location - first,
                 &mut path,
             );
-            let holds = super::claims::size_binding(
-                &nodes,
-                location,
-                stored,
-                *honest.leaves,
-                honest.inactive_peaks,
-                &honest.digests,
-                element,
-                *other.leaves,
-                other.inactive_peaks,
-                &other.digests,
-            ) && super::claims::root_binding(
+            let holds = super::claims::root_binding(
                 &nodes,
                 location,
                 stored,
@@ -223,17 +216,24 @@ pub fn check_multi_claims<F: Family, H: Hasher<F>>(
             .unwrap_or_default()
     };
     let nodes = FamilyNodes::<F, H>::new(hasher);
+    let index = |locations: &[u64]| locations.iter().position(|l| *l == location);
+    let (Some(honest_index), Some(other_index)) = (index(honest_locations), index(other_locations))
+    else {
+        return true;
+    };
     super::claims::multi_binding(
         &nodes,
         location,
         *honest.leaves,
         honest.inactive_peaks,
+        honest_index,
         honest_locations,
         honest_elements,
         &positions(honest, honest_locations),
         &honest.digests,
         *other.leaves,
         other.inactive_peaks,
+        other_index,
         other_locations,
         other_elements,
         &positions(other, other_locations),
@@ -241,13 +241,12 @@ pub fn check_multi_claims<F: Family, H: Hasher<F>>(
     )
 }
 
-/// Run the formally verified multi-proof strictness claim on a multi-proof of the structure of
-/// family `F`, and compare production's `verify_multi_inclusion` with the `multi_root` that Lean
+/// Compare production's `verify_multi_inclusion` with the `multi_root` that Lean
 /// proves the claims about: it accepts `elements` at `locations` with `proof` under `root` exactly
 /// when `multi_root` gives `root` over the digest positions that
 /// [`super::super::multi_proof_positions`] reads for `locations`. `locations` and `elements` are
 /// the adversary's, so they may repeat, descend or differ in length; the proof's digests are not
-/// checked against the positions here. Returns `false` if the claim fails or the two disagree.
+/// checked against the positions here. Returns `false` if the two disagree.
 pub fn check_multi_verifier<F: Family, H: Hasher<F>>(
     hasher: &H,
     locations: &[u64],
@@ -260,17 +259,6 @@ pub fn check_multi_verifier<F: Family, H: Hasher<F>>(
         .ok()
         .map(|positions| positions.iter().map(|p| **p).collect());
     let nodes = FamilyNodes::<F, H>::new(hasher);
-    if !super::claims::multi_rejects(
-        &nodes,
-        *proof.leaves,
-        proof.inactive_peaks,
-        locations,
-        elements,
-        positions.as_deref().unwrap_or(&[]),
-        &proof.digests,
-    ) {
-        return false;
-    }
     // Production reads the elements as a list of pairs, so it needs one for each location.
     if locations.len() != elements.len() || locations.is_empty() {
         return true;

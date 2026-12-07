@@ -71,7 +71,7 @@ def formal.extract.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::claims::terms::Collision]
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 569:4-581:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 474:4-486:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Collision (D : Type _) where
 | Leaf : Std.U64 → formal.claims.terms.Collision D
@@ -160,13 +160,13 @@ def formal.extract.walk_multi.closure (N : Type _) (E : Type _) (Clause0_Digest
   Clause0_Digest
 
 /-- Trait declaration: [commonware_verification_merkle::frame::Sink]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 22:0-28:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 36:0-42:1 -/
 structure frame.Sink (Self : Type _) where
   put_u8 : Self → Std.U8 → RustM Self
   put_zeros : Self → Std.Usize → RustM Self
 
 /-- Trait declaration: [commonware_verification_merkle::frame::Part]
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 31:0-34:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 45:0-48:1 -/
 structure frame.Part (Self : Type _) (S : Type _) where
   SinkInst : frame.Sink S
   write_to : Self → S → RustM S

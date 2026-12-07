@@ -5,7 +5,7 @@
 use super::{
     super::proof::{
         element::{Nodes, fold_peaks, root_digest},
-        multi::{Multi, find, multi_root},
+        multi::{Multi, multi_root},
         range::{range_root, valid_peaks},
     },
     extract::{extract, extract_multi, extract_range, extract_root},
@@ -88,10 +88,12 @@ where
     }
 }
 
-/// **Root binding.** (Safety.) Two single-element proofs of different elements `a` and `b` at the
-/// same `location` that production's `root_digest` accepts with the same root yield a collision in
-/// the hash. Both proofs are chosen by the adversary, including the leaf counts `na` and `nb` and
-/// the inactive peaks `ia` and `ib` they claim; nothing about the structure is trusted.
+/// **Root binding.** (Safety.) Two single-element proofs at the same `location` that production's
+/// `root_digest` accepts, with the leaf counts `na` and `nb` and the inactive peaks `ia` and `ib`
+/// they claim, are for a location below each leaf count, so a location has a fixed meaning under a
+/// root. If they differ in the element or in the size they claim, and give the same root, they
+/// yield a collision in the hash: the root commits to the elements and to the size. Both proofs are
+/// chosen by the adversary; nothing about the structure is trusted.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn root_binding<N: Nodes>(
     nodes: &N,
@@ -110,7 +112,7 @@ where
 {
     // A slice of `usize::MAX` digests cannot exist; excluding it keeps the peak list's length
     // representable.
-    if bytes_eq(a, b) || da.len() == usize::MAX || db.len() == usize::MAX {
+    if da.len() == usize::MAX || db.len() == usize::MAX {
         return true;
     }
     match (
@@ -118,66 +120,10 @@ where
         root_digest(nodes, nb, ib, location, b, db),
     ) {
         (Ok(ra), Ok(rb)) => {
-            if !same(&ra, &rb) {
-                return true;
+            if location >= na || location >= nb {
+                return false;
             }
-            match extract_root(nodes, location, a, na, ia, da, b, nb, ib, db) {
-                None => false,
-                Some(collision) => is_collision(nodes, a, b, collision),
-            }
-        }
-        _ => true,
-    }
-}
-
-/// **In range.** (Safety.) A single-element proof that production's `root_digest` accepts is for a
-/// location below the leaf count it claims, so a location has a fixed meaning under a root.
-pub(crate) fn in_range<N: Nodes>(
-    nodes: &N,
-    leaves: u64,
-    inactive: usize,
-    location: u64,
-    element: &[u8],
-    digests: &[N::Digest],
-) -> bool {
-    // A slice of `usize::MAX` digests cannot exist.
-    if digests.len() == usize::MAX {
-        return true;
-    }
-    match root_digest(nodes, leaves, inactive, location, element, digests) {
-        Ok(_) => location < leaves,
-        Err(_) => true,
-    }
-}
-
-/// **Size binding.** (Safety.) Two single-element proofs at the same `location`, of any elements,
-/// that production's `root_digest` accepts with the same root but that claim different leaf counts
-/// or inactive peaks yield a collision in the hash: the root commits to the size.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn size_binding<N: Nodes>(
-    nodes: &N,
-    location: u64,
-    a: &[u8],
-    na: u64,
-    ia: usize,
-    da: &[N::Digest],
-    b: &[u8],
-    nb: u64,
-    ib: usize,
-    db: &[N::Digest],
-) -> bool
-where
-    N::Digest: AsRef<[u8]>,
-{
-    if (na == nb && ia == ib) || da.len() == usize::MAX || db.len() == usize::MAX {
-        return true;
-    }
-    match (
-        root_digest(nodes, na, ia, location, a, da),
-        root_digest(nodes, nb, ib, location, b, db),
-    ) {
-        (Ok(ra), Ok(rb)) => {
-            if !same(&ra, &rb) {
+            if (bytes_eq(a, b) && na == nb && ia == ib) || !same(&ra, &rb) {
                 return true;
             }
             match extract_root(nodes, location, a, na, ia, da, b, nb, ib, db) {
@@ -192,7 +138,7 @@ where
 /// **Single range.** (Safety.) A range proof of the one element `elements[0]` that production's
 /// `range_root` accepts gives the same root under production's `root_digest` over [`Ranged`]. So
 /// verifying one element by `range_root`, as production does, accepts only what `root_digest`
-/// accepts, and every claim about `root_digest` (root, size and keyless binding, in range) holds
+/// accepts, and every claim about `root_digest` (root and keyless binding) holds
 /// for it.
 pub(crate) fn single_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
@@ -321,23 +267,27 @@ where
     }
 }
 
-/// **Multi-proof binding.** (Safety.) Two multi-proofs that both select `location`, `a` of the
-/// elements `ea` at the locations `la` with the digests `da` at the positions `pa`, and `b`
-/// likewise, that give different elements there and that production's `multi_root` accepts with the
-/// same root yield a collision in the hash. Both proofs are the adversary's, including the selected
-/// locations, the positions, the leaf counts and the inactive peaks they claim.
+/// **Multi-proof binding.** (Safety.) Two multi-proofs that both select `location`, at the index
+/// `ka` of the locations `la` and `kb` of `lb`, `a` of the elements `ea` at the locations `la`
+/// with the digests `da` at the positions `pa`, and `b` likewise, that give different elements
+/// there and that production's `multi_root` accepts with the same root yield a collision in the
+/// hash. Both proofs are the adversary's, including the selected locations and their indices, the
+/// positions, the leaf counts and the inactive peaks they claim. The indices are arbitrary, so the
+/// claim holds whatever `multi_root` does with a location listed twice or out of order.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     location: u64,
     na: u64,
     ia: usize,
+    ka: usize,
     la: &[u64],
     ea: &[E],
     pa: &[u64],
     da: &[N::Digest],
     nb: u64,
     ib: usize,
+    kb: usize,
     lb: &[u64],
     eb: &[E],
     pb: &[u64],
@@ -358,15 +308,10 @@ where
     {
         return true;
     }
-    let ka = match find(la, location, 0, la.len()) {
-        Some(index) => index,
-        None => return true,
-    };
-    let kb = match find(lb, location, 0, lb.len()) {
-        Some(index) => index,
-        None => return true,
-    };
-    if ka >= ea.len() || kb >= eb.len() {
+    if ka >= la.len() || ka >= ea.len() || kb >= lb.len() || kb >= eb.len() {
+        return true;
+    }
+    if la[ka] != location || lb[kb] != location {
         return true;
     }
     let a = ea[ka].as_ref();
@@ -400,46 +345,6 @@ where
             }
         }
         _ => true,
-    }
-}
-
-/// **Multi-proof strictness.** (Safety.) A multi-proof that production's `multi_root` accepts
-/// selects at least one element and gives one element for each selected location and one digest for
-/// each position; its locations and its positions are strictly ascending, so no location repeats
-/// and none is out of order. Equivalently, `multi_root` rejects every input that lacks one of
-/// these. Both sequences are the adversary's, as are the leaf count and the inactive peaks.
-///
-/// `multi_binding` needs this: it looks a location up in a sorted list, which finds the only
-/// entry for it only if no location repeats.
-pub(crate) fn multi_rejects<N: Nodes, E: AsRef<[u8]>>(
-    nodes: &N,
-    leaves: u64,
-    inactive: usize,
-    locations: &[u64],
-    elements: &[E],
-    positions: &[u64],
-    digests: &[N::Digest],
-) -> bool
-where
-    N::Digest: AsRef<[u8]>,
-{
-    let malformed = locations.len() == 0
-        || locations.len() != elements.len()
-        || positions.len() != digests.len()
-        || descends(locations, 0)
-        || descends(positions, 0);
-    if !malformed {
-        return true;
-    }
-    let inputs = Multi {
-        locations,
-        elements,
-        positions,
-        digests,
-    };
-    match multi_root(nodes, leaves, inactive, &inputs) {
-        None => true,
-        Some(_) => false,
     }
 }
 

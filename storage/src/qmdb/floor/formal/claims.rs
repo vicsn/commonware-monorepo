@@ -1,74 +1,59 @@
-//! The claims about the floor walk. Every function here returns `true` on every input; Lean
+//! The claim about the floor walk. Every function here returns `true` on every input; Lean
 //! proves it for each function of this module, and fails if one is missing.
 //!
-//! Each claim runs one method of [`Walk`] on any walk state whose fields satisfy the method's
-//! precondition, so it holds for every state a driver can reach.
+//! The claim runs a driver, [`drive`], that calls the methods of [`Walk`] as `any`'s batch does,
+//! so it holds for every list of active updates, every stop point and every limit.
 
-use super::Walk;
+use super::harness::drive;
+use terms::{ascends, at_least};
 
-/// **Start.** (Safety.) A walk from `floor` toward `tip` starts at `floor`, with the given limits,
-/// and ends in `floor..=tip`.
-pub(crate) fn walk_starts(floor: u64, tip: u64, entries: usize, skips: u64) -> bool {
-    if floor > tip {
+/// **Floor invariant.** (Safety.) A walk from `floor` toward `tip`, driven over the active
+/// updates `active`, ascending and all at or above `floor`, as [`drive`] does until it exhausts
+/// the walk, a policy stops at the update with index `stop` or `reach` returns `false`, leaves the
+/// floor in `floor..=tip`, no higher than its end, and at or below every active update that it
+/// did not decide: those from index `decided` on. None of the calls overflows. The walk rewrites
+/// each decided update at the tip or deletes its key, so no active update lies below the floor.
+pub(crate) fn walk_keeps_floor(
+    floor: u64,
+    tip: u64,
+    entries: usize,
+    skips: u64,
+    active: &[u64],
+    stop: usize,
+) -> bool {
+    if floor > tip || !ascends(active, 0) || !at_least(active, 0, floor) {
         return true;
     }
-    let walk = Walk::new(floor, tip, entries, skips);
-    walk.floor == floor
-        && floor <= walk.end
-        && walk.end <= tip
-        && walk.entries == entries
-        && walk.skips == skips
-}
-
-/// **Reach.** (Safety.) Reaching the update at `loc`, at or above the floor and below the end,
-/// moves the floor up to at most `loc`, and to `loc` exactly when `reach` returns `true` and the
-/// update may be decided. It changes neither the end nor the entries.
-pub(crate) fn reach_stops_at(floor: u64, end: u64, entries: usize, skips: u64, loc: u64) -> bool {
-    if loc < floor || loc >= end {
-        return true;
-    }
-    let mut walk = Walk {
-        floor,
-        end,
-        entries,
-        skips,
-    };
-    let reached = walk.reach(loc);
+    let (walk, decided) = drive(floor, tip, entries, skips, active, stop);
     floor <= walk.floor
-        && walk.floor <= loc
-        && reached == (walk.floor == loc)
-        && walk.end == end
-        && walk.entries == entries
+        && walk.floor <= walk.end
+        && walk.end <= tip
+        && decided <= active.len()
+        && at_least(active, decided, walk.floor)
 }
 
-/// **Decide.** (Safety.) Deciding the update at the floor, below the end, while entries remain,
-/// moves the floor one past it, at most to the end, and spends one entry.
-pub(crate) fn decide_passes_one(floor: u64, end: u64, entries: usize, skips: u64) -> bool {
-    if entries == 0 || floor >= end {
-        return true;
+/// What the claim is stated in. A nested module, so that only the claim is a function of
+/// [`super::claims`].
+pub(crate) mod terms {
+    /// Whether the values from index `i` on are strictly ascending.
+    pub(crate) fn ascends(values: &[u64], i: usize) -> bool {
+        if i >= values.len() || values.len() - i == 1 {
+            return true;
+        }
+        if values[i] >= values[i + 1] {
+            return false;
+        }
+        ascends(values, i + 1)
     }
-    let mut walk = Walk {
-        floor,
-        end,
-        entries,
-        skips,
-    };
-    walk.decide();
-    walk.floor == floor + 1 && walk.floor <= end && walk.end == end && walk.entries == entries - 1
-}
 
-/// **Exhaust.** (Safety.) Exhausting a walk whose floor is at or below its end moves the floor up
-/// to at most the end, and changes neither the end nor the entries.
-pub(crate) fn exhaust_within(floor: u64, end: u64, entries: usize, skips: u64) -> bool {
-    if floor > end {
-        return true;
+    /// Whether every value from index `i` on is at least `bound`.
+    pub(crate) fn at_least(values: &[u64], i: usize, bound: u64) -> bool {
+        if i >= values.len() {
+            return true;
+        }
+        if values[i] < bound {
+            return false;
+        }
+        at_least(values, i + 1, bound)
     }
-    let mut walk = Walk {
-        floor,
-        end,
-        entries,
-        skips,
-    };
-    walk.exhaust();
-    floor <= walk.floor && walk.floor <= end && walk.end == end && walk.entries == entries
 }
