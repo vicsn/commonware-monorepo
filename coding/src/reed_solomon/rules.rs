@@ -15,7 +15,6 @@
     clippy::option_if_let_else,
     clippy::manual_map,
     clippy::needless_range_loop,
-    clippy::manual_is_multiple_of,
     clippy::single_match,
     clippy::collapsible_match,
     clippy::missing_const_for_fn,
@@ -157,24 +156,23 @@ pub(crate) struct Checked<D, S> {
 /// and rounds up to an even width, as the Reed-Solomon implementation requires. Decode uses the
 /// same calculation to reject commitments that decode to the same payload with another width.
 pub(crate) const fn canonical_shard_len(data_len: usize, k: usize) -> usize {
-    let prefixed = if data_len > usize::MAX - PREFIX {
-        usize::MAX
-    } else {
-        data_len + PREFIX
-    };
+    let prefixed = data_len.saturating_add(PREFIX);
     let mut shard_len = prefixed / k;
-    if prefixed % k != 0 {
+    if !prefixed.is_multiple_of(k) {
         shard_len += 1;
     }
-    if shard_len % 2 != 0 && shard_len < usize::MAX {
-        shard_len += 1;
+    if !shard_len.is_multiple_of(2) {
+        shard_len = shard_len.saturating_add(1);
     }
     shard_len
 }
 
 /// Whether `n` shards of `shard_len` bytes fit in one allocation.
 pub(crate) const fn codeword_fits(n: usize, shard_len: usize) -> bool {
-    shard_len == 0 || n <= MAX_CODEWORD_BYTES / shard_len
+    match n.checked_mul(shard_len) {
+        Some(bytes) => bytes <= MAX_CODEWORD_BYTES,
+        None => false,
+    }
 }
 
 /// Validate the requested shard index, embedded index, proof leaf count, and shard width before
@@ -193,10 +191,10 @@ pub(crate) fn check_metadata<B: Backend>(
         return Err(Error::InvalidIndex(index));
     }
     let width = env.bytes(shard).len();
-    if width == 0 || width % 2 != 0 {
+    if width == 0 || !width.is_multiple_of(2) {
         return Err(Error::InvalidShardSize(width));
     }
-    if env.leaves(proof) != total as u32 {
+    if env.leaves(proof) != u32::from(total) {
         return Err(Error::InvalidProof);
     }
     if shard_index != index {
@@ -215,7 +213,7 @@ pub(crate) fn check_digest<B: Backend>(
     proof: &B::Proof,
     digest: B::Digest,
 ) -> Result<Checked<B::Digest, B::Shard>, Error<B::Error>> {
-    if !env.verify(proof, index as u32, &digest, commitment) {
+    if !env.verify(proof, u32::from(index), &digest, commitment) {
         return Err(Error::InvalidProof);
     }
     Ok(Checked {

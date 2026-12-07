@@ -22,20 +22,20 @@ set_option maxRecDepth 2048
 namespace commonware_verification_coding
 
 /-- Trait declaration: [commonware_verification_coding::rules::Payload]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 59:0-65:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 58:0-64:1 -/
 structure rules.Payload (Self : Type _) where
   remaining : Self → RustM Std.Usize
   copy_into : Self → Slice Std.U8 → RustM (Slice Std.U8)
 
 /-- [commonware_verification_coding::rules::Chunk]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 139:0-143:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 138:0-142:1 -/
 structure rules.Chunk (S : Type _) (P : Type _) where
   shard : S
   index : Std.U16
   proof : P
 
 /-- Trait declaration: [commonware_verification_coding::rules::Backend]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 68:0-136:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 67:0-135:1 -/
 structure rules.Backend (Self : Type _) (Self_Shard : Type _) (Self_Digest :
   Type _) (Self_Tree : Type _) (Self_Proof : Type _) (Self_Error : Type _)
   where
@@ -61,7 +61,7 @@ structure rules.Backend (Self : Type _) (Self_Shard : Type _) (Self_Digest :
     RustM Bool
 
 /-- [commonware_verification_coding::rules::Error]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 35:0-56:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 34:0-55:1 -/
 @[discriminant isize]
 inductive rules.Error (E : Type _) where
 | Codec : E → rules.Error E
@@ -99,7 +99,7 @@ structure formal.model.Hash (Self : Type _) where
   hash : Self → Slice Std.U8 → RustM (Array Std.U8 32#usize)
 
 /-- [commonware_verification_coding::rules::Checked]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 147:0-152:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 146:0-151:1 -/
 structure rules.Checked (D : Type _) (S : Type _) where
   root : D
   shard : S

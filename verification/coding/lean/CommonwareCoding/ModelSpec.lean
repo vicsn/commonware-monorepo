@@ -753,11 +753,16 @@ theorem check_eq (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher
     core.convert.FromSame, core.convert.FromSame.from]
   have hl : (alloc.vec.Vec.deref shard).len = alloc.vec.Vec.len shard := by
     simp [alloc.vec.Vec.deref, Slice.len, alloc.vec.Vec.len]
-  obtain ⟨z, hz, hzv⟩ := ok_of_spec (UScalar.rem_spec (alloc.vec.Vec.deref shard).len
-    (y := 2#usize) (by simp))
-  have hc1 : (UScalar.cast UScalarTy.U32 total).val = total.val := by
-    simp [UScalar.cast_val_eq]; scalar_tac
-  simp only [lift, bind_tc_ok, Std.bind_ok, hz]
+  have hb2 : core.num.Usize.is_multiple_of (alloc.vec.Vec.deref shard).len 2#usize =
+      ok (decide ((alloc.vec.Vec.deref shard).len.val % 2 = 0)) := by
+    simp only [core.num.Usize.is_multiple_of, UScalar.is_multiple_of, ok.injEq]
+    exact Bool.eq_iff_iff.mpr (by simp)
+  have hc1 : (core.convert.num.FromU32U16.from total).val = total.val :=
+    core.convert.num.FromU32U16.from_val_eq total
+  have hci : core.convert.num.FromU32U16.from index = UScalar.cast .U32 index := by
+    apply UScalar.eq_of_val_eq
+    rw [core.convert.num.FromU32U16.from_val_eq]; simp [UScalar.cast_val_eq]; scalar_tac
+  simp only [lift, bind_tc_ok, Std.bind_ok, hb2, hci]
   rw [hl]
   by_cases h1 : total.val ≤ index.val
   · have h1' : index ≥ total := h1
@@ -769,13 +774,11 @@ theorem check_eq (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher
       rw [hlen]; constructor
       · intro h; simp [h]
       · intro h; scalar_tac
-    have hz2 : z.val = alloc.vec.Vec.length shard % 2 := by rw [hzv, hlen]; rfl
-    have e1 : (z != 0#usize) = true ↔ alloc.vec.Vec.length shard % 2 = 1 := by
-      have : z.val < 2 := by rw [hz2]; omega
-      rw [← hz2]; simp only [bne_iff_ne, ne_eq, UScalar.val_eq_imp_iff]
-      have h0 : (0#usize).val = 0 := rfl
-      rw [h0]; omega
-    have e2 : (lv proof != UScalar.cast UScalarTy.U32 total) = true ↔ (lv proof).val ≠ total.val := by
+    have e1 : decide ((alloc.vec.Vec.len shard).val % 2 = 0) = false ↔
+        alloc.vec.Vec.length shard % 2 = 1 := by
+      rw [← hl, ← hlen]; simp only [decide_eq_false_iff_not]; omega
+    have e2 : (lv proof != core.convert.num.FromU32U16.from total) = true ↔
+        (lv proof).val ≠ total.val := by
       simp only [bne_iff_ne, ne_eq]; rw [← hc1]; constructor
       · intro h h'; exact h (UScalar.val_eq_imp_iff.mpr h')
       · intro h h'; exact h (by rw [h'])
@@ -788,10 +791,10 @@ theorem check_eq (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher
       simp only [c0', c0, false_or, ite_false]
       by_cases c1 : alloc.vec.Vec.length shard % 2 = 1
       · have := e1.mpr c1
-        simp only [this, c1, ite_true, bind_tc_ok, Std.bind_ok]
+        simp only [this, c1, ite_true, Bool.false_eq_true, ite_false, bind_tc_ok, Std.bind_ok]
       · have c1' := mt e1.mp c1
-        simp only [Bool.not_eq_true] at c1'
-        simp only [c1', c1, ite_false, Bool.false_eq_true, bind_tc_ok, Std.bind_ok]
+        simp only [Bool.not_eq_false] at c1'
+        simp only [c1', c1, ite_true, ite_false, Bool.false_eq_true, bind_tc_ok, Std.bind_ok]
         by_cases c2 : (lv proof).val ≠ total.val
         · have := e2.mpr c2
           simp only [this, ite_true, bind_tc_ok, Std.bind_ok]

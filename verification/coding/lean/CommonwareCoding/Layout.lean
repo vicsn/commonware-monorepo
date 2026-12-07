@@ -1,6 +1,7 @@
 module
 
 public import CommonwareCoding.Basic
+import all Aeneas.Std.Scalar.SaturatingOps
 
 /-! # The payload layout
 
@@ -78,20 +79,30 @@ theorem max_data_eq : rules.MAX_DATA = ok (4294967295#usize) := by
 theorem codeword_fits_spec (n w : Std.Usize) :
     rules.codeword_fits n w ⦃ b => (b = true ↔ n.val * w.val ≤ Usize.max / 2) ⦄ := by
   unfold rules.codeword_fits rules.MAX_CODEWORD_BYTES
-  split
-  · simp_all
-  · step*
-    have hw : 0 < w.val := by
-      rcases Nat.eq_zero_or_pos w.val with h | h
-      · exact absurd (UScalar.eq_of_val_eq (by simp [h])) ‹¬w = 0#usize›
-      · exact h
-    have hm : (IScalar.hcast UScalarTy.Usize core.num.Isize.MAX).val = Usize.max / 2 := by
-      rw [IScalar.hcast_val_eq]
-      rcases System.Platform.numBits_eq with h | h <;>
-        simp [h, core.num.Isize.MAX, Isize.max, Isize.numBits, Usize.max, Usize.numBits]
-    rw [hm] at i1_post
-    simp only [decide_eq_true_eq, UScalar.le_equiv, i1_post]
-    exact Nat.le_div_iff_mul_le hw
+  have hm : (IScalar.hcast UScalarTy.Usize core.num.Isize.MAX).val = Usize.max / 2 := by
+    rw [IScalar.hcast_val_eq]
+    rcases System.Platform.numBits_eq with h | h <;>
+      simp [h, core.num.Isize.MAX, Isize.max, Isize.numBits, Usize.max, Usize.numBits]
+  have hc := Usize.checked_mul_bv_spec n w
+  simp only [lift, bind_tc_ok, Std.bind_ok]
+  split at hc <;> rename_i h <;> simp only [h, Std.WP.spec_ok]
+  · obtain ⟨-, hz, -⟩ := hc
+    simp only [decide_eq_true_eq, UScalar.le_equiv, hz, hm]
+  · simp only [Bool.false_eq_true, false_iff, not_le]
+    have : Usize.max / 2 ≤ Usize.max := Nat.div_le_self _ _
+    omega
+
+theorem saturating_add_val (x y : Std.Usize) :
+    (core.num.Usize.saturating_add x y).val = min Usize.max (x.val + y.val) := by
+  simp only [core.num.Usize.saturating_add, UScalar.saturating_add, UScalar.val,
+    BitVec.toNat_ofNat]
+  have e : UScalar.max UScalarTy.Usize = Usize.max := by
+    simp [UScalar.max, Usize.max, Usize.numBits]
+  have : Usize.max < 2 ^ UScalarTy.Usize.numBits := by
+    rw [← e]; simp only [UScalar.max]; have := Nat.one_le_two_pow (n := UScalarTy.Usize.numBits); omega
+  rw [e]
+  apply Nat.mod_eq_of_lt
+  omega
 
 /-- Below the saturation point, `canonical_shard_len` is `canon`. -/
 theorem canonical_shard_len_spec (len k : Std.Usize) (hk : 0 < k.val)
@@ -99,13 +110,13 @@ theorem canonical_shard_len_spec (len k : Std.Usize) (hk : 0 < k.val)
     rules.canonical_shard_len len k ⦃ r => r.val = canon len.val k.val ⦄ := by
   unfold rules.canonical_shard_len
   have hp : rules.PREFIX.val = 4 := by simp [rules.PREFIX]
-  step*
-  have : ¬ len > i := by scalar_tac
-  simp only [this, ite_false]
+  have hP : (core.num.Usize.saturating_add len rules.PREFIX).val = len.val + 4 := by
+    rw [saturating_add_val, hp]; omega
+  generalize core.num.Usize.saturating_add len rules.PREFIX = prefixed at hP
+  simp only [lift, bind_tc_ok, Std.bind_ok]
   step*
   have hc := ceil_eq (len.val + 4) k.val hk
-  have hP : prefixed.val = len.val + 4 := by omega
-  rw [hP] at shard_len_post i1_post
+  rw [hP] at shard_len_post b_post
   have hle : (len.val + 4) / k.val ≤ len.val + 4 := Nat.div_le_self _ _
   have hq : (len.val + 4) / k.val + (if (len.val + 4) % k.val = 0 then 0 else 1) < Usize.max := by
     split
@@ -119,7 +130,23 @@ theorem canonical_shard_len_spec (len k : Std.Usize) (hk : 0 < k.val)
       omega
   unfold canon
   simp only [hc]
-  split <;> step* <;> (simp only [bne_iff_ne, ne_eq] at *; split_ifs at * <;> scalar_tac)
+  have hm : (b = true) ↔ (len.val + 4) % k.val = 0 := by rw [b_post]
+  by_cases hb : b = true
+  · rw [ite_eq_left (hm.mp hb)] at hq
+    simp only [hb, hm.mp hb, ite_true, Nat.add_zero] at hq ⊢
+    step*
+    have h2 : ¬shard_len.val % 2 = 0 := by rwa [← b1_post]
+    have h1 : (1#usize : Std.Usize).val = 1 := by simp
+    rw [saturating_add_val, h1]
+    split_ifs <;> omega
+  · have hn : ¬(len.val + 4) % k.val = 0 := fun h => hb (hm.mpr h)
+    rw [ite_eq_right hn] at hq
+    simp only [hb, hn, Bool.false_eq_true, ite_false] at hq ⊢
+    step*
+    have h2 : ¬shard_len1.val % 2 = 0 := by rwa [← b1_post]
+    have h1 : (1#usize : Std.Usize).val = 1 := by simp
+    rw [saturating_add_val, h1]
+    split_ifs <;> omega
 
 /-! ## prepare_data -/
 theorem byte_val (n : Nat) : (byte n).val = n % 256 := by

@@ -78,51 +78,47 @@ decreasing_by all_goals scalar_tac
 theorem canonical_total (len k : Std.Usize) (hk : 0 < k.val) :
     rules.canonical_shard_len len k ⦃ r => Usize.max ≤ len.val + 4 → Usize.max < r.val * k.val + k.val ⦄ := by
   unfold rules.canonical_shard_len
-  step*
   have tail : ∀ prefixed : Std.Usize, (do
       let shard_len ← prefixed / k
-      let i1 ← prefixed % k
-      let shard_len1 ← if (i1 != 0#usize) = true then shard_len + 1#usize else ok shard_len
-      let i2 ← shard_len1 % 2#usize
-      if (i2 != 0#usize) = true then
-        if shard_len1 < core.num.Usize.MAX then shard_len1 + 1#usize else ok shard_len1
-      else ok shard_len1 : Result Std.Usize) ⦃ r => prefixed.val < r.val * k.val + k.val ⦄ := by
+      let b ← core.num.Usize.is_multiple_of prefixed k
+      let shard_len1 ← if b = true then ok shard_len else shard_len + 1#usize
+      let b1 ← core.num.Usize.is_multiple_of shard_len1 2#usize
+      if b1 = true then ok shard_len1 else ok (core.num.Usize.saturating_add shard_len1 1#usize) :
+        Result Std.Usize) ⦃ r => prefixed.val < r.val * k.val + k.val ⦄ := by
     intro prefixed
     step*
-    have hq : shard_len.val * k.val + i1.val = prefixed.val := by
-      rw [shard_len_post, i1_post]; exact Nat.div_add_mod' _ _
-    have hlt : i1.val < k.val := by rw [i1_post]; exact Nat.mod_lt _ hk
+    have hq : shard_len.val * k.val + prefixed.val % k.val = prefixed.val := by
+      rw [shard_len_post]; exact Nat.div_add_mod' _ _
+    have hlt : prefixed.val % k.val < k.val := Nat.mod_lt _ hk
     have key : ∀ X : Nat, shard_len.val ≤ X → prefixed.val < X * k.val + k.val := fun X hX => by
       have := Nat.mul_le_mul_right k.val hX; omega
-    split
-    · step*
-      all_goals try (apply key; scalar_tac)
-      · have : 0 < i1.val := by
-          rename_i h; simp only [bne_iff_ne, ne_eq] at h
-          rcases Nat.eq_zero_or_pos i1.val with h' | h'
-          · exact absurd (UScalar.eq_of_val_eq (by simpa using h')) h
-          · exact h'
-        have : i1.val < k.val := by rw [i1_post]; exact Nat.mod_lt _ hk
-        by_cases hk1 : k.val = 1
-        · omega
-        · have : shard_len.val * 2 ≤ prefixed.val := by
-            have := Nat.mul_le_mul_left shard_len.val (show 2 ≤ k.val by omega); omega
-          scalar_tac
-    · step*
+    have hsat : ∀ x : Std.Usize, x.val ≤ (core.num.Usize.saturating_add x 1#usize).val := by
+      intro x; have : x.val ≤ Usize.max := by scalar_tac
+      rw [saturating_add_val]; omega
+    by_cases hb : b = true
+    · simp only [hb, ite_true]
+      step*
+    · have hm : ¬prefixed.val % k.val = 0 := fun h => hb (by rwa [b_post])
+      have hk2 : 2 ≤ k.val := by
+        rcases Nat.lt_or_ge k.val 2 with h | h
+        · exact absurd (by rw [show k.val = 1 by omega]; exact Nat.mod_one _) hm
+        · exact h
+      have : shard_len.val * 2 ≤ prefixed.val := by
+        have := Nat.mul_le_mul_left shard_len.val hk2; omega
+      simp only [hb, Bool.false_eq_true, ite_false]
+      step*
+      all_goals first
+        | exact key _ (by omega)
+        | exact key _ (le_trans (by omega) (hsat _))
   have hP : rules.PREFIX.val = 4 := by unfold rules.PREFIX; rfl
-  by_cases hl : len > i
-  · simp only [hl, ite_true]
-    apply WP.spec_bind (Pₘ := fun x => x = core.num.Usize.MAX) (by simp)
-    intro p hp
-    apply WP.spec_mono (tail p)
-    intro r hr _
-    rw [hp] at hr; simpa using hr
-  · simp only [hl, ite_false]
-    apply WP.spec_bind (Pₘ := fun x => x.val = len.val + 4) (by step*)
-    intro p hp
-    apply WP.spec_mono (tail p)
-    intro r hr h
-    omega
+  have hs := saturating_add_val len rules.PREFIX
+  generalize core.num.Usize.saturating_add len rules.PREFIX = p at hs
+  simp only [lift, bind_tc_ok, Std.bind_ok]
+  apply WP.spec_mono (tail p)
+  intro r hr h
+  rw [hP] at hs
+  have : Usize.max ≤ p.val := by rw [hs]; omega
+  omega
 
 attribute [local step] codeword_fits_spec
 
