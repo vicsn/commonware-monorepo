@@ -125,15 +125,15 @@ fn check_chunk<H: Hasher>(
     shard: &Chunk<H::Digest>,
     digest: impl FnOnce() -> H::Digest,
 ) -> Result<CheckedChunk<H>, Error> {
-    let backend = Production::<H, _>::new(&commonware_parallel::Sequential);
-    check_metadata(&backend, total, index, shard)?;
-    rules::check_digest(
-        &backend,
+    rules::check_chunk(
+        &Production::<H, _>::new(&commonware_parallel::Sequential),
+        total,
         commitment,
         index,
         &shard.shard,
+        shard.index,
         &shard.proof,
-        digest(),
+        digest,
     )
     .map(CheckedChunk::from)
     .map_err(Error::from)

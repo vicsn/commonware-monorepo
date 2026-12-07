@@ -742,7 +742,11 @@ theorem check_eq (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher
     (proof : P) :
     rules.check (MB hi ci) model total commitment index shard sidx proof =
       ok (checkP f lv vf total commitment index shard sidx proof) := by
-  simp only [rules.check, rules.check_metadata, rules.check_digest, checkP, MB,
+  have hcl : ∀ s : Shard,
+      rules.check.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Digest.call_once (MB hi ci)
+        (model, s) () = ok (f (alloc.vec.Vec.deref s)) := fun s => hf _
+  simp only [rules.check, rules.check_chunk, rules.check_metadata,
+    rules.check.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Digest, hcl, checkP, MB,
     formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple,
     formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.hash,
     formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes,

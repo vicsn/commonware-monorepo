@@ -203,16 +203,23 @@ pub(crate) fn check_metadata<B: Backend>(
     Ok(())
 }
 
-/// Authenticate a shard whose metadata [`check_metadata`] accepted, given its digest, at its
-/// requested position.
-pub(crate) fn check_digest<B: Backend>(
+/// Authenticate a shard at its requested position against `commitment` and keep its digest.
+/// The digest is evaluated only after the shard metadata is valid.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn check_chunk<B: Backend>(
     env: &B,
+    total: u16,
     commitment: &B::Digest,
     index: u16,
     shard: &B::Shard,
+    shard_index: u16,
     proof: &B::Proof,
-    digest: B::Digest,
+    digest: impl FnOnce() -> B::Digest,
 ) -> Result<Checked<B::Digest, B::Shard>, Error<B::Error>> {
+    check_metadata(env, total, index, shard, shard_index, proof)?;
+
+    // Bind the shard digest to its requested position and commitment.
+    let digest = digest();
     if !env.verify(proof, u32::from(index), &digest, commitment) {
         return Err(Error::InvalidProof);
     }
@@ -235,9 +242,16 @@ pub(crate) fn check<B: Backend>(
     shard_index: u16,
     proof: &B::Proof,
 ) -> Result<Checked<B::Digest, B::Shard>, Error<B::Error>> {
-    check_metadata(env, total, index, shard, shard_index, proof)?;
-    let digest = env.hash(shard);
-    check_digest(env, commitment, index, shard, proof, digest)
+    check_chunk(
+        env,
+        total,
+        commitment,
+        index,
+        shard,
+        shard_index,
+        proof,
+        || env.hash(shard),
+    )
 }
 
 /// `k` shards of `shard_len` bytes: the length prefix, the payload, and zero padding.

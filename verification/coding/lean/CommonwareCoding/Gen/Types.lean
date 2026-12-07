@@ -98,6 +98,13 @@ structure formal.model.Commitment (Self : Type _) (Self_Tree : Type _)
 structure formal.model.Hash (Self : Type _) where
   hash : Self → Slice Std.U8 → RustM (Array Std.U8 32#usize)
 
+/-- [commonware_verification_coding::rules::check::{closure}]
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 253:8-253:26 -/
+def rules.check.closure (B : Type _) (Clause0_Shard : Type _) (Clause0_Digest :
+  Type _) (Clause0_Tree : Type _) (Clause0_Proof : Type _) (Clause0_Error :
+  Type _) :=
+  B × Clause0_Shard
+
 /-- [commonware_verification_coding::rules::Checked]
     Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 146:0-151:1 -/
 structure rules.Checked (D : Type _) (S : Type _) where
