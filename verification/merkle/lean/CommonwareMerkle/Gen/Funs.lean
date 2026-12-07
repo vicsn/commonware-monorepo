@@ -772,7 +772,7 @@ def element.fold_peaks
         element.fold_from NodesInst nodes t peaks 1#usize i1
 
 /-- [commonware_verification_merkle::element::root_digest]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 275:0-298:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 275:0-295:1 -/
 def element.root_digest
   {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)
@@ -789,16 +789,19 @@ def element.root_digest
     | some layout =>
       let r ←
         element.opened_peaks NodesInst nodes layout location element1 digests
-      match r with
-      | core.result.Result.Ok peaks =>
-        let s := alloc.vec.Vec.deref peaks
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let s := alloc.vec.Vec.deref val
         let o1 ← element.fold_peaks NodesInst nodes layout.to_fold s
         match o1 with
         | none => ok (core.result.Result.Err element.Error.InvalidProof)
         | some folded =>
           let t ← NodesInst.commit nodes leaves inactive folded
           ok (core.result.Result.Ok t)
-      | core.result.Result.Err error => ok (core.result.Result.Err error)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          Clause0_Digest (core.convert.FromSame element.Error) residual
 
 /-- [commonware_verification_merkle::formal::harness::extract::either]:
     Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 172:0-177:1 -/
@@ -1138,7 +1141,7 @@ def formal.claims.root_binding
       | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_merkle::range::valid_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 284:0-297:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 275:0-288:1 -/
 def range.valid_peaks
   (peaks : Slice element.Peak) (k : Std.Usize) (expected : Std.U64)
   (leaves : Std.U64) :
@@ -1166,7 +1169,7 @@ def range.valid_peaks
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::rebuild]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 168:0-238:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 168:0-232:1 -/
 def range.rebuild
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1233,16 +1236,18 @@ def range.rebuild
               let (r, collected1) ←
                 range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
                   nodes left i2 first inputs cursor collect collected
-              match r with
-              | core.result.Result.Ok result =>
-                let (left_digest, cursor1) := result
+              let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+              match cf with
+              | core.ops.control_flow.ControlFlow.Continue val =>
+                let (left_digest, cursor1) := val
                 let i4 ← first + half
                 let (r1, collected2) ←
                   range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
                     nodes right i2 i4 inputs cursor1 collect collected1
-                match r1 with
-                | core.result.Result.Ok result1 =>
-                  let (right_digest, cursor2) := result1
+                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                match cf1 with
+                | core.ops.control_flow.ControlFlow.Continue val1 =>
+                  let (right_digest, cursor2) := val1
                   if collect
                   then
                     let collected3 ←
@@ -1258,8 +1263,18 @@ def range.rebuild
                       elementNodesInst.node_digest nodes position left_digest
                         right_digest
                     ok (core.result.Result.Ok (t, cursor2), collected2)
-                | core.result.Result.Err _ => ok (r1, collected2)
-              | core.result.Result.Err _ => ok (r, collected1)
+                | core.ops.control_flow.ControlFlow.Break residual =>
+                  let r2 ←
+                    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                      (Clause0_Digest × Std.Usize) (core.convert.FromSame
+                      element.Error) residual
+                  ok (r2, collected2)
+              | core.ops.control_flow.ControlFlow.Break residual =>
+                let r1 ←
+                  core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                    (Clause0_Digest × Std.Usize) (core.convert.FromSame
+                    element.Error) residual
+                ok (r1, collected1)
       else
         if height = 0#u32
         then
@@ -1287,16 +1302,18 @@ def range.rebuild
             let (r, collected1) ←
               range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
                 left i first inputs cursor collect collected
-            match r with
-            | core.result.Result.Ok result =>
-              let (left_digest, cursor1) := result
+            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+            match cf with
+            | core.ops.control_flow.ControlFlow.Continue val =>
+              let (left_digest, cursor1) := val
               let i2 ← first + half
               let (r1, collected2) ←
                 range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
                   nodes right i i2 inputs cursor1 collect collected1
-              match r1 with
-              | core.result.Result.Ok result1 =>
-                let (right_digest, cursor2) := result1
+              let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+              match cf1 with
+              | core.ops.control_flow.ControlFlow.Continue val1 =>
+                let (right_digest, cursor2) := val1
                 if collect
                 then
                   let collected3 ←
@@ -1312,12 +1329,22 @@ def range.rebuild
                     elementNodesInst.node_digest nodes position left_digest
                       right_digest
                   ok (core.result.Result.Ok (t, cursor2), collected2)
-              | core.result.Result.Err _ => ok (r1, collected2)
-            | core.result.Result.Err _ => ok (r, collected1)
+              | core.ops.control_flow.ControlFlow.Break residual =>
+                let r2 ←
+                  core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                    (Clause0_Digest × Std.Usize) (core.convert.FromSame
+                    element.Error) residual
+                ok (r2, collected2)
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              let r1 ←
+                core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                  (Clause0_Digest × Std.Usize) (core.convert.FromSame
+                  element.Error) residual
+              ok (r1, collected1)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::rebuild_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 245:0-280:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 239:0-271:1 -/
 def range.rebuild_peaks
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1340,9 +1367,10 @@ def range.rebuild_peaks
       let (r, collected1) ←
         range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
           peak.position peak.height peak.start inputs cursor collect collected
-      match r with
-      | core.result.Result.Ok result =>
-        let (digest, cursor1) := result
+      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+      match cf with
+      | core.ops.control_flow.ControlFlow.Continue val =>
+        let (digest, cursor1) := val
         if collect
         then
           let collected2 ←
@@ -1356,8 +1384,11 @@ def range.rebuild_peaks
           let i1 ← k + 1#usize
           range.rebuild_peaks elementNodesInst coreconvertAsRefESliceU8Inst
             nodes peaks i1 last inputs cursor1 collect collected1 list1
-      | core.result.Result.Err error =>
-        ok (core.result.Result.Err error, collected1, list)
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        let r1 ←
+          core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+            Std.Usize (core.convert.FromSame element.Error) residual
+        ok (r1, collected1, list)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::sibling_count]:
@@ -1527,7 +1558,7 @@ def range.range_layout
       else ok (some { first, last, folded := first, listed_after := after })
 
 /-- [commonware_verification_merkle::range::range_list]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 401:4-407:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 392:4-398:5 -/
 @[rust_loop]
 def range.range_list_loop0
   {Clause0_Digest : Type _} (digests : Slice Clause0_Digest) (collect : Bool)
@@ -1564,7 +1595,7 @@ def range.range_list_loop0
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::range_list]: loop 1:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 429:4-436:5 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 417:4-424:5 -/
 @[rust_loop]
 def range.range_list_loop1
   {Clause0_Digest : Type _} (digests : Slice Clause0_Digest) (collect : Bool)
@@ -1598,7 +1629,7 @@ def range.range_list_loop1
 partial_fixpoint
 
 /-- [commonware_verification_merkle::range::range_list]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 353:0-464:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 344:0-452:1 -/
 def range.range_list
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1699,8 +1730,9 @@ def range.range_list
                             layout.last
                             { start, «end», elements, siblings := s3 }
                             0#usize collect collected1 list
-                        match r with
-                        | core.result.Result.Ok result =>
+                        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                        match cf with
+                        | core.ops.control_flow.ControlFlow.Continue val =>
                           let (collected3, list2) ←
                             range.range_list_loop1 digests collect collected2
                               peaks layout.last layout.listed_after leading
@@ -1721,7 +1753,7 @@ def range.range_list
                               element.Error.ExtraDigests, collected3)
                           else
                             let i12 := Slice.len s3
-                            if result != i12
+                            if val != i12
                             then
                               ok (core.result.Result.Err
                                 element.Error.ExtraDigests, collected3)
@@ -1746,13 +1778,17 @@ def range.range_list
                                   tail := i13,
                                   head
                                 }, collected3)
-                        | core.result.Result.Err error =>
-                          ok (core.result.Result.Err error, collected2)
+                        | core.ops.control_flow.ControlFlow.Break residual =>
+                          let r1 ←
+                            core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+                              (range.Listed Clause0_Digest)
+                              (core.convert.FromSame element.Error) residual
+                          ok (r1, collected2)
             else
               ok (core.result.Result.Err element.Error.InvalidSize, collected)
 
 /-- [commonware_verification_merkle::range::range_root]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 471:0-492:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 459:0-477:1 -/
 def range.range_root
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -1766,18 +1802,22 @@ def range.range_root
   let (r, collected1) ←
     range.range_list elementNodesInst coreconvertAsRefESliceU8Inst nodes leaves
       inactive start count elements digests collect collected
-  match r with
-  | core.result.Result.Ok listed =>
-    let s := alloc.vec.Vec.deref listed.list
-    let o ← element.fold_peaks elementNodesInst nodes listed.to_fold s
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let s := alloc.vec.Vec.deref val.list
+    let o ← element.fold_peaks elementNodesInst nodes val.to_fold s
     match o with
     | none =>
       ok (core.result.Result.Err element.Error.InvalidProof, collected1)
     | some folded =>
       let t ← elementNodesInst.commit nodes leaves inactive folded
       ok (core.result.Result.Ok t, collected1)
-  | core.result.Result.Err error =>
-    ok (core.result.Result.Err error, collected1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Clause0_Digest (core.convert.FromSame element.Error) residual
+    ok (r1, collected1)
 
 /-- [commonware_verification_merkle::formal::harness::{impl commonware_verification_merkle::element::Nodes<Clause0_Digest> for commonware_verification_merkle::formal::harness::Ranged<'_0, N>}::peaks]:
     Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 62:4-64:5 -/
@@ -1821,7 +1861,7 @@ def formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes.fold
   elementNodesInst.fold self.nodes acc peak
 
 /-- [commonware_verification_merkle::range::single_layout]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 305:0-344:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 296:0-335:1 -/
 def range.single_layout
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (leaves : Std.U64) (inactive : Std.Usize)

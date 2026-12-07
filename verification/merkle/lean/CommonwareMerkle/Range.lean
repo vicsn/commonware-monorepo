@@ -149,13 +149,14 @@ include law ae in
       r.2 = collected ∧ okOf r.1 = rebuildN law ae inputs.start.val inputs.end.val
         inputs.elements.val inputs.siblings.val p height.val first.val cursor.val ⦄ := by
   unfold range.rebuild
+  simp only [try_branch_bind, from_residual_same]
   step*
   all_goals first
     | ((try simp only [u64_max_val, u64_rmax] at *); scalar_tac; done)
     | skip
-  all_goals try rcases result with ⟨l, c1⟩
+  all_goals try rcases val with ⟨l, c1⟩
   all_goals try step*
-  all_goals try rcases result1 with ⟨r, c2⟩
+  all_goals try rcases val1 with ⟨r, c2⟩
   all_goals try simp only at *
   all_goals try step*
   all_goals first
@@ -269,10 +270,11 @@ include law ae in
       | .Err _ => rebuildPeaksN law ae inputs.start.val inputs.end.val inputs.elements.val
           inputs.siblings.val peaks.val k.val last.val cursor.val = none ⦄ := by
   unfold range.rebuild_peaks
+  simp only [try_branch_bind, from_residual_same]
   step*
   · exact ⟨[], by rw [rebuildPeaksN, dif_pos (Or.inl (by scalar_tac))], by simp⟩
   · exact ⟨[], by rw [rebuildPeaksN, dif_pos (Or.inr (by scalar_tac))], by simp⟩
-  · rcases result with ⟨d, c1⟩
+  · rcases val with ⟨d, c1⟩
     simp only [okOf, ‹r = core.result.Result.Ok (d, c1)›] at r_post
     have hk : k.val < peaks.val.length := by scalar_tac
     have hp : peaks.val[k.val] = peak := by rw [peak_post]
@@ -293,6 +295,7 @@ include law ae in
       rw [rebuildPeaksN, dif_neg (by scalar_tac)]
       simp only [hp, ← hd]
       rw [show k.val + 1 = i1.val by scalar_tac]
+      all_goals rfl
     rw [hstep]
     cases h : r.1 with
     | Ok c =>
@@ -307,7 +310,7 @@ include law ae in
     have hk : k.val < peaks.val.length := by scalar_tac
     have hp : peaks.val[k.val] = peak := by rw [peak_post]
     rw [rebuildPeaksN, dif_neg (by scalar_tac)]
-    simp only [okOf, ‹r = core.result.Result.Err error›] at r_post
+    simp only [okOf, ‹r = core.result.Result.Err _›] at r_post
     simp only [hp, ← r_post]
 termination_by peaks.length - k.val
 decreasing_by all_goals scalar_decr_tac
@@ -538,6 +541,7 @@ include law ae in
     range.range_list H AE nodes n i s count els digests false collected ⦃ r =>
       r.2 = collected ∧ ∀ L, r.1 = .Ok L → Listing law ae n i s count els digests L ⦄ := by
   unfold range.range_list
+  simp only [try_branch_bind, from_residual_same]
   step*
   all_goals try (have hlay := o1_post _ (by assumption))
   all_goals try (obtain ⟨hl1, hl2, hl3, hl4, hl5, hl6, hl7, hl8, hl9⟩ := hlay)
@@ -570,8 +574,8 @@ include law ae in
     subst hL
     have hv := b_post.mp ‹_›
     have hel := cast_len_u64 els
-    have hres : result.val = s3.val.length := by
-      have := ‹¬(result != s3.len) = true›; simp only [bne_iff_ne, ne_eq, not_not] at this
+    have hres : val.val = s3.val.length := by
+      have := ‹¬(val != s3.len) = true›; simp only [bne_iff_ne, ne_eq, not_not] at this
       rw [this]; simp
     simp only [b1_post] at hl8 hl9
     refine ⟨peaks, layout.last.val, ds, by rw [← o_post]; assumption, h64, by simpa using hv,

@@ -144,13 +144,14 @@ theorem root_digest_ok (n : Std.U64) (i : Std.Usize) (location : Std.U64) (e : S
   have key : element.root_digest H nodes n i location e digests ⦃ r =>
       r = .Ok (commitF law n i f) ⦄ := by
     unfold element.root_digest
+    simp only [try_branch_bind, from_residual_same]
     step*
     all_goals
       obtain rfl : layout = l := Option.some.inj (‹o = some layout›.symm.trans (o_post.trans hl))
-      subst ‹r = core.result.Result.Ok peaks›
+      subst ‹r = core.result.Result.Ok val›
       obtain ⟨peak', opens', hp⟩ := r_post
       obtain rfl := opens_unique law opens opens'
-      have hd : (alloc.vec.Vec.deref peaks).val = peakListN layout digests.val peak := by
+      have hd : (alloc.vec.Vec.deref val).val = peakListN layout digests.val peak := by
         simp [alloc.vec.Vec.deref, hp]
       rw [hd, hf] at o1_post
     · rw [‹o1 = none›] at o1_post

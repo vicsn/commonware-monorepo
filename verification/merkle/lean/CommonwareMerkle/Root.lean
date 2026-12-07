@@ -680,11 +680,12 @@ include law
     element.root_digest H nodes n i location e digests ⦃ r =>
       ∀ root, r = .Ok root → Accepts law n i location e digests root ⦄ := by
   unfold element.root_digest
+  simp only [try_branch_bind, from_residual_same]
   step*
   intro root hroot
   simp only [core.result.Result.Ok.injEq] at hroot
   subst hroot
-  subst ‹r = core.result.Result.Ok peaks›
+  subst ‹r = core.result.Result.Ok val›
   obtain ⟨peak, opens, hp⟩ := r_post
   refine ⟨layout, peak, folded, o_post.symm.trans ‹o = some layout›, opens, ?_, t_post⟩
   rw [← ‹o1 = some folded›, o1_post]

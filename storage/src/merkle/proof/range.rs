@@ -7,7 +7,7 @@
 //! `element.rs`, the file depends on nothing else in the crate, so that `verification/merkle`
 //! can compile it unchanged and extract it to Lean with Aeneas.
 
-// Explicit matches and plain functions keep the code in the subset Aeneas translates.
+// Explicit matches on `Option` and plain functions keep the code in the subset Aeneas translates.
 #![allow(
     clippy::missing_const_for_fn,
     clippy::option_if_let_else,
@@ -201,7 +201,7 @@ pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
     if half > u64::MAX - first {
         return Err(Error::InvalidSize);
     }
-    let (left_digest, cursor) = match rebuild(
+    let (left_digest, cursor) = rebuild(
         nodes,
         left,
         height - 1,
@@ -210,11 +210,8 @@ pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
         cursor,
         collect,
         collected,
-    ) {
-        Ok(result) => result,
-        Err(error) => return Err(error),
-    };
-    let (right_digest, cursor) = match rebuild(
+    )?;
+    let (right_digest, cursor) = rebuild(
         nodes,
         right,
         height - 1,
@@ -223,10 +220,7 @@ pub(crate) fn rebuild<N: Nodes, E: AsRef<[u8]>>(
         cursor,
         collect,
         collected,
-    ) {
-        Ok(result) => result,
-        Err(error) => return Err(error),
-    };
+    )?;
     if collect {
         collected.push((left, left_digest));
         collected.push((right, right_digest));
@@ -257,7 +251,7 @@ pub(crate) fn rebuild_peaks<N: Nodes, E: AsRef<[u8]>>(
         return Ok(cursor);
     }
     let peak = &peaks[k];
-    let (digest, cursor) = match rebuild(
+    let (digest, cursor) = rebuild(
         nodes,
         peak.position,
         peak.height,
@@ -266,10 +260,7 @@ pub(crate) fn rebuild_peaks<N: Nodes, E: AsRef<[u8]>>(
         cursor,
         collect,
         collected,
-    ) {
-        Ok(result) => result,
-        Err(error) => return Err(error),
-    };
+    )?;
     if collect {
         collected.push((peak.position, digest));
     }
@@ -411,7 +402,7 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
         elements,
         siblings: &digests[head..],
     };
-    let cursor = match rebuild_peaks(
+    let cursor = rebuild_peaks(
         nodes,
         &peaks,
         layout.first,
@@ -421,10 +412,7 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
         collect,
         collected,
         &mut list,
-    ) {
-        Ok(result) => result,
-        Err(error) => return Err(error),
-    };
+    )?;
     let mut j = 0;
     while j < layout.listed_after {
         let digest = digests[leading + listed_before + j];
@@ -479,12 +467,9 @@ pub(crate) fn range_root<N: Nodes, E: AsRef<[u8]>>(
     collect: bool,
     collected: &mut Vec<(u64, N::Digest)>,
 ) -> Result<N::Digest, Error> {
-    let listed = match range_list(
+    let listed = range_list(
         nodes, leaves, inactive, start, count, elements, digests, collect, collected,
-    ) {
-        Ok(listed) => listed,
-        Err(error) => return Err(error),
-    };
+    )?;
     match fold_peaks(nodes, listed.to_fold, &listed.list) {
         None => Err(Error::InvalidProof),
         Some(folded) => Ok(nodes.commit(leaves, inactive, &folded)),

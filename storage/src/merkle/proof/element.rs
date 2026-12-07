@@ -7,11 +7,11 @@
 //! `single_range` proves that `range_root` accepts a one-element proof only with the root
 //! `root_digest` gives. The file depends on nothing else in the crate, so that
 //! `verification/merkle` can compile it unchanged and extract it to Lean with Aeneas. It uses
-//! plain integers, explicit matches instead of `?`, and no iterator adapters, which Aeneas
-//! translates without hand-written models.
+//! plain integers, explicit matches on `Option` instead of `?`, and no iterator adapters, which
+//! Aeneas translates without hand-written models.
 
-// Explicit matches keep the code in the subset Aeneas translates. Only the claims read
-// `root_digest` and its helpers.
+// Explicit matches on `Option` keep the code in the subset Aeneas translates. Only the claims
+// read `root_digest` and its helpers.
 #![allow(clippy::option_if_let_else, clippy::question_mark)]
 #![cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
 
@@ -287,10 +287,7 @@ pub(crate) fn root_digest<N: Nodes>(
         Some(layout) => layout,
         None => return Err(Error::InvalidSize),
     };
-    let peaks = match opened_peaks(nodes, &layout, location, element, digests) {
-        Ok(peaks) => peaks,
-        Err(error) => return Err(error),
-    };
+    let peaks = opened_peaks(nodes, &layout, location, element, digests)?;
     match fold_peaks(nodes, layout.to_fold, &peaks) {
         None => Err(Error::InvalidProof),
         Some(folded) => Ok(nodes.commit(leaves, inactive, &folded)),

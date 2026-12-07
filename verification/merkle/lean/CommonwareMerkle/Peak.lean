@@ -18,6 +18,23 @@ open Aeneas Aeneas.Std Result
 namespace commonware_verification_merkle.formal
 open claims.terms model harness
 
+/-- `?` on a `Result` is a match on it: `Ok` continues with its value. Rewriting with this and
+`from_residual_same` gives the extracted code the shape of an explicit match. -/
+theorem try_branch_bind {T E U : Type _} (r : core.result.Result T E)
+    (f : core.ops.control_flow.ControlFlow (core.result.Result Never E) T → Result U) :
+    Std.bind (core.result.Result.Insts.CoreOpsTry.branch r) f =
+      match r with
+      | .Ok v => f (.Continue v)
+      | .Err e => f (.Break (.Err e)) := by
+  cases r <;> simp [core.result.Result.Insts.CoreOpsTry.branch]
+
+/-- `?` returns an `Err` of the same error type unchanged. -/
+theorem from_residual_same {T E : Type _} (e : E) :
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual T
+      (core.convert.FromSame E) (.Err e) = ok (.Err e) := by
+  simp [core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+    core.convert.FromSame.from]
+
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
 

@@ -35,7 +35,7 @@ include law ae in
     (alloc.vec.Vec.new (Std.U64 × D)))
   unfold range.range_root
   rw [hx]
-  simp only [bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
+  simp only [bind_tc_ok, Std.bind_tc_eq, Std.bind_ok, try_branch_bind, from_residual_same]
   rcases x with ⟨r, c⟩
   simp only at hxp
   obtain ⟨rfl, -⟩ := hxp
