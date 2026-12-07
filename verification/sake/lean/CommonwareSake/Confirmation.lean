@@ -55,6 +55,12 @@ theorem pderive_grows {k k' : List Term} (h : k <+: k') (r : Recipe) (t : Term)
     split at hr
     · rename_i n q' ha hb; rw [iha _ ha, ihb _ hb]; exact hr
     · simp at hr
+  | Encode r raw ih =>
+    simp only [pderive] at hr ⊢
+    split at hr
+    · rename_i n _ hn; rw [ih _ hn]; exact hr
+    · rename_i _ hn; rw [ih _ hn]; exact hr
+    · simp at hr
   | _ => exact hr
 
 theorem pstep_grows (p : PTrace) (a : Action) : Grows p (pstep p a) := by
@@ -119,6 +125,8 @@ theorem derive_code (p : PTrace) (cinv : CInv p) (r : Recipe) (t : Term)
     simp only [pderive] at hr
     split at hr
     · rename_i n q ha _
+      split at hr
+      · simp at hr
       simp only [Option.some.injEq] at hr; subst hr
       intro s hs
       have hp : parts (dh n q) = [dh n q] := by

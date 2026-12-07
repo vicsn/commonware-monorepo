@@ -147,7 +147,36 @@ fn claims_hold_on_small_runs() {
         },
         Action::CompromiseSession(0),
     ];
-    for actions in [&honest[..], &leaky[..]] {
+    // The attacker re-encodes the dialer's key, which the listener rejects, and answers with a
+    // point of small order, which the dialer rejects.
+    let malleable = [
+        dial(1, 2),
+        Action::SendSyn {
+            time_ms: 10,
+            epk: Recipe::Encode(Box::new(Recipe::Known(0)), 1),
+            sig: Recipe::Known(1),
+        },
+        listen(2, 1, 1),
+        Action::SendSynAck {
+            time_ms: 20,
+            epk: Recipe::LowOrder(0),
+            sig: Recipe::Known(1),
+            confirmation: Recipe::Known(1),
+        },
+        Action::FinishDial {
+            session: 0,
+            syn_ack: 2,
+        },
+    ];
+    let trace = execute(&malleable);
+    assert!(finishes(&trace).is_empty());
+    assert!(
+        !trace
+            .events
+            .iter()
+            .any(|event| matches!(event, Event::ListenAnswered { .. }))
+    );
+    for actions in [&honest[..], &leaky[..], &malleable[..]] {
         for time in 0..8 {
             assert!(claims::dialer_authentication(actions, time));
             assert!(claims::listener_authentication(actions, time));
@@ -484,7 +513,7 @@ fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
             },
             rules::Syn {
                 time_ms: syn.time_ms,
-                epk: Term::Ephemeral(5),
+                epk: Term::Ephemeral(5, 0),
                 sig: syn.sig,
             },
         ];
@@ -503,7 +532,7 @@ fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
             },
             rules::SynAck {
                 time_ms: syn_ack.time_ms,
-                epk: Term::Ephemeral(5),
+                epk: Term::Ephemeral(5, 0),
                 sig: syn_ack.sig.clone(),
                 confirmation: syn_ack.confirmation.clone(),
             },
@@ -632,6 +661,183 @@ fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
             window(),
             1
         ));
+        for epk in [
+            Term::Ephemeral(0, 0),
+            Term::Ephemeral(0, 1),
+            Term::Ephemeral(4, 1),
+            Term::LowOrder(0),
+            Term::Time(3),
+        ] {
+            assert!(claims::listener_rejects_reencoded_key(
+                hash,
+                7,
+                early,
+                1,
+                2,
+                10,
+                0,
+                &epk,
+                20,
+                window(),
+                1
+            ));
+            let syn = rules::Syn {
+                time_ms: 10,
+                epk: epk.clone(),
+                sig: Term::Signature(Box::new(Term::Key(1)), Box::new(Term::Time(0))),
+            };
+            let syn_ack = rules::SynAck {
+                time_ms: 20,
+                epk,
+                sig: Term::Signature(Box::new(Term::Key(1)), Box::new(Term::Time(0))),
+                confirmation: hash.hash(&Term::Time(0)),
+            };
+            assert!(claims::steps_reject_low_order(
+                hash,
+                early,
+                terms::start(7, early),
+                20,
+                window(),
+                &listener,
+                &terms::identity(1),
+                1,
+                &syn,
+                secret,
+                kept.clone(),
+                &syn_ack
+            ));
+        }
+    }
+}
+
+/// The equivalence of keys: every encoding of a fresh value's key gives the same secret, a point
+/// of small order gives none, and a transcript commits the encoding.
+#[test]
+fn secrets_depend_on_the_class_and_transcripts_on_the_bytes() {
+    let keys = [
+        Term::Ephemeral(4, 0),
+        Term::Ephemeral(4, 9),
+        Term::Ephemeral(5, 0),
+        Term::LowOrder(0),
+        Term::LowOrder(7),
+        Term::Time(3),
+    ];
+    for a in &keys {
+        for b in &keys {
+            if terms::equivalent(a, b) {
+                assert!(terms::shared(2, a) == terms::shared(2, b));
+            }
+            let mut ta = terms::start(7, true);
+            let mut tb = terms::start(7, true);
+            Native.ephemeral(&mut ta, a);
+            Native.ephemeral(&mut tb, b);
+            assert_eq!(ta == tb, a == b);
+        }
+    }
+    assert!(terms::equivalent(&keys[0], &keys[1]));
+    assert!(!terms::equivalent(&keys[0], &keys[2]));
+    assert!(terms::equivalent(&keys[3], &keys[4]));
+    assert!(terms::shared(2, &keys[3]).is_none());
+    assert!(terms::shared(2, &keys[0]).is_some());
+}
+
+/// X25519 reads several byte strings as one point, as `terms::equivalent` models: it ignores the
+/// top bit and reduces a coordinate modulo the field's prime, so re-encoded keys give the same
+/// secret; and a point of small order gives the all-zero secret, which production rejects as not
+/// contributory.
+#[test]
+fn x25519_reads_equivalent_keys_as_one_point() {
+    let scalar = [7u8; 32];
+    let base = x25519_dalek::X25519_BASEPOINT_BYTES;
+    let public = x25519_dalek::x25519(scalar, base);
+    let other = [11u8; 32];
+    let shared = x25519_dalek::x25519(other, public);
+    // The top bit set.
+    let mut top = public;
+    top[31] ^= 0x80;
+    assert_ne!(top, public);
+    assert_eq!(x25519_dalek::x25519(other, top), shared);
+    // The base point's coordinate 9 plus the prime 2^255 - 19, which is 2^255 - 10.
+    let mut unreduced = [0xffu8; 32];
+    unreduced[0] = 0xf6;
+    unreduced[31] = 0x7f;
+    assert_eq!(
+        x25519_dalek::x25519(other, unreduced),
+        x25519_dalek::x25519(other, base)
+    );
+    // The point of order 1, 0, gives the all-zero secret.
+    assert_eq!(x25519_dalek::x25519(other, [0u8; 32]), [0u8; 32]);
+}
+
+/// Production and the model both reject a dialer's `Syn` whose key was re-encoded: flipping the
+/// top bit of the key keeps its point, so the secret, but changes the bytes the dialer signed.
+#[test]
+fn production_and_model_reject_reencoded_key() {
+    use commonware_codec::{Copying, DecodeExt, Encode};
+    for v1 in [false, true] {
+        let mut rng = test_rng();
+        let (_, syn) = dial_start(
+            &mut rng,
+            Ctx::new(&[1], 10, 0..100, key(1), key(2).public_key(), version(v1)),
+        );
+        let mut bytes = syn.encode().to_vec();
+        // The key follows the 8 bytes of the timestamp; its last byte holds the top bit.
+        bytes[8 + 31] ^= 0x80;
+        let reencoded =
+            super::super::Syn::<ed25519::Signature>::decode(Copying(bytes.as_slice()))
+                .unwrap_or_else(|_| panic!("a re-encoded key decodes"));
+        let production_error = listen_start(
+            &mut rng,
+            Ctx::new(&[1], 10, 0..100, key(2), key(1).public_key(), version(v1)),
+            reencoded,
+        )
+        .err()
+        .unwrap_or_else(|| panic!("production rejects a re-encoded key"));
+
+        let hash = &Rendered;
+        let terms = Hashed { hash };
+        let (_, _, syn) = rules::dial_start(
+            &terms,
+            Context {
+                early: v1,
+                transcript: terms::start(1, v1),
+                now: 10,
+                window: Window { start: 0, end: 100 },
+                signer: &Signer(1),
+                peer: &Keyed {
+                    hash,
+                    identity: terms::identity(2),
+                },
+            },
+            Draw(0),
+        );
+        let reencoded = Syn {
+            time_ms: syn.time_ms,
+            epk: Term::Ephemeral(0, 1),
+            sig: syn.sig,
+        };
+        assert!(terms::equivalent(&reencoded.epk, &Term::Ephemeral(0, 0)));
+        let model_rejection = match rules::listen_start(
+            &terms,
+            Context {
+                early: v1,
+                transcript: terms::start(1, v1),
+                now: 10,
+                window: Window { start: 0, end: 100 },
+                signer: &Signer(2),
+                peer: &Keyed {
+                    hash,
+                    identity: terms::identity(1),
+                },
+            },
+            Draw(1),
+            &reencoded,
+        ) {
+            Ok(_) => panic!("the model rejects a re-encoded key"),
+            Err(rejection) => rejection,
+        };
+        assert_eq!(production(&production_error), Outcome::Signature);
+        assert_eq!(symbolic(&model_rejection), Outcome::Signature);
     }
 }
 
@@ -644,7 +850,7 @@ fn collisions_are_reported() {
     let kept = terms::start(7, true);
     let forged = rules::SynAck {
         time_ms: 20,
-        epk: Term::Ephemeral(1),
+        epk: Term::Ephemeral(1, 0),
         sig: Term::Signature(Box::new(Term::Key(2)), Box::new(Term::Name(9))),
         confirmation: vec![0],
     };
@@ -676,7 +882,7 @@ fn collisions_are_reported() {
             &window,
             &rules::SynAck {
                 time_ms: 20,
-                epk: Term::Ephemeral(1),
+                epk: Term::Ephemeral(1, 0),
                 sig: Term::Signature(Box::new(Term::Key(2)), Box::new(Term::Name(9))),
                 confirmation: vec![0],
             },
@@ -700,9 +906,25 @@ fn attacker_builds_terms_and_messages() {
         (Recipe::Known(2), terms::identity(2)),
         (Recipe::Signed(Box::new(sign)), Term::Name(4)),
         (Recipe::IdentityOf(k(1)), terms::identity(9)),
-        (Recipe::Ephemeral(k(0)), Term::Ephemeral(3)),
+        (Recipe::Ephemeral(k(0)), Term::Ephemeral(3, 0)),
+        (
+            Recipe::Encode(Box::new(Recipe::Ephemeral(k(0))), 6),
+            Term::Ephemeral(3, 6),
+        ),
+        (Recipe::LowOrder(2), Term::LowOrder(2)),
+        (
+            Recipe::Encode(Box::new(Recipe::LowOrder(2)), 5),
+            Term::LowOrder(5),
+        ),
         (
             Recipe::Shared(k(0), Box::new(Recipe::Ephemeral(k(0)))),
+            Term::Shared(3, 3),
+        ),
+        (
+            Recipe::Shared(
+                k(0),
+                Box::new(Recipe::Encode(Box::new(Recipe::Ephemeral(k(0))), 6)),
+            ),
             Term::Shared(3, 3),
         ),
         (
@@ -717,8 +939,11 @@ fn attacker_builds_terms_and_messages() {
     for (recipe, term) in &cases {
         assert!(derive(&known, recipe) == Some(term.clone()));
     }
-    // Nothing opens a key exchange, and an unknown index computes nothing.
+    // Nothing opens a key exchange, an exchange with a point of small order gives no secret, and
+    // an unknown index computes nothing.
     assert!(derive(&known, &Recipe::Ephemeral(k(2))).is_none());
+    assert!(derive(&known, &Recipe::Shared(k(0), Box::new(Recipe::LowOrder(1)))).is_none());
+    assert!(derive(&known, &Recipe::Encode(k(2), 1)).is_none());
     assert!(derive(&known, &Recipe::Known(3)).is_none());
 
     // A replayed `Syn` gets a second answer, and a forged `Ack` and `Syn` are refused.
@@ -946,7 +1171,7 @@ where
     // the ephemeral key of its fresh value 3.
     let forged = SynAck {
         time_ms: syn_ack.time_ms,
-        epk: Term::Ephemeral(3),
+        epk: Term::Ephemeral(3, 0),
         sig: syn_ack.sig,
         confirmation: Term::Code(Box::new(dialer_knows.clone()), Box::new(Term::Label(b'd'))),
     };

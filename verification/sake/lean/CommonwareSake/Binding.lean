@@ -57,7 +57,8 @@ theorem listener_signature_eq (law : Lawful HI A h) (ns : Std.U64) (early : Bool
     (secret : Std.Usize) (msg : rules.Syn Term Term) :
     formal.harness.listener_signature HI A h ns early now window listener dialer secret msg =
       RustM.ok (if inside window msg.time_ms ∧
-          hverifies law dialer (listenOpening early (start ns early) listener dialer msg) msg.sig
+          hverifies law dialer (listenOpening early (start ns early) listener dialer msg) msg.sig ∧
+          lowOrder msg.epk = false
         then
         .some (.Signature (.Key listener)
           (listenSigned early (start ns early) now listener dialer secret msg))
@@ -66,7 +67,7 @@ theorem listener_signature_eq (law : Lawful HI A h) (ns : Std.U64) (early : Bool
     hListenStart]
   by_cases hw : inside window msg.time_ms <;>
     by_cases hv : hverifies law dialer (listenOpening early (start ns early) listener dialer msg)
-      msg.sig = true <;> simp [hw, hv]
+      msg.sig = true <;> by_cases hl : lowOrder msg.epk <;> simp [hw, hv, hl]
 
 theorem listenSigned_inj {ns ns' now now' : Std.U64} {early early' : Bool} {listener : Std.U64}
     {dialer dialer' : Term} {secret secret' : Std.Usize} {msg msg' : rules.Syn Term Term}
@@ -86,10 +87,10 @@ theorem listener_signature_binds_true (law : Lawful HI A h) (ns : Std.U64) (earl
   simp only [formal.claims.listener_signature_binds, listener_signature_eq law, bind_ok]
   by_cases c1 : inside window msg.time_ms ∧
       hverifies law dialer (listenOpening early (start ns early) listener dialer msg) msg.sig
-        = true
+        = true ∧ lowOrder msg.epk = false
   · by_cases c2 : inside window' msg'.time_ms ∧
         hverifies law dialer' (listenOpening early' (start ns' early') listener' dialer' msg')
-          msg'.sig = true
+          msg'.sig = true ∧ lowOrder msg'.epk = false
     · simp only [c1, c2, and_self, ↓reduceIte, alike_eq law, bind_ok]
       by_cases hal : listener = listener' ∧
           viewF law (listenSigned early (start ns early) now listener dialer secret msg) =

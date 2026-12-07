@@ -1,10 +1,13 @@
 module
 public import CommonwareSake.Steps
 
-/-! What the four production steps of `cryptography/src/handshake/sake/rules.rs` compute on the
+/-! # What the steps compute on the hashed instance
+
+What the four production steps of `cryptography/src/handshake/sake/rules.rs` compute on the
 hashed instance of `cryptography/src/handshake/sake/formal/model/hashed.rs`, for every hash whose
-functions return. Checked. The steps commit the same terms as on the symbolic instance; only
-their comparisons differ, which read the bytes of digests. -/
+functions return, and what the claims' collision checks compute. The steps commit the same terms
+as on the symbolic instance; only their comparisons differ, which read the bytes of digests.
+Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std Result CommonwareVerification
@@ -123,11 +126,12 @@ open Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUs
   simp [ephemeral]
 
 @[simp] theorem hpublic_ok (s : Hashed H) (n : Std.Usize) :
-    «public» HI A s n = RustM.ok (.Ephemeral n) := by
+    «public» HI A s n = RustM.ok (.Ephemeral n 0#u64) := by
   simp [«public»]
 
 @[simp] theorem hexchange_ok (s : Hashed H) (t : Term) (n : Std.Usize) (peer : Term) :
-    exchange HI A s t n peer = RustM.ok (true, .Commit t (dh n peer)) := by
+    exchange HI A s t n peer =
+      RustM.ok (if lowOrder peer then (false, t) else (true, .Commit t (dh n peer))) := by
   simp [exchange]
 
 @[simp] theorem hconfirmation_l2d (law : Lawful HI A h) (t : Term) :
@@ -175,7 +179,7 @@ theorem hdial_start_eq (early : Bool) (transcript : Term) (now : Std.U64) (windo
       { early, transcript, now, window, signer := dialer,
         peer := { hash := h, identity := listener } } secret =
     RustM.ok (secret, dialKept early transcript now dialer listener secret,
-      { time_ms := now, epk := .Ephemeral secret,
+      { time_ms := now, epk := .Ephemeral secret 0#u64,
         sig := .Signature (.Key dialer) (dialSigned early transcript now dialer listener secret) })
     := by
   cases early <;> simp [rules.dial_start, dialKept, dialSigned]
@@ -187,12 +191,14 @@ noncomputable def hListenStart (law : Lawful HI A h) (early : Bool) (transcript 
     core.result.Result (Term × rules.SynAck Term Term D) rules.Rejection :=
   if inside window msg.time_ms then
     if hverifies law dialer (listenOpening early transcript listener dialer msg) msg.sig then
-      let agreed := listenSecret early transcript now listener dialer secret msg
-      .Ok (agreed,
-        { time_ms := now, epk := .Ephemeral secret,
-          sig := .Signature (.Key listener)
-            (listenSigned early transcript now listener dialer secret msg),
-          confirmation := digestF law (.Code agreed listenerTag) })
+      if lowOrder msg.epk then .Err .Ephemeral
+      else
+        let agreed := listenSecret early transcript now listener dialer secret msg
+        .Ok (agreed,
+          { time_ms := now, epk := .Ephemeral secret 0#u64,
+            sig := .Signature (.Key listener)
+              (listenSigned early transcript now listener dialer secret msg),
+            confirmation := digestF law (.Code agreed listenerTag) })
     else .Err .Signature
   else .Err .Timestamp
 
@@ -207,8 +213,9 @@ theorem hlisten_start_eq (law : Lawful HI A h) (early : Bool) (transcript : Term
     RustM.ok (hListenStart law early transcript now window listener dialer secret msg) := by
   simp only [rules.listen_start, contains_ok, hListenStart]
   by_cases hw : inside window msg.time_ms
-  · cases early <;> simp [hw, listenOpening, listenSigned, listenSecret, keyed_verify_ok law,
-      hconfirmation_l2d law]
+  · by_cases hl : lowOrder msg.epk <;>
+      cases early <;> simp [hw, hl, listenOpening, listenSigned, listenSecret, keyed_verify_ok law,
+        hconfirmation_l2d law]
   · simp [hw]
 
 /-- A listener whose secret must not be drawn fails exactly when it would accept. -/
@@ -247,10 +254,12 @@ noncomputable def hDialEnd (law : Lawful HI A h) (secret : Std.Usize) (transcrip
     core.result.Result (D × Term) rules.Rejection :=
   if inside window msg.time_ms then
     if hverifies law listener (hDialSignedBack transcript msg) msg.sig then
-      let agreed := hDialSecret secret transcript msg
-      if bytesF law msg.confirmation = viewF law (.Code agreed listenerTag) then
-        .Ok (digestF law (.Code agreed dialerTag), agreed)
-      else .Err .Confirmation
+      if lowOrder msg.epk then .Err .Ephemeral
+      else
+        let agreed := hDialSecret secret transcript msg
+        if bytesF law msg.confirmation = viewF law (.Code agreed listenerTag) then
+          .Ok (digestF law (.Code agreed dialerTag), agreed)
+        else .Err .Confirmation
     else .Err .Signature
   else .Err .Timestamp
 
@@ -261,7 +270,7 @@ theorem hdial_end_eq (law : Lawful HI A h) (secret : Std.Usize) (transcript list
     RustM.ok (hDialEnd law secret transcript listener window msg) := by
   simp only [rules.dial_end, contains_ok, hDialEnd]
   by_cases hw : inside window msg.time_ms
-  · simp [hw, hDialSecret, hDialSignedBack, keyed_verify_ok law, hconfirmation_l2d law,
+  · by_cases hl : lowOrder msg.epk <;> simp [hw, hl, hDialSecret, hDialSignedBack, keyed_verify_ok law, hconfirmation_l2d law,
       hconfirmation_d2l law, hsame_ok law]
     split_ifs <;> simp_all
   · simp [hw]

@@ -112,10 +112,26 @@ theorem derive_secret (p : PTrace) (sinv : SInv p) (r : Recipe) (t : Term)
       intro s hs; simp [parts] at hs; subst hs
       exact secret_plain (by simp) (by simp) (by simp) (by simp)
     · simp at h
+  | LowOrder raw =>
+    simp only [pderive, Option.some.injEq] at h; subst h
+    intro s hs; simp [parts] at hs; subst hs
+    exact secret_plain (by simp) (by simp) (by simp) (by simp)
+  | Encode r raw ih =>
+    simp only [pderive] at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h
+      intro s hs; simp [parts] at hs; subst hs
+      exact secret_plain (by simp) (by simp) (by simp) (by simp)
+    · simp only [Option.some.injEq] at h; subst h
+      intro s hs; simp [parts] at hs; subst hs
+      exact secret_plain (by simp) (by simp) (by simp) (by simp)
+    · simp at h
   | Shared a b iha ihb =>
     simp only [pderive] at h
     split at h
     · rename_i n q ha _
+      split at h
+      · simp at h
       simp only [Option.some.injEq] at h; subst h
       have hn : Term.Fresh n ∈ p.known :=
         (iha _ ha (.Fresh n) (by simp [parts])).1.1 n rfl
@@ -313,7 +329,7 @@ theorem listenSecret_fresh {e e' : Bool} {t t' : Term} {now now' l l' : Std.U64}
     {d d' : Term} {y y' : Std.Usize} {msg msg' : rules.Syn Term Term}
     (h : listenSecret e t now l d y msg = listenSecret e' t' now' l' d' y' msg') : y = y' := by
   simp only [listenSecret, listenSigned, Term.Commit.injEq, Term.Ephemeral.injEq] at h
-  exact h.1.2
+  exact h.1.2.1
 
 /-- An action that adds one session with the next fresh value, events and known terms keeps the
 invariant if the terms it adds may be reached from what was known. -/
@@ -368,13 +384,13 @@ theorem sinv_session {p q : PTrace} (sinv : SInv p) (hf : p.fresh.val < Usize.ma
     · exact ⟨y, st, en, by simp⟩
 
 theorem secret_ephemeral (es : List Event) (known : List Term) (n : Std.Usize) :
-    ∀ s ∈ parts (.Ephemeral n), Secret es known s := by
+    ∀ s ∈ parts (.Ephemeral n 0#u64), Secret es known s := by
   intro s hs; simp [parts] at hs; subst hs
   exact secret_plain (by simp) (by simp) (by simp) (by simp)
 
 /-- A signature of a transcript that ends in an ephemeral key may be reached in every part. -/
 theorem secret_signature (es : List Event) (known : List Term) (k a : Term) (n : Std.Usize) :
-    ∀ s ∈ parts (.Signature k (.Commit a (.Ephemeral n))), Secret es known s := by
+    ∀ s ∈ parts (.Signature k (.Commit a (.Ephemeral n 0#u64))), Secret es known s := by
   intro s hs
   simp only [parts, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
@@ -389,7 +405,7 @@ theorem sinv_dial (p : PTrace) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
     SInv (pdial p d l ns e now st en) := by
   refine sinv_session sinv hf (.Dialer d l p.fresh
     (dialKept e (start ns e) now d (ident l) p.fresh) st en) (fun n h => h.symm)
-    (fields (.Syn ⟨now, .Ephemeral p.fresh,
+    (fields (.Syn ⟨now, .Ephemeral p.fresh 0#u64,
       .Signature (.Key d) (dialSigned e (start ns e) now d (ident l) p.fresh)⟩)) rfl rfl rfl
     (fun _ h => by simp [pdial, psend, h]) (fun d' l' k h => ?_) (fun t ht => ?_)
   · simp only [pdial, psend, List.mem_append, List.mem_singleton, Event.DialStarted.injEq] at h
@@ -591,7 +607,7 @@ theorem listen_extends_dial {e e' : Bool} {ns ns' now now' l d d' l' : Std.U64} 
     {msg : rules.Syn Term Term}
     (h : extendsB (listenSecret e (start ns e) now l (ident d) y msg)
       (dialKept e' (start ns' e') now' d' (ident l') x) = true) :
-    msg.epk = .Ephemeral x := by
+    msg.epk = .Ephemeral x 0#u64 := by
   cases e <;> cases e' <;>
     simp [extendsB, listenSecret, listenSigned, listenOpening, dialKept, dialSigned, start,
       ident] at h
@@ -604,8 +620,8 @@ theorem secret_core (p : PTrace) (sinv : SInv p) (S : Term) (x y : Std.Usize)
     (hd : Session.Dialer d l x kept st en ∈ p.sessions)
     (l' d' : Std.U64) (t' : Term) (hq : Session.Listener l' d' t' ∈ p.sessions)
     (hy : SecretOf (.Listener l' d' t') y) (r : Recipe)
-    (hr : pderive p.known r = some (.Commit S (dh x (.Ephemeral y)))) :
-    (∃ o, Event.SessionCompromised o (.Commit S (dh x (.Ephemeral y))) ∈ p.events) ∨
+    (hr : pderive p.known r = some (.Commit S (dh x (.Ephemeral y 0#u64)))) :
+    (∃ o, Event.SessionCompromised o (.Commit S (dh x (.Ephemeral y 0#u64))) ∈ p.events) ∨
       Event.SessionCompromised d kept ∈ p.events := by
   have hs := derive_secret p sinv r _ hr _ (mem_parts_self _)
   rcases hs.2 S _ rfl with ⟨o, h⟩ | hatom
@@ -651,11 +667,11 @@ theorem dialer_secret_prun (l : List Action) (hl : l.length ≤ Usize.max) (j : 
     have hls := hk.answer _ _ _ hans
     obtain ⟨e, ns, now, y, msgL, rfl⟩ := inv.sessions _ hls
     obtain ⟨x, kept, st, en, msg, hds, heq⟩ := hk.dial _ _ _ hfin
-    have hepk : msg.epk = .Ephemeral y := by
+    have hepk : msg.epk = .Ephemeral y 0#u64 := by
       simp only [dialSecret, dialSignedBack, listenSecret, listenSigned, Term.Commit.injEq] at heq
       exact heq.1.2.symm
     have ht : listenSecret e (start ns e) now lis (ident d) y msgL =
-        .Commit (dialSignedBack kept msg) (dh x (.Ephemeral y)) := by
+        .Commit (dialSignedBack kept msg) (dh x (.Ephemeral y 0#u64)) := by
       rw [heq, dialSecret, hepk]
     rw [ht] at hr ⊢
     rcases secret_core _ sinv _ x y d lis kept st en hds lis d _ hls ⟨e, ns, now, msgL, rfl⟩ r hr
@@ -677,10 +693,10 @@ theorem session_secret_prun (l : List Action) (hl : l.length ≤ Usize.max) (lis
   obtain ⟨e, ns, now, y, msgL, rfl⟩ := inv.sessions _ hs
   obtain ⟨x, st, en, hds⟩ := sinv.started _ _ _ hst
   obtain ⟨e', ns', now', hkept⟩ := inv.sessions _ hds
-  have hepk : msgL.epk = .Ephemeral x := by
+  have hepk : msgL.epk = .Ephemeral x 0#u64 := by
     rw [hkept] at hext; exact listen_extends_dial hext
   have ht : listenSecret e (start ns e) now lis (ident d) y msgL =
-      .Commit (listenSigned e (start ns e) now lis (ident d) y msgL) (dh x (.Ephemeral y)) := by
+      .Commit (listenSigned e (start ns e) now lis (ident d) y msgL) (dh x (.Ephemeral y 0#u64)) := by
     rw [listenSecret, hepk, dh_comm]
   rw [ht] at hr ⊢
   rcases secret_core _ sinv _ x y d lis kept st en hds lis d _ hs ⟨e, ns, now, msgL, rfl⟩ r hr

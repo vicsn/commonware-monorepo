@@ -68,7 +68,7 @@ theorem handshake_reachable_true (ns : Std.U64) (early : Bool) (dialer listener 
       cases early <;>
         simp [prun, pstep, pdial, plisten, pfinishDial, pfinishListen, psend, empty, listenStart,
           hl', hd', verifies, listenOpening, dialSigned, dialKept, dialEnd, dialSignedBack,
-          dialSecret, listenSigned, listenSecret, listenEnd, dh_comm, bothFinished]
+          dialSecret, listenSigned, listenSecret, listenEnd, dh_comm, bothFinished, lowOrder]
     · simp [hd]
   · simp [hl]
 

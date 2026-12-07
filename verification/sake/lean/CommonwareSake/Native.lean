@@ -35,7 +35,8 @@ set_option maxHeartbeats 4000000 in
   induction a generalizing b <;> cases b <;> rw [Term.Insts.CoreCmpPartialEqTerm.eq] <;>
     simp only [*, reduceCtorEq, decide_false, bind_ok, if_and, decide_eq_true_eq, Term.Name.injEq,
       Term.Version.injEq, Term.Label.injEq, Term.Time.injEq, Term.Fresh.injEq, Term.Key.injEq,
-      Term.Identity.injEq, Term.Signature.injEq, Term.Ephemeral.injEq, Term.Shared.injEq,
+      Term.Identity.injEq, Term.Signature.injEq, Term.Ephemeral.injEq, Term.LowOrder.injEq,
+      Term.Shared.injEq,
       Term.Exchange.injEq, Term.Commit.injEq, Term.Code.injEq]
 
 @[simp] theorem ne_ok (a b : Term) :
@@ -94,15 +95,31 @@ abbrev dialerTag : Term := Term.Label 108#u8
 
 /-! ## The instance -/
 
-/-- The secret that fresh value `n` shares with the public value `peer`. -/
+/-- The secret that fresh value `n` shares with the public value `peer`, when `peer` is not of
+small order. It reads an ephemeral key only through its fresh value, not its encoding. -/
 def dh (n : Std.Usize) (peer : Term) : Term :=
   match peer with
-  | .Ephemeral m => if n ≤ m then .Shared n m else .Shared m n
+  | .Ephemeral m _ => if n ≤ m then .Shared n m else .Shared m n
   | _ => .Exchange n peer
 
+/-- Whether `peer` is a point of small order, with which an exchange is not contributory. -/
+def lowOrder (peer : Term) : Bool :=
+  match peer with
+  | .LowOrder _ => true
+  | _ => false
+
+@[simp] theorem class_ok (peer : Term) :
+    formal.model.terms.class peer =
+      RustM.ok (match peer with
+        | .Ephemeral n _ => .Ephemeral n 0#u64
+        | .LowOrder _ => .LowOrder 0#u64
+        | _ => peer) := by
+  cases peer <;> simp [formal.model.terms.class]
+
 @[simp] theorem shared_ok (n : Std.Usize) (peer : Term) :
-    formal.model.terms.shared n peer = RustM.ok (dh n peer) := by
-  cases peer <;> simp [formal.model.terms.shared, dh]
+    formal.model.terms.shared n peer =
+      RustM.ok (if lowOrder peer then none else some (dh n peer)) := by
+  cases peer <;> simp [formal.model.terms.shared, dh, lowOrder] <;> split_ifs <;> rfl
 
 /-- Whether `signature` signs `transcript` for the identity `peer`. -/
 def verifies (peer transcript signature : Term) : Bool :=
@@ -124,12 +141,13 @@ open Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
 @[simp] theorem ephemeral_ok (t k : Term) : ephemeral () t k = RustM.ok (.Commit t k) := by
   simp [ephemeral]
 
-@[simp] theorem public_ok (n : Std.Usize) : «public» () n = RustM.ok (.Ephemeral n) := by
+@[simp] theorem public_ok (n : Std.Usize) : «public» () n = RustM.ok (.Ephemeral n 0#u64) := by
   simp [«public»]
 
 @[simp] theorem exchange_ok (t : Term) (n : Std.Usize) (peer : Term) :
-    exchange () t n peer = RustM.ok (true, .Commit t (dh n peer)) := by
-  simp [exchange]
+    exchange () t n peer =
+      RustM.ok (if lowOrder peer then (false, t) else (true, .Commit t (dh n peer))) := by
+  by_cases hl : lowOrder peer <;> simp [exchange, hl]
 
 @[simp] theorem confirmation_l2d (t : Term) :
     confirmation () t listenerLabel = RustM.ok (.Code t listenerTag) := by

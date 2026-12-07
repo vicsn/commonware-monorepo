@@ -78,6 +78,14 @@ where
     }
 }
 
+/// Whether a step accepts.
+pub(crate) const fn accepts<A>(result: &Result<A, Rejection>) -> bool {
+    match result {
+        Ok(_) => true,
+        Err(_) => false,
+    }
+}
+
 /// Whether a listener's first step rejects for the dialer's timestamp or signature.
 pub(crate) const fn rejects_syn<A>(result: &Result<A, Rejection>) -> bool {
     match result {

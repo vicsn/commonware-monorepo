@@ -11,6 +11,7 @@ import CommonwareSake.Confirmation
 import CommonwareSake.Agreement
 import CommonwareSake.Erasure
 import CommonwareSake.Versions
+import CommonwareSake.Encoding
 
 /-! # The theorems that `#check_claims` requires
 
@@ -75,5 +76,11 @@ theorem listener_rejects_other_version.holds : claim% listener_rejects_other_ver
 
 theorem dialer_rejects_other_version.holds : claim% dialer_rejects_other_version := by
   intros; apply dialer_rejects_other_version_true; exact Lawful.of ‹_› ‹_›
+
+theorem steps_reject_low_order.holds : claim% steps_reject_low_order := by
+  intros; apply steps_reject_low_order_true; exact Lawful.of ‹_› ‹_›
+
+theorem listener_rejects_reencoded_key.holds : claim% listener_rejects_reencoded_key := by
+  intros; apply listener_rejects_reencoded_key_true; exact Lawful.of ‹_› ‹_›
 
 end commonware_verification_sake.formal.claims

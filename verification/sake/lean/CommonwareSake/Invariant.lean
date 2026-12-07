@@ -114,10 +114,26 @@ theorem derive_safe (p : PTrace) (inv : Inv p) (r : Recipe) (t : Term)
       intro s hs; simp [parts] at hs; subst hs
       exact safe_plain (by simp) (by simp)
     · simp at h
+  | LowOrder raw =>
+    simp only [pderive, Option.some.injEq] at h; subst h
+    intro s hs; simp [parts] at hs; subst hs
+    exact safe_plain (by simp) (by simp)
+  | Encode r raw ih =>
+    simp only [pderive] at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h
+      intro s hs; simp [parts] at hs; subst hs
+      exact safe_plain (by simp) (by simp)
+    · simp only [Option.some.injEq] at h; subst h
+      intro s hs; simp [parts] at hs; subst hs
+      exact safe_plain (by simp) (by simp)
+    · simp at h
   | Shared a b iha ihb =>
     simp only [pderive] at h
     split at h
     · rename_i n q _ _
+      split at h
+      · simp at h
       simp only [Option.some.injEq] at h; subst h
       intro s hs
       have : parts (dh n q) = [dh n q] := by
@@ -166,7 +182,7 @@ theorem safe_fresh (es : List Event) (n : Std.Usize) : ∀ s ∈ parts (.Fresh n
   intro s hs; simp [parts] at hs; subst hs; exact safe_plain (by simp) (by simp)
 
 theorem safe_ephemeral (es : List Event) (n : Std.Usize) :
-    ∀ s ∈ parts (.Ephemeral n), Safe es s := by
+    ∀ s ∈ parts (.Ephemeral n 0#u64), Safe es s := by
   intro s hs; simp [parts] at hs; subst hs; exact safe_plain (by simp) (by simp)
 
 theorem dialSigned_commit (e : Bool) (t : Term) (now d : Std.U64) (l : Term) (x : Std.Usize) :
@@ -209,12 +225,12 @@ theorem listenStart_ok {e : Bool} {t : Term} {now : Std.U64} {w : rules.Window} 
     {a : rules.SynAck Term Term Term}
     (h : listenStart e t now w l d y msg = .Ok (agreed, a)) :
     agreed = listenSecret e t now l d y msg ∧
-    a = { time_ms := now, epk := .Ephemeral y,
+    a = { time_ms := now, epk := .Ephemeral y 0#u64,
           sig := .Signature (.Key l) (listenSigned e t now l d y msg),
           confirmation := .Code (listenSecret e t now l d y msg) listenerTag } ∧
     verifies d (listenOpening e t l d msg) msg.sig = true := by
   unfold listenStart at h
-  split_ifs at h with h1 h2
+  split_ifs at h with h1 h2 h3
   simp only [core.result.Result.Ok.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
   exact ⟨rfl, rfl, h2⟩
@@ -228,7 +244,7 @@ theorem dialEnd_ok {x : Std.Usize} {t l : Term} {w : rules.Window}
   unfold dialEnd at h
   by_cases h1 : inside w msg.time_ms <;> by_cases h2 : verifies l (dialSignedBack t msg) msg.sig
     <;> by_cases h3 : msg.confirmation = .Code (dialSecret x t msg) listenerTag <;>
-    simp [h1, h2, h3] at h
+    by_cases h4 : lowOrder msg.epk <;> simp [h1, h2, h3, h4] at h
   obtain ⟨rfl, rfl⟩ := h
   exact ⟨rfl, rfl, h2, h3⟩
 

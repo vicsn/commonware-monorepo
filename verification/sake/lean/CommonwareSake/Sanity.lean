@@ -92,7 +92,7 @@ theorem listen_accepts_only_true (law : Lawful HI A h) (early : Bool) (transcrip
         (listenOpening early transcript signer (.Identity (.Key dialer)) msg) msg.sig = true
     · obtain ⟨m, hs, _⟩ := hverifies_identity hv
       rw [hs] at hv ⊢
-      simp [hw, hv, signedByB]
+      by_cases hl : lowOrder msg.epk <;> simp [hw, hv, hl, signedByB]
     · simp [hw, hv]
   · simp [hw]
 

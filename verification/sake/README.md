@@ -28,7 +28,13 @@ split by how much review each part needs:
     were computed the same way. A transcript is the chain of packets committed to it, a signature
     verifies only for the key and message it was made with, a confirmation is a code of a label
     under a transcript, and a Diffie-Hellman secret is the pair of the two fresh values, smaller
-    first, so both peers compute the same term.
+    first, so both peers compute the same term. An ephemeral key is its bytes: `Ephemeral(n, raw)`
+    is the key of fresh value `n` in encoding `raw`, and `LowOrder(raw)` a point of small
+    order. `equivalent` is the relation under which X25519, which ignores the top bit, reduces
+    modulo the prime and clears the cofactor, reads two keys as one point: every encoding of `n`
+    is one class, and every point of small order another. `shared` reads its peer only through
+    its class, and gives no secret for a point of small order, as production's exchange rejects
+    it; a transcript commits the key's bytes.
   - [`instance.rs`](../../cryptography/src/handshake/sake/formal/model/instance.rs), the honest
     peers' side: `Native`, the instance of production's traits on terms that the steps run on,
     and the `Signer` of a participant.
@@ -43,7 +49,8 @@ split by how much review each part needs:
     attacker. `Recipe` and `derive`: a Dolev-Yao attacker. It knows a list of terms, and `derive` computes a
     term from it by a recipe: it reads every known term and every public value, builds terms with
     every constructor whose inputs it knows, and opens signatures, which is the only way it takes a
-    term apart. A table at the top of the file lists the rules. Nothing else of a run reaches it.
+    term apart. It knows every point of small order and re-encodes any key it knows, within its
+    class. A table at the top of the file lists the rules. Nothing else of a run reaches it.
   - [`trace.rs`](../../cryptography/src/handshake/sake/formal/model/trace.rs), runs of the steps on
     `Native` against the attacker. The claims about runs are stated over what a run records, its `Trace`:
     - A run executes a list of actions, all chosen by the attacker: who dials or answers whom, in
@@ -75,6 +82,7 @@ split by how much review each part needs:
 | P11. Injective agreement: no two finishes of dialers share a secret transcript, and no two finishes of listeners do, whatever leaked | `injective_agreement` | Safety |
 | P12. Erasure: once both peers finished with one transcript, a compromise of anything afterwards does not reveal it | `erasure` | Safety |
 | P13. Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version, or the transcript signed and the one checked collide | `listener_rejects_other_version`, `dialer_rejects_other_version` | Safety |
+| P14. Keys are read by class but signed by bytes: a step that accepts a message has a key that is not of small order, and a listener rejects an honest dialer's `Syn` whose key was replaced by an equivalent one with other bytes, or the transcript signed and the one checked collide | `steps_reject_low_order`, `listener_rejects_reencoded_key` | Safety |
 
 Each row is labelled with the kind of property its claims state about production's behaviour. Every
 Lean theorem says that the claim function returns `true`, so the claim function itself terminates;
@@ -85,7 +93,7 @@ reject an honest peer (safety) and the run must finish with equal transcripts (l
 reachability witness, labelled liveness: it shows by an explicit run that a state is reachable, so
 that the safety claims about runs are not vacuous.
 
-The claims about single steps (P1 to P5 and P13) hold for every `Hash` whose functions return,
+The claims about single steps (P1 to P5, P13 and P14) hold for every `Hash` whose functions return,
 as the Merkle claims hold for every `Nodes`: they assume nothing of the hash, not even that it has
 no collisions. Where a hash with collisions could make a step accept what the claim rules out, the
 claim instead exhibits a collision, two different terms whose digests have the same bytes, and
@@ -149,7 +157,7 @@ for the same reason. This is a test, not a proof. The other tests run every clai
 | --- | --- |
 | The production instance: BLAKE3 transcripts and their framing, X25519, the identity signatures, zeroization. | The claims hold for the symbolic and hashed instances; their terms are the assumptions. The hashed instance assumes nothing of the hash, but its digests are of terms, not of BLAKE3's framing of their bytes. |
 | Hash collisions in runs. | P6 to P12 run on `Native`, whose transcripts are equal only when they were committed the same way. |
-| Non-contributory exchanges. | Symbolic Diffie-Hellman has no low-order points; `test_non_contributory_exchange_fails` covers the rejection in production. |
+| X25519's classes as curve points. | The model names a class by a fresh value or by small order, not by a point. The test `x25519_reads_equivalent_keys_as_one_point` checks with x25519-dalek that a set top bit and an unreduced coordinate keep the secret and that the point 0 gives the all-zero one, and `production_and_model_reject_reencoded_key` that production and the model reject a re-encoded key alike. |
 | Time. Timestamps are attacker-chosen numbers; the window appears only in P1, P3 and P6. | The clock is outside the steps. |
 | `protocol.rs`, the codecs, the stream wrapper and the record protocol. | Outside `rules.rs`; the glue is tested, not proved. |
 

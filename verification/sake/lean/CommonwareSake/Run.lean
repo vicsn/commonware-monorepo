@@ -115,11 +115,17 @@ def pderive (known : List Term) : Recipe → Option Term
     | _, _ => none
   | .Ephemeral r =>
     match pderive known r with
-    | some (.Fresh n) => some (.Ephemeral n)
+    | some (.Fresh n) => some (.Ephemeral n 0#u64)
+    | _ => none
+  | .LowOrder raw => some (.LowOrder raw)
+  | .Encode r raw =>
+    match pderive known r with
+    | some (.Ephemeral n _) => some (.Ephemeral n raw)
+    | some (.LowOrder _) => some (.LowOrder raw)
     | _ => none
   | .Shared s q =>
     match pderive known s, pderive known q with
-    | some (.Fresh n), some q => some (dh n q)
+    | some (.Fresh n), some q => if lowOrder q then none else some (dh n q)
     | _, _ => none
   | .Commit t q =>
     match pderive known t, pderive known q with
@@ -149,8 +155,11 @@ theorem derive_ok (k : Slice Term) (r : Recipe) :
     simp only [pderive, known_ok, formal.model.terms.identity, bind_ok, *]
   all_goals
     repeat' split
-    all_goals simp_all
-  all_goals rename_i h; exact h _ rfl
+    all_goals simp_all [lowOrder]
+  all_goals first
+    | (rename_i h; exact h _ rfl)
+    | (rename_i h; exact absurd rfl (h _ _ rfl))
+    | (rename_i h; exact absurd rfl (h _))
 
 /-! ## The peers' steps -/
 
@@ -168,7 +177,7 @@ def pdial (p : PTrace) (dialer listener ns : Std.U64) (early : Bool) (now st en 
       events := p.events ++ [.DialStarted dialer listener kept]
       sessions := p.sessions ++ [.Dialer dialer listener x kept st en] }
     (.Syn
-      { time_ms := now, epk := .Ephemeral x,
+      { time_ms := now, epk := .Ephemeral x 0#u64,
         sig := .Signature (.Key dialer)
           (dialSigned early (start ns early) now dialer (ident listener) x) })
 
@@ -321,7 +330,7 @@ theorem dial_ok (w : Trace) (room : Room w) (d l ns : Std.U64) (e : Bool)
   obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.sessions
     (Session.Dialer d l w.fresh (dialKept e (start ns e) now d (ident l) w.fresh) st en) hs
   obtain ⟨w', hw', hr⟩ := send_ok { w with fresh := next w.fresh, events := v, sessions := v1 }
-    hk hn (Message.Syn ⟨now, .Ephemeral w.fresh,
+    hk hn (Message.Syn ⟨now, .Ephemeral w.fresh 0#u64,
       .Signature (.Key d) (dialSigned e (start ns e) now d (ident l) w.fresh)⟩)
   refine ⟨w', by simp [hv, hv1, hw'], ?_⟩
   rw [hr]

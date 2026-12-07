@@ -14,8 +14,18 @@
 //! Diffie-Hellman secrets are fresh values. `Shared` lists the smaller of the two secrets first,
 //! so the secret of `a` with the public key of `b` equals that of `b` with the public key of `a`.
 //! A shared secret with a value that is not an ephemeral public key is `Exchange`, which only the
-//! owner of the secret computes. Every exchange is contributory: low-order points are outside this
-//! model, and production rejects them in `SecretKey::exchange`.
+//! owner of the secret computes.
+//!
+//! An ephemeral public key is the bytes on the wire, and X25519 reads many byte strings as one
+//! point: it ignores the top bit, reduces a coordinate modulo the field's prime, and multiplies by
+//! a clamped scalar, a multiple of the cofactor 8, so a point and that point plus one of small
+//! order give the same secret. [`equivalent`] is that relation on keys: `Ephemeral(n, raw)` is
+//! the key of fresh value `n` in the encoding `raw`, honest keys use encoding 0, and every
+//! encoding of `n` is equivalent to every other; `LowOrder(raw)` is a point of small order, all
+//! of which are equivalent. [`shared`] reads its peer only through its class, so the secret depends
+//! only on the class, while a transcript commits the key itself, its raw bytes. A secret with a
+//! point of small order is not contributory: [`shared`] gives none, as production's
+//! `SecretKey::exchange` does.
 
 // Explicit matches translate directly to the Aeneas models.
 #![allow(clippy::match_like_matches_macro, clippy::len_zero)]
@@ -40,8 +50,10 @@ pub(crate) enum Term {
     Identity(Box<Self>),
     /// A signature of a message under a signing key. It reveals the message.
     Signature(Box<Self>, Box<Self>),
-    /// The ephemeral public key of fresh value `n`.
-    Ephemeral(usize),
+    /// The ephemeral public key of fresh value `n`, in the encoding `raw`: honest keys use 0.
+    Ephemeral(usize, u64),
+    /// A point of small order, in the encoding `raw`.
+    LowOrder(u64),
     /// The secret that two fresh values share, the smaller first.
     Shared(usize, usize),
     /// The secret of fresh value `n` with a public value that is not an ephemeral key.
@@ -64,7 +76,8 @@ impl PartialEq for Term {
             (Self::Key(a), Self::Key(b)) => *a == *b,
             (Self::Identity(a), Self::Identity(b)) => **a == **b,
             (Self::Signature(a, b), Self::Signature(c, d)) => **a == **c && **b == **d,
-            (Self::Ephemeral(a), Self::Ephemeral(b)) => *a == *b,
+            (Self::Ephemeral(a, r), Self::Ephemeral(b, s)) => *a == *b && *r == *s,
+            (Self::LowOrder(a), Self::LowOrder(b)) => *a == *b,
             (Self::Shared(a, b), Self::Shared(c, d)) => *a == *c && *b == *d,
             (Self::Exchange(a, b), Self::Exchange(c, d)) => *a == *c && **b == **d,
             (Self::Commit(a, b), Self::Commit(c, d)) => **a == **c && **b == **d,
@@ -80,17 +93,36 @@ pub(crate) fn commit(transcript: &mut Term, packet: Term) {
     *transcript = Term::Commit(Box::new(prev), Box::new(packet));
 }
 
-/// The secret that fresh value `secret` shares with the public value `peer`.
-pub(crate) fn shared(secret: usize, peer: &Term) -> Term {
-    match peer {
-        Term::Ephemeral(other) => {
-            if secret <= *other {
-                Term::Shared(secret, *other)
+/// The class of `key` under [`equivalent`]: its point after X25519 clears the cofactor, as the
+/// key in encoding 0.
+pub(crate) fn class(key: &Term) -> Term {
+    match key {
+        Term::Ephemeral(n, _) => Term::Ephemeral(*n, 0),
+        Term::LowOrder(_) => Term::LowOrder(0),
+        _ => key.clone(),
+    }
+}
+
+/// Whether X25519 reads keys `a` and `b` as the same point once it clears the cofactor: the
+/// equivalence relation whose classes [`class`] names.
+pub(crate) fn equivalent(a: &Term, b: &Term) -> bool {
+    class(a) == class(b)
+}
+
+/// The secret that fresh value `secret` shares with the public value `peer`, which depends only on
+/// the class of `peer`, or none if `peer` has small order, so that the exchange is not
+/// contributory.
+pub(crate) fn shared(secret: usize, peer: &Term) -> Option<Term> {
+    match class(peer) {
+        Term::LowOrder(_) => None,
+        Term::Ephemeral(other, _) => {
+            if secret <= other {
+                Some(Term::Shared(secret, other))
             } else {
-                Term::Shared(*other, secret)
+                Some(Term::Shared(other, secret))
             }
         }
-        _ => Term::Exchange(secret, Box::new(peer.clone())),
+        point => Some(Term::Exchange(secret, Box::new(point))),
     }
 }
 

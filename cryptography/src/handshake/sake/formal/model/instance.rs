@@ -24,12 +24,17 @@ impl Terms for Native {
     }
 
     fn public(&self, secret: &usize) -> Term {
-        Term::Ephemeral(*secret)
+        Term::Ephemeral(*secret, 0)
     }
 
     fn exchange(&self, transcript: &mut Term, secret: usize, peer: &Term) -> bool {
-        terms::commit(transcript, terms::shared(secret, peer));
-        true
+        match terms::shared(secret, peer) {
+            Some(shared) => {
+                terms::commit(transcript, shared);
+                true
+            }
+            None => false,
+        }
     }
 
     fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> Term {

@@ -9,14 +9,16 @@
 //! | a signature | the message it signs |
 //! | a key `k` | the identity `Identity(k)` |
 //! | a key `k` and a message `m` | the signature `Signature(k, m)` |
-//! | a fresh value | its ephemeral public key |
-//! | a fresh value and a public value | the secret they share |
+//! | a fresh value | its ephemeral public key, in encoding 0 |
+//! | an ephemeral key or a point of small order | the same point in any encoding |
+//! | a fresh value and a public value not of small order | the secret they share |
 //! | a transcript and a packet | the transcript with the packet committed |
 //! | a transcript and a label | the code of the label under the transcript |
 //!
-//! Opening a signature is the only way it takes a term apart: it inverts no hash, code or key
-//! exchange. The attacker knows nothing of a run but the list: the runs in [`super::trace`] append
-//! to it every field of every message sent and every value that leaks.
+//! It also knows every point of small order, in every encoding. Opening a signature is the only way
+//! it takes a term apart: it inverts no hash, code or key exchange. The attacker knows nothing of a
+//! run but the list: the runs in [`super::trace`] append to it every field of every message sent
+//! and every value that leaks.
 
 use super::terms::{Term, identity, shared};
 
@@ -40,8 +42,12 @@ pub(crate) enum Recipe {
     IdentityOf(Box<Self>),
     /// A signature of a message under a key.
     Sign(Box<Self>, Box<Self>),
-    /// The ephemeral public key of a fresh value.
+    /// The ephemeral public key of a fresh value, in encoding 0.
     Ephemeral(Box<Self>),
+    /// A point of small order, in an encoding.
+    LowOrder(u64),
+    /// An ephemeral key or a point of small order, in another encoding.
+    Encode(Box<Self>, u64),
     /// The secret that a fresh value shares with a public value.
     Shared(Box<Self>, Box<Self>),
     /// A transcript extended with a packet.
@@ -78,11 +84,17 @@ pub(crate) fn derive(known: &[Term], recipe: &Recipe) -> Option<Term> {
             _ => None,
         },
         Recipe::Ephemeral(r) => match derive(known, r) {
-            Some(Term::Fresh(n)) => Some(Term::Ephemeral(n)),
+            Some(Term::Fresh(n)) => Some(Term::Ephemeral(n, 0)),
+            _ => None,
+        },
+        Recipe::LowOrder(raw) => Some(Term::LowOrder(*raw)),
+        Recipe::Encode(r, raw) => match derive(known, r) {
+            Some(Term::Ephemeral(n, _)) => Some(Term::Ephemeral(n, *raw)),
+            Some(Term::LowOrder(_)) => Some(Term::LowOrder(*raw)),
             _ => None,
         },
         Recipe::Shared(s, p) => match (derive(known, s), derive(known, p)) {
-            (Some(Term::Fresh(n)), Some(peer)) => Some(shared(n, &peer)),
+            (Some(Term::Fresh(n)), Some(peer)) => shared(n, &peer),
             _ => None,
         },
         Recipe::Commit(t, p) => match (derive(known, t), derive(known, p)) {

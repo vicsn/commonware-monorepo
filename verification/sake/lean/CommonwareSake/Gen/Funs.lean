@@ -90,7 +90,7 @@ def rules.listen_start
   else ok (core.result.Result.Err rules.Rejection.Timestamp)
 
 /-- [commonware_verification_sake::formal::model::terms::{impl core::clone::Clone for commonware_verification_sake::formal::model::terms::Term}::clone]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 24:9-24:14
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 34:9-34:14
     Visibility: public -/
 def formal.model.terms.Term.Insts.CoreCloneClone.clone
   (self : formal.model.terms.Term) : RustM formal.model.terms.Term := do
@@ -120,9 +120,13 @@ def formal.model.terms.Term.Insts.CoreCloneClone.clone
     let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_0
     let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_1
     ok (formal.model.terms.Term.Signature t t1)
-  | formal.model.terms.Term.Ephemeral __self_0 =>
+  | formal.model.terms.Term.Ephemeral __self_0 __self_1 =>
     let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
-    ok (formal.model.terms.Term.Ephemeral i)
+    let i1 ← lift (core.clone.impls.CloneU64.clone __self_1)
+    ok (formal.model.terms.Term.Ephemeral i i1)
+  | formal.model.terms.Term.LowOrder __self_0 =>
+    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
+    ok (formal.model.terms.Term.LowOrder i)
   | formal.model.terms.Term.Shared __self_0 __self_1 =>
     let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
     let i1 ← lift (core.clone.impls.CloneUsize.clone __self_1)
@@ -142,14 +146,14 @@ def formal.model.terms.Term.Insts.CoreCloneClone.clone
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 90:4-92:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 95:4-97:5 -/
 def
   formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
   (self : formal.model.instance.Unavailable) : RustM Std.Usize := do
   fail panic
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 89:0-93:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 94:0-98:1 -/
 @[reducible]
 def
   formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
@@ -159,7 +163,7 @@ def
 }
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::instance::Signer}::sign]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 54:4-56:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 59:4-61:5 -/
 def
   formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.sign
   (self : formal.model.instance.Signer) (transcript : formal.model.terms.Term)
@@ -170,14 +174,14 @@ def
   ok (formal.model.terms.Term.Signature (formal.model.terms.Term.Key self) t)
 
 /-- [commonware_verification_sake::formal::model::terms::identity]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 115:0-117:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 147:0-149:1 -/
 def formal.model.terms.identity
   (participant : Std.U64) : RustM formal.model.terms.Term := do
   ok (formal.model.terms.Term.Identity (formal.model.terms.Term.Key
     participant))
 
 /-- [commonware_verification_sake::formal::model::terms::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 78:0-81:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 91:0-94:1 -/
 def formal.model.terms.commit
   (transcript : formal.model.terms.Term) (packet : formal.model.terms.Term) :
   RustM formal.model.terms.Term
@@ -187,7 +191,7 @@ def formal.model.terms.commit
   ok (formal.model.terms.Term.Commit prev packet)
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::instance::Signer}::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 50:4-52:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 55:4-57:5 -/
 def
   formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit
   (self : formal.model.instance.Signer) (transcript : formal.model.terms.Term)
@@ -198,7 +202,7 @@ def
   formal.model.terms.commit transcript t
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::instance::Signer}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 47:0-57:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 52:0-62:1 -/
 @[reducible]
 def
   formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
@@ -211,7 +215,7 @@ def
 }
 
 /-- [commonware_verification_sake::formal::model::terms::{impl core::cmp::PartialEq<commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}::eq]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 57:4-74:5
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 69:4-87:5
     Visibility: public -/
 def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
   (self : formal.model.terms.Term) (other : formal.model.terms.Term) :
@@ -228,7 +232,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -243,7 +248,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -258,7 +264,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -273,7 +280,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -288,7 +296,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -303,7 +312,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key b => ok (a = b)
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -319,7 +329,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Identity b =>
       formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -338,12 +349,13 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
       if b1
       then formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq b d
       else ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
     | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Ephemeral a =>
+  | formal.model.terms.Term.Ephemeral a r =>
     match other with
     | formal.model.terms.Term.Name _ => ok false
     | formal.model.terms.Term.Version _ => ok false
@@ -353,7 +365,27 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral b => ok (a = b)
+    | formal.model.terms.Term.Ephemeral b s =>
+      if a = b
+      then ok (r = s)
+      else ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
+    | formal.model.terms.Term.Shared _ _ => ok false
+    | formal.model.terms.Term.Exchange _ _ => ok false
+    | formal.model.terms.Term.Commit _ _ => ok false
+    | formal.model.terms.Term.Code _ _ => ok false
+  | formal.model.terms.Term.LowOrder a =>
+    match other with
+    | formal.model.terms.Term.Name _ => ok false
+    | formal.model.terms.Term.Version _ => ok false
+    | formal.model.terms.Term.Label _ => ok false
+    | formal.model.terms.Term.Time _ => ok false
+    | formal.model.terms.Term.Fresh _ => ok false
+    | formal.model.terms.Term.Key _ => ok false
+    | formal.model.terms.Term.Identity _ => ok false
+    | formal.model.terms.Term.Signature _ _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder b => ok (a = b)
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -368,7 +400,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared c d =>
       if a = c
       then ok (b = d)
@@ -386,7 +419,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange c d =>
       if a = c
@@ -404,7 +438,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit c d =>
@@ -423,7 +458,8 @@ def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
@@ -508,13 +544,15 @@ def
         let t1 ← HashInst.hash self.hash transcript
         formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
       else ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
     | formal.model.terms.Term.Code _ _ => ok false
   | formal.model.terms.Term.Signature _ _ => ok false
-  | formal.model.terms.Term.Ephemeral _ => ok false
+  | formal.model.terms.Term.Ephemeral _ _ => ok false
+  | formal.model.terms.Term.LowOrder _ => ok false
   | formal.model.terms.Term.Shared _ _ => ok false
   | formal.model.terms.Term.Exchange _ _ => ok false
   | formal.model.terms.Term.Commit _ _ => ok false
@@ -565,7 +603,7 @@ def
   formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst a b
 
 /-- [commonware_verification_sake::formal::model::terms::label]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 106:0-112:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 138:0-144:1 -/
 def formal.model.terms.label
   (label : Slice Std.U8) : RustM formal.model.terms.Term := do
   let i := Slice.len label
@@ -578,7 +616,7 @@ def formal.model.terms.label
     ok (formal.model.terms.Term.Label i3)
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 35:4-37:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 40:4-42:5 -/
 def
   formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
   (self : formal.model.instance.Native) (transcript : formal.model.terms.Term)
@@ -605,65 +643,92 @@ def
       () transcript label
   HashInst.hash self.hash t
 
+/-- [commonware_verification_sake::formal::model::terms::class]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 98:0-104:1 -/
+def formal.model.terms.class
+  (key : formal.model.terms.Term) : RustM formal.model.terms.Term := do
+  match key with
+  | formal.model.terms.Term.Name _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Version _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Label _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Time _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Fresh _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Key _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Identity _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Signature _ _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Ephemeral n _ =>
+    ok (formal.model.terms.Term.Ephemeral n 0#u64)
+  | formal.model.terms.Term.LowOrder _ =>
+    ok (formal.model.terms.Term.LowOrder 0#u64)
+  | formal.model.terms.Term.Shared _ _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Exchange _ _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Commit _ _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+  | formal.model.terms.Term.Code _ _ =>
+    formal.model.terms.Term.Insts.CoreCloneClone.clone key
+
 /-- [commonware_verification_sake::formal::model::terms::shared]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 84:0-95:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 115:0-127:1 -/
 def formal.model.terms.shared
   (secret : Std.Usize) (peer : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
+  RustM (Option formal.model.terms.Term)
   := do
-  match peer with
+  let t ← formal.model.terms.class peer
+  match t with
   | formal.model.terms.Term.Name _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Version _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Label _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Time _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Fresh _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Key _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Identity _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Signature _ _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
-  | formal.model.terms.Term.Ephemeral other =>
+    ok (some (formal.model.terms.Term.Exchange secret t))
+  | formal.model.terms.Term.Ephemeral other _ =>
     if secret <= other
-    then ok (formal.model.terms.Term.Shared secret other)
-    else ok (formal.model.terms.Term.Shared other secret)
+    then ok (some (formal.model.terms.Term.Shared secret other))
+    else ok (some (formal.model.terms.Term.Shared other secret))
+  | formal.model.terms.Term.LowOrder _ => ok none
   | formal.model.terms.Term.Shared _ _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Exchange _ _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Commit _ _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
   | formal.model.terms.Term.Code _ _ =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-    ok (formal.model.terms.Term.Exchange secret t)
+    ok (some (formal.model.terms.Term.Exchange secret t))
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::exchange]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 30:4-33:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 30:4-38:5 -/
 def
   formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
   (self : formal.model.instance.Native) (transcript : formal.model.terms.Term)
   (secret : Std.Usize) (peer : formal.model.terms.Term) :
   RustM (Bool × formal.model.terms.Term)
   := do
-  let t ← formal.model.terms.shared secret peer
-  let transcript1 ← formal.model.terms.commit transcript t
-  ok (true, transcript1)
+  let o ← formal.model.terms.shared secret peer
+  match o with
+  | none => ok (false, transcript)
+  | some shared =>
+    let transcript1 ← formal.model.terms.commit transcript shared
+    ok (true, transcript1)
 
 /-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::exchange]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 81:4-83:5 -/
@@ -686,7 +751,7 @@ def
   (self : formal.model.instance.Native) (secret : Std.Usize) :
   RustM formal.model.terms.Term
   := do
-  ok (formal.model.terms.Term.Ephemeral secret)
+  ok (formal.model.terms.Term.Ephemeral secret 0#u64)
 
 /-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::public]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 77:4-79:5 -/
@@ -781,14 +846,14 @@ def
 }
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 81:4-83:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 86:4-88:5 -/
 def
   formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
   (self : formal.model.instance.Draw) : RustM Std.Usize := do
   ok self
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 80:0-84:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 85:0-89:1 -/
 @[reducible]
 def
   formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
@@ -798,7 +863,7 @@ def
 }
 
 /-- [commonware_verification_sake::formal::harness::rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 82:0-87:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 90:0-95:1 -/
 def formal.harness.rejects_syn
   {A : Type _} (result : core.result.Result A rules.Rejection) :
   RustM Bool
@@ -813,7 +878,7 @@ def formal.harness.rejects_syn
     | rules.Rejection.Confirmation => ok false
 
 /-- [commonware_verification_sake::formal::harness::listen_rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 91:0-126:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 99:0-134:1 -/
 def formal.harness.listen_rejects_syn
   {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
   formal.model.hashed.Hash H Clause0_Digest)
@@ -983,7 +1048,7 @@ def rules.dial_start
     ok (secret, transcript4, { time_ms := context.now, epk, sig })
 
 /-- [commonware_verification_sake::formal::model::terms::start]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 98:0-103:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 130:0-135:1 -/
 def formal.model.terms.start
   («namespace» : Std.U64) (early : Bool) :
   RustM formal.model.terms.Term
@@ -992,12 +1057,12 @@ def formal.model.terms.start
     «namespace») (formal.model.terms.Term.Version early))
 
 /-- [commonware_verification_sake::formal::claims::terms::copy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 835:4-840:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 955:4-960:5 -/
 def formal.claims.terms.copy (window : rules.Window) : RustM rules.Window := do
   ok window
 
 /-- [commonware_verification_sake::formal::claims::terms::inside]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 825:4-827:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 945:4-947:5 -/
 def formal.claims.terms.inside
   (window : rules.Window) (time_ms : Std.U64) : RustM Bool := do
   if window.start <= time_ms
@@ -1090,7 +1155,7 @@ def formal.claims.handshake_completes
   else ok true
 
 /-- [commonware_verification_sake::formal::harness::dial_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 152:0-157:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 160:0-165:1 -/
 def formal.harness.dial_checks
   (transcript : formal.model.terms.Term) (time_ms : Std.U64)
   (epk : formal.model.terms.Term) :
@@ -1103,7 +1168,7 @@ def formal.harness.dial_checks
   formal.model.terms.commit checked1 t
 
 /-- [commonware_verification_sake::formal::harness::signed_against]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 129:0-137:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 137:0-145:1 -/
 def formal.harness.signed_against
   (signature : formal.model.terms.Term) (transcript : formal.model.terms.Term)
   :
@@ -1120,14 +1185,15 @@ def formal.harness.signed_against
   | formal.model.terms.Term.Signature _ message =>
     let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone message
     ok (some { a := t, b := transcript })
-  | formal.model.terms.Term.Ephemeral _ => ok none
+  | formal.model.terms.Term.Ephemeral _ _ => ok none
+  | formal.model.terms.Term.LowOrder _ => ok none
   | formal.model.terms.Term.Shared _ _ => ok none
   | formal.model.terms.Term.Exchange _ _ => ok none
   | formal.model.terms.Term.Commit _ _ => ok none
   | formal.model.terms.Term.Code _ _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::terms::is_collision]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 885:4-890:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1013:4-1018:5 -/
 def formal.claims.terms.is_collision
   {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
   formal.model.hashed.Hash H Clause0_Digest)
@@ -1147,7 +1213,7 @@ def formal.claims.terms.is_collision
     formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
 
 /-- [commonware_verification_sake::formal::claims::terms::extends]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 893:4-901:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1021:4-1029:5 -/
 def formal.claims.terms.extends
   (transcript : formal.model.terms.Term) («prefix» : formal.model.terms.Term)
   :
@@ -1167,7 +1233,8 @@ def formal.claims.terms.extends
     | formal.model.terms.Term.Key _ => ok false
     | formal.model.terms.Term.Identity _ => ok false
     | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit before _ =>
@@ -1176,7 +1243,7 @@ def formal.claims.terms.extends
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::signed_over]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 852:4-859:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 972:4-979:5 -/
 def formal.claims.terms.signed_over
   (signature : formal.model.terms.Term) (participant : Std.U64)
   («prefix» : formal.model.terms.Term) :
@@ -1197,14 +1264,15 @@ def formal.claims.terms.signed_over
     if b
     then formal.claims.terms.extends signed «prefix»
     else ok false
-  | formal.model.terms.Term.Ephemeral _ => ok false
+  | formal.model.terms.Term.Ephemeral _ _ => ok false
+  | formal.model.terms.Term.LowOrder _ => ok false
   | formal.model.terms.Term.Shared _ _ => ok false
   | formal.model.terms.Term.Exchange _ _ => ok false
   | formal.model.terms.Term.Commit _ _ => ok false
   | formal.model.terms.Term.Code _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::signed_by]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 843:4-848:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 963:4-968:5 -/
 def formal.claims.terms.signed_by
   (signature : formal.model.terms.Term) (participant : Std.U64) :
   RustM Bool
@@ -1220,7 +1288,8 @@ def formal.claims.terms.signed_by
   | formal.model.terms.Term.Signature key _ =>
     formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq key
       (formal.model.terms.Term.Key participant)
-  | formal.model.terms.Term.Ephemeral _ => ok false
+  | formal.model.terms.Term.Ephemeral _ _ => ok false
+  | formal.model.terms.Term.LowOrder _ => ok false
   | formal.model.terms.Term.Shared _ _ => ok false
   | formal.model.terms.Term.Exchange _ _ => ok false
   | formal.model.terms.Term.Commit _ _ => ok false
@@ -1306,7 +1375,7 @@ def formal.claims.listen_accepts_only
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::harness::signed_both]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 140:0-148:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 148:0-156:1 -/
 def formal.harness.signed_both
   (a : formal.model.terms.Term) (b : formal.model.terms.Term) :
   RustM (Option formal.claims.terms.Collision)
@@ -1332,12 +1401,14 @@ def formal.harness.signed_both
       let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone x
       let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone y
       ok (some { a := t, b := t1 })
-    | formal.model.terms.Term.Ephemeral _ => ok none
+    | formal.model.terms.Term.Ephemeral _ _ => ok none
+    | formal.model.terms.Term.LowOrder _ => ok none
     | formal.model.terms.Term.Shared _ _ => ok none
     | formal.model.terms.Term.Exchange _ _ => ok none
     | formal.model.terms.Term.Commit _ _ => ok none
     | formal.model.terms.Term.Code _ _ => ok none
-  | formal.model.terms.Term.Ephemeral _ => ok none
+  | formal.model.terms.Term.Ephemeral _ _ => ok none
+  | formal.model.terms.Term.LowOrder _ => ok none
   | formal.model.terms.Term.Shared _ _ => ok none
   | formal.model.terms.Term.Exchange _ _ => ok none
   | formal.model.terms.Term.Commit _ _ => ok none
@@ -1376,7 +1447,7 @@ def formal.harness.dialer_signature
   ok syn.sig
 
 /-- [commonware_verification_sake::formal::claims::terms::alike]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 863:4-873:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 991:4-1001:5 -/
 def formal.claims.terms.alike
   {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
   formal.model.hashed.Hash H Clause0_Digest)
@@ -1424,7 +1495,9 @@ def formal.claims.terms.alike
         let t1 ← modelhashedHashInst.hash hash y
         formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
       else ok false
-    | formal.model.terms.Term.Ephemeral _ =>
+    | formal.model.terms.Term.Ephemeral _ _ =>
+      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.model.terms.Term.LowOrder _ =>
       formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
     | formal.model.terms.Term.Shared _ _ =>
       formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
@@ -1434,7 +1507,9 @@ def formal.claims.terms.alike
       formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
     | formal.model.terms.Term.Code _ _ =>
       formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Ephemeral _ =>
+  | formal.model.terms.Term.Ephemeral _ _ =>
+    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.model.terms.Term.LowOrder _ =>
     formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
   | formal.model.terms.Term.Shared _ _ =>
     formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
@@ -1779,7 +1854,7 @@ def formal.model.trace.compromise_session
       ok { trace with known := v1, events := v }
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::same]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 39:4-41:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 44:4-46:5 -/
 def
   formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
   (self : formal.model.instance.Native) (a : formal.model.terms.Term)
@@ -1789,7 +1864,7 @@ def
   formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 12:0-42:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 12:0-47:1 -/
 @[reducible]
 def
   formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
@@ -1907,7 +1982,7 @@ def formal.model.trace.copy_syn_ack
   ok { msg with epk := t, sig := t1, confirmation := t2 }
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}::verify]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 67:4-74:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 72:4-79:5 -/
 def
   formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
   (self : formal.model.terms.Term) (transcript : formal.model.terms.Term)
@@ -1938,20 +2013,22 @@ def
         formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq message
           transcript
       else ok false
-    | formal.model.terms.Term.Ephemeral _ => ok false
+    | formal.model.terms.Term.Ephemeral _ _ => ok false
+    | formal.model.terms.Term.LowOrder _ => ok false
     | formal.model.terms.Term.Shared _ _ => ok false
     | formal.model.terms.Term.Exchange _ _ => ok false
     | formal.model.terms.Term.Commit _ _ => ok false
     | formal.model.terms.Term.Code _ _ => ok false
   | formal.model.terms.Term.Signature _ _ => ok false
-  | formal.model.terms.Term.Ephemeral _ => ok false
+  | formal.model.terms.Term.Ephemeral _ _ => ok false
+  | formal.model.terms.Term.LowOrder _ => ok false
   | formal.model.terms.Term.Shared _ _ => ok false
   | formal.model.terms.Term.Exchange _ _ => ok false
   | formal.model.terms.Term.Commit _ _ => ok false
   | formal.model.terms.Term.Code _ _ => ok false
 
 /-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 63:4-65:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 68:4-70:5 -/
 def
   formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
   (self : formal.model.terms.Term) (transcript : formal.model.terms.Term) :
@@ -1961,7 +2038,7 @@ def
   formal.model.terms.commit transcript t
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 60:0-75:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 65:0-80:1 -/
 @[reducible]
 def formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
   : rules.Peer formal.model.terms.Term formal.model.terms.Term
@@ -2137,7 +2214,7 @@ def formal.model.trace.dial
     (formal.model.trace.Message.Syn syn)
 
 /-- [commonware_verification_sake::formal::model::attacker::derive]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 54:0-101:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 60:0-113:1 -/
 def formal.model.attacker.derive
   (known : Slice formal.model.terms.Term)
   (recipe : formal.model.attacker.Recipe) :
@@ -2177,7 +2254,8 @@ def formal.model.attacker.derive
       | formal.model.terms.Term.Key _ => ok none
       | formal.model.terms.Term.Identity _ => ok none
       | formal.model.terms.Term.Signature _ message => ok (some message)
-      | formal.model.terms.Term.Ephemeral _ => ok none
+      | formal.model.terms.Term.Ephemeral _ _ => ok none
+      | formal.model.terms.Term.LowOrder _ => ok none
       | formal.model.terms.Term.Shared _ _ => ok none
       | formal.model.terms.Term.Exchange _ _ => ok none
       | formal.model.terms.Term.Commit _ _ => ok none
@@ -2208,11 +2286,36 @@ def formal.model.attacker.derive
       | formal.model.terms.Term.Label _ => ok none
       | formal.model.terms.Term.Time _ => ok none
       | formal.model.terms.Term.Fresh n =>
-        ok (some (formal.model.terms.Term.Ephemeral n))
+        ok (some (formal.model.terms.Term.Ephemeral n 0#u64))
       | formal.model.terms.Term.Key _ => ok none
       | formal.model.terms.Term.Identity _ => ok none
       | formal.model.terms.Term.Signature _ _ => ok none
-      | formal.model.terms.Term.Ephemeral _ => ok none
+      | formal.model.terms.Term.Ephemeral _ _ => ok none
+      | formal.model.terms.Term.LowOrder _ => ok none
+      | formal.model.terms.Term.Shared _ _ => ok none
+      | formal.model.terms.Term.Exchange _ _ => ok none
+      | formal.model.terms.Term.Commit _ _ => ok none
+      | formal.model.terms.Term.Code _ _ => ok none
+  | formal.model.attacker.Recipe.LowOrder raw =>
+    ok (some (formal.model.terms.Term.LowOrder raw))
+  | formal.model.attacker.Recipe.Encode r raw =>
+    let o ← formal.model.attacker.derive known r
+    match o with
+    | none => ok none
+    | some t =>
+      match t with
+      | formal.model.terms.Term.Name _ => ok none
+      | formal.model.terms.Term.Version _ => ok none
+      | formal.model.terms.Term.Label _ => ok none
+      | formal.model.terms.Term.Time _ => ok none
+      | formal.model.terms.Term.Fresh _ => ok none
+      | formal.model.terms.Term.Key _ => ok none
+      | formal.model.terms.Term.Identity _ => ok none
+      | formal.model.terms.Term.Signature _ _ => ok none
+      | formal.model.terms.Term.Ephemeral n _ =>
+        ok (some (formal.model.terms.Term.Ephemeral n raw))
+      | formal.model.terms.Term.LowOrder _ =>
+        ok (some (formal.model.terms.Term.LowOrder raw))
       | formal.model.terms.Term.Shared _ _ => ok none
       | formal.model.terms.Term.Exchange _ _ => ok none
       | formal.model.terms.Term.Commit _ _ => ok none
@@ -2231,13 +2334,12 @@ def formal.model.attacker.derive
         | formal.model.terms.Term.Version _ => ok none
         | formal.model.terms.Term.Label _ => ok none
         | formal.model.terms.Term.Time _ => ok none
-        | formal.model.terms.Term.Fresh n =>
-          let t1 ← formal.model.terms.shared n peer
-          ok (some t1)
+        | formal.model.terms.Term.Fresh n => formal.model.terms.shared n peer
         | formal.model.terms.Term.Key _ => ok none
         | formal.model.terms.Term.Identity _ => ok none
         | formal.model.terms.Term.Signature _ _ => ok none
-        | formal.model.terms.Term.Ephemeral _ => ok none
+        | formal.model.terms.Term.Ephemeral _ _ => ok none
+        | formal.model.terms.Term.LowOrder _ => ok none
         | formal.model.terms.Term.Shared _ _ => ok none
         | formal.model.terms.Term.Exchange _ _ => ok none
         | formal.model.terms.Term.Commit _ _ => ok none
@@ -2371,7 +2473,7 @@ def formal.model.trace.execute
     } 0#usize
 
 /-- [commonware_verification_sake::formal::claims::terms::both_finished]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 905:4-930:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1033:4-1058:5 -/
 def formal.claims.terms.both_finished
   (trace : formal.model.trace.Trace) (dialer : Std.U64) (listener : Std.U64) :
   RustM Bool
@@ -2416,7 +2518,7 @@ def formal.claims.terms.both_finished
     | formal.model.trace.Event.SessionCompromised _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::within]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 830:4-832:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 950:4-952:5 -/
 def formal.claims.terms.within
   (start : Std.U64) («end» : Std.U64) (time_ms : Std.U64) : RustM Bool := do
   if start <= time_ms
@@ -2454,7 +2556,7 @@ def formal.claims.handshake_reachable
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::satisfies]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 961:4-1011:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1089:4-1139:5 -/
 def formal.claims.terms.satisfies
   (event : formal.model.trace.Event) (witness : formal.claims.terms.Witness) :
   RustM Bool
@@ -2517,7 +2619,7 @@ def formal.claims.terms.satisfies
       formal.claims.terms.extends transcript kept
 
 /-- [commonware_verification_sake::formal::claims::terms::witnessed]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1014:4-1022:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1142:4-1150:5 -/
 def formal.claims.terms.witnessed
   (events : Slice formal.model.trace.Event) («from» : Std.Usize)
   («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
@@ -2540,7 +2642,7 @@ def formal.claims.terms.witnessed
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::too_long]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 820:4-822:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 940:4-942:5 -/
 def formal.claims.terms.too_long
   (actions : Slice formal.model.trace.Action) : RustM Bool := do
   let i := Slice.len actions
@@ -2608,7 +2710,7 @@ def formal.claims.listener_authentication
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::computes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1025:4-1030:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1153:4-1158:5 -/
 def formal.claims.terms.computes
   (known : Slice formal.model.terms.Term)
   (recipe : formal.model.attacker.Recipe)
@@ -2622,7 +2724,7 @@ def formal.claims.terms.computes
     formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t transcript
 
 /-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1035:4-1055:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1163:4-1183:5 -/
 def formal.claims.terms.kept_secret
   (trace : formal.model.trace.Trace) (time : Std.Usize) (peer : Std.U64)
   (transcript : formal.model.terms.Term)
@@ -2743,7 +2845,7 @@ def formal.claims.listener_key_confirmation
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- Trait implementation: [commonware_verification_sake::formal::model::terms::{impl core::cmp::PartialEq<commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 56:0-75:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 68:0-88:1 -/
 @[reducible]
 impl_def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm :
   core.cmp.PartialEq formal.model.terms.Term formal.model.terms.Term := {
@@ -2887,7 +2989,7 @@ def formal.claims.erasure
         | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::harness::listen_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 161:0-176:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 169:0-184:1 -/
 def formal.harness.listen_checks
   (early : Bool) (transcript : formal.model.terms.Term)
   (listener : formal.model.instance.Signer) (dialer : formal.model.terms.Term)
@@ -3046,8 +3148,182 @@ def formal.claims.dialer_rejects_other_version
     | core.result.Result.Err _ => ok true
   | core.result.Result.Err _ => ok true
 
+/-- [commonware_verification_sake::formal::harness::accepts]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 82:0-87:1 -/
+def formal.harness.accepts
+  {A : Type _} (result : core.result.Result A rules.Rejection) :
+  RustM Bool
+  := do
+  match result with
+  | core.result.Result.Ok _ => ok true
+  | core.result.Result.Err _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::terms::low_order]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 982:4-987:5 -/
+def formal.claims.terms.low_order
+  (key : formal.model.terms.Term) : RustM Bool := do
+  match key with
+  | formal.model.terms.Term.Name _ => ok false
+  | formal.model.terms.Term.Version _ => ok false
+  | formal.model.terms.Term.Label _ => ok false
+  | formal.model.terms.Term.Time _ => ok false
+  | formal.model.terms.Term.Fresh _ => ok false
+  | formal.model.terms.Term.Key _ => ok false
+  | formal.model.terms.Term.Identity _ => ok false
+  | formal.model.terms.Term.Signature _ _ => ok false
+  | formal.model.terms.Term.Ephemeral _ _ => ok false
+  | formal.model.terms.Term.LowOrder _ => ok true
+  | formal.model.terms.Term.Shared _ _ => ok false
+  | formal.model.terms.Term.Exchange _ _ => ok false
+  | formal.model.terms.Term.Commit _ _ => ok false
+  | formal.model.terms.Term.Code _ _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::steps_reject_low_order]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 808:0-846:1 -/
+def formal.claims.steps_reject_low_order
+  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
+  formal.model.hashed.Hash H Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (hash : H) (early : Bool)
+  (transcript : formal.model.terms.Term) (now : Std.U64)
+  (window : rules.Window) (signer : formal.model.instance.Signer)
+  (peer : formal.model.terms.Term) (fresh : Std.Usize)
+  (syn : rules.Syn formal.model.terms.Term formal.model.terms.Term)
+  (secret : Std.Usize) (kept : formal.model.terms.Term)
+  (syn_ack : rules.SynAck formal.model.terms.Term formal.model.terms.Term
+  Clause0_Digest) :
+  RustM Bool
+  := do
+  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
+  let dial_window ← formal.claims.terms.copy window
+  let r ←
+    rules.listen_start
+      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      { hash }
+      { early, transcript, now, window, signer, peer := { hash, identity := t }
+      } fresh syn
+  let b ← formal.harness.accepts r
+  if b
+  then
+    let b1 ← formal.claims.terms.low_order syn.epk
+    if b1
+    then ok false
+    else
+      let r1 ←
+        rules.dial_end
+          (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+          (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+          { hash } secret kept { hash, identity := t } dial_window syn_ack
+      match r1 with
+      | core.result.Result.Ok _ =>
+        let b2 ← formal.claims.terms.low_order syn_ack.epk
+        ok (¬ b2)
+      | core.result.Result.Err _ => ok true
+  else
+    let r1 ←
+      rules.dial_end
+        (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+        (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst) 
+        { hash } secret kept { hash, identity := t } dial_window syn_ack
+    match r1 with
+    | core.result.Result.Ok _ =>
+      let b1 ← formal.claims.terms.low_order syn_ack.epk
+      ok (¬ b1)
+    | core.result.Result.Err _ => ok true
+
+/-- [commonware_verification_sake::formal::model::terms::equivalent]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 108:0-110:1 -/
+def formal.model.terms.equivalent
+  (a : formal.model.terms.Term) (b : formal.model.terms.Term) :
+  RustM Bool
+  := do
+  let t ← formal.model.terms.class a
+  let t1 ← formal.model.terms.class b
+  formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t t1
+
+/-- [commonware_verification_sake::formal::claims::listener_rejects_reencoded_key]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 853:0-922:1 -/
+def formal.claims.listener_rejects_reencoded_key
+  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
+  formal.model.hashed.Hash H Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
+  (early : Bool) (dialer : Std.U64) (listener : Std.U64) (dialer_now : Std.U64)
+  (dialer_secret : Std.Usize) (epk : formal.model.terms.Term)
+  (listener_now : Std.U64) (listener_window : rules.Window)
+  (listener_secret : Std.Usize) :
+  RustM Bool
+  := do
+  let t ← formal.model.terms.identity dialer
+  let t1 ← formal.model.terms.identity listener
+  let t2 ← formal.model.terms.start «namespace» early
+  let (_, _, syn) ←
+    rules.dial_start
+      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      { hash }
+      {
+        early,
+        transcript := t2,
+        now := dialer_now,
+        window := { start := 0#u64, «end» := 0#u64 },
+        signer := dialer,
+        peer := { hash, identity := t1 }
+      } dialer_secret
+  let b ← formal.model.terms.equivalent epk syn.epk
+  if b
+  then
+    let b1 ←
+      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq epk syn.epk
+    if b1
+    then ok true
+    else
+      let t3 ← formal.model.terms.Term.Insts.CoreCloneClone.clone epk
+      let checked ←
+        formal.harness.listen_checks early t2 listener t { syn with epk := t3 }
+      let r ←
+        rules.listen_start
+          (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+          (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+          { hash }
+          {
+            early,
+            transcript := t2,
+            now := listener_now,
+            window := listener_window,
+            signer := listener,
+            peer := { hash, identity := t }
+          } listener_secret { syn with epk := t3 }
+      match r with
+      | core.result.Result.Ok _ =>
+        let o ← formal.harness.signed_against syn.sig checked
+        match o with
+        | none => ok false
+        | some collision =>
+          formal.claims.terms.is_collision modelhashedHashInst
+            coreconvertAsRefClause0_DigestSliceU8Inst hash collision
+      | core.result.Result.Err _ => ok true
+  else ok true
+
 /-- Trait implementation: [commonware_verification_sake::formal::model::terms::{impl core::clone::Clone for commonware_verification_sake::formal::model::terms::Term}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 24:9-24:14 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 34:9-34:14 -/
 @[reducible]
 def formal.model.terms.Term.Insts.CoreCloneClone : core.clone.Clone
   formal.model.terms.Term := {

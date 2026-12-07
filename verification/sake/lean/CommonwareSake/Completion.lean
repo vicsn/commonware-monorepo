@@ -15,7 +15,8 @@ variable {H D : Type _} {HI : formal.model.hashed.Hash H D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
 
 /-- Two fresh values share one secret, whichever computes it. -/
-theorem dh_comm (a b : Std.Usize) : dh a (.Ephemeral b) = dh b (.Ephemeral a) := by
+theorem dh_comm (a b : Std.Usize) (r : Std.U64) :
+    dh a (.Ephemeral b r) = dh b (.Ephemeral a r) := by
   simp only [dh]
   by_cases h1 : a.val ≤ b.val <;> by_cases h2 : b.val ≤ a.val
   · have : a = b := UScalar.eq_of_val_eq (by omega)
@@ -44,7 +45,7 @@ theorem handshake_completes_true (law : Lawful HI A h) (ns : Std.U64) (early : B
         hListenEnd]
       cases early <;>
         simp [hverifies, listenOpening, dialSigned, hDialSignedBack, dialKept, listenSigned,
-          listenSecret, hDialSecret, dh_comm, hd]
+          listenSecret, hDialSecret, dh_comm, hd, lowOrder]
     · simp [formal.claims.handshake_completes, claims_inside_ok, hl, hd]
   · simp [formal.claims.handshake_completes, claims_inside_ok, hl]
 

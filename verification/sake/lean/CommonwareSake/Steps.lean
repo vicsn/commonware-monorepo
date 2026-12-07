@@ -54,7 +54,7 @@ def dialSigned (early : Bool) (transcript : Term) (now : Std.U64) (dialer : Sign
     (listener : Term) (secret : Std.Usize) : Term :=
   let opened := Term.Commit (Term.Commit transcript (.Time now)) listener
   let named := if early then Term.Commit opened (.Identity (.Key dialer)) else opened
-  Term.Commit named (.Ephemeral secret)
+  Term.Commit named (.Ephemeral secret 0#u64)
 
 /-- The transcript that a dialer keeps: what it signed, then in V0 its identity. -/
 def dialKept (early : Bool) (transcript : Term) (now : Std.U64) (dialer : Signer)
@@ -70,7 +70,7 @@ theorem dial_start_eq (early : Bool) (transcript : Term) (now : Std.U64) (window
       Draw.Insts.Commonware_verification_sakeRulesFreshUsize ()
       { early, transcript, now, window, signer := dialer, peer := listener } secret =
     RustM.ok (secret, dialKept early transcript now dialer listener secret,
-      { time_ms := now, epk := .Ephemeral secret,
+      { time_ms := now, epk := .Ephemeral secret 0#u64,
         sig := .Signature (.Key dialer) (dialSigned early transcript now dialer listener secret) })
     := by
   cases early <;> simp [rules.dial_start, dialKept, dialSigned]
@@ -90,7 +90,7 @@ def listenSigned (early : Bool) (transcript : Term) (now : Std.U64) (listener : 
     (dialer : Term) (secret : Std.Usize) (msg : rules.Syn Term Term) : Term :=
   let opening := listenOpening early transcript listener dialer msg
   let named := if early then opening else Term.Commit opening dialer
-  Term.Commit (Term.Commit named (.Time now)) (.Ephemeral secret)
+  Term.Commit (Term.Commit named (.Time now)) (.Ephemeral secret 0#u64)
 
 /-- The secret transcript of a listener. -/
 def listenSecret (early : Bool) (transcript : Term) (now : Std.U64) (listener : Signer)
@@ -103,12 +103,14 @@ def listenStart (early : Bool) (transcript : Term) (now : Std.U64) (window : rul
     core.result.Result (Term × rules.SynAck Term Term Term) rules.Rejection :=
   if inside window msg.time_ms then
     if verifies dialer (listenOpening early transcript listener dialer msg) msg.sig then
-      let agreed := listenSecret early transcript now listener dialer secret msg
-      .Ok (agreed,
-        { time_ms := now, epk := .Ephemeral secret,
-          sig := .Signature (.Key listener)
-            (listenSigned early transcript now listener dialer secret msg),
-          confirmation := .Code agreed listenerTag })
+      if lowOrder msg.epk then .Err .Ephemeral
+      else
+        let agreed := listenSecret early transcript now listener dialer secret msg
+        .Ok (agreed,
+          { time_ms := now, epk := .Ephemeral secret 0#u64,
+            sig := .Signature (.Key listener)
+              (listenSigned early transcript now listener dialer secret msg),
+            confirmation := .Code agreed listenerTag })
     else .Err .Signature
   else .Err .Timestamp
 
@@ -123,7 +125,8 @@ theorem listen_start_eq (early : Bool) (transcript : Term) (now : Std.U64)
     RustM.ok (listenStart early transcript now window listener dialer secret msg) := by
   simp only [rules.listen_start, contains_ok, listenStart]
   by_cases hw : inside window msg.time_ms
-  · cases early <;> simp [hw, listenOpening, listenSigned, listenSecret]
+  · by_cases hl : lowOrder msg.epk <;>
+      cases early <;> simp [hw, hl, listenOpening, listenSigned, listenSecret]
   · simp [hw]
 
 /-- A listener whose secret must not be drawn fails exactly when it would accept. -/
@@ -162,9 +165,11 @@ def dialEnd (secret : Std.Usize) (transcript listener : Term) (window : rules.Wi
     core.result.Result (Term × Term) rules.Rejection :=
   if inside window msg.time_ms then
     if verifies listener (dialSignedBack transcript msg) msg.sig then
-      let agreed := dialSecret secret transcript msg
-      if msg.confirmation = .Code agreed listenerTag then .Ok (.Code agreed dialerTag, agreed)
-      else .Err .Confirmation
+      if lowOrder msg.epk then .Err .Ephemeral
+      else
+        let agreed := dialSecret secret transcript msg
+        if msg.confirmation = .Code agreed listenerTag then .Ok (.Code agreed dialerTag, agreed)
+        else .Err .Confirmation
     else .Err .Signature
   else .Err .Timestamp
 
@@ -175,7 +180,7 @@ theorem dial_end_eq (secret : Std.Usize) (transcript listener : Term) (window : 
     RustM.ok (dialEnd secret transcript listener window msg) := by
   simp only [rules.dial_end, contains_ok, dialEnd]
   by_cases hw : inside window msg.time_ms
-  · simp [hw, dialSecret, dialSignedBack]
+  · by_cases hl : lowOrder msg.epk <;> simp [hw, hl, dialSecret, dialSignedBack]
     split_ifs <;> simp_all
   · simp [hw]
 

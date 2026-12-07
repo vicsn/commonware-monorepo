@@ -26,9 +26,11 @@ info: checked the claims [dial_accepts_only,
  listener_authentication,
  listener_key_confirmation,
  listener_rejects_other_version,
+ listener_rejects_reencoded_key,
  listener_secrecy,
  listener_signature_binds,
- roles_sign_different_transcripts]
+ roles_sign_different_transcripts,
+ steps_reject_low_order]
 of commonware_verification_sake.formal.claims
 -/
 #guard_msgs in

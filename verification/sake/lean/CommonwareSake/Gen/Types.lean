@@ -96,7 +96,7 @@ structure rules.Terms (Self : Type _) (Self_Transcript : Type _)
   same : Self → Self_Confirmation → Self_Confirmation → RustM Bool
 
 /-- [commonware_verification_sake::formal::model::terms::Term]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 26:0-53:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 36:0-65:1 -/
 @[discriminant isize]
 inductive formal.model.terms.Term where
 | Name : Std.U64 → formal.model.terms.Term
@@ -110,7 +110,8 @@ inductive formal.model.terms.Term where
   formal.model.terms.Term →
   formal.model.terms.Term →
   formal.model.terms.Term
-| Ephemeral : Std.Usize → formal.model.terms.Term
+| Ephemeral : Std.Usize → Std.U64 → formal.model.terms.Term
+| LowOrder : Std.U64 → formal.model.terms.Term
 | Shared : Std.Usize → Std.Usize → formal.model.terms.Term
 | Exchange : Std.Usize → formal.model.terms.Term → formal.model.terms.Term
 | Commit :
@@ -123,12 +124,12 @@ inductive formal.model.terms.Term where
   formal.model.terms.Term
 
 /-- [commonware_verification_sake::formal::model::instance::Unavailable]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 87:0-87:30 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 92:0-92:30 -/
 @[reducible]
 def formal.model.instance.Unavailable := Unit
 
 /-- [commonware_verification_sake::formal::model::instance::Signer]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 45:0-45:41 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 50:0-50:41 -/
 @[reducible]
 def formal.model.instance.Signer := Std.U64
 
@@ -154,12 +155,12 @@ structure formal.model.hashed.Hashed (H : Type _) where
 def formal.model.instance.Native := Unit
 
 /-- [commonware_verification_sake::formal::model::instance::Draw]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 78:0-78:41 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 83:0-83:41 -/
 @[reducible]
 def formal.model.instance.Draw := Std.Usize
 
 /-- [commonware_verification_sake::formal::claims::terms::Collision]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 876:4-881:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1004:4-1009:5 -/
 structure formal.claims.terms.Collision where
   a : formal.model.terms.Term
   b : formal.model.terms.Term
@@ -236,7 +237,7 @@ structure formal.model.trace.Trace where
   fresh : Std.Usize
 
 /-- [commonware_verification_sake::formal::model::attacker::Recipe]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 24:0-51:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 26:0-57:1 -/
 @[discriminant isize]
 inductive formal.model.attacker.Recipe where
 | Name : Std.U64 → formal.model.attacker.Recipe
@@ -252,6 +253,11 @@ inductive formal.model.attacker.Recipe where
   formal.model.attacker.Recipe →
   formal.model.attacker.Recipe
 | Ephemeral : formal.model.attacker.Recipe → formal.model.attacker.Recipe
+| LowOrder : Std.U64 → formal.model.attacker.Recipe
+| Encode :
+  formal.model.attacker.Recipe →
+  Std.U64 →
+  formal.model.attacker.Recipe
 | Shared :
   formal.model.attacker.Recipe →
   formal.model.attacker.Recipe →
@@ -307,7 +313,7 @@ inductive formal.model.trace.Action where
 | FinishListen : Std.Usize → Std.Usize → formal.model.trace.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 933:4-958:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1061:4-1086:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :

@@ -11,21 +11,21 @@
 use super::{
     super::rules::{Context, Syn, SynAck, Window, dial_end, dial_start, listen_end, listen_start},
     harness::{
-        dial_checks, dialer_signature, listen_checks, listen_rejects_syn, listener_signature,
-        rejects_syn, signed_against, signed_both,
+        accepts, dial_checks, dialer_signature, listen_checks, listen_rejects_syn,
+        listener_signature, rejects_syn, signed_against, signed_both,
     },
     model::{
         self,
         attacker::Recipe,
         hashed::{Hash, Hashed, Keyed},
         instance::{Draw, Signer, Unavailable},
-        terms::Term,
+        terms::{Term, equivalent},
         trace::{Action, Event, execute},
     },
 };
 use terms::{
-    Witness, alike, both_finished, computes, copy, inside, is_collision, kept_secret, signed_by,
-    signed_over, too_long, within, witnessed,
+    Witness, alike, both_finished, computes, copy, inside, is_collision, kept_secret, low_order,
+    signed_by, signed_over, too_long, within, witnessed,
 };
 
 /// **P2. A listener draws its ephemeral secret only after the dialer's signature verifies.**
@@ -801,6 +801,126 @@ where
     }
 }
 
+/// **P14. A peer rejects a key of small order.** (Safety.) A listener that accepts a `Syn` has a
+/// dialer's key that is not of small order, in any encoding, and so does a dialer that accepts a
+/// `SynAck`: the exchange with it would not be contributory.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn steps_reject_low_order<H: Hash>(
+    hash: &H,
+    early: bool,
+    transcript: Term,
+    now: u64,
+    window: Window,
+    signer: &Signer,
+    peer: &Term,
+    fresh: usize,
+    syn: &Syn<Term, Term>,
+    secret: usize,
+    kept: Term,
+    syn_ack: &SynAck<Term, Term, H::Digest>,
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    let terms = Hashed { hash };
+    let peer = Keyed {
+        hash,
+        identity: peer.clone(),
+    };
+    let dial_window = copy(&window);
+    let context = Context {
+        early,
+        transcript,
+        now,
+        window,
+        signer,
+        peer: &peer,
+    };
+    if accepts(&listen_start(&terms, context, Draw(fresh), syn)) && low_order(&syn.epk) {
+        return false;
+    }
+    match dial_end(&terms, secret, kept, &peer, &dial_window, syn_ack) {
+        Ok(_) => !low_order(&syn_ack.epk),
+        Err(_) => true,
+    }
+}
+
+/// **P14. A listener rejects a re-encoded key.** (Safety.) The key of an honest dialer's `Syn`
+/// replaced by an equivalent one with other bytes, which gives the same secret, makes its listener
+/// reject the `Syn`: the dialer's signature covers the bytes of its key, not its class. If the
+/// listener accepts, the transcript the dialer signed and the one the listener checked collide.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn listener_rejects_reencoded_key<H: Hash>(
+    hash: &H,
+    namespace: u64,
+    early: bool,
+    dialer: u64,
+    listener: u64,
+    dialer_now: u64,
+    dialer_secret: usize,
+    epk: &Term,
+    listener_now: u64,
+    listener_window: Window,
+    listener_secret: usize,
+) -> bool
+where
+    H::Digest: AsRef<[u8]>,
+{
+    let terms = Hashed { hash };
+    let dialer_signer = Signer(dialer);
+    let listener_signer = Signer(listener);
+    let dialer_identity = Keyed {
+        hash,
+        identity: model::terms::identity(dialer),
+    };
+    let listener_identity = Keyed {
+        hash,
+        identity: model::terms::identity(listener),
+    };
+    let (_, _, syn) = dial_start(
+        &terms,
+        Context {
+            early,
+            transcript: model::terms::start(namespace, early),
+            now: dialer_now,
+            window: Window { start: 0, end: 0 },
+            signer: &dialer_signer,
+            peer: &listener_identity,
+        },
+        Draw(dialer_secret),
+    );
+    if !equivalent(epk, &syn.epk) || *epk == syn.epk {
+        return true;
+    }
+    let forged = Syn {
+        time_ms: syn.time_ms,
+        epk: epk.clone(),
+        sig: syn.sig,
+    };
+    let checked = listen_checks(
+        early,
+        &model::terms::start(namespace, early),
+        &listener_signer,
+        &dialer_identity.identity,
+        &forged,
+    );
+    let context = Context {
+        early,
+        transcript: model::terms::start(namespace, early),
+        now: listener_now,
+        window: listener_window,
+        signer: &listener_signer,
+        peer: &dialer_identity,
+    };
+    match listen_start(&terms, context, Draw(listener_secret), &forged) {
+        Ok(_) => match signed_against(&forged.sig, checked) {
+            Some(collision) => is_collision(hash, collision),
+            None => false,
+        },
+        Err(_) => true,
+    }
+}
+
 /// What the claims are stated in. A nested module, so that only the claims are functions of
 /// [`super::claims`].
 pub(crate) mod terms {
@@ -854,6 +974,14 @@ pub(crate) mod terms {
             Term::Signature(key, signed) => {
                 **key == Term::Key(participant) && extends(signed, prefix)
             }
+            _ => false,
+        }
+    }
+
+    /// Whether `key` is a point of small order, in any encoding.
+    pub(crate) const fn low_order(key: &Term) -> bool {
+        match key {
+            Term::LowOrder(_) => true,
             _ => false,
         }
     }
