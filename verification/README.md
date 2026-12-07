@@ -11,6 +11,8 @@ that every claim returns `true` on every input.
 | [`merkle/`](merkle/README.md) | Merkle proofs, and the encoding and binding of QMDB keyless operations, which are stated over Merkle proofs. |
 | [`qmdb/`](qmdb/README.md) | QMDB's floor walk, index chains and exclusion proofs. |
 | [`sake/`](sake/README.md) | The SAKE handshake against a Dolev-Yao attacker. |
+| [`coding/`](coding/README.md) | The commitment and decode guarantees of the Reed-Solomon coding scheme, for every hash, vector commitment and MDS code. |
+| [`reed_solomon/`](reed_solomon/README.md) | The Reed-Solomon codec over GF(2^16): its field arithmetic and the engine primitives built on it. |
 | [`coverage/`](coverage) | Which public entrypoints reach proved functions, for every target. |
 
 A target `T` has the crate `T/Cargo.toml` and `T/src/lib.rs`, the Lean package `T/lean` (library

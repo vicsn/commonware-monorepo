@@ -1,14 +1,15 @@
 #!/bin/sh
-# Report which public entrypoints reach functions that the formal claims cover, in two sections:
-# commonware-storage (the Merkle and QMDB claims) and commonware-cryptography (the SAKE claims).
+# Report which public entrypoints reach functions that the formal claims cover, in three sections:
+# commonware-storage (the Merkle and QMDB claims), commonware-cryptography (the SAKE claims) and
+# commonware-coding (the coding claims).
 # An optional argument limits the report to entrypoints under a file prefix, and to the section of
 # the crate it names, for example `verification/coverage/run.sh storage/src/qmdb/` or
 # `verification/coverage/run.sh cryptography/src/handshake/sake/`. Outputs go to $OUT (default
 # target/claim-coverage).
 #
 # Needs cargo-dylint and the Dylint toolchain (just install-dylint-toolchain), the pinned nightly
-# for rustdoc JSON, and the Lean builds of verification/merkle, verification/qmdb and
-# verification/sake.
+# for rustdoc JSON, and the Lean builds of verification/merkle, verification/qmdb,
+# verification/sake and verification/coding.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 out=${OUT:-$root/target/claim-coverage}
@@ -64,5 +65,16 @@ case "$only" in
     (cd verification/sake/lean && lake env lean ../../coverage/sake.lean > "$out/sake.tsv")
     title="commonware-cryptography: SAKE"
     report commonware_cryptography "$out/sake.tsv"
+    ;;
+esac
+
+case "$only" in
+  "" | coding/*)
+    [ -z "$only" ] && echo
+    graph commonware-coding commonware_coding coding
+    (cd verification/coding/lean && lake build -q CommonwareVerification.Coverage &&
+      lake env lean ../../coverage/coding.lean > "$out/coding.tsv")
+    title="commonware-coding: Reed-Solomon commitments"
+    report commonware_coding "$out/coding.tsv"
     ;;
 esac
