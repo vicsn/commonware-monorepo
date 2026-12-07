@@ -1023,7 +1023,7 @@ def formal.claims.skew_holds_shifted_offsets
           ok (i3 = i5)
 
 /-- [commonware_verification_reed_solomon::engine::fwht::mul_mod]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 109:0-112:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 83:0-86:1 -/
 def engine.fwht.mul_mod (a : Std.U16) (b : Std.U16) : RustM Std.U16 := do
   let i ← lift (UScalar.cast .U32 a)
   let i1 ← lift (UScalar.cast .U32 b)
@@ -1034,7 +1034,7 @@ def engine.fwht.mul_mod (a : Std.U16) (b : Std.U16) : RustM Std.U16 := do
   engine.field.add_mod i2 i4
 
 /-- [commonware_verification_reed_solomon::engine::fwht::scale]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 124:4-127:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 98:4-101:5 -/
 @[rust_loop]
 def engine.fwht.scale_loop
   (data : Slice Std.U16) (kernel : Slice Std.U16) (count : Std.Usize)
@@ -1053,7 +1053,7 @@ def engine.fwht.scale_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::scale]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 117:0-128:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 91:0-102:1 -/
 def engine.fwht.scale
   (data : Slice Std.U16) (kernel : Slice Std.U16) : RustM (Slice Std.U16) := do
   let i := Slice.len data
@@ -1064,75 +1064,28 @@ def engine.fwht.scale
   engine.fwht.scale_loop data kernel count 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_2]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 77:0-81:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 51:0-55:1 -/
 def engine.fwht.fwht_2
   (a : Std.U16) (b : Std.U16) : RustM (Std.U16 × Std.U16) := do
   let sum ← engine.field.add_mod a b
   let dif ← engine.field.sub_mod a b
   ok (sum, dif)
 
-/-- [commonware_verification_reed_solomon::engine::fwht::fwht_last_layer]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 65:8-70:9 -/
-@[rust_loop]
-def engine.fwht.fwht_last_layer_loop0_loop0
-  (data : Slice Std.U16) (dist : Std.Usize) (r : Std.Usize) (i : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  let i1 ← r + dist
-  if i < i1
-  then
-    let i2 ← Slice.index_usize data i
-    let i3 ← i + dist
-    let i4 ← Slice.index_usize data i3
-    let (sum, difference) ← engine.fwht.fwht_2 i2 i4
-    let data1 ← Slice.update data i sum
-    let s ← Slice.update data1 i3 difference
-    let i5 ← i + 1#usize
-    engine.fwht.fwht_last_layer_loop0_loop0 s dist r i5
-  else ok data
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::engine::fwht::fwht_last_layer]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 63:4-72:5 -/
-@[rust_loop]
-def engine.fwht.fwht_last_layer_loop0
-  (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize)
-  (r : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  if r < m_truncated
-  then
-    let data1 ← engine.fwht.fwht_last_layer_loop0_loop0 data dist r r
-    let i ← 2#usize * dist
-    let r1 ← r + i
-    engine.fwht.fwht_last_layer_loop0 data1 m_truncated dist r1
-  else ok data
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::engine::fwht::fwht_last_layer]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 61:0-73:1 -/
-@[reducible]
-def engine.fwht.fwht_last_layer
-  (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  engine.fwht.fwht_last_layer_loop0 data m_truncated dist 0#usize
-
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_4]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 88:0-105:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 62:0-79:1 -/
 def engine.fwht.fwht_4
   (data : Slice Std.U16) (offset : Std.U16) (dist : Std.U16) :
   RustM (Slice Std.U16)
   := do
-  let i0 ← lift (UScalar.cast .Usize offset)
+  let i0 ← lift (core.convert.num.FromUsizeU16.from offset)
   let i ← offset + dist
-  let i1 ← lift (UScalar.cast .Usize i)
+  let i1 ← lift (core.convert.num.FromUsizeU16.from i)
   let i2 ← dist * 2#u16
   let i3 ← offset + i2
-  let i21 ← lift (UScalar.cast .Usize i3)
+  let i21 ← lift (core.convert.num.FromUsizeU16.from i3)
   let i4 ← dist * 3#u16
   let i5 ← offset + i4
-  let i31 ← lift (UScalar.cast .Usize i5)
+  let i31 ← lift (core.convert.num.FromUsizeU16.from i5)
   let i6 ← Slice.index_usize data i0
   let i7 ← Slice.index_usize data i1
   let (s0, d0) ← engine.fwht.fwht_2 i6 i7
@@ -1146,70 +1099,110 @@ def engine.fwht.fwht_4
   let data3 ← Slice.update data2 i21 d2
   Slice.update data3 i31 d3
 
-/-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]: loop 2:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 46:12-49:13 -/
+/-- [commonware_verification_reed_solomon::engine::fwht::fwht]: loop 2:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 28:12-30:13 -/
 @[rust_loop]
-def engine.fwht.fwht_passes_loop0_loop0_loop0
-  (data : Slice Std.U16) (dist : Std.Usize) («end» : Std.Usize)
-  (offset : Std.Usize) :
+def engine.fwht.fwht_loop0_loop0_loop0
+  (iter : core.ops.range.Range Std.Usize) (data : Slice Std.U16)
+  (dist : Std.Usize) :
   RustM (Slice Std.U16)
   := do
-  if offset != «end»
-  then
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok data
+  | some offset =>
     let i ← lift (UScalar.cast .U16 offset)
     let i1 ← lift (UScalar.cast .U16 dist)
     let data1 ← engine.fwht.fwht_4 data i i1
-    let offset1 ← offset + 1#usize
-    engine.fwht.fwht_passes_loop0_loop0_loop0 data1 dist «end» offset1
-  else ok data
+    engine.fwht.fwht_loop0_loop0_loop0 iter1 data1 dist
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 43:8-51:9 -/
+/-- [commonware_verification_reed_solomon::engine::fwht::fwht]: loop 1:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 27:8-31:9 -/
 @[rust_loop]
-def engine.fwht.fwht_passes_loop0_loop0
-  (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize)
-  (dist4 : Std.Usize) (r : Std.Usize) :
+def engine.fwht.fwht_loop0_loop0
+  (iter : core.iter.adapters.step_by.StepBy (core.ops.range.Range Std.Usize))
+  (data : Slice Std.U16) (dist : Std.Usize) :
   RustM (Slice Std.U16)
   := do
-  if r < m_truncated
-  then
-    let «end» ← r + dist
-    let data1 ← engine.fwht.fwht_passes_loop0_loop0_loop0 data dist «end» r
-    let r1 ← r + dist4
-    engine.fwht.fwht_passes_loop0_loop0 data1 m_truncated dist dist4 r1
-  else ok data
+  let (o, iter1) ←
+    core.iter.adapters.step_by.IteratorStepBy.next
+      (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize) iter
+  match o with
+  | none => ok data
+  | some r =>
+    let i ← r + dist
+    let data1 ←
+      engine.fwht.fwht_loop0_loop0_loop0 { start := r, «end» := i } data dist
+    engine.fwht.fwht_loop0_loop0 iter1 data1 dist
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 41:4-55:5 -/
+/-- [commonware_verification_reed_solomon::engine::fwht::fwht]: loop 0:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 26:4-35:5 -/
 @[rust_loop]
-def engine.fwht.fwht_passes_loop0
+def engine.fwht.fwht_loop0
   (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize)
   (dist4 : Std.Usize) :
-  RustM (Std.Usize × (Slice Std.U16))
+  RustM ((Slice Std.U16) × Std.Usize)
   := do
   let i := Slice.len data
   if dist4 <= i
   then
-    let data1 ←
-      engine.fwht.fwht_passes_loop0_loop0 data m_truncated dist dist4 0#usize
+    let iter ←
+      core.iter.traits.iterator.Iterator.step_by.trait_default
+        (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
+        { start := 0#usize, «end» := m_truncated } dist4
+    let data1 ← engine.fwht.fwht_loop0_loop0 iter data dist
     let dist41 ← dist4 <<< 2#i32
-    engine.fwht.fwht_passes_loop0 data1 m_truncated dist4 dist41
-  else ok (dist, data)
+    engine.fwht.fwht_loop0 data1 m_truncated dist4 dist41
+  else ok (data, dist)
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 35:0-57:1 -/
-@[reducible]
-def engine.fwht.fwht_passes
-  (data : Slice Std.U16) (m_truncated : Std.Usize) :
-  RustM (Std.Usize × (Slice Std.U16))
+/-- [commonware_verification_reed_solomon::engine::fwht::fwht]: loop 4:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 40:12-44:13 -/
+@[rust_loop]
+def engine.fwht.fwht_loop1_loop0
+  (iter : core.ops.range.Range Std.Usize) (data : Slice Std.U16)
+  (dist : Std.Usize) :
+  RustM (Slice Std.U16)
   := do
-  engine.fwht.fwht_passes_loop0 data m_truncated 1#usize 4#usize
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok data
+  | some i =>
+    let i1 ← Slice.index_usize data i
+    let i2 ← i + dist
+    let i3 ← Slice.index_usize data i2
+    let (sum, difference) ← engine.fwht.fwht_2 i1 i3
+    let data1 ← Slice.update data i sum
+    let s ← Slice.update data1 i2 difference
+    engine.fwht.fwht_loop1_loop0 iter1 s dist
+partial_fixpoint
+
+/-- [commonware_verification_reed_solomon::engine::fwht::fwht]: loop 3:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 39:8-45:9 -/
+@[rust_loop]
+def engine.fwht.fwht_loop1
+  (iter : core.iter.adapters.step_by.StepBy (core.ops.range.Range Std.Usize))
+  (data : Slice Std.U16) (dist : Std.Usize) :
+  RustM (Slice Std.U16)
+  := do
+  let (o, iter1) ←
+    core.iter.adapters.step_by.IteratorStepBy.next
+      (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize) iter
+  match o with
+  | none => ok data
+  | some r =>
+    let i ← r + dist
+    let data1 ←
+      engine.fwht.fwht_loop1_loop0 { start := r, «end» := i } data dist
+    engine.fwht.fwht_loop1 iter1 data1 dist
+partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 17:0-27:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 17:0-47:1 -/
 def engine.fwht.fwht
   (data : Slice Std.U16) (m_truncated : Std.Usize) :
   RustM (Slice Std.U16)
@@ -1221,14 +1214,20 @@ def engine.fwht.fwht
   massert (i1 <= engine.field.GF_ORDER)
   let i2 := Slice.len data
   massert (m_truncated <= i2)
-  let (dist, data1) ← engine.fwht.fwht_passes data m_truncated
+  let (data1, dist) ← engine.fwht.fwht_loop0 data m_truncated 1#usize 4#usize
   let i3 := Slice.len data1
   if dist < i3
-  then engine.fwht.fwht_last_layer data1 m_truncated dist
+  then
+    let i4 ← 2#usize * dist
+    let iter ←
+      core.iter.traits.iterator.Iterator.step_by.trait_default
+        (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
+        { start := 0#usize, «end» := m_truncated } i4
+    engine.fwht.fwht_loop1 iter data1 dist
   else ok data1
 
 /-- [commonware_verification_reed_solomon::engine::fwht::convolve]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 141:0-145:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 115:0-119:1 -/
 def engine.fwht.convolve
   (data : Slice Std.U16) (truncated_size : Std.Usize) (kernel : Slice Std.U16)
   :
@@ -1327,7 +1326,7 @@ def formal.model.reference.indicator
   formal.model.reference.indicator_loop erased truncated_size data 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 170:4-173:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 144:4-147:5 -/
 @[rust_loop]
 def engine.fwht.rotate_entries_loop
   (kernel : Slice Std.U16) (shift : Std.U32) (i : Std.Usize) :
@@ -1345,14 +1344,14 @@ def engine.fwht.rotate_entries_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 168:0-174:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 142:0-148:1 -/
 @[reducible]
 def engine.fwht.rotate_entries
   (kernel : Slice Std.U16) (shift : Std.U32) : RustM (Slice Std.U16) := do
   engine.fwht.rotate_entries_loop kernel shift 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 161:4-164:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 135:4-138:5 -/
 @[rust_loop]
 def engine.fwht.copy_logarithms_loop
   (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) (i : Std.Usize) :
@@ -1369,7 +1368,7 @@ def engine.fwht.copy_logarithms_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 159:0-165:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 133:0-139:1 -/
 @[reducible]
 def engine.fwht.copy_logarithms
   (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
@@ -1378,7 +1377,7 @@ def engine.fwht.copy_logarithms
   engine.fwht.copy_logarithms_loop kernel log 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::log2]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 151:4-154:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 125:4-128:5 -/
 @[rust_loop]
 def engine.fwht.log2_loop
   (shift : Std.U32) (rest : Std.Usize) : RustM Std.U32 := do
@@ -1391,13 +1390,13 @@ def engine.fwht.log2_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::log2]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 148:0-156:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 122:0-130:1 -/
 @[reducible]
 def engine.fwht.log2 (n : Std.Usize) : RustM Std.U32 := do
   engine.fwht.log2_loop 0#u32 n
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fill_log_walsh]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 188:0-197:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 162:0-171:1 -/
 def engine.fwht.fill_log_walsh
   (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
   RustM (Slice Std.U16)

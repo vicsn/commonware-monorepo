@@ -80,6 +80,10 @@ theorem zf_set (s : Slice Std.U16) (i : Std.Usize) (x : Std.U16) (k : Nat)
   simp only [Nat.reducePow]
   rw [Nat.mod_eq_of_lt (mul_high_lt _ _ ha hb)]
 
+@[step] theorem from_usize_u16.spec (x : Std.U16) :
+    lift (core.convert.num.FromUsizeU16.from x) ⦃ r => r.val = x.val ⦄ := by
+  simp [lift, core.convert.num.FromUsizeU16.from_val_eq]
+
 theorem fwht_4.spec (data : Slice Std.U16) (offset dist : Std.U16)
     (h : offset.val + 3 * dist.val < data.val.length) (hlen : data.val.length ≤ 65536)
     (hd : 0 < dist.val) :
@@ -107,12 +111,10 @@ theorem fwht_4.spec (data : Slice Std.U16) (offset dist : Std.U16)
   step as ⟨i4, hi4⟩
   step as ⟨i5, hi5⟩
   step as ⟨i31, hi31⟩
-  have e0 : i0.val = offset.val := by rw [hi0, U16.cast_Usize_val_eq]
-  have e1 : i1.val = offset.val + dist.val := by rw [hi1, U16.cast_Usize_val_eq, hi]
-  have e2 : i21.val = offset.val + 2 * dist.val := by
-    rw [hi21, U16.cast_Usize_val_eq, hi3, hi2]; omega
-  have e3 : i31.val = offset.val + 3 * dist.val := by
-    rw [hi31, U16.cast_Usize_val_eq, hi5, hi4]; omega
+  have e0 : i0.val = offset.val := hi0
+  have e1 : i1.val = offset.val + dist.val := by rw [hi1, hi]
+  have e2 : i21.val = offset.val + 2 * dist.val := by rw [hi21, hi3, hi2]; omega
+  have e3 : i31.val = offset.val + 3 * dist.val := by rw [hi31, hi5, hi4]; omega
   step as ⟨i6, hi6⟩
   step as ⟨i7, hi7⟩
   step as ⟨s0, d0, hs0, hd0⟩
@@ -215,39 +217,51 @@ theorem cast_u16 (x : Std.Usize) (h : x.val < 65536) : (UScalar.cast .U16 x).val
 
 /-! ## The passes of two layers -/
 
+/-- `step_by` on a range keeps the range and the step. -/
+theorem step_by_range.spec (start stop step : Std.Usize) (h : 0 < step.val) :
+    core.iter.traits.iterator.Iterator.step_by.trait_default
+      (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
+      { start := start, «end» := stop } step ⦃ it =>
+      it.iter.start = start ∧ it.iter.end = stop ∧ it.step_by = step ⦄ := by
+  simp only [core.iter.traits.iterator.Iterator.step_by.trait_default,
+    core.iter.traits.iterator.Iterator.step_by.default]
+  rw [ifn (by omega)]
+  simp
+
 theorem passes_inner.spec (b D : Nat) (hD : D = 2 ^ b) (a G : Nat → Z) (L : Nat)
-    (data : Slice Std.U16) (dist «end» offset : Std.Usize) (r : Nat)
+    (data : Slice Std.U16) (dist : Std.Usize) (iter : core.ops.range.Range Std.Usize) (r : Nat)
     (hL : data.val.length = L) (hlen : L ≤ 65536) (hd : dist.val = D) (hr : r % (4 * D) = 0)
-    (hrl : r + 4 * D ≤ L) (he : «end».val = r + D)
-    (ho1 : r ≤ offset.val) (ho2 : offset.val ≤ «end».val)
+    (hrl : r + 4 * D ≤ L) (he : iter.end.val = r + D)
+    (ho1 : r ≤ iter.start.val) (ho2 : iter.start.val ≤ iter.end.val)
     (hinv : ∀ j < L, zf data j = if j < r then G j else
-      if j < r + 4 * D ∧ j % D < offset.val - r then layer (b + 1) (layer b a) j else a j) :
-    engine.fwht.fwht_passes_loop0_loop0_loop0 data dist «end» offset ⦃ res =>
+      if j < r + 4 * D ∧ j % D < iter.start.val - r then layer (b + 1) (layer b a) j else a j) :
+    engine.fwht.fwht_loop0_loop0_loop0 iter data dist ⦃ res =>
       res.val.length = L ∧
       ∀ j < L, zf res j = if j < r then G j else
         if j < r + 4 * D then layer (b + 1) (layer b a) j else a j ⦄ := by
-  unfold engine.fwht.fwht_passes_loop0_loop0_loop0
+  unfold engine.fwht.fwht_loop0_loop0_loop0
   have hDpos : 0 < D := by rw [hD]; exact Nat.two_pow_pos b
   have hrD : r % D = 0 := mod_of_mod_mul r 4 D hr
-  split
-  · rename_i hne
-    have hne' : offset.val ≠ «end».val := by scalar_tac
+  by_cases hne : iter.start.val < iter.end.val
+  · step with core.iter.range.IteratorRange.next_Usize_some_spec iter hne
+      as ⟨o, iter1, ho, hs1, he1⟩
+    subst ho
+    simp only []
     step as ⟨i, hi⟩
     step as ⟨i1, hi1⟩
-    have ei : i.val = offset.val := by rw [hi]; exact cast_u16 _ (by omega)
+    have ei : i.val = iter.start.val := by rw [hi]; exact cast_u16 _ (by omega)
     have ei1 : i1.val = D := by rw [hi1, cast_u16 _ (by omega), hd]
     step with fwht_4.spec data i i1 (by omega) (by omega) (by omega)
       as ⟨data1, hl1, h0, h1, h2, h3, hrest⟩
     rw [ei, ei1] at h0 h1 h2 h3 hrest
-    step as ⟨offset1, ho⟩
-    have hm : ∀ q, (offset.val + q * D) % D = offset.val - r := by
+    have hm : ∀ q, (iter.start.val + q * D) % D = iter.start.val - r := by
       intro q
-      have := add_mod_block r (offset.val - r) q D hrD (by omega)
-      rwa [show r + (offset.val - r) = offset.val by omega] at this
-    have hpos : ∀ q < 4, zf data (offset.val + q * D) = a (offset.val + q * D) := by
+      have := add_mod_block r (iter.start.val - r) q D hrD (by omega)
+      rwa [show r + (iter.start.val - r) = iter.start.val by omega] at this
+    have hpos : ∀ q < 4, zf data (iter.start.val + q * D) = a (iter.start.val + q * D) := by
       intro q hq
       have hm' := hm q
-      have hlt : offset.val + q * D < r + 4 * D := by
+      have hlt : iter.start.val + q * D < r + 4 * D := by
         have := Nat.mul_le_mul_right D (show q ≤ 3 by omega)
         omega
       rw [hinv _ (by omega), ifn (by omega), ifn (by omega)]
@@ -260,22 +274,22 @@ theorem passes_inner.spec (b D : Nat) (hD : D = 2 ^ b) (a G : Nat → Z) (L : Na
     have p2 := hpos 2 (by omega)
     have p3 := hpos 3 (by omega)
     simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at m0 m1 p0 p1
-    have LL := layer_layer b a offset.val (by
-      rw [← hD, show offset.val = r + (offset.val - r) by omega,
+    have LL := layer_layer b a iter.start.val (by
+      rw [← hD, show iter.start.val = r + (iter.start.val - r) by omega,
         mod_block r _ (4 * D) hr (by omega)]
       omega)
     rw [← hD] at LL
     obtain ⟨L0, L1, L2, L3⟩ := LL
-    refine passes_inner.spec b D hD a G L data1 dist «end» offset1 r (by omega) hlen hd hr hrl he
-      (by omega) (by omega) ?_
+    refine passes_inner.spec b D hD a G L data1 dist iter1 r (by omega) hlen hd hr hrl
+      (by rw [he1, he]) (by omega) (by rw [he1]; omega) ?_
     intro j hj
-    by_cases c0 : j = offset.val
+    by_cases c0 : j = iter.start.val
     · rw [c0, h0, p0, p1, p2, p3, ← L0, ifn (by omega), ifp ⟨by omega, by omega⟩]
-    by_cases c1 : j = offset.val + D
+    by_cases c1 : j = iter.start.val + D
     · rw [c1, h1, p0, p1, p2, p3, ← L1, ifn (by omega), ifp ⟨by omega, by omega⟩]
-    by_cases c2 : j = offset.val + 2 * D
+    by_cases c2 : j = iter.start.val + 2 * D
     · rw [c2, h2, p0, p1, p2, p3, ← L2, ifn (by omega), ifp ⟨by omega, by omega⟩]
-    by_cases c3 : j = offset.val + 3 * D
+    by_cases c3 : j = iter.start.val + 3 * D
     · rw [c3, h3, p0, p1, p2, p3, ← L3, ifn (by omega), ifp ⟨by omega, by omega⟩]
     rw [hrest j c0 c1 c2 c3, hinv j hj]
     by_cases hjr : j < r
@@ -283,15 +297,17 @@ theorem passes_inner.spec (b D : Nat) (hD : D = 2 ^ b) (a G : Nat → Z) (L : Na
     rw [ifn hjr, ifn hjr]
     apply if_congr _ rfl rfl
     by_cases hb : j < r + 4 * D
-    · have hne : j % D ≠ offset.val - r := by
+    · have hne : j % D ≠ iter.start.val - r := by
         intro e
         obtain ⟨q, hq, hj'⟩ := block_cases r _ j 4 D hDpos hrD (by omega) hb e
         have hq4 : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
         rcases hq4 with rfl | rfl | rfl | rfl <;> omega
       constructor <;> intro ⟨p, q⟩ <;> exact ⟨p, by omega⟩
     · constructor <;> intro ⟨p, q⟩ <;> exact absurd p hb
-  · rename_i hne
-    have he' : offset.val = «end».val := by scalar_tac
+  · step with core.iter.range.IteratorRange.next_Usize_none_spec iter (by omega)
+      as ⟨o, iter1, ho, _⟩
+    subst ho
+    have he' : iter.start.val = iter.end.val := by omega
     simp only [WP.spec_ok]
     refine ⟨hL, ?_⟩
     intro j hj
@@ -304,47 +320,62 @@ theorem passes_inner.spec (b D : Nat) (hD : D = 2 ^ b) (a G : Nat → Z) (L : Na
     constructor
     · exact fun p => p.1
     · exact fun p => ⟨p, by omega⟩
-termination_by «end».val - offset.val
+termination_by iter.end.val - iter.start.val
 decreasing_by scalar_decr_tac
 
+/-- The blocks of the pass start at the multiples `r` of `4 * D` below `m`; the iterator has
+reached `min r m`. -/
 theorem passes_middle.spec (b D : Nat) (hD : D = 2 ^ b) (a : Nat → Z) (L : Nat)
-    (data : Slice Std.U16) (m dist dist4 r : Std.Usize)
-    (hL : data.val.length = L) (hlen : L ≤ 65536) (hd : dist.val = D) (hd4 : dist4.val = 4 * D)
-    (hLm : L % (4 * D) = 0) (hm : m.val ≤ L) (hr : r.val % (4 * D) = 0) (hrl : r.val ≤ L)
-    (hinv : ∀ j < L, zf data j = if j < r.val then passT b m.val a j else a j) :
-    engine.fwht.fwht_passes_loop0_loop0 data m dist dist4 r ⦃ res =>
+    (data : Slice Std.U16) (m dist : Std.Usize)
+    (iter : core.iter.adapters.step_by.StepBy (core.ops.range.Range Std.Usize)) (r : Nat)
+    (hL : data.val.length = L) (hlen : L ≤ 65536) (hd : dist.val = D)
+    (hstep : iter.step_by.val = 4 * D) (hend : iter.iter.end = m)
+    (hstart : iter.iter.start.val = min r m.val)
+    (hLm : L % (4 * D) = 0) (hm : m.val ≤ L) (hr : r % (4 * D) = 0) (hrl : r ≤ L)
+    (hinv : ∀ j < L, zf data j = if j < r then passT b m.val a j else a j) :
+    engine.fwht.fwht_loop0_loop0 iter data dist ⦃ res =>
       res.val.length = L ∧ ∀ j < L, zf res j = passT b m.val a j ⦄ := by
-  unfold engine.fwht.fwht_passes_loop0_loop0
+  unfold engine.fwht.fwht_loop0_loop0
   have hDpos : 0 < D := by rw [hD]; exact Nat.two_pow_pos b
   have hB : 2 ^ (b + 2) = 4 * D := by rw [hD, pow_succ, pow_succ]; omega
-  split
-  · rename_i hlt
-    have hlt' : r.val < m.val := by scalar_tac
-    have hnext : r.val + 4 * D ≤ L := next_block_le r.val (4 * D) L hr hLm (by omega)
+  step with core.iter.adapters.step_by.IteratorStepBy.next_Range_Usize_spec iter (by omega)
+    as ⟨o, iter1, hnext, he1, hs1⟩
+  by_cases hlt : r < m.val
+  · have hsr : iter.iter.start.val = r := by rw [hstart]; omega
+    have hlt' : iter.iter.start.val < iter.iter.end.val := by rw [hend, hsr]; exact hlt
+    rw [ifp hlt'] at hnext
+    obtain ⟨ho, hst1⟩ := hnext
+    subst ho
+    simp only []
+    have hnext : r + 4 * D ≤ L := next_block_le r (4 * D) L hr hLm (by omega)
     step as ⟨e, he⟩
-    step with passes_inner.spec b D hD a (passT b m.val a) L data dist e r r.val hL hlen hd hr
-      hnext (by omega) (Nat.le_refl _) (by omega)
+    step with passes_inner.spec b D hD a (passT b m.val a) L data dist
+      { start := iter.iter.start, «end» := e } r hL hlen hd hr hnext (by simp only []; omega)
+      (by simp only []; omega) (by simp only []; omega)
       (by
         intro j hj
         rw [hinv j hj]
         split
         · rfl
-        · rw [ifn (by omega)]) as ⟨data1, hl1, hd1⟩
-    step as ⟨r1, hr1⟩
-    refine passes_middle.spec b D hD a L data1 m dist dist4 r1 hl1 hlen hd hd4 hLm hm ?_ ?_ ?_
-    · rw [hr1, hd4, Nat.add_mod_right]; exact hr
+        · rw [ifn (by simp only []; omega)]) as ⟨data1, hl1, hd1⟩
+    refine passes_middle.spec b D hD a L data1 m dist iter1 (r + 4 * D) hl1 hlen hd
+      (by rw [hs1, hstep]) (by rw [he1, hend]) ?_ hLm hm ?_ ?_ ?_
+    · rw [hst1, hsr, hstep, hend]
+    · rw [Nat.add_mod_right]; exact hr
     · omega
     · intro j hj
       rw [hd1 j hj]
-      by_cases h1 : j < r.val
+      by_cases h1 : j < r
       · rw [ifp h1, ifp (by omega)]
-      by_cases h2 : j < r.val + 4 * D
+      by_cases h2 : j < r + 4 * D
       · rw [ifn h1, ifp h2, ifp (by omega)]
         unfold passT
-        rw [hB, block_start r.val j (4 * D) hr (by omega) h2, ifn (by omega)]
+        rw [hB, block_start r j (4 * D) hr (by omega) h2, ifn (by omega)]
       · rw [ifn h1, ifn h2, ifn (by omega)]
-  · rename_i hlt
-    have hlt' : m.val ≤ r.val := by scalar_tac
+  · have hlt' : ¬ iter.iter.start.val < iter.iter.end.val := by rw [hend, hstart]; omega
+    rw [ifn hlt'] at hnext
+    obtain ⟨ho, _⟩ := hnext
+    subst ho
     simp only [WP.spec_ok]
     refine ⟨hL, ?_⟩
     intro j hj
@@ -353,10 +384,10 @@ theorem passes_middle.spec (b D : Nat) (hD : D = 2 ^ b) (a : Nat → Z) (L : Nat
     · rfl
     · unfold passT
       rw [hB, ifp]
-      have := block_le r.val j (4 * D) (by omega) hr (by omega)
+      have := block_le r j (4 * D) (by omega) hr (by omega)
       omega
-termination_by L - r.val
-decreasing_by scalar_decr_tac
+termination_by L - r
+decreasing_by omega
 
 theorem two_pow_le (b k : Nat) (h : b ≤ k) (hk : k ≤ 16) : 2 ^ b ≤ 2 ^ k ∧ 2 ^ k ≤ 65536 :=
   ⟨Nat.pow_le_pow_right (by decide) h, Nat.pow_le_pow_right (by decide) hk⟩
@@ -365,11 +396,11 @@ theorem two_pow_le (b k : Nat) (h : b ≤ k) (hk : k ≤ 16) : 2 ^ b ≤ 2 ^ k �
 theorem passes_outer.spec (k b : Nat) (data : Slice Std.U16) (m dist dist4 : Std.Usize)
     (hk : k ≤ 16) (hb : b ≤ k) (hL : data.val.length = 2 ^ k) (hm : m.val ≤ 2 ^ k)
     (hd : dist.val = 2 ^ b) (hd4 : dist4.val = 4 * 2 ^ b) :
-    engine.fwht.fwht_passes_loop0 data m dist dist4 ⦃ r =>
-      ∃ b', b' ≤ k ∧ k ≤ b' + 1 ∧ r.1.val = 2 ^ b' ∧ r.2.val.length = 2 ^ k ∧
-        ∀ j < 2 ^ k, fwhtFrom m.val (k - b') b' (zf r.2) j
+    engine.fwht.fwht_loop0 data m dist dist4 ⦃ r =>
+      ∃ b', b' ≤ k ∧ k ≤ b' + 1 ∧ r.2.val = 2 ^ b' ∧ r.1.val.length = 2 ^ k ∧
+        ∀ j < 2 ^ k, fwhtFrom m.val (k - b') b' (zf r.1) j
           = fwhtFrom m.val (k - b) b (zf data) j ⦄ := by
-  unfold engine.fwht.fwht_passes_loop0
+  unfold engine.fwht.fwht_loop0
   have hnb := numBits_ge
   have h1 := two_pow_le b k hb hk
   have hB : 2 ^ (b + 2) = 4 * 2 ^ b := by rw [pow_succ, pow_succ]; omega
@@ -383,8 +414,11 @@ theorem passes_outer.spec (k b : Nat) (data : Slice Std.U16) (m dist dist4 : Std
     have hdvd : 2 ^ k % (4 * 2 ^ b) = 0 := by
       rw [← hB]
       exact Nat.mod_eq_zero_of_dvd (Nat.pow_dvd_pow 2 hb2)
-    step with passes_middle.spec b (2 ^ b) rfl (zf data) (2 ^ k) data m dist dist4 0#usize hL
-      h1.2 hd hd4 hdvd hm (by simp) (by simp) (by intro j hj; simp) as ⟨data1, hl1, hd1⟩
+    step with step_by_range.spec 0#usize m dist4 (by rw [hd4]; positivity)
+      as ⟨it, hit1, hit2, hit3⟩
+    step with passes_middle.spec b (2 ^ b) rfl (zf data) (2 ^ k) data m dist it 0 hL
+      h1.2 hd (by rw [hit3, hd4]) hit2 (by rw [hit1]; simp) hdvd hm (by simp) (by simp)
+      (by intro j hj; simp) as ⟨data1, hl1, hd1⟩
     step as ⟨dist41, h41⟩
     have e41 : dist41.val = 4 * 2 ^ (b + 2) := by
       have := usize_size_ge
@@ -409,23 +443,25 @@ decreasing_by omega
 /-! ## The last layer -/
 
 theorem last_inner.spec (b D : Nat) (hD : D = 2 ^ b) (a G : Nat → Z) (L : Nat)
-    (data : Slice Std.U16) (dist r i : Std.Usize)
+    (data : Slice Std.U16) (dist : Std.Usize) (iter : core.ops.range.Range Std.Usize) (r : Nat)
     (hL : data.val.length = L) (hlen : L ≤ 65536) (hd : dist.val = D)
-    (hr : r.val % (2 * D) = 0) (hrl : r.val + 2 * D ≤ L)
-    (hi1 : r.val ≤ i.val) (hi2 : i.val ≤ r.val + D)
-    (hinv : ∀ j < L, zf data j = if j < r.val then G j else
-      if j < r.val + 2 * D ∧ j % D < i.val - r.val then layer b a j else a j) :
-    engine.fwht.fwht_last_layer_loop0_loop0 data dist r i ⦃ res =>
+    (hr : r % (2 * D) = 0) (hrl : r + 2 * D ≤ L) (he : iter.end.val = r + D)
+    (hi1 : r ≤ iter.start.val) (hi2 : iter.start.val ≤ r + D)
+    (hinv : ∀ j < L, zf data j = if j < r then G j else
+      if j < r + 2 * D ∧ j % D < iter.start.val - r then layer b a j else a j) :
+    engine.fwht.fwht_loop1_loop0 iter data dist ⦃ res =>
       res.val.length = L ∧
-      ∀ j < L, zf res j = if j < r.val then G j else
-        if j < r.val + 2 * D then layer b a j else a j ⦄ := by
-  unfold engine.fwht.fwht_last_layer_loop0_loop0
+      ∀ j < L, zf res j = if j < r then G j else
+        if j < r + 2 * D then layer b a j else a j ⦄ := by
+  unfold engine.fwht.fwht_loop1_loop0
   have hDpos : 0 < D := by rw [hD]; exact Nat.two_pow_pos b
-  have hrD : r.val % D = 0 := mod_of_mod_mul r.val 2 D hr
-  step as ⟨i1, hi1'⟩
-  split
-  · rename_i hlt
-    have hlt' : i.val < r.val + D := by scalar_tac
+  have hrD : r % D = 0 := mod_of_mod_mul r 2 D hr
+  by_cases hlt : iter.start.val < iter.end.val
+  · step with core.iter.range.IteratorRange.next_Usize_some_spec iter hlt
+      as ⟨o, iter1, ho, hs1, he1⟩
+    subst ho
+    simp only []
+    have hlt' : iter.start.val < r + D := by omega
     step as ⟨i2, hi2'⟩
     step as ⟨i3, hi3⟩
     step as ⟨i4, hi4⟩
@@ -433,109 +469,125 @@ theorem last_inner.spec (b D : Nat) (hD : D = 2 ^ b) (a G : Nat → Z) (L : Nat)
     step as ⟨data1, hdata1⟩
     have l1 : data1.val.length = L := by rw [hdata1, length_set, hL]
     step as ⟨s, hs⟩
-    step as ⟨i5, hi5⟩
-    have hm : ∀ q, (i.val + q * D) % D = i.val - r.val := by
+    have hm : ∀ q, (iter.start.val + q * D) % D = iter.start.val - r := by
       intro q
-      have := add_mod_block r.val (i.val - r.val) q D hrD (by omega)
-      rwa [show r.val + (i.val - r.val) = i.val by omega] at this
+      have := add_mod_block r (iter.start.val - r) q D hrD (by omega)
+      rwa [show r + (iter.start.val - r) = iter.start.val by omega] at this
     have m0 := hm 0
     have m1 := hm 1
     simp only [Nat.zero_mul, Nat.add_zero, Nat.one_mul] at m0 m1
-    have p0 : zf data i.val = a i.val := by
+    have p0 : zf data iter.start.val = a iter.start.val := by
       rw [hinv _ (by omega), ifn (by omega), ifn (by omega)]
-    have p1 : zf data (i.val + D) = a (i.val + D) := by
+    have p1 : zf data (iter.start.val + D) = a (iter.start.val + D) := by
       rw [hinv _ (by omega), ifn (by omega), ifn (by omega)]
-    have v2 : (i2.val : Z) = a i.val := by
-      rw [hi2', sget_index data i (by omega), ← p0]; rfl
-    have v4 : (i4.val : Z) = a (i.val + D) := by
+    have v2 : (i2.val : Z) = a iter.start.val := by
+      rw [hi2', sget_index data iter.start (by omega), ← p0]; rfl
+    have v4 : (i4.val : Z) = a (iter.start.val + D) := by
       rw [hi4, sget_index data i3 (by omega), hi3, hd, ← p1]; rfl
-    have hlo : i.val % (2 * 2 ^ b) < 2 ^ b := by
-      rw [← hD, show i.val = r.val + (i.val - r.val) by omega,
-        mod_block r.val _ (2 * D) hr (by omega)]
+    have hlo : iter.start.val % (2 * 2 ^ b) < 2 ^ b := by
+      rw [← hD, show iter.start.val = r + (iter.start.val - r) by omega,
+        mod_block r _ (2 * D) hr (by omega)]
       omega
-    have Llo := layer_lo b a i.val hlo
-    have Lhi := layer_hi b a i.val hlo
+    have Llo := layer_lo b a iter.start.val hlo
+    have Lhi := layer_hi b a iter.start.val hlo
     rw [← hD] at Llo Lhi
-    have key : ∀ j, zf s j = if j = i.val + D then (dif.val : Z)
-        else if j = i.val then (sum.val : Z) else zf data j := by
+    have key : ∀ j, zf s j = if j = iter.start.val + D then (dif.val : Z)
+        else if j = iter.start.val then (sum.val : Z) else zf data j := by
       intro j
       rw [hs, zf_set _ _ _ _ (by omega), hdata1, zf_set _ _ _ _ (by omega), hi3, hd]
-    refine last_inner.spec b D hD a G L s dist r i5 (by rw [hs, length_set, l1]) hlen hd hr hrl
-      (by omega) (by omega) ?_
+    refine last_inner.spec b D hD a G L s dist iter1 r (by rw [hs, length_set, l1]) hlen hd hr
+      hrl (by rw [he1, he]) (by omega) (by omega) ?_
     intro j hj
     rw [key]
-    by_cases c1 : j = i.val + D
+    by_cases c1 : j = iter.start.val + D
     · rw [ifp c1, c1, hdif, v2, v4, ← Lhi, ifn (by omega), ifp ⟨by omega, by omega⟩]
-    by_cases c0 : j = i.val
+    by_cases c0 : j = iter.start.val
     · rw [ifn c1, ifp c0, c0, hsum, v2, v4, ← Llo, ifn (by omega), ifp ⟨by omega, by omega⟩]
     rw [ifn c1, ifn c0, hinv j hj]
-    by_cases hjr : j < r.val
+    by_cases hjr : j < r
     · rw [ifp hjr, ifp hjr]
     rw [ifn hjr, ifn hjr]
     apply if_congr _ rfl rfl
-    by_cases hb : j < r.val + 2 * D
-    · have hne : j % D ≠ i.val - r.val := by
+    by_cases hb : j < r + 2 * D
+    · have hne : j % D ≠ iter.start.val - r := by
         intro e
-        obtain ⟨q, hq, hj'⟩ := block_cases r.val _ j 2 D hDpos hrD (by omega) hb e
+        obtain ⟨q, hq, hj'⟩ := block_cases r _ j 2 D hDpos hrD (by omega) hb e
         have hq2 : q = 0 ∨ q = 1 := by omega
         rcases hq2 with rfl | rfl <;> omega
       constructor <;> intro ⟨p, q⟩ <;> exact ⟨p, by omega⟩
     · constructor <;> intro ⟨p, q⟩ <;> exact absurd p hb
-  · rename_i hlt
-    have he' : i.val = r.val + D := by scalar_tac
+  · step with core.iter.range.IteratorRange.next_Usize_none_spec iter (by omega)
+      as ⟨o, iter1, ho, _⟩
+    subst ho
+    have he' : iter.start.val = r + D := by omega
     simp only [WP.spec_ok]
     refine ⟨hL, ?_⟩
     intro j hj
     rw [hinv j hj]
     have := Nat.mod_lt j hDpos
-    by_cases hjr : j < r.val
+    by_cases hjr : j < r
     · rw [ifp hjr, ifp hjr]
     rw [ifn hjr, ifn hjr]
     apply if_congr _ rfl rfl
     constructor
     · exact fun p => p.1
     · exact fun p => ⟨p, by omega⟩
-termination_by r.val + D - i.val
+termination_by iter.end.val - iter.start.val
 decreasing_by scalar_decr_tac
 
+/-- The blocks of the layer start at the multiples `r` of `2 * D` below `m`; the iterator has
+reached `min r m`. -/
 theorem last_middle.spec (b D : Nat) (hD : D = 2 ^ b) (a : Nat → Z) (L : Nat)
-    (data : Slice Std.U16) (m dist r : Std.Usize)
+    (data : Slice Std.U16) (m dist : Std.Usize)
+    (iter : core.iter.adapters.step_by.StepBy (core.ops.range.Range Std.Usize)) (r : Nat)
     (hL : data.val.length = L) (hlen : L ≤ 65536) (hd : dist.val = D)
-    (hLm : L % (2 * D) = 0) (hm : m.val ≤ L) (hr : r.val % (2 * D) = 0) (hrl : r.val ≤ L)
-    (hinv : ∀ j < L, zf data j = if j < r.val then layerT b m.val a j else a j) :
-    engine.fwht.fwht_last_layer_loop0 data m dist r ⦃ res =>
+    (hstep : iter.step_by.val = 2 * D) (hend : iter.iter.end = m)
+    (hstart : iter.iter.start.val = min r m.val)
+    (hLm : L % (2 * D) = 0) (hm : m.val ≤ L) (hr : r % (2 * D) = 0) (hrl : r ≤ L)
+    (hinv : ∀ j < L, zf data j = if j < r then layerT b m.val a j else a j) :
+    engine.fwht.fwht_loop1 iter data dist ⦃ res =>
       res.val.length = L ∧ ∀ j < L, zf res j = layerT b m.val a j ⦄ := by
-  unfold engine.fwht.fwht_last_layer_loop0
+  unfold engine.fwht.fwht_loop1
   have hDpos : 0 < D := by rw [hD]; exact Nat.two_pow_pos b
   have hB : 2 ^ (b + 1) = 2 * D := by rw [hD, pow_succ]; omega
-  split
-  · rename_i hlt
-    have hlt' : r.val < m.val := by scalar_tac
-    have hnext : r.val + 2 * D ≤ L := next_block_le r.val (2 * D) L hr hLm (by omega)
-    step with last_inner.spec b D hD a (layerT b m.val a) L data dist r r hL hlen hd hr
-      hnext (Nat.le_refl _) (by omega)
+  step with core.iter.adapters.step_by.IteratorStepBy.next_Range_Usize_spec iter (by omega)
+    as ⟨o, iter1, hnext, he1, hs1⟩
+  by_cases hlt : r < m.val
+  · have hsr : iter.iter.start.val = r := by rw [hstart]; omega
+    have hlt' : iter.iter.start.val < iter.iter.end.val := by rw [hend, hsr]; exact hlt
+    rw [ifp hlt'] at hnext
+    obtain ⟨ho, hst1⟩ := hnext
+    subst ho
+    simp only []
+    have hnext : r + 2 * D ≤ L := next_block_le r (2 * D) L hr hLm (by omega)
+    step as ⟨e, he⟩
+    step with last_inner.spec b D hD a (layerT b m.val a) L data dist
+      { start := iter.iter.start, «end» := e } r hL hlen hd hr hnext (by simp only []; omega)
+      (by simp only []; omega) (by simp only []; omega)
       (by
         intro j hj
         rw [hinv j hj]
         split
         · rfl
-        · rw [ifn (by omega)]) as ⟨data1, hl1, hd1⟩
-    step as ⟨i, hi⟩
-    step as ⟨r1, hr1⟩
-    refine last_middle.spec b D hD a L data1 m dist r1 hl1 hlen hd hLm hm ?_ ?_ ?_
-    · rw [hr1, hi, hd, Nat.add_mod_right]; exact hr
+        · rw [ifn (by simp only []; omega)]) as ⟨data1, hl1, hd1⟩
+    refine last_middle.spec b D hD a L data1 m dist iter1 (r + 2 * D) hl1 hlen hd
+      (by rw [hs1, hstep]) (by rw [he1, hend]) ?_ hLm hm ?_ ?_ ?_
+    · rw [hst1, hsr, hstep, hend]
+    · rw [Nat.add_mod_right]; exact hr
     · omega
     · intro j hj
       rw [hd1 j hj]
-      by_cases h1 : j < r.val
+      by_cases h1 : j < r
       · rw [ifp h1, ifp (by omega)]
-      by_cases h2 : j < r.val + 2 * D
+      by_cases h2 : j < r + 2 * D
       · rw [ifn h1, ifp h2, ifp (by omega)]
         unfold layerT
-        rw [hB, block_start r.val j (2 * D) hr (by omega) h2, ifn (by omega)]
+        rw [hB, block_start r j (2 * D) hr (by omega) h2, ifn (by omega)]
       · rw [ifn h1, ifn h2, ifn (by omega)]
-  · rename_i hlt
-    have hlt' : m.val ≤ r.val := by scalar_tac
+  · have hlt' : ¬ iter.iter.start.val < iter.iter.end.val := by rw [hend, hstart]; omega
+    rw [ifn hlt'] at hnext
+    obtain ⟨ho, _⟩ := hnext
+    subst ho
     simp only [WP.spec_ok]
     refine ⟨hL, ?_⟩
     intro j hj
@@ -544,10 +596,10 @@ theorem last_middle.spec (b D : Nat) (hD : D = 2 ^ b) (a : Nat → Z) (L : Nat)
     · rfl
     · unfold layerT
       rw [hB, ifp]
-      have := block_le r.val j (2 * D) (by omega) hr (by omega)
+      have := block_le r j (2 * D) (by omega) hr (by omega)
       omega
-termination_by L - r.val
-decreasing_by scalar_decr_tac
+termination_by L - r
+decreasing_by omega
 
 /-! ## The transform -/
 
@@ -572,7 +624,7 @@ theorem transform.spec_schedule (k : Nat) (data : Slice Std.U16) (m : Std.Usize)
     exact pow_isPowerOfTwo k
   step*
   step with passes_outer.spec k 0 data m 1#usize 4#usize hk (by omega) hL hm (by simp) (by simp)
-    as ⟨dist, data1, b', hb1, hb2, hr1, hr2, hr3⟩
+    as ⟨data1, dist, b', hb1, hb2, hr1, hr2, hr3⟩
   simp only [Nat.sub_zero] at hr3
   split
   · rename_i hlt
@@ -581,8 +633,12 @@ theorem transform.spec_schedule (k : Nat) (data : Slice Std.U16) (m : Std.Usize)
     have hdvd : 2 ^ k % (2 * 2 ^ b') = 0 := by
       rw [show 2 * 2 ^ b' = 2 ^ (b' + 1) by rw [pow_succ]; omega]
       exact Nat.mod_eq_zero_of_dvd (Nat.pow_dvd_pow 2 (by omega))
-    step with last_middle.spec b' (2 ^ b') rfl (zf data1) (2 ^ k) data1 m dist 0#usize hr2 h1.2
-      hr1 hdvd hm (by simp) (by simp) (by intro j hj; simp) as ⟨res, hres1, hres2⟩
+    step as ⟨i4, hi4⟩
+    step with step_by_range.spec 0#usize m i4 (by rw [hi4, hr1]; positivity)
+      as ⟨it, hit1, hit2, hit3⟩
+    step with last_middle.spec b' (2 ^ b') rfl (zf data1) (2 ^ k) data1 m dist it 0 hr2 h1.2
+      hr1 (by rw [hit3, hi4, hr1]) hit2 (by rw [hit1]; simp) hdvd hm (by simp) (by simp)
+      (by intro j hj; simp) as ⟨res, hres1, hres2⟩
     refine ⟨hres1, ?_⟩
     intro j hj
     rw [hres2 j hj, ← hr3 j hj, show k - b' = 1 by omega]

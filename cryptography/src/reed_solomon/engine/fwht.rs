@@ -18,57 +18,31 @@ pub(crate) fn fwht(data: &mut [GfElement], m_truncated: usize) {
     assert!(data.len().is_power_of_two() && data.len() <= GF_ORDER);
     assert!(m_truncated <= data.len());
 
-    let dist = fwht_passes(data, m_truncated);
-
-    // An odd log2(data.len()) leaves one radix-2 layer at dist == data.len() / 2.
-    if dist < data.len() {
-        fwht_last_layer(data, m_truncated, dist);
-    }
-}
-
-/// Applies the radix-2 layers at distances `1` up to `data.len() / 2` or `data.len() / 4`, two
-/// per pass.
-///
-/// Returns the distance of the first layer that was not applied: `data.len() / 2` if
-/// `log2(data.len())` is odd and `data.len()` otherwise.
-#[inline(always)]
-const fn fwht_passes(data: &mut [GfElement], m_truncated: usize) -> usize {
     // A radix-8 pass (`fwht_8`) is slightly faster on x86 (AMD Ryzen 5 3600) but slower on ARM
     // (Apple silicon M1). A radix-16 pass (`fwht_16`) is always slower. See branch
     // AndersTrier/FWHT_8_and_16.
     let mut dist = 1;
     let mut dist4 = 4;
     while dist4 <= data.len() {
-        let mut r = 0;
-        while r < m_truncated {
-            let end = r + dist;
-            let mut offset = r;
-            while offset != end {
+        for r in (0..m_truncated).step_by(dist4) {
+            for offset in r..r + dist {
                 fwht_4(data, offset as u16, dist as u16);
-                offset += 1;
             }
-            r += dist4;
         }
 
         dist = dist4;
         dist4 <<= 2;
     }
-    dist
-}
 
-/// Applies the radix-2 layer at distance `dist`.
-#[inline(always)]
-const fn fwht_last_layer(data: &mut [GfElement], m_truncated: usize, dist: usize) {
-    let mut r = 0;
-    while r < m_truncated {
-        let mut i = r;
-        while i < r + dist {
-            let (sum, difference) = fwht_2(data[i], data[i + dist]);
-            data[i] = sum;
-            data[i + dist] = difference;
-            i += 1;
+    // An odd log2(data.len()) leaves one radix-2 layer at dist == data.len() / 2.
+    if dist < data.len() {
+        for r in (0..m_truncated).step_by(2 * dist) {
+            for i in r..r + dist {
+                let (sum, difference) = fwht_2(data[i], data[i + dist]);
+                data[i] = sum;
+                data[i + dist] = difference;
+            }
         }
-        r += 2 * dist;
     }
 }
 
@@ -85,13 +59,13 @@ const fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
 ///
 /// `offset + 3 * dist` must fit in a `u16`.
 #[inline(always)]
-const fn fwht_4(data: &mut [GfElement], offset: u16, dist: u16) {
+fn fwht_4(data: &mut [GfElement], offset: u16, dist: u16) {
     // Indices. u16 arithmetic keeps each index below GF_ORDER (u16::MAX + 1), so bounds
     // checks can be elided when `data.len() == GF_ORDER`.
-    let i0 = offset as usize;
-    let i1 = (offset + dist) as usize;
-    let i2 = (offset + dist * 2) as usize;
-    let i3 = (offset + dist * 3) as usize;
+    let i0 = usize::from(offset);
+    let i1 = usize::from(offset + dist);
+    let i2 = usize::from(offset + dist * 2);
+    let i3 = usize::from(offset + dist * 3);
 
     let (s0, d0) = fwht_2(data[i0], data[i1]);
     let (s1, d1) = fwht_2(data[i2], data[i3]);
