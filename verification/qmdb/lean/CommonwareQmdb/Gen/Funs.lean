@@ -1702,15 +1702,13 @@ def ordered.formal.claims.exclusion_complete
     else ok true
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::exhaust]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-83:5 -/
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-78:5 -/
 def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
-  let window ← self.end - self.floor
-  let gap ← if window < self.skips
-              then ok window
-              else ok self.skips
-  let i ← self.floor + gap
-  let i1 ← self.skips - gap
-  ok { self with floor := i, skips := i1 }
+  let i ← self.end - self.floor
+  let gap ← lift (core.cmp.impls.OrdU64.min i self.skips)
+  let i1 ← self.floor + gap
+  let i2 ← self.skips - gap
+  ok { self with floor := i1, skips := i2 }
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::decide]:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 48:4-51:5 -/
@@ -1741,9 +1739,8 @@ def walk.Walk.new
   let i ← lift (core.num.U64.saturating_add floor skips)
   let i1 ← lift (UScalar.cast .U64 entries)
   let reach ← lift (core.num.U64.saturating_add i i1)
-  if reach < tip
-  then ok { floor, «end» := reach, entries, skips }
-  else ok { floor, «end» := tip, entries, skips }
+  let i2 ← lift (core.cmp.impls.OrdU64.min reach tip)
+  ok { floor, «end» := i2, entries, skips }
 
 /-- [commonware_verification_qmdb::formal::harness::drive]: loop 0:
     Source: 'src/../../../storage/src/qmdb/floor/formal/harness.rs', lines 22:4-34:5 -/

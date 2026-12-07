@@ -55,8 +55,10 @@ theorem walk_exhaust_spec (w : walk.Walk) (h : w.floor ≤ w.«end») :
     walk.Walk.exhaust w ⦃ r => r.«end» = w.«end» ∧ r.entries = w.entries ∧ w.floor ≤ r.floor ∧
       r.floor ≤ w.«end» ⦄ := by
   unfold walk.Walk.exhaust
+  simp only [Std.lift]
   step*
-  split <;> step* <;> simp <;> scalar_tac
+  simp
+  scalar_tac
 
 @[step]
 theorem walk_decide_spec (w : walk.Walk) (h : 0 < w.entries.val) (h2 : w.floor.val < U64.max) :

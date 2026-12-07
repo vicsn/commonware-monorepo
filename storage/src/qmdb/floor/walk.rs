@@ -20,11 +20,11 @@ pub(crate) struct Walk {
 impl Walk {
     /// Start a walk at `floor` that ends at `tip` or where `skips` and `entries` run out,
     /// whichever comes first.
-    pub(crate) const fn new(floor: u64, tip: u64, entries: usize, skips: u64) -> Self {
+    pub(crate) fn new(floor: u64, tip: u64, entries: usize, skips: u64) -> Self {
         let reach = floor.saturating_add(skips).saturating_add(entries as u64);
         Self {
             floor,
-            end: if reach < tip { reach } else { tip },
+            end: reach.min(tip),
             entries,
             skips,
         }
@@ -71,13 +71,8 @@ impl Walk {
 
     /// No active update remains below `end`: the floor moves there if the remaining skips reach
     /// it, and by them otherwise.
-    pub(crate) const fn exhaust(&mut self) {
-        let window = self.end - self.floor;
-        let gap = if window < self.skips {
-            window
-        } else {
-            self.skips
-        };
+    pub(crate) fn exhaust(&mut self) {
+        let gap = (self.end - self.floor).min(self.skips);
         self.floor += gap;
         self.skips -= gap;
     }
