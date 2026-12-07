@@ -88,15 +88,6 @@ theorem u16_lt (x : Std.U16) : x.val < 65536 := by scalar_tac
       rw [h.log_pw _ hx0 hxlt]
     rw [fmul, ← h1, ofPoly_toPoly _ (u16_lt r)]
 
-theorem cantor_basis_is_linear_true (a b : Std.U16) :
-    formal.claims.cantor_basis_is_linear a b = RustM.ok true := by
-  apply ok_true
-  unfold formal.claims.cantor_basis_is_linear
-  step*
-  simp only [decide_eq_true_eq]
-  apply UScalar.eq_of_val_eq
-  rw [i1_post, i4_post, i_post, UScalar.val_xor, UScalar.val_xor, toPoly_xor, i2_post, i3_post]
-
 theorem cantor_basis_is_independent_true (a b : Std.U16) :
     formal.claims.cantor_basis_is_independent a b = RustM.ok true := by
   apply ok_true

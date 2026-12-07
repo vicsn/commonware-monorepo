@@ -12,13 +12,13 @@ use crate::merkle::{
 };
 use terms::{bytes_eq, fits, prefix_conflict, same_operation};
 
-/// **Variable injectivity.** (Safety.) Two different keyless operations, given by the encodings of
-/// their parts, have different variable encodings, unless the metadata of two commits are encodings
-/// of which one is a proper prefix of the other: a value codec that is not prefix-free. Nothing is
-/// assumed about the codecs of values or floors. The database's root commits to these bytes, so
-/// two operations with one encoding would share every proof; `value_binding` relies on it. A
-/// frame that left out the tag or the metadata's presence would break it, as an append's value
-/// could then read as a commit.
+/// **Different keyless operations have different variable encodings.** (Safety.) Two different
+/// keyless operations, given by the encodings of their parts, have different variable encodings,
+/// unless the metadata of two commits are encodings of which one is a proper prefix of the other: a
+/// value codec that is not prefix-free. Nothing is assumed about the codecs of values or floors.
+/// The database's root commits to these bytes, so two operations with one encoding would share
+/// every proof; `value_binding` relies on it. A frame that left out the tag or the metadata's
+/// presence would break it, as an append's value could then read as a commit.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn variable_injective(
     append_a: bool,
@@ -46,11 +46,12 @@ pub(crate) fn variable_injective(
     prefix_conflict(append_a, value_a, present_a, append_b, value_b, present_b)
 }
 
-/// **Fixed injectivity.** (Safety.) Two different keyless operations whose values have `value_size`
-/// bytes and whose floors have 8 bytes, as the fixed codecs write them, have different fixed
-/// encodings. A fixed-size database's root commits to these bytes, so two operations with one
-/// encoding would share every proof. A commit without metadata is padded with zeros, so a frame
-/// without a presence marker would give it the encoding of a commit with all-zero metadata.
+/// **Different keyless operations have different fixed encodings.** (Safety.) Two different keyless
+/// operations whose values have `value_size` bytes and whose floors have 8 bytes, as the fixed
+/// codecs write them, have different fixed encodings. A fixed-size database's root commits to these
+/// bytes, so two operations with one encoding would share every proof. A commit without metadata is
+/// padded with zeros, so a frame without a presence marker would give it the encoding of a commit
+/// with all-zero metadata.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn fixed_injective(
     value_size: usize,
@@ -82,14 +83,15 @@ pub(crate) fn fixed_injective(
     !bytes_eq(&a, &b)
 }
 
-/// **Value binding.** (Safety.) Two keyless operations at the same `location`, given by the
-/// encodings of their parts, whose single-operation proofs production's `root_digest` accepts with
-/// the same root, are the same operation: if a proof verifies `Append(v)` at a location, the
-/// operation there is `Append(v)`. Otherwise the proofs give a hash collision, or the metadata of
-/// two commits show that the value codec is not prefix-free. Both proofs are the adversary's,
-/// including the sizes they claim. It rules out a server substituting another operation at a
-/// location, or passing one variant off as the other, which `root_binding` alone does not: it
-/// binds bytes, and this claim needs `variable_injective` to bind the operation.
+/// **A proof under a root fixes the operation at its location.** (Safety.) Two keyless operations
+/// at the same `location`, given by the encodings of their parts, whose single-operation proofs
+/// production's `root_digest` accepts with the same root, are the same operation: if a proof
+/// verifies `Append(v)` at a location, the operation there is `Append(v)`. Otherwise the proofs
+/// give a hash collision, or the metadata of two commits show that the value codec is not
+/// prefix-free. Both proofs are the adversary's, including the sizes they claim. It rules out a
+/// server substituting another operation at a location, or passing one variant off as the other,
+/// which `root_binding` alone does not: it binds bytes, and this claim needs `variable_injective`
+/// to bind the operation.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn value_binding<N: Nodes>(
     nodes: &N,
@@ -147,14 +149,14 @@ where
     }
 }
 
-/// **Commit binding.** (Safety.) Two single-operation proofs, each of a commit as the last
-/// operation (its location is one less than the leaf count the proof claims), that production's
-/// `root_digest` accepts with the same root, carry the same metadata and floor. Otherwise the
-/// proofs give a hash collision, or the metadata show that the value codec is not prefix-free. The
-/// proofs may claim different sizes, and so different locations. It rules out a server showing a
-/// client two different last commits, and so two inactivity floors or metadata, under one root.
-/// `root_binding` does not cover it, as the two locations differ: it needs the root's commitment
-/// to the size.
+/// **Proofs of the last commit under a root agree on its metadata and floor.** (Safety.) Two
+/// single-operation proofs, each of a commit as the last operation (its location is one less than
+/// the leaf count the proof claims), that production's `root_digest` accepts with the same root,
+/// carry the same metadata and floor. Otherwise the proofs give a hash collision, or the metadata
+/// show that the value codec is not prefix-free. The proofs may claim different sizes, and so
+/// different locations. It rules out a server showing a client two different last commits, and so
+/// two inactivity floors or metadata, under one root. `root_binding` does not cover it, as the two
+/// locations differ: it needs the root's commitment to the size.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn commit_binding<N: Nodes>(
     nodes: &N,

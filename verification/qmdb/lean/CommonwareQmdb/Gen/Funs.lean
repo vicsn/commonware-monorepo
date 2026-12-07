@@ -981,7 +981,7 @@ def index_formal.harness.visit
   | some entry => alloc.vec.Vec.push seen entry.value
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::too_long]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 86:4-88:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 87:4-89:5 -/
 def index_formal.claims.terms.too_long
   (chain1 : Slice Std.U64) : RustM Bool := do
   let i := Slice.len chain1
@@ -989,7 +989,7 @@ def index_formal.claims.terms.too_long
   ok (i > i1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 74:8-81:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 75:8-82:5 -/
 @[rust_loop]
 def index_formal.claims.terms.same_values_loop
   (a : Slice Std.U64) (b : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
@@ -1007,7 +1007,7 @@ def index_formal.claims.terms.same_values_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::claims::terms::same_values]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 69:4-81:5 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 70:4-82:5 -/
 def index_formal.claims.terms.same_values
   (a : Slice Std.U64) (b : Slice Std.U64) : RustM Bool := do
   let i := Slice.len a
@@ -1017,7 +1017,7 @@ def index_formal.claims.terms.same_values
   else index_formal.claims.terms.same_values_loop a b 0#usize
 
 /-- [commonware_verification_qmdb::index_formal::claims::chain_visits]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 18:0-27:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 19:0-28:1 -/
 def index_formal.claims.chain_visits
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) : RustM Bool := do
   let s := alloc.vec.Vec.deref chain1
@@ -1148,7 +1148,7 @@ def index_formal.harness.updated
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::update_replaces]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 35:0-45:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 36:0-46:1 -/
 def index_formal.claims.update_replaces
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
   (new : Std.U64) :
@@ -1286,7 +1286,7 @@ def index_formal.harness.appended
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::insert_appends]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 53:0-63:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 54:0-64:1 -/
 def index_formal.claims.insert_appends
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
   RustM Bool

@@ -8,13 +8,14 @@ use super::harness::{appended, chains, updated, values, visit};
 use alloc::vec::Vec;
 use terms::{same_values, too_long};
 
-/// **Every value is visited.** (Safety.) On a chain whose inline value is `head` and whose overflow
-/// values are `chain`, a `Cursor` visits exactly the values `Values`, which `get` iterates, yields,
-/// in the same order, starting with the inline value, and writes the inline value back unchanged.
-/// Lookups read a chain through `Values` while updates and deletes walk it with `Cursor`, so a
-/// cursor that skipped, repeated or reordered a value, for example where it moves from the inline
-/// value into the overflow values, would make a writer miss a location that `get` returns. It
-/// pins the exact sequence of values on every chain, including the collisions an adversary forces.
+/// **A cursor visits every value of a chain, in order.** (Safety.) On a chain whose inline value is
+/// `head` and whose overflow values are `chain`, a `Cursor` visits exactly the values `Values`,
+/// which `get` iterates, yields, in the same order, starting with the inline value, and writes the
+/// inline value back unchanged. Lookups read a chain through `Values` while updates and deletes
+/// walk it with `Cursor`, so a cursor that skipped, repeated or reordered a value, for example
+/// where it moves from the inline value into the overflow values, would make a writer miss a
+/// location that `get` returns. It pins the exact sequence of values on every chain, including the
+/// collisions an adversary forces.
 pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
     if too_long(&chain) {
         return true;

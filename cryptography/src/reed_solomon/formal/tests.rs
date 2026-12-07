@@ -44,7 +44,6 @@ fn each_value(mut check: impl FnMut(GfElement)) {
 fn cantor_basis_is_a_basis() {
     each_value(|a| {
         each_value(|b| {
-            assert!(claims::cantor_basis_is_linear(a, b));
             assert!(claims::cantor_basis_is_independent(a, b));
         });
     });
@@ -320,7 +319,6 @@ fn claims_hold_minifuzz() {
             .collect::<Result<Vec<bool>, _>>()?;
         let truncated_size = u.int_in_range(0..=erased.len())?;
         let position = u.int_in_range(0..=erased.len())?;
-        assert!(claims::cantor_basis_is_linear(a, b));
         assert!(claims::cantor_basis_is_independent(a, b));
         assert!(claims::cantor_basis_is_cantor(i));
         assert!(claims::exp_is_power_of_x(a));

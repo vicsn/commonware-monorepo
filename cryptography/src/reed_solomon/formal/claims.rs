@@ -34,15 +34,10 @@ use super::{
     },
 };
 
-/// **The change of basis to polynomials is linear.** (Safety.) For all `a` and `b`, the polynomial
-/// of `a ^ b` is the sum of the polynomials of `a` and `b`.
-pub fn cantor_basis_is_linear(a: GfElement, b: GfElement) -> bool {
-    cantor_to_polynomial(a ^ b) == cantor_to_polynomial(a) ^ cantor_to_polynomial(b)
-}
-
-/// **Different coordinates are different elements.** (Safety.) For all `a` and `b`, `a == b` or the
-/// polynomials of `a` and `b` differ. With `cantor_basis_is_linear` it makes `CANTOR_BASIS` a
-/// basis, so the values of a `u16` are exactly the elements of the field and no two shard values
+/// **The Cantor basis is a basis.** (Safety.) For all `a` and `b`, `a == b` or the polynomials of
+/// `a` and `b` differ. `cantor_to_polynomial` sums the basis polynomials of the set bits, so the
+/// change of basis is linear by its definition, and this claim makes it injective: `CANTOR_BASIS`
+/// is a basis, the values of a `u16` are exactly the elements of the field and no two shard values
 /// stand for the same element. It depends on production's sixteen constants: an entry of
 /// `CANTOR_BASIS` that is the XOR of others breaks it.
 pub fn cantor_basis_is_independent(a: GfElement, b: GfElement) -> bool {
@@ -478,9 +473,11 @@ pub fn encode_high_evaluates_codeword_polynomial(
 /// **The high-rate encoder is linear.** (Safety.) For counts that `high_chunk` accepts, recovery
 /// element `i` of the XOR of two work buffers is the XOR of their recovery elements `i`. Each
 /// buffer holds its originals at `0..original_count`, then anything up to a multiple of
-/// `chunk_size`. It states that the code is linear directly on production's outputs, with no
-/// codeword hypothesis, so an encoder that added a constant or depended on its inputs in any
-/// nonlinear way would fail it.
+/// `chunk_size`. Recovery shards must be linear in the originals for the code to be the linear code
+/// that the decoders invert. `encode_high_evaluates_codeword_polynomial` implies it only together
+/// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
+/// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
+/// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
 pub fn encode_high_is_linear(
     a: Vec<GfElement>,
     b: Vec<GfElement>,
@@ -690,9 +687,11 @@ pub fn encode_low_evaluates_codeword_polynomial(
 /// **The low-rate encoder is linear.** (Safety.) For counts that `low_chunk` accepts, recovery
 /// element `i` of the XOR of two work buffers is the XOR of their recovery elements `i`. Each
 /// buffer holds its originals at `0..original_count`, then anything up to a multiple of
-/// `chunk_size`. It states that the code is linear directly on production's outputs, with no
-/// codeword hypothesis, so an encoder that added a constant or depended on its inputs in any
-/// nonlinear way would fail it.
+/// `chunk_size`. Recovery shards must be linear in the originals for the code to be the linear code
+/// that the decoders invert. `encode_low_evaluates_codeword_polynomial` implies it only together
+/// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
+/// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
+/// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
 pub fn encode_low_is_linear(
     a: Vec<GfElement>,
     b: Vec<GfElement>,

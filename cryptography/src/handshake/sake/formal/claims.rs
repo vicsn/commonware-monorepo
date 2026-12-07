@@ -459,14 +459,15 @@ pub(crate) fn handshake_reachable(
     both_finished(&execute(&actions), dialer, listener)
 }
 
-/// **Dialer authentication.** (Safety.) On every run, a dialer that finishes a handshake with a
-/// listener and a secret transcript finishes one that this listener answered earlier, for this
-/// dialer and with this secret transcript, unless the listener's identity key leaked earlier. The
-/// secret transcript fixes the namespace, the version, both identities, both timestamps and both
-/// ephemeral keys. It rules out impersonating the listener, or a man in the middle, against an
-/// attacker who controls the network and every other key. An honest run meets its hypothesis
-/// (`handshake_reachable`), and a listener signature that does not cover the dialer's key breaks it
-/// (`unbound_keys_admit_man_in_the_middle` in `tests.rs`).
+/// **A finished dialer was answered by the listener it expects.** (Safety.) On every run, a dialer
+/// that finishes a handshake with a listener and a secret transcript finishes one that this
+/// listener answered earlier, for this dialer and with this secret transcript, unless the
+/// listener's identity key leaked earlier. The secret transcript fixes the namespace, the version,
+/// both identities, both timestamps and both ephemeral keys. It rules out impersonating the
+/// listener, or a man in the middle, against an attacker who controls the network and every other
+/// key. An honest run meets its hypothesis (`handshake_reachable`), and a listener signature that
+/// does not cover the dialer's key breaks it (`unbound_keys_admit_man_in_the_middle` in
+/// `tests.rs`).
 pub(crate) fn dialer_authentication(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -494,12 +495,13 @@ pub(crate) fn dialer_authentication(actions: &[Action], time: usize) -> bool {
     }
 }
 
-/// **Listener authentication.** (Safety.) On every run, a listener that finishes a handshake with a
-/// dialer and a secret transcript finishes one that this dialer started earlier with this listener:
-/// the dialer kept a transcript that the listener's extends. This holds unless the dialer's
-/// identity key leaked earlier. A replayed `Syn` satisfies it: it rests on the dialer's signature.
-/// It rules out impersonating the dialer to a listener. Resting on the signature alone, it holds
-/// even when what a peer kept leaked, where `listener_key_confirmation` says nothing.
+/// **A finished listener was dialed by the dialer it expects.** (Safety.) On every run, a listener
+/// that finishes a handshake with a dialer and a secret transcript finishes one that this dialer
+/// started earlier with this listener: the dialer kept a transcript that the listener's extends.
+/// This holds unless the dialer's identity key leaked earlier. A replayed `Syn` satisfies it: it
+/// rests on the dialer's signature. It rules out impersonating the dialer to a listener. Resting on
+/// the signature alone, it holds even when what a peer kept leaked, where
+/// `listener_key_confirmation` says nothing.
 pub(crate) fn listener_authentication(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -527,14 +529,14 @@ pub(crate) fn listener_authentication(actions: &[Action], time: usize) -> bool {
     }
 }
 
-/// **Secrecy for the dialer, with forward secrecy.** (Safety.) On every run, no recipe computes the
-/// secret transcript of a finished dialer, unless the listener's identity key leaked before the
-/// finish or what one of the two peers kept for this handshake leaked, at any time: the dialer's
-/// ephemeral secret or the listener's secret transcript. Identity keys that leak after the finish
-/// do not reveal it. The secret transcript keys the session, so an attacker that computes it reads
-/// and forges the dialer's traffic. The signatures alone do not give it: the secret comes from the
-/// exchange of ephemeral keys, which an attacker who later learns both identity keys still cannot
-/// compute.
+/// **A finished dialer's transcript stays secret, even after identity keys leak.** (Safety.) On
+/// every run, no recipe computes the secret transcript of a finished dialer, unless the listener's
+/// identity key leaked before the finish or what one of the two peers kept for this handshake
+/// leaked, at any time: the dialer's ephemeral secret or the listener's secret transcript. Identity
+/// keys that leak after the finish do not reveal it. The secret transcript keys the session, so an
+/// attacker that computes it reads and forges the dialer's traffic. The signatures alone do not
+/// give it: the secret comes from the exchange of ephemeral keys, which an attacker who later
+/// learns both identity keys still cannot compute.
 pub(crate) fn dialer_secrecy(actions: &[Action], time: usize, recipe: &Recipe) -> bool {
     if too_long(actions) {
         return true;
@@ -553,12 +555,12 @@ pub(crate) fn dialer_secrecy(actions: &[Action], time: usize, recipe: &Recipe) -
     }
 }
 
-/// **Secrecy for the listener, with forward secrecy.** (Safety.) On every run, no recipe computes
-/// the secret transcript of a finished listener, unless the dialer's identity key leaked before the
-/// finish or what one of the two peers kept for this handshake leaked, at any time. As for
-/// `dialer_secrecy`, an attacker that computes the transcript reads and forges the listener's
-/// traffic. It is stated for every finish of a listener, whether or not its dialer finished, which
-/// `dialer_secrecy` does not reach.
+/// **A finished listener's transcript stays secret, even after identity keys leak.** (Safety.) On
+/// every run, no recipe computes the secret transcript of a finished listener, unless the dialer's
+/// identity key leaked before the finish or what one of the two peers kept for this handshake
+/// leaked, at any time. As for `dialer_secrecy`, an attacker that computes the transcript reads and
+/// forges the listener's traffic. It is stated for every finish of a listener, whether or not its
+/// dialer finished, which `dialer_secrecy` does not reach.
 pub(crate) fn listener_secrecy(actions: &[Action], time: usize, recipe: &Recipe) -> bool {
     if too_long(actions) {
         return true;
@@ -575,14 +577,15 @@ pub(crate) fn listener_secrecy(actions: &[Action], time: usize, recipe: &Recipe)
     }
 }
 
-/// **Key confirmation for the listener.** (Safety.) On every run, a listener that finishes a
-/// handshake with a dialer and a secret transcript finishes one that this dialer finished earlier
-/// with this listener and this secret transcript. This holds unless, before the listener finished,
-/// the dialer's identity key leaked or what one of the two peers kept for this handshake leaked. So
-/// replaying a `Syn` does not by itself get a listener to finish. In particular, a listener does
-/// not finish on its own `SynAck` confirmation sent back as the dialer's `Ack`: the attacker can
-/// send that confirmation in any run, and no dialer finished with that transcript. It closes the
-/// gap `listener_authentication` leaves, where a replayed `Syn` gets a listener to answer.
+/// **A listener finishes only after its dialer finished.** (Safety.) On every run, a listener that
+/// finishes a handshake with a dialer and a secret transcript finishes one that this dialer
+/// finished earlier with this listener and this secret transcript. This holds unless, before the
+/// listener finished, the dialer's identity key leaked or what one of the two peers kept for this
+/// handshake leaked. So replaying a `Syn` does not by itself get a listener to finish. In
+/// particular, a listener does not finish on its own `SynAck` confirmation sent back as the
+/// dialer's `Ack`: the attacker can send that confirmation in any run, and no dialer finished with
+/// that transcript. It closes the gap `listener_authentication` leaves, where a replayed `Syn` gets
+/// a listener to answer.
 pub(crate) fn listener_key_confirmation(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -619,12 +622,13 @@ pub(crate) fn listener_key_confirmation(actions: &[Action], time: usize) -> bool
     }
 }
 
-/// **Injective agreement.** (Safety.) On every run, no two finishes of dialers share a secret
-/// transcript, and no two finishes of listeners do, whatever leaked. With `dialer_authentication`
-/// and `listener_key_confirmation`, each finish has a matching event of its peer that no other
-/// finish shares. It rules out replaying a handshake to make a second session finish with a key
-/// already in use. It holds because each session commits an ephemeral key of a fresh secret, even
-/// when the attacker replays every message; steps that reused a secret would break it.
+/// **No two finishes of one role share a transcript.** (Safety.) On every run, no two finishes of
+/// dialers share a secret transcript, and no two finishes of listeners do, whatever leaked. With
+/// `dialer_authentication` and `listener_key_confirmation`, each finish has a matching event of its
+/// peer that no other finish shares. It rules out replaying a handshake to make a second session
+/// finish with a key already in use. It holds because each session commits an ephemeral key of a
+/// fresh secret, even when the attacker replays every message; steps that reused a secret would
+/// break it.
 pub(crate) fn injective_agreement(actions: &[Action], first: usize, second: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -645,13 +649,14 @@ pub(crate) fn injective_agreement(actions: &[Action], first: usize, second: usiz
     }
 }
 
-/// **Erasure.** (Safety.) On every run, once a dialer and its listener both finished a handshake
-/// with one secret transcript, no recipe computes it, unless the listener's identity key leaked
-/// before the dialer finished or what one of the two peers kept for this handshake leaked before
-/// both finished. A compromise of anything after both finished does not reveal it: each peer's last
-/// step takes what it kept, as production's `dial_end` and `listen_end` take it by value. It rules
-/// out recovering a finished session's key by compromising either peer later. A model whose last
-/// steps borrowed what was kept, leaving it in the session, would break it.
+/// **A finished handshake stays secret after any later compromise.** (Safety.) On every run, once a
+/// dialer and its listener both finished a handshake with one secret transcript, no recipe computes
+/// it, unless the listener's identity key leaked before the dialer finished or what one of the two
+/// peers kept for this handshake leaked before both finished. A compromise of anything after both
+/// finished does not reveal it: each peer's last step takes what it kept, as production's
+/// `dial_end` and `listen_end` take it by value. It rules out recovering a finished session's key
+/// by compromising either peer later. A model whose last steps borrowed what was kept, leaving it
+/// in the session, would break it.
 pub(crate) fn erasure(actions: &[Action], dialed: usize, answered: usize, recipe: &Recipe) -> bool {
     if too_long(actions) {
         return true;

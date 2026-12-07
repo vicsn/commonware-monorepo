@@ -18,12 +18,13 @@ use super::{
 use alloc::vec::Vec;
 use terms::{bytes_eq, descends, fills, is_collision, same, selects};
 
-/// **Completeness.** (Safety and liveness.) For a structure whose leaf at each location `i` holds
-/// `elements[i]`, and its peak at `position` with `2^height` leaves from location `start`, the
-/// honest opening of the peak's leaf at `index` is accepted and yields the peak's digest. Without
-/// it, a `reconstruct` that rejects every opening would satisfy every binding claim. The hypothesis
-/// holds for every peak of an honest structure, and the claim pins the digest, not only acceptance:
-/// a `reconstruct` that put a sibling on the wrong side would yield another digest.
+/// **An honest opening is accepted with the peak's digest.** (Safety and liveness.) For a structure
+/// whose leaf at each location `i` holds `elements[i]`, and its peak at `position` with `2^height`
+/// leaves from location `start`, the honest opening of the peak's leaf at `index` is accepted and
+/// yields the peak's digest. Without it, a `reconstruct` that rejects every opening would satisfy
+/// every binding claim. The hypothesis holds for every peak of an honest structure, and the claim
+/// pins the digest, not only acceptance: a `reconstruct` that put a sibling on the wrong side would
+/// yield another digest.
 pub(crate) fn completeness<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -55,12 +56,13 @@ where
     }
 }
 
-/// **Binding.** (Safety.) Two openings of different elements `a` and `b` at the same `location` of
-/// the peak at `position` with `2^height` leaves from location `start`, which `peak_digest` accepts
-/// with the same digest, yield a collision in the hash. Both openings are chosen by the adversary;
-/// the peak's shape is trusted. It rules out opening one leaf of a peak to two elements, the step
-/// that `root_binding` extends to the root. The digests of the openings are arbitrary, and a
-/// `reconstruct` that left an input out of a hash would let two openings agree with no collision.
+/// **No leaf of a peak opens to two elements without a collision.** (Safety.) Two openings of
+/// different elements `a` and `b` at the same `location` of the peak at `position` with `2^height`
+/// leaves from location `start`, which `peak_digest` accepts with the same digest, yield a
+/// collision in the hash. Both openings are chosen by the adversary; the peak's shape is trusted.
+/// It rules out opening one leaf of a peak to two elements, the step that `root_binding` extends to
+/// the root. The digests of the openings are arbitrary, and a `reconstruct` that left an input out
+/// of a hash would let two openings agree with no collision.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn binding<N: Nodes>(
     nodes: &N,
@@ -96,16 +98,17 @@ where
     }
 }
 
-/// **Root binding.** (Safety.) Two single-element proofs at the same `location` that production's
-/// `root_digest` accepts, with the leaf counts `na` and `nb` and the inactive peaks `ia` and `ib`
-/// they claim, are for a location below each leaf count, so a location has a fixed meaning under a
-/// root. If they differ in the element or in the size they claim, and give the same root, they
-/// yield a collision in the hash: the root commits to the elements and to the size. Both proofs are
-/// chosen by the adversary; nothing about the structure is trusted. It rules out a server proving
-/// two elements at one location, or a proof that verifies against a root of another size;
-/// `single_range` carries it to production's verifier, and `value_binding` and `commit_binding`
-/// build on it. The sizes are the adversary's, so a `root_digest` that did not commit the leaf
-/// count and inactive peaks would break it.
+/// **No location opens to two elements or two sizes under one root without a collision.** (Safety.)
+/// Two single-element proofs at the same `location` that production's `root_digest` accepts, with
+/// the leaf counts `na` and `nb` and the inactive peaks `ia` and `ib` they claim, are for a
+/// location below each leaf count, so a location has a fixed meaning under a root. If they differ
+/// in the element or in the size they claim, and give the same root, they yield a collision in the
+/// hash: the root commits to the elements and to the size. Both proofs are chosen by the adversary;
+/// nothing about the structure is trusted. It rules out a server proving two elements at one
+/// location, or a proof that verifies against a root of another size; `single_range` carries it to
+/// production's verifier, and `value_binding` and `commit_binding` build on it. The sizes are the
+/// adversary's, so a `root_digest` that did not commit the leaf count and inactive peaks would
+/// break it.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn root_binding<N: Nodes>(
     nodes: &N,
@@ -147,14 +150,15 @@ where
     }
 }
 
-/// **Single range.** (Safety.) A range proof of the one element `elements[0]` that production's
-/// `range_root` accepts gives the same root under production's `root_digest` over [`Ranged`]. So
-/// verifying one element by `range_root`, as production does, accepts only what `root_digest`
-/// accepts, and every claim about `root_digest` (`root_binding`, `value_binding`,
-/// `commit_binding`) holds for it. Production never calls `root_digest`, so without this claim
-/// those claims would be about code that does not ship. It equates the roots of two different
-/// reconstructions, so a `range.rs` that read the digests in another order or bagged the peaks
-/// differently would break it, and every honest one-element proof meets its hypothesis.
+/// **Production's single-element proofs agree with `root_digest`.** (Safety.) A range proof of the
+/// one element `elements[0]` that production's `range_root` accepts gives the same root under
+/// production's `root_digest` over [`Ranged`]. So verifying one element by `range_root`, as
+/// production does, accepts only what `root_digest` accepts, and every claim about `root_digest`
+/// (`root_binding`, `value_binding`, `commit_binding`) holds for it. Production never calls
+/// `root_digest`, so without this claim those claims would be about code that does not ship. It
+/// equates the roots of two different reconstructions, so a `range.rs` that read the digests in
+/// another order or bagged the peaks differently would break it, and every honest one-element proof
+/// meets its hypothesis.
 pub(crate) fn single_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     leaves: u64,
@@ -200,16 +204,16 @@ where
     }
 }
 
-/// **Range binding.** (Safety.) Two range proofs whose ranges both hold `location`, of the elements
-/// `ea` from location `sa` and `eb` from `sb`, that give different elements there and that
-/// production's `range_root` accepts with the same root yield a collision in the hash. Both proofs
-/// are the adversary's, including the ranges, the leaf counts and the inactive peaks they claim. A
-/// single-element proof is a range proof of one element, so this binds every location a range or
-/// single-element proof opens against every other proof of it. It rules out a server that proves a
-/// range disagreeing with another proof under the same root, against `verify_range_inclusion`
-/// itself. The ranges may start and end anywhere, so the location may sit in different peaks of
-/// different layouts, and a `range_root` that did not tie each element to its position would
-/// break it.
+/// **Two range proofs under one root agree at every shared location, or collide.** (Safety.) Two
+/// range proofs whose ranges both hold `location`, of the elements `ea` from location `sa` and `eb`
+/// from `sb`, that give different elements there and that production's `range_root` accepts with
+/// the same root yield a collision in the hash. Both proofs are the adversary's, including the
+/// ranges, the leaf counts and the inactive peaks they claim. A single-element proof is a range
+/// proof of one element, so this binds every location a range or single-element proof opens against
+/// every other proof of it. It rules out a server that proves a range disagreeing with another
+/// proof under the same root, against `verify_range_inclusion` itself. The ranges may start and end
+/// anywhere, so the location may sit in different peaks of different layouts, and a `range_root`
+/// that did not tie each element to its position would break it.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
@@ -286,17 +290,17 @@ where
     }
 }
 
-/// **Multi-proof binding.** (Safety.) Two multi-proofs that both select `location`, at the index
-/// `ka` of the locations `la` and `kb` of `lb`, `a` of the elements `ea` at the locations `la`
-/// with the digests `da` at the positions `pa`, and `b` likewise, that give different elements
-/// there and that production's `multi_root` accepts with the same root yield a collision in the
-/// hash. Both proofs are the adversary's, including the selected locations and their indices, the
-/// positions, the leaf counts and the inactive peaks they claim. The indices are arbitrary, so the
-/// claim holds whatever `multi_root` does with a location listed twice or out of order. It rules
-/// out a server that proves another element at a location through `verify_multi_inclusion`,
-/// including one proof that lists a location twice with two elements (take `a` and `b` to be the
-/// same proof). The positions are the adversary's, so a `multi_root` that trusted them to place
-/// an element would break it.
+/// **Two multi-proofs under one root agree at every shared location, or collide.** (Safety.) Two
+/// multi-proofs that both select `location`, at the index `ka` of the locations `la` and `kb` of
+/// `lb`, `a` of the elements `ea` at the locations `la` with the digests `da` at the positions
+/// `pa`, and `b` likewise, that give different elements there and that production's `multi_root`
+/// accepts with the same root yield a collision in the hash. Both proofs are the adversary's,
+/// including the selected locations and their indices, the positions, the leaf counts and the
+/// inactive peaks they claim. The indices are arbitrary, so the claim holds whatever `multi_root`
+/// does with a location listed twice or out of order. It rules out a server that proves another
+/// element at a location through `verify_multi_inclusion`, including one proof that lists a
+/// location twice with two elements (take `a` and `b` to be the same proof). The positions are the
+/// adversary's, so a `multi_root` that trusted them to place an element would break it.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
@@ -371,10 +375,11 @@ where
     }
 }
 
-/// **Multi-proof completeness.** (Safety and liveness.) For a structure whose leaf at each location
-/// `i` holds `elements[i]`, every set of locations that `chosen` holds the elements of, strictly
-/// ascending, is accepted by production's `multi_root` with the honest root, when the proof lists
-/// every node of the structure with its honest digest, by position, in ascending order.
+/// **An honest multi-proof is accepted with the honest root.** (Safety and liveness.) For a
+/// structure whose leaf at each location `i` holds `elements[i]`, every set of locations that
+/// `chosen` holds the elements of, strictly ascending, is accepted by production's `multi_root`
+/// with the honest root, when the proof lists every node of the structure with its honest digest,
+/// by position, in ascending order.
 ///
 /// The claim holds for every geometry, but speaks only of those whose nodes have distinct
 /// positions: it sorts the honest nodes by position with `sort_nodes` and returns `true` without a

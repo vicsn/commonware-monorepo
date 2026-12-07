@@ -160,7 +160,7 @@ def formal.model.instance.Native := Unit
 def formal.model.instance.Draw := Std.Usize
 
 /-- [commonware_verification_sake::formal::claims::terms::Collision]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1052:4-1057:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1057:4-1062:5 -/
 structure formal.claims.terms.Collision where
   a : formal.model.terms.Term
   b : formal.model.terms.Term
@@ -313,7 +313,7 @@ inductive formal.model.trace.Action where
 | FinishListen : Std.Usize → Std.Usize → formal.model.trace.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1109:4-1134:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1114:4-1139:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :
