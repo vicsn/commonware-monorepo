@@ -9,10 +9,10 @@
 //!
 //! The file has no imports, so that it compiles unchanged in `verification/coding`.
 
-// Explicit matches and loops keep the code in the subset Aeneas translates.
+// Loops, and explicit matches where an error changes type, keep the code in the subset Aeneas
+// translates.
 #![allow(
     clippy::option_if_let_else,
-    clippy::question_mark,
     clippy::manual_map,
     clippy::needless_range_loop,
     clippy::manual_is_multiple_of,
@@ -237,10 +237,7 @@ pub(crate) fn check<B: Backend>(
     shard_index: u16,
     proof: &B::Proof,
 ) -> Result<Checked<B::Digest, B::Shard>, Error<B::Error>> {
-    match check_metadata(env, total, index, shard, shard_index, proof) {
-        Ok(()) => {}
-        Err(e) => return Err(e),
-    }
+    check_metadata(env, total, index, shard, shard_index, proof)?;
     let digest = env.hash(shard);
     check_digest(env, commitment, index, shard, proof, digest)
 }
@@ -320,14 +317,14 @@ pub(crate) fn encode<B: Backend, P: Payload>(
     let mut chunks = Vec::new();
     let mut i = 0;
     while i < n {
-        match env.prove(&tree, i as u32) {
-            Some(proof) => chunks.push(Chunk {
-                shard: shards[i].clone(),
-                index: i as u16,
-                proof,
-            }),
-            None => return Err(Error::InvalidProof),
-        }
+        let Some(proof) = env.prove(&tree, i as u32) else {
+            return Err(Error::InvalidProof);
+        };
+        chunks.push(Chunk {
+            shard: shards[i].clone(),
+            index: i as u16,
+            proof,
+        });
         i += 1;
     }
     Ok((root, chunks))
@@ -428,10 +425,7 @@ pub(crate) fn extract_data<B: Backend>(
     if canonical_shard_len(data_len, k) != shard_len {
         return Err(Error::Inconsistent);
     }
-    match copy_payload(env, word, k, shard_len, PREFIX + data_len) {
-        Some(data) => Ok(data),
-        None => Err(Error::Inconsistent),
-    }
+    copy_payload(env, word, k, shard_len, PREFIX + data_len).ok_or(Error::Inconsistent)
 }
 
 /// For each position, which of `chunks` holds its shard. Rejects a shard checked against another
@@ -657,10 +651,7 @@ pub(crate) fn decode<B: Backend>(
     if shard_len > MAX_DATA || !codeword_fits(n, shard_len) {
         return Err(Error::InvalidShardSize(shard_len));
     }
-    let slots = match collect(env, total, root, shard_len, chunks) {
-        Ok(slots) => slots,
-        Err(e) => return Err(e),
-    };
+    let slots = collect(env, total, root, shard_len, chunks)?;
     if chunks.len() < k {
         return Err(Error::NotEnoughChunks);
     }
@@ -680,16 +671,8 @@ pub(crate) fn decode<B: Backend>(
     } else {
         reconstruct(env, k, m, chunks, &slots, &provided)
     };
-    let (word, known) = match rebuilt {
-        Ok(rebuilt) => rebuilt,
-        Err(e) => return Err(e),
-    };
-    let data = match extract_data(env, &word, k, shard_len) {
-        Ok(data) => data,
-        Err(e) => return Err(e),
-    };
-    match verify_commitment(env, root, &word, &known) {
-        Ok(()) => Ok(data),
-        Err(e) => Err(e),
-    }
+    let (word, known) = rebuilt?;
+    let data = extract_data(env, &word, k, shard_len)?;
+    verify_commitment(env, root, &word, &known)?;
+    Ok(data)
 }

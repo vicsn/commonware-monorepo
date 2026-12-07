@@ -748,7 +748,9 @@ theorem check_eq (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher
     formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes,
     formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.leaves,
     formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.verify,
-    hf, hlv, hvf, vec_clone']
+    hf, hlv, hvf, vec_clone', core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+    core.convert.FromSame, core.convert.FromSame.from]
   have hl : (alloc.vec.Vec.deref shard).len = alloc.vec.Vec.len shard := by
     simp [alloc.vec.Vec.deref, Slice.len, alloc.vec.Vec.len]
   obtain ⟨z, hz, hzv⟩ := ok_of_spec (UScalar.rem_spec (alloc.vec.Vec.deref shard).len

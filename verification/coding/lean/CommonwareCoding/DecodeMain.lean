@@ -69,28 +69,28 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
   simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq]
   step*
-  · have hr : r = .Ok slots := by assumption
+  · have hr : r = .Ok val := basic.branch_continue cf_post (by assumption)
     rw [hr] at r_post
     obtain ⟨hfine, hnd, hsl⟩ := r_post
     have hnv : n.val = total.val := by rw [n_post]; scalar_tac
     have hkv : k.val = min.val := by rw [k_post]; scalar_tac
-    have hslen : slots.length = total.val := hsl.1
-    have hslen' : slots.val.length = total.val := hsl.1
+    have hslen : val.length = total.val := hsl.1
+    have hslen' : val.val.length = total.val := hsl.1
     have hnkm : n.val = k.val + m.val := by omega
-    have hok : ∀ j (hj : j < slots.length) p, slots.val[j] = some p → p.val < chunks.length := by
+    have hok : ∀ j (hj : j < val.length) p, val.val[j] = some p → p.val < chunks.length := by
       intro j hj p h; obtain ⟨hp, -, -⟩ := (hsl.2 j hj).1 p h; exact hp
     have hfit : n.val * s.len.val ≤ Usize.max / 2 := by rw [← b2_post]; assumption
     have hsmax : s.len.val ≤ 4294967295 := by
       have : ¬ s.len > 4294967295#usize := by assumption
       scalar_tac
-    apply WP.spec_bind (decode_loop_spec hi ci chunks k slots (alloc.vec.Vec.new _) 0#usize
+    apply WP.spec_bind (decode_loop_spec hi ci chunks k val (alloc.vec.Vec.new _) 0#usize
       (by simp only [alloc.vec.Vec.length] at hslen ⊢; omega) (by simp) hok (by simp [prov]))
     intro provided hprov
     refine WP.spec_bind (Pₘ := fun rb => ∀ p, rb = .Ok p → ∃ w ∈ table model,
-      WF w (k.val + m.val) ∧ p.1.val = w ∧ KnownOK chunks.val slots.val (k.val + m.val) w p.2.val) ?_ ?_
+      WF w (k.val + m.val) ∧ p.1.val = w ∧ KnownOK chunks.val val.val (k.val + m.val) w p.2.val) ?_ ?_
     · split
       · rename_i hpk
-        apply WP.spec_mono (reencode_spec hi ci model k m chunks (alloc.vec.Vec.deref slots)
+        apply WP.spec_mono (reencode_spec hi ci model k m chunks (alloc.vec.Vec.deref val)
           (alloc.vec.Vec.deref provided) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by scalar_tac)
           (by simpa using hok) (by
             have := congrArg UScalar.val hpk
@@ -102,11 +102,11 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
         have hpl : provided.length < k.val := by
           have := congrArg List.length hprov
           simp only [List.length_map] at this
-          have h2 := prov_length chunks.val slots.val k.val
+          have h2 := prov_length chunks.val val.val k.val
           have h3 : provided.length ≠ k.val := fun e => hpk (by
             apply UScalar.eq_of_val_eq; simpa [alloc.vec.Vec.len] using e)
           simp only [alloc.vec.Vec.length] at h3 ⊢; omega
-        apply WP.spec_mono (reconstruct_spec hi ci model k m chunks (alloc.vec.Vec.deref slots)
+        apply WP.spec_mono (reconstruct_spec hi ci model k m chunks (alloc.vec.Vec.deref val)
           (alloc.vec.Vec.deref provided) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by scalar_tac)
           (by simpa using hok) (by simpa using hpl) (by simpa using hprov))
         rintro rb ⟨hs1, -⟩ p hp
@@ -122,6 +122,7 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
         have hwl : word.length = k.val + m.val := by
           simp only [alloc.vec.Vec.length]; rw [hp1]; exact hwf.1
         have hwl' : word.val.length = k.val + m.val := hwl
+        simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok]
         apply WP.spec_bind (extract_data_spec hi ci model (alloc.vec.Vec.deref word) k s.len
           (by omega) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by
             have : k.val < n.val := by omega
@@ -132,14 +133,14 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
         | Err e => simp
         | Ok d =>
           have henc := (hr1 d).1 rfl
-          simp only []
+          simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok]
           apply WP.spec_bind (verify_commitment_spec hi ci model f hf bd hbd rt hrt root
             (alloc.vec.Vec.deref word) (alloc.vec.Vec.deref known) (by simp [hkn.1, hwl]))
           rintro r2 ⟨-, hr2⟩
           cases r2 with
           | Err e => simp
           | Ok u =>
-            simp only [WP.spec_ok]
+            simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok, WP.spec_ok]
             intro d' hd'
             injection hd' with hd'; subst hd'
             refine ⟨w, hw, by rw [show total.val = k.val + m.val by omega]; exact hwf, s.len.val, hsmax, by rw [← hnv]; exact hfit, ?_, ?_⟩
@@ -148,7 +149,7 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
             · intro sd hsd
               apply (hr2 sd ?_).1 rfl
               rw [hsd]; simp only [basic.deref_val, hp1]
-              rw [fill_known (hs f) chunks.val slots.val (k.val + m.val) w known.val hkn hdig hwf.1]
+              rw [fill_known (hs f) chunks.val val.val (k.val + m.val) w known.val hkn hdig hwf.1]
 
 end
 end commonware_verification_coding.formal.decodemain

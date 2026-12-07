@@ -31,6 +31,42 @@ abbrev Shard := alloc.vec.Vec Std.U8
 
 namespace basic
 
+/-! What `?` on a `Result` with the same error type does. -/
+@[simp] theorem branch_ok {T E : Type _} (v : T) :
+    core.result.Result.Insts.CoreOpsTry.branch (E := E) (.Ok v) = ok (.Continue v) := rfl
+
+@[simp] theorem branch_err {T E : Type _} (e : E) :
+    core.result.Result.Insts.CoreOpsTry.branch (T := T) (.Err e) = ok (.Break (.Err e)) := rfl
+
+@[simp] theorem from_residual_same {T E : Type _} (e : E) :
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual T
+      (core.convert.FromSame E) (.Err e) = ok (.Err e) := by
+  simp [core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+    core.convert.FromSame, core.convert.FromSame.from]
+
+/-- After `?` continues with `v`, the result was `Ok v`. -/
+theorem branch_continue {T E : Type _} {r : core.result.Result T E}
+    {cf : core.ops.control_flow.ControlFlow (core.result.Result Never E) T} {v : T}
+    (h : match r with
+      | .Ok v => cf = .Continue v
+      | .Err e => cf = .Break (.Err e))
+    (hc : cf = .Continue v) : r = .Ok v := by
+  cases r with
+  | Ok x => subst hc; cases h; rfl
+  | Err e => subst hc; cases h
+
+/-- After `?` breaks, the result was an `Err`. -/
+theorem branch_break {T E : Type _} {r : core.result.Result T E}
+    {cf : core.ops.control_flow.ControlFlow (core.result.Result Never E) T}
+    {res : core.result.Result Never E}
+    (h : match r with
+      | .Ok v => cf = .Continue v
+      | .Err e => cf = .Break (.Err e))
+    (hc : cf = .Break res) : ∃ e, r = .Err e := by
+  cases r with
+  | Ok x => subst hc; cases h
+  | Err e => exact ⟨e, rfl⟩
+
 theorem slice_clone_u8 (s : Slice Std.U8) : Slice.clone core.clone.CloneU8.clone s = ok s := by
   have h := Slice.clone_spec (clone := core.clone.CloneU8.clone) (s := s)
     (by intro x _; simp [core.clone.CloneU8, core.clone.impls.CloneU8.clone, liftFun1])

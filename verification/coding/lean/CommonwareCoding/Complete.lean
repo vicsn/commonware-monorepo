@@ -130,29 +130,29 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
   · exfalso
     have : s.len > 4294967295#usize := by assumption
     scalar_tac
-  · have hr : r = .Ok slots := by assumption
+  · have hr : r = .Ok val := basic.branch_continue cf_post (by assumption)
     rw [hr] at r_post
     obtain ⟨hfine, hnd', hsl⟩ := r_post
     have hnv : n.val = total.val := by rw [n_post]; scalar_tac
     have hkv : k.val = min.val := by rw [k_post]; scalar_tac
-    have hslen' : slots.val.length = total.val := hsl.1
+    have hslen' : val.val.length = total.val := hsl.1
     have hnkm : n.val = k.val + m.val := by omega
-    have hok : ∀ j (hj : j < slots.length) p, slots.val[j] = some p → p.val < chunks.length := by
+    have hok : ∀ j (hj : j < val.length) p, val.val[j] = some p → p.val < chunks.length := by
       intro j hj p h; obtain ⟨hp, -, -⟩ := (hsl.2 j hj).1 p h; exact hp
-    apply WP.spec_bind (decode_loop_spec hi ci chunks k slots (alloc.vec.Vec.new _) 0#usize
-      (by show k.val ≤ slots.val.length; omega) (by simp) hok (by simp [prov]))
+    apply WP.spec_bind (decode_loop_spec hi ci chunks k val (alloc.vec.Vec.new _) 0#usize
+      (by show k.val ≤ val.val.length; omega) (by simp) hok (by simp [prov]))
     intro provided hprov
-    have hagree : Agree chunks.val slots.val (k.val + m.val) w := by
+    have hagree : Agree chunks.val val.val (k.val + m.val) w := by
       intro i hi c hc
       obtain ⟨hcm, hci⟩ := sv_index _ _ _ _ hsl i c hc
       rw [← hci]; exact (hch c hcm).2.2.1
     have hwf' : WF w (k.val + m.val) := by rw [← hnkm, hnv]; exact hwf
     have hmds' : MDS (table model) (k.val + m.val) k.val := by rw [← hnkm, hnv, hkv]; exact hmds
     refine WP.spec_bind (Pₘ := fun rb => ∃ p, rb = .Ok p ∧ p.1.val = w ∧
-      KnownOK chunks.val slots.val (k.val + m.val) w p.2.val) ?_ ?_
+      KnownOK chunks.val val.val (k.val + m.val) w p.2.val) ?_ ?_
     · split
       · rename_i hpk
-        apply WP.spec_mono (reencode_spec hi ci model k m chunks (alloc.vec.Vec.deref slots)
+        apply WP.spec_mono (reencode_spec hi ci model k m chunks (alloc.vec.Vec.deref val)
           (alloc.vec.Vec.deref provided) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega)
           (by scalar_tac) (by simpa using hok) (by
             have := congrArg UScalar.val hpk
@@ -166,20 +166,20 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
         have hpl : provided.length < k.val := by
           have := congrArg List.length hprov
           simp only [List.length_map] at this
-          have h2 := prov_length chunks.val slots.val k.val
+          have h2 := prov_length chunks.val val.val k.val
           have h3 : provided.length ≠ k.val := fun e => hpk (by
             apply UScalar.eq_of_val_eq; simpa [alloc.vec.Vec.len] using e)
           simp only [alloc.vec.Vec.length] at h3 ⊢; omega
-        have hcount : k.val ≤ provided.length + (presR chunks.val slots.val k.val m.val).length := by
+        have hcount : k.val ≤ provided.length + (presR chunks.val val.val k.val m.val).length := by
           have e1 := congrArg List.length hprov
           simp only [List.length_map] at e1
-          have e2 := count_present chunks.val slots.val k.val m.val
-          have e3 := present_eq chunks.val (k.val + m.val) slots.val (by rw [← hnkm, hnv]; exact hsl)
+          have e2 := count_present chunks.val val.val k.val m.val
+          have e3 := present_eq chunks.val (k.val + m.val) val.val (by rw [← hnkm, hnv]; exact hsl)
             hnd (fun c hc => by rw [← hnkm, hnv]; exact (hch c hc).2.1)
           simp only [alloc.vec.Vec.length]
           have : chunks.length = chunks.val.length := rfl
           omega
-        apply WP.spec_mono (reconstruct_spec hi ci model k m chunks (alloc.vec.Vec.deref slots)
+        apply WP.spec_mono (reconstruct_spec hi ci model k m chunks (alloc.vec.Vec.deref val)
           (alloc.vec.Vec.deref provided) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega)
           (by scalar_tac) (by simpa using hok) (by simpa using hpl) (by simpa using hprov))
         rintro rb ⟨hs1, hs2⟩
@@ -189,7 +189,7 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
         exact ⟨p, hp, hp1, by simpa using hkn⟩
     · rintro rb ⟨p, rfl, hp1, hkn⟩
       obtain ⟨word, known⟩ := p
-      simp only [] at hp1 hkn ⊢
+      simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok] at hp1 hkn ⊢
       have hwl' : word.val.length = k.val + m.val := by rw [hp1]; exact hwf'.1
       apply WP.spec_bind (extract_data_spec hi ci model (alloc.vec.Vec.deref word) k s.len
         (by omega) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by
@@ -203,7 +203,7 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
         simp only [basic.deref_val, hp1, hslen, hkv]
         exact henc
       subst hd
-      simp only []
+      simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok]
       apply WP.spec_bind (verify_commitment_spec hi ci model f hf bd hbd rt hrt root
         (alloc.vec.Vec.deref word) (alloc.vec.Vec.deref known) (by simp [hkn.1, hwl']))
       rintro r2 ⟨-, hr2⟩
@@ -212,14 +212,16 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
       have hfill : sd.val = fill (hs f) (alloc.vec.Vec.deref word).val
           (alloc.vec.Vec.deref known).val := by
         rw [hsd]; simp only [basic.deref_val, hp1]
-        rw [fill_known (hs f) chunks.val slots.val (k.val + m.val) w known.val hkn hdig hwf'.1]
+        rw [fill_known (hs f) chunks.val val.val (k.val + m.val) w known.val hkn hdig hwf'.1]
       have hok2 : r2 = .Ok () := (hr2 sd hfill).2 (hroot sd hsd)
       subst hok2
       simp
   · exfalso
-    have hr : r = .Err e := by assumption
-    rw [hr] at r_post
-    apply r_post.1
+    obtain ⟨e, hr⟩ := basic.branch_break cf_post (by assumption)
+    subst hr
+    have hcol : ¬((∀ c ∈ chunks.val, Fine root s.len.val total.val c) ∧
+        (chunks.val.map (fun c => c.index)).Nodup) := (by assumption : _ ∧ _).1
+    apply hcol
     refine ⟨fun c hc => ⟨(hch c hc).1, by rw [hslen]; exact hcw c hc, (hch c hc).2.1⟩, hnd⟩
   · exfalso
     have hb : ¬ b2 = true := by assumption

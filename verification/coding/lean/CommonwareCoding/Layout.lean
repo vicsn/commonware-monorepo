@@ -559,7 +559,7 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal.model.Hash H)
           flat (word.val.take k.val) = layout d.val k.val w.val) ⦄ := by
   have hp : rules.PREFIX.val = 4 := by simp [rules.PREFIX]
   unfold rules.extract_data
-  simp only [rules.widths_are, rules.copy_payload]
+  simp only [rules.widths_are, rules.copy_payload, core.option.Option.ok_or]
   have hlk : k.val ≤ word.val.length := hk
   have hWiff : (∀ (j : ℕ) (hj : j < word.length), 0 ≤ j → j < k.val → (word.val[j]'hj).length = w.val) ↔
       ∀ x ∈ word.val.take k.val, x.length = w.val := by
@@ -616,6 +616,28 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal.model.Hash H)
           have hiw : i14.val = w.val := by
             have h := ‹¬(i14 != w) = true›
             simpa using h)
+        · rw [‹o = some value›] at o_post
+          simp only [copied] at o_post
+          obtain ⟨hdv, hz⟩ := o_post
+          have hdl : value.length = data_len.val := by
+            simp only [alloc.vec.Vec.length]
+            rw [hdv, List.length_drop, List.length_take, hFlen]; omega
+          have hQ : (∀ x ∈ word.val.take k.val, x.length = w.val) ∧ value.length ≤ 4294967295 ∧
+              canon value.length k.val = w.val ∧ 4 + value.length ≤ k.val * w.val ∧
+              flat (word.val.take k.val) = layout value.val k.val w.val := by
+            refine ⟨hW, by omega, by rw [hdl, ← i14_post, hiw], by omega, ?_⟩
+            have hdl' : value.val.length = data_len.val := hdl
+            rw [layout_iff _ _ _ _ hFlen (by omega), h4, hdl', be4_iff _ _ _ _ _ hLt, ← hE]
+            exact ⟨hL.symm, hdv.symm, hz⟩
+          refine ⟨Or.inr ⟨value, rfl⟩, fun d => ⟨fun e => ?_, fun hq => ?_⟩⟩
+          · simp only [core.result.Result.Ok.injEq] at e
+            subst e; exact hQ
+          · obtain ⟨-, hd1, -, hd3, hd4⟩ := hq
+            have hlen := hlenQ d ⟨hd1, hd3, hd4⟩
+            have hv := ((layout_iff _ _ _ _ hFlen hd3).mp hd4).2.1
+            have hlen' : d.val.length = data_len.val := hlen
+            rw [hlen', ← hE, ← hdv] at hv
+            rw [alloc.vec.Vec.ext value d hv]
         · refine ⟨by simp, fun d => ⟨fun e => by simp at e, fun hq => ?_⟩⟩
           obtain ⟨-, hd1, -, hd3, hd4⟩ := hq
           have hlen := hlenQ d ⟨hd1, hd3, hd4⟩
@@ -625,28 +647,6 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal.model.Hash H)
           exfalso; apply o_post
           rw [hE, ← hlen]
           exact hz
-        · rw [‹o = some data›] at o_post
-          simp only [copied] at o_post
-          obtain ⟨hdv, hz⟩ := o_post
-          have hdl : data.length = data_len.val := by
-            simp only [alloc.vec.Vec.length]
-            rw [hdv, List.length_drop, List.length_take, hFlen]; omega
-          have hQ : (∀ x ∈ word.val.take k.val, x.length = w.val) ∧ data.length ≤ 4294967295 ∧
-              canon data.length k.val = w.val ∧ 4 + data.length ≤ k.val * w.val ∧
-              flat (word.val.take k.val) = layout data.val k.val w.val := by
-            refine ⟨hW, by omega, by rw [hdl, ← i14_post, hiw], by omega, ?_⟩
-            have hdl' : data.val.length = data_len.val := hdl
-            rw [layout_iff _ _ _ _ hFlen (by omega), h4, hdl', be4_iff _ _ _ _ _ hLt, ← hE]
-            exact ⟨hL.symm, hdv.symm, hz⟩
-          refine ⟨Or.inr ⟨data, rfl⟩, fun d => ⟨fun e => ?_, fun hq => ?_⟩⟩
-          · simp only [core.result.Result.Ok.injEq] at e
-            subst e; exact hQ
-          · obtain ⟨-, hd1, -, hd3, hd4⟩ := hq
-            have hlen := hlenQ d ⟨hd1, hd3, hd4⟩
-            have hv := ((layout_iff _ _ _ _ hFlen hd3).mp hd4).2.1
-            have hlen' : d.val.length = data_len.val := hlen
-            rw [hlen', ← hE, ← hdv] at hv
-            rw [alloc.vec.Vec.ext data d hv]
   · apply err_spec
     rintro d ⟨hd, -⟩
     exact ‹¬b = true› (b_post.mpr (hWiff.mpr hd))

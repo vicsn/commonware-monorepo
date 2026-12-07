@@ -259,7 +259,7 @@ theorem decode_tot (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tota
   simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq]
   step*
-  have hr : r = .Ok slots := by assumption
+  have hr : r = .Ok val := basic.branch_continue cf_post (by assumption)
   rw [hr] at r_post
   obtain ⟨hfine, hnd, hsl⟩ := r_post
   have hne : 0 < chunks.val.length := by
@@ -272,20 +272,20 @@ theorem decode_tot (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tota
     rw [← this]; exact hfine
   have hnv : n.val = total.val := by rw [n_post]; scalar_tac
   have hkv : k.val = min.val := by rw [k_post]; scalar_tac
-  have hslen : slots.length = total.val := hsl.1
-  have hslen' : slots.val.length = total.val := hsl.1
+  have hslen : val.length = total.val := hsl.1
+  have hslen' : val.val.length = total.val := hsl.1
   have hnkm : n.val = k.val + m.val := by omega
-  have hok : ∀ j (hj : j < slots.length) p, slots.val[j] = some p → p.val < chunks.length := by
+  have hok : ∀ j (hj : j < val.length) p, val.val[j] = some p → p.val < chunks.length := by
     intro j hj p h; obtain ⟨hp, -, -⟩ := (hsl.2 j hj).1 p h; exact hp
   have hfit : n.val * s.len.val ≤ Usize.max / 2 := by rwa [← b2_post]
-  apply WP.spec_bind (decode_loop_spec hi ci chunks k slots (alloc.vec.Vec.new _) 0#usize
+  apply WP.spec_bind (decode_loop_spec hi ci chunks k val (alloc.vec.Vec.new _) 0#usize
     (by simp only [alloc.vec.Vec.length] at hslen ⊢; omega) (by simp) hok (by simp [prov]))
   intro provided hprov
   refine WP.spec_bind (Pₘ := fun rb => ∀ p, rb = .Ok p → ∃ w ∈ table model,
-    WF w (k.val + m.val) ∧ p.1.val = w ∧ KnownOK chunks.val slots.val (k.val + m.val) w p.2.val) ?_ ?_
+    WF w (k.val + m.val) ∧ p.1.val = w ∧ KnownOK chunks.val val.val (k.val + m.val) w p.2.val) ?_ ?_
   · split
     · rename_i hpk
-      apply WP.spec_mono (reencode_spec hi ci model k m chunks (alloc.vec.Vec.deref slots)
+      apply WP.spec_mono (reencode_spec hi ci model k m chunks (alloc.vec.Vec.deref val)
         (alloc.vec.Vec.deref provided) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by scalar_tac)
         (by simpa using hok) (by
           have := congrArg UScalar.val hpk
@@ -297,11 +297,11 @@ theorem decode_tot (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tota
       have hpl : provided.length < k.val := by
         have := congrArg List.length hprov
         simp only [List.length_map] at this
-        have h2 := prov_length chunks.val slots.val k.val
+        have h2 := prov_length chunks.val val.val k.val
         have h3 : provided.length ≠ k.val := fun e => hpk (by
           apply UScalar.eq_of_val_eq; simpa [alloc.vec.Vec.len] using e)
         simp only [alloc.vec.Vec.length] at h3 ⊢; omega
-      apply WP.spec_mono (reconstruct_spec hi ci model k m chunks (alloc.vec.Vec.deref slots)
+      apply WP.spec_mono (reconstruct_spec hi ci model k m chunks (alloc.vec.Vec.deref val)
         (alloc.vec.Vec.deref provided) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by scalar_tac)
         (by simpa using hok) (by simpa using hpl) (by simpa using hprov))
       rintro rb ⟨hs1, -⟩ p hp
@@ -313,7 +313,7 @@ theorem decode_tot (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tota
     | Ok p =>
       obtain ⟨w, hw, hwf, hp1, hkn⟩ := hrb p rfl
       obtain ⟨word, known⟩ := p
-      simp only [] at hp1 hkn ⊢
+      simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok] at hp1 hkn ⊢
       have hwl : word.length = k.val + m.val := by
         simp only [alloc.vec.Vec.length]; rw [hp1]; exact hwf.1
       have hwl' : word.val.length = k.val + m.val := hwl
@@ -326,14 +326,14 @@ theorem decode_tot (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tota
       cases r1 with
       | Err e => simp
       | Ok d =>
-        simp only []
+        simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok]
         apply WP.spec_bind (verify_commitment_spec hi ci model f hf bd hbd rt hrt root
           (alloc.vec.Vec.deref word) (alloc.vec.Vec.deref known) (by simp [hkn.1, hwl]))
         rintro r2 -
         cases r2 with
         | Err e => simp
         | Ok u =>
-          simp only [WP.spec_ok]
+          simp only [basic.branch_ok, Std.bind_ok, bind_tc_ok, WP.spec_ok]
           intro h; exact absurd hG h
 /-- Past `collect`, decode reads the shards only through `sv`, which a permutation keeps. -/
 theorem decode_eq (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < total.val)
@@ -387,7 +387,7 @@ theorem decode_eq (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < total
   | Ok s' =>
   have hi0 : L.index_usize 0#usize = ok L.val[0] := by simpa using slice_index_ok L 0#usize (by simpa using hne)
   have hi0' : L'.index_usize 0#usize = ok L'.val[0] := by simpa using slice_index_ok L' 0#usize (by simpa using hne')
-  simp only [he L hne, he L' hne', Bool.false_eq_true, ite_false, hi0, hi0', hby, hW, hWd, hr, hr', hlen, bind_tc_ok, bind_ok]
+  simp only [he L hne, he L' hne', Bool.false_eq_true, ite_false, hi0, hi0', hby, hW, hWd, hr, hr', hlen, basic.branch_ok, bind_tc_ok, bind_ok]
   obtain ⟨-, -, hsl⟩ := hrp
   obtain ⟨-, -, hsl'⟩ := hrp'
   have hlt : ∀ c ∈ L.val, c.index.val < total.val := fun c hc => (hfine c hc).2.2
