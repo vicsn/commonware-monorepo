@@ -510,22 +510,26 @@ def engine.field.mul16
   (lut : Array (Array Std.U16 16#usize) 4#usize) (lo : Std.U8) (hi : Std.U8) :
   RustM Std.U16
   := do
+  massert (0#usize < 4#usize)
   let i ← lift (lo &&& 15#u8)
-  let i1 ← lift (UScalar.cast .Usize i)
+  let i1 ← lift (core.convert.num.FromUsizeU8.from i)
   let a ← Array.index_usize lut 0#usize
   let i2 ← Array.index_usize a i1
+  massert (1#usize < 4#usize)
   let i3 ← lo >>> 4#i32
-  let i4 ← lift (UScalar.cast .Usize i3)
+  let i4 ← lift (core.convert.num.FromUsizeU8.from i3)
   let a1 ← Array.index_usize lut 1#usize
   let i5 ← Array.index_usize a1 i4
   let i6 ← lift (i2 ^^^ i5)
+  massert (2#usize < 4#usize)
   let i7 ← lift (hi &&& 15#u8)
-  let i8 ← lift (UScalar.cast .Usize i7)
+  let i8 ← lift (core.convert.num.FromUsizeU8.from i7)
   let a2 ← Array.index_usize lut 2#usize
   let i9 ← Array.index_usize a2 i8
   let i10 ← lift (i6 ^^^ i9)
+  massert (3#usize < 4#usize)
   let i11 ← hi >>> 4#i32
-  let i12 ← lift (UScalar.cast .Usize i11)
+  let i12 ← lift (core.convert.num.FromUsizeU8.from i11)
   let a3 ← Array.index_usize lut 3#usize
   let i13 ← Array.index_usize a3 i12
   ok (i10 ^^^ i13)
@@ -611,39 +615,44 @@ def formal.claims.mul16_is_mul
 def engine.field.SHARD_CHUNK_BYTES : Std.Usize := 64#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_chunk]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 190:4-195:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 191:4-195:5 -/
 @[rust_loop]
 def engine.field.mul16_chunk_loop
-  (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize)
-  (i : Std.Usize) :
-  RustM (Array Std.U8 64#usize)
+  (iter : core.ops.range.Range Std.Usize)
+  (lut : Array (Array Std.U16 16#usize) 4#usize) (x_lo : Slice Std.U8)
+  (x_hi : Slice Std.U8) :
+  RustM ((Slice Std.U8) × (Slice Std.U8))
   := do
-  let i1 ← engine.field.SHARD_CHUNK_BYTES / 2#usize
-  if i < i1
-  then
-    let i2 ← Array.index_usize x i
-    let i3 ← i + i1
-    let i4 ← Array.index_usize x i3
-    let prod ← engine.field.mul16 lut i2 i4
-    let i5 ← lift (UScalar.cast .U8 prod)
-    let x1 ← Array.update x i i5
-    let i6 ← prod >>> 8#i32
-    let i7 ← i + i1
-    let i8 ← lift (UScalar.cast .U8 i6)
-    let a ← Array.update x1 i7 i8
-    let i9 ← i + 1#usize
-    engine.field.mul16_chunk_loop lut a i9
-  else ok x
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (x_lo, x_hi)
+  | some i =>
+    let i1 ← Slice.index_usize x_lo i
+    let i2 ← Slice.index_usize x_hi i
+    let prod ← engine.field.mul16 lut i1 i2
+    let i3 ← lift (UScalar.cast .U8 prod)
+    let s ← Slice.update x_lo i i3
+    let i4 ← prod >>> 8#i32
+    let i5 ← lift (UScalar.cast .U8 i4)
+    let s1 ← Slice.update x_hi i i5
+    engine.field.mul16_chunk_loop iter1 lut s s1
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_chunk]:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 188:0-196:1 -/
-@[reducible]
 def engine.field.mul16_chunk
   (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize) :
   RustM (Array Std.U8 64#usize)
   := do
-  engine.field.mul16_chunk_loop lut x 0#usize
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut x)
+  let i ← engine.field.SHARD_CHUNK_BYTES / 2#usize
+  let ((x_lo, x_hi), split_at_mut_back) ← core.slice.Slice.split_at_mut s i
+  let (x_lo1, x_hi1) ←
+    engine.field.mul16_chunk_loop { start := 0#usize, «end» := i } lut x_lo
+      x_hi
+  let s1 := split_at_mut_back (x_lo1, x_hi1)
+  ok (to_slice_mut_back s1)
 
 /-- [commonware_verification_reed_solomon::formal::model::reference::element]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 65:0-67:1
@@ -679,44 +688,51 @@ def formal.claims.chunk_mul_is_elementwise
     ok (i2 = i4)
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_add_chunk]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 207:4-212:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 209:4-213:5 -/
 @[rust_loop]
 def engine.field.mul16_add_chunk_loop
-  (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize)
-  (y : Array Std.U8 64#usize) (i : Std.Usize) :
-  RustM (Array Std.U8 64#usize)
+  (iter : core.ops.range.Range Std.Usize)
+  (lut : Array (Array Std.U16 16#usize) 4#usize) (x_lo : Slice Std.U8)
+  (x_hi : Slice Std.U8) (y_lo : Slice Std.U8) (y_hi : Slice Std.U8) :
+  RustM ((Slice Std.U8) × (Slice Std.U8))
   := do
-  let i1 ← engine.field.SHARD_CHUNK_BYTES / 2#usize
-  if i < i1
-  then
-    let i2 ← Array.index_usize y i
-    let i3 ← i + i1
-    let i4 ← Array.index_usize y i3
-    let prod ← engine.field.mul16 lut i2 i4
-    let i5 ← lift (UScalar.cast .U8 prod)
-    let i6 ← Array.index_usize x i
-    let i7 ← lift (i6 ^^^ i5)
-    let x1 ← Array.update x i i7
-    let i8 ← prod >>> 8#i32
-    let i9 ← lift (UScalar.cast .U8 i8)
-    let i10 ← i + i1
-    let i11 ← Array.index_usize x1 i10
-    let i12 ← lift (i11 ^^^ i9)
-    let a ← Array.update x1 i10 i12
-    let i13 ← i + 1#usize
-    engine.field.mul16_add_chunk_loop lut a y i13
-  else ok x
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (x_lo, x_hi)
+  | some i =>
+    let i1 ← Slice.index_usize y_lo i
+    let i2 ← Slice.index_usize y_hi i
+    let prod ← engine.field.mul16 lut i1 i2
+    let i3 ← lift (UScalar.cast .U8 prod)
+    let i4 ← Slice.index_usize x_lo i
+    let i5 ← lift (i4 ^^^ i3)
+    let s ← Slice.update x_lo i i5
+    let i6 ← prod >>> 8#i32
+    let i7 ← lift (UScalar.cast .U8 i6)
+    let i8 ← Slice.index_usize x_hi i
+    let i9 ← lift (i8 ^^^ i7)
+    let s1 ← Slice.update x_hi i i9
+    engine.field.mul16_add_chunk_loop iter1 lut s s1 y_lo y_hi
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_add_chunk]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 201:0-213:1 -/
-@[reducible]
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 201:0-214:1 -/
 def engine.field.mul16_add_chunk
   (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize)
   (y : Array Std.U8 64#usize) :
   RustM (Array Std.U8 64#usize)
   := do
-  engine.field.mul16_add_chunk_loop lut x y 0#usize
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut x)
+  let i ← engine.field.SHARD_CHUNK_BYTES / 2#usize
+  let ((x_lo, x_hi), split_at_mut_back) ← core.slice.Slice.split_at_mut s i
+  let s1 ← lift (Array.to_slice y)
+  let (y_lo, y_hi) ← core.slice.Slice.split_at s1 i
+  let (x_lo1, x_hi1) ←
+    engine.field.mul16_add_chunk_loop { start := 0#usize, «end» := i } lut
+      x_lo x_hi y_lo y_hi
+  let s2 := split_at_mut_back (x_lo1, x_hi1)
+  ok (to_slice_mut_back s2)
 
 /-- [commonware_verification_reed_solomon::formal::claims::chunk_mul_add_is_elementwise]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 224:0-240:1
@@ -801,7 +817,7 @@ def formal.claims.subspace_polynomial_is_shift
     ok (i = i1)
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 261:4-265:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 262:4-266:5 -/
 @[rust_loop]
 def engine.field.fill_skew_logarithms_loop
   (skew : Array Std.U16 65535#usize) (log : Array Std.U16 65536#usize)
@@ -821,7 +837,7 @@ def engine.field.fill_skew_logarithms_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 259:0-266:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 260:0-267:1 -/
 @[reducible]
 def engine.field.fill_skew_logarithms
   (skew : Array Std.U16 65535#usize) (log : Array Std.U16 65536#usize) :
@@ -830,7 +846,7 @@ def engine.field.fill_skew_logarithms
   engine.field.fill_skew_logarithms_loop skew log 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::advance_skew_basis]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 251:4-255:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 252:4-256:5 -/
 @[rust_loop]
 def engine.field.advance_skew_basis_loop
   (basis : Array Std.U16 15#usize) (m : Std.Usize)
@@ -855,7 +871,7 @@ def engine.field.advance_skew_basis_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::advance_skew_basis]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 246:0-256:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 247:0-257:1 -/
 def engine.field.advance_skew_basis
   (basis : Array Std.U16 15#usize) (m : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
@@ -874,7 +890,7 @@ def engine.field.advance_skew_basis
   engine.field.advance_skew_basis_loop a m exp log i7
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_layer]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 236:8-239:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 237:8-240:9 -/
 @[rust_loop]
 def engine.field.fill_skew_layer_loop0_loop0
   (skew : Array Std.U16 65535#usize) (basis : Array Std.U16 15#usize)
@@ -894,7 +910,7 @@ def engine.field.fill_skew_layer_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_layer]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 233:4-241:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 234:4-242:5 -/
 @[rust_loop]
 def engine.field.fill_skew_layer_loop0
   (skew : Array Std.U16 65535#usize) (basis : Array Std.U16 15#usize)
@@ -916,7 +932,7 @@ def engine.field.fill_skew_layer_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_layer]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 227:0-242:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 228:0-243:1 -/
 def engine.field.fill_skew_layer
   (skew : Array Std.U16 65535#usize) (basis : Array Std.U16 15#usize)
   (m : Std.Usize) :
@@ -930,7 +946,7 @@ def engine.field.fill_skew_layer
   engine.field.fill_skew_layer_loop0 a basis m step m
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_basis]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 219:4-222:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 220:4-223:5 -/
 @[rust_loop]
 def engine.field.fill_skew_basis_loop
   (basis : Array Std.U16 15#usize) (i : Std.Usize) :
@@ -947,14 +963,14 @@ def engine.field.fill_skew_basis_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_basis]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 217:0-223:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 218:0-224:1 -/
 @[reducible]
 def engine.field.fill_skew_basis
   (basis : Array Std.U16 15#usize) : RustM (Array Std.U16 15#usize) := do
   engine.field.fill_skew_basis_loop basis 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 277:4-281:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 278:4-282:5 -/
 @[rust_loop]
 def engine.field.fill_skew_loop
   (skew : Array Std.U16 65535#usize) (exp : Array Std.U16 65536#usize)
@@ -973,7 +989,7 @@ def engine.field.fill_skew_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 272:0-284:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 273:0-285:1 -/
 def engine.field.fill_skew
   (skew : Array Std.U16 65535#usize) (exp : Array Std.U16 65536#usize)
   (log : Array Std.U16 65536#usize) :

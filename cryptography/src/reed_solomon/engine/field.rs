@@ -176,39 +176,40 @@ pub(crate) const fn fill_mul16_entry(lut: &mut Mul16Entry, log_m: GfElement, exp
 /// Multiplies the element with low byte `lo` and high byte `hi` by the multiplier of `lut`,
 /// with one lookup per nibble.
 #[inline(always)]
-pub(crate) const fn mul16(lut: &Mul16Entry, lo: u8, hi: u8) -> GfElement {
-    lut[0][(lo & 15) as usize]
-        ^ lut[1][(lo >> 4) as usize]
-        ^ lut[2][(hi & 15) as usize]
-        ^ lut[3][(hi >> 4) as usize]
+pub(crate) fn mul16(lut: &Mul16Entry, lo: u8, hi: u8) -> GfElement {
+    lut[0][usize::from(lo & 15)]
+        ^ lut[1][usize::from(lo >> 4)]
+        ^ lut[2][usize::from(hi & 15)]
+        ^ lut[3][usize::from(hi >> 4)]
 }
 
 /// Multiplies every element of the chunk `x` by the multiplier of `lut`.
 #[inline(always)]
-pub(crate) const fn mul16_chunk(lut: &Mul16Entry, x: &mut [u8; SHARD_CHUNK_BYTES]) {
-    let mut i = 0;
-    while i < SHARD_CHUNK_BYTES / 2 {
-        let prod = mul16(lut, x[i], x[i + SHARD_CHUNK_BYTES / 2]);
-        x[i] = prod as u8;
-        x[i + SHARD_CHUNK_BYTES / 2] = (prod >> 8) as u8;
-        i += 1;
+pub(crate) fn mul16_chunk(lut: &Mul16Entry, x: &mut [u8; SHARD_CHUNK_BYTES]) {
+    let (x_lo, x_hi) = x.split_at_mut(SHARD_CHUNK_BYTES / 2);
+
+    for i in 0..SHARD_CHUNK_BYTES / 2 {
+        let prod = mul16(lut, x_lo[i], x_hi[i]);
+        x_lo[i] = prod as u8;
+        x_hi[i] = (prod >> 8) as u8;
     }
 }
 
 /// Adds to every element of the chunk `x` the product of the element of `y` at the same position
 /// and the multiplier of `lut`.
 #[inline(always)]
-pub(crate) const fn mul16_add_chunk(
+pub(crate) fn mul16_add_chunk(
     lut: &Mul16Entry,
     x: &mut [u8; SHARD_CHUNK_BYTES],
     y: &[u8; SHARD_CHUNK_BYTES],
 ) {
-    let mut i = 0;
-    while i < SHARD_CHUNK_BYTES / 2 {
-        let prod = mul16(lut, y[i], y[i + SHARD_CHUNK_BYTES / 2]);
-        x[i] ^= prod as u8;
-        x[i + SHARD_CHUNK_BYTES / 2] ^= (prod >> 8) as u8;
-        i += 1;
+    let (x_lo, x_hi) = x.split_at_mut(SHARD_CHUNK_BYTES / 2);
+    let (y_lo, y_hi) = y.split_at(SHARD_CHUNK_BYTES / 2);
+
+    for i in 0..SHARD_CHUNK_BYTES / 2 {
+        let prod = mul16(lut, y_lo[i], y_hi[i]);
+        x_lo[i] ^= prod as u8;
+        x_hi[i] ^= (prod >> 8) as u8;
     }
 }
 

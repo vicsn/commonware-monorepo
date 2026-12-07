@@ -155,6 +155,10 @@ decreasing_by all_goals scalar_decr_tac
   unfold formal.harness.mul16_entry engine.field.fill_mul16_entry
   exact fill_mul16_entry_loop.spec _ log_m t.exp t.log 0#usize h (by simp) (by simp)
 
+@[step] theorem from_usize_u8.spec (x : Std.U8) :
+    lift (core.convert.num.FromUsizeU8.from x) ⦃ r => r.val = x.val ⦄ := by
+  simp [lift, core.convert.num.FromUsizeU8.from_val_eq]
+
 @[step] theorem mul16.spec (lut : Lut) (lo hi : Std.U8) (n : Nat) (h : LutSpec lut n) :
     engine.field.mul16 lut lo hi ⦃ r => r.val = fmul (lo.val + 256 * hi.val) n ⦄ := by
   unfold engine.field.mul16
@@ -162,15 +166,15 @@ decreasing_by all_goals scalar_decr_tac
   have hlo : lo.val < 256 := by scalar_tac
   have hhi : hi.val < 256 := by scalar_tac
   have n0 : i1.val = lo.val % 16 := by
-    rw [i1_post, U8.cast_Usize_val_eq, i_post, UScalar.val_and]
+    rw [i1_post, i_post, UScalar.val_and]
     exact Nat.and_two_pow_sub_one_eq_mod _ 4
   have n1 : i4.val = lo.val / 16 := by
-    rw [i4_post, U8.cast_Usize_val_eq, i3_post, Nat.shiftRight_eq_div_pow]
+    rw [i4_post, i3_post, Nat.shiftRight_eq_div_pow]
   have n2 : i8.val = hi.val % 16 := by
-    rw [i8_post, U8.cast_Usize_val_eq, i7_post, UScalar.val_and]
+    rw [i8_post, i7_post, UScalar.val_and]
     exact Nat.and_two_pow_sub_one_eq_mod _ 4
   have n3 : i12.val = hi.val / 16 := by
-    rw [i12_post, U8.cast_Usize_val_eq, i11_post, Nat.shiftRight_eq_div_pow]
+    rw [i12_post, i11_post, Nat.shiftRight_eq_div_pow]
   have v0 : i2.val = fmul (lo.val % 16) n := by
     subst i2_post a_post
     rw [ent_eq, n0]; exact (h _ (by omega)).1
