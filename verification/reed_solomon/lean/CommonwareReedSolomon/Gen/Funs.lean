@@ -1340,7 +1340,7 @@ def formal.model.reference.indicator
   formal.model.reference.indicator_loop erased truncated_size data 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 140:4-143:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 131:4-134:5 -/
 @[rust_loop]
 def engine.fwht.rotate_entries_loop
   (kernel : Slice Std.U16) (shift : Std.U32) (i : Std.Usize) :
@@ -1358,37 +1358,11 @@ def engine.fwht.rotate_entries_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 138:0-144:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 129:0-135:1 -/
 @[reducible]
 def engine.fwht.rotate_entries
   (kernel : Slice Std.U16) (shift : Std.U32) : RustM (Slice Std.U16) := do
   engine.fwht.rotate_entries_loop kernel shift 0#usize
-
-/-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 131:4-134:5 -/
-@[rust_loop]
-def engine.fwht.copy_logarithms_loop
-  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) (i : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  let i1 := Slice.len kernel
-  if i < i1
-  then
-    let i2 ← Array.index_usize log i
-    let s ← Slice.update kernel i i2
-    let i3 ← i + 1#usize
-    engine.fwht.copy_logarithms_loop s log i3
-  else ok kernel
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 129:0-135:1 -/
-@[reducible]
-def engine.fwht.copy_logarithms
-  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
-  RustM (Slice Std.U16)
-  := do
-  engine.fwht.copy_logarithms_loop kernel log 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::log2]: loop 0:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 121:4-124:5 -/
@@ -1410,19 +1384,24 @@ def engine.fwht.log2 (n : Std.Usize) : RustM Std.U32 := do
   engine.fwht.log2_loop 0#u32 n
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fill_log_walsh]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 158:0-167:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 149:0-158:1 -/
 def engine.fwht.fill_log_walsh
   (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
   RustM (Slice Std.U16)
   := do
-  let kernel1 ← engine.fwht.copy_logarithms kernel log
+  let i := Slice.len kernel
+  let s ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U16)) log
+      { «end» := i }
+  let kernel1 ← core.slice.Slice.copy_from_slice core.marker.CopyU16 kernel s
   let kernel2 ← Slice.update kernel1 0#usize 0#u16
-  let i := Slice.len kernel2
-  let kernel3 ← engine.fwht.fwht kernel2 i
-  let i1 := Slice.len kernel3
-  let shift ← engine.fwht.log2 i1
-  let i2 ← lift (UScalar.cast .U32 engine.field.GF_BITS)
-  if shift < i2
+  let i1 := Slice.len kernel2
+  let kernel3 ← engine.fwht.fwht kernel2 i1
+  let i2 := Slice.len kernel3
+  let shift ← engine.fwht.log2 i2
+  let i3 ← lift (UScalar.cast .U32 engine.field.GF_BITS)
+  if shift < i3
   then engine.fwht.rotate_entries kernel3 shift
   else ok kernel3
 

@@ -54,7 +54,7 @@ benches sampled, at 1024-byte and at 64-byte shards.
 
 Claims added: `convolve_sums_logarithms` (P13) and `locator_multiplies` (P16), proved in
 `Fwht.lean`. The bodies of `initialize_log_walsh` and `initialize_short_log_walsh` moved to
-`engine/fwht.rs` as `fill_log_walsh` (helpers `copy_logarithms`, `rotate_entries`, `log2`),
+`engine/fwht.rs` as `fill_log_walsh` (helpers `rotate_entries` and `log2`),
 which `tables.rs` calls behind its statics. Reference functions `indicator`, `logarithm_sum`
 and `locator_product`; harness `log_walsh`. Program specifications in `Fwht.lean`:
 `transform.spec_schedule` and `transform.spec` (`fwht` is `walsh.fwhtFrom`, and `walsh.wht`

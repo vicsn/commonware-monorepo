@@ -781,33 +781,6 @@ theorem log2_loop.spec (e : Nat) (shift : Std.U32) (rest : Std.Usize) (hr : rest
 termination_by e
 decreasing_by omega
 
-theorem copy_logarithms_loop.spec (L : Nat) (kernel : Slice Std.U16) (log : Table)
-    (i : Std.Usize) (hL : kernel.val.length = L) (hlen : L ≤ 65536) (hi : i.val ≤ L)
-    (hinv : ∀ j < i.val, sget kernel j = get log j) :
-    engine.fwht.copy_logarithms_loop kernel log i ⦃ res =>
-      res.val.length = L ∧ ∀ j < L, sget res j = get log j ⦄ := by
-  unfold engine.fwht.copy_logarithms_loop
-  simp only []
-  split
-  · rename_i hlt
-    have hlt' : i.val < L := by scalar_tac
-    step as ⟨i2, hi2⟩
-    step as ⟨s, hs⟩
-    step as ⟨i3, hi3⟩
-    refine copy_logarithms_loop.spec L s log i3 (by rw [hs, length_set, hL]) hlen (by omega) ?_
-    intro j hj
-    rw [hs, sget_set _ _ _ _ (by omega)]
-    by_cases c : j = i.val
-    · rw [ifp c, hi2, get_index log i (by scalar_tac), c]
-    · rw [ifn c]
-      exact hinv j (by omega)
-  · rename_i hlt
-    have hlt' : L ≤ i.val := by scalar_tac
-    simp only [WP.spec_ok]
-    exact ⟨hL, fun j hj => hinv j (by omega)⟩
-termination_by L - i.val
-decreasing_by scalar_decr_tac
-
 /-- `rotate_right` by `s` places divides by `2^s` modulo 65535. -/
 theorem rotate_cast (x : Std.U16) (s : Std.U32) (hs : s.val < 16) :
     ((core.num.U16.rotate_right x s).val : Z) = 2 ^ (16 - s.val) * (x.val : Z) :=
@@ -862,8 +835,15 @@ with zero at zero, divided by `2^k` modulo 65535. -/
   simp only [engine.field.GF_BITS]
   have h1 := two_pow_le k k (Nat.le_refl _) hk
   have hpos : 0 < 2 ^ k := Nat.two_pow_pos k
-  step with copy_logarithms_loop.spec (2 ^ k) kernel log 0#usize hL h1.2 (by simp) (by simp)
-    as ⟨kernel1, hl1, hk1⟩
+  step as ⟨src, hsrc, hsrcl⟩
+  step as ⟨kernel1, hk1⟩
+  have hl1 : kernel1.val.length = 2 ^ k := by
+    rw [hk1]; simp only [Slice.length, Slice.len_val] at hsrcl; omega
+  have hk1' : ∀ j < 2 ^ k, sget kernel1 j = get log j := by
+    intro j hj
+    unfold sget tables.get
+    rw [hk1, hsrc, List.getElem!_slice _ _ _ _ (by simp; omega)]
+    simp [Array.to_slice]
   step as ⟨kernel2, hk2⟩
   have hl2 : kernel2.val.length = 2 ^ k := by rw [hk2, length_set, hl1]
   have hz2 : ∀ j < 2 ^ k, zf kernel2 j = logZ log j := by
@@ -875,7 +855,7 @@ with zero at zero, divided by `2^k` modulo 65535. -/
       rfl
     · rw [ifn c, ifn (by simpa using c)]
       unfold zf
-      rw [hk1 j hj]
+      rw [hk1' j hj]
   step with transform.spec k kernel2 (Slice.len kernel2) hk hl2 (by simp; omega)
     (by intro j h1 h2; simp at h1; omega) as ⟨kernel3, hl3, hk3⟩
   have hz3 : ∀ j < 2 ^ k, zf kernel3 j = wht k (logZ log) j := by

@@ -125,15 +125,6 @@ const fn log2(n: usize) -> u32 {
     shift
 }
 
-/// Copies the first `kernel.len()` entries of `log` to `kernel`.
-const fn copy_logarithms(kernel: &mut [GfElement], log: &Log) {
-    let mut i = 0;
-    while i < kernel.len() {
-        kernel[i] = log[i];
-        i += 1;
-    }
-}
-
 /// Rotates every entry of `kernel` right by `shift` bits.
 const fn rotate_entries(kernel: &mut [GfElement], shift: u32) {
     let mut i = 0;
@@ -156,7 +147,7 @@ const fn rotate_entries(kernel: &mut [GfElement], shift: u32) {
 ///
 /// If `kernel.len()` is not a power of two no larger than `GF_ORDER`.
 pub(crate) fn fill_log_walsh(kernel: &mut [GfElement], log: &Log) {
-    copy_logarithms(kernel, log);
+    kernel.copy_from_slice(&log[..kernel.len()]);
     kernel[0] = 0;
     fwht(kernel, kernel.len());
 
