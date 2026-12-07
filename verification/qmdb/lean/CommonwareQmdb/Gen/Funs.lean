@@ -1475,7 +1475,7 @@ def ordered.formal.harness.excluded_by
     ordered.formal.harness.Bytes.Insts.CoreCmpPartialOrdBytes b b1 query
 
 /-- [commonware_verification_qmdb::ordered::successor::next_index]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/successor.rs', lines 24:4-31:5 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/successor.rs', lines 22:4-29:5 -/
 @[rust_loop]
 def ordered.successor.next_index_loop
   {K : Type _} (corecmpPartialOrdInst : core.cmp.PartialOrd K K) (key : K)
@@ -1499,19 +1499,19 @@ def ordered.successor.next_index_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::ordered::successor::next_index]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/successor.rs', lines 16:0-33:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/successor.rs', lines 14:0-31:1 -/
 def ordered.successor.next_index
   {K : Type _} (corecmpPartialOrdInst : core.cmp.PartialOrd K K) (key : K)
   (keys : Slice K) :
   RustM Std.Usize
   := do
-  let i := Slice.len keys
-  massert (¬ (i = 0#usize))
+  let b ← core.slice.Slice.is_empty keys
+  massert (¬ b)
   let hi := Slice.len keys
   let lo ←
     ordered.successor.next_index_loop corecmpPartialOrdInst key keys 0#usize hi
-  let i1 := Slice.len keys
-  if lo < i1
+  let i := Slice.len keys
+  if lo < i
   then ok lo
   else ok 0#usize
 

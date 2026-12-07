@@ -11,10 +11,8 @@
 /// # Panics
 ///
 /// Panics if `keys` is empty.
-// Aeneas has no model for `is_empty`.
-#[allow(clippy::len_zero)]
 pub(crate) fn next_index<K: PartialOrd>(key: &K, keys: &[K]) -> usize {
-    if keys.len() == 0 {
+    if keys.is_empty() {
         panic!("possible_next should not be empty");
     }
     // Binary search for the first key above `key`: every key below `lo` is at most `key`, and
