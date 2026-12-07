@@ -13,7 +13,7 @@
     clippy::len_zero
 )]
 
-use super::{
+use super::super::{
     super::proof::{
         element::{Nodes, Peak, fold_peaks, opened_peaks},
         multi::{Multi, child, digests_equal, multi_list, split, witness},

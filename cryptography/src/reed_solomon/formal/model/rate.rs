@@ -6,7 +6,7 @@
 //! schedules do to these. That step is not proved.
 
 use super::{
-    super::{
+    super::super::{
         engine::{
             field::{GfElement, Skew, mul},
             fwht,
@@ -14,7 +14,7 @@ use super::{
         },
         rate::schedule::{Received, Work, indicator_high, indicator_low, negate_logs},
     },
-    model::Elements,
+    elements::Elements,
 };
 
 /// Shards of one element each, with the skew table that the transforms read.

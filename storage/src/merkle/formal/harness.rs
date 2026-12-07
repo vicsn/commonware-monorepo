@@ -1,6 +1,11 @@
 //! Runs production's code for the claims in [`super::claims`]: an implementation of [`Nodes`]
 //! with production's single-element layout, and production's `reconstruct` on one peak. The
 //! claims hold for every implementation of [`Nodes`], so these need little review.
+//!
+//! [`extract`] holds the searches that find the collisions the claims report.
+
+#[path = "harness/extract.rs"]
+pub(crate) mod extract;
 
 use super::super::proof::{
     element::{Error, Layout, Nodes, Peak, reconstruct},

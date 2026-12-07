@@ -69,7 +69,7 @@ theorem gx_neg_locator (k : Nat) (hk : k ≤ 16) (exp log : Table) (h : TableSpe
 /-! ## The indicator of the known positions -/
 
 theorem indicator_low_loop.spec (L : Nat) (erasures : Slice Std.U16) (oc : Std.Usize)
-    (f : formal.model_rate.Flags) (c stop i : Std.Usize) (hL : erasures.val.length = L)
+    (f : formal.model.rate.Flags) (c stop i : Std.Usize) (hL : erasures.val.length = L)
     (hs : stop.val ≤ L) (hi : i.val ≤ stop.val)
     (hinv : ∀ x < L, sget erasures x
       = if x < i.val ∧ (flag f x = true ∨ (oc.val ≤ x ∧ x < c.val)) then 1 else 0) :
@@ -155,7 +155,7 @@ decreasing_by all_goals scalar_decr_tac
 
 /-- `indicator_low` marks the known positions of the domain in a zeroed buffer. -/
 theorem indicator_low.spec (erasures : Slice Std.U16) (oc rc : Std.Usize)
-    (f : formal.model_rate.Flags) (hoc : oc.val ≤ 65536)
+    (f : formal.model.rate.Flags) (hoc : oc.val ≤ 65536)
     (hz : ∀ j < erasures.val.length, sget erasures j = 0)
     (hend : np2 oc.val + rc.val ≤ erasures.val.length) :
     rate.schedule.indicator_low RInst erasures oc rc f ⦃ r =>
@@ -228,16 +228,16 @@ theorem negate_logs.spec (logs : Slice Std.U16) (stop : Std.Usize)
 /-- `locator_low` leaves at every position of the domain the logarithm of the product of
 `w i + w j` over the erased positions `j` other than `i`. -/
 theorem locator_low.spec (k : Nat) (erasures kernel : Slice Std.U16) (oc rc : Std.Usize)
-    (f : formal.model_rate.Flags) (exp log : Table) (ht : TableSpec exp log) (hk : k ≤ 16)
+    (f : formal.model.rate.Flags) (exp log : Table) (ht : TableSpec exp log) (hk : k ≤ 16)
     (hoc : oc.val ≤ 65536) (hL : erasures.val.length = 2 ^ k)
     (hz : ∀ j < 2 ^ k, sget erasures j = 0) (hKl : kernel.val.length = 2 ^ k)
     (hK : ∀ j < 2 ^ k, zf kernel j = 2 ^ (16 - k) * wht k (logZ log) j)
     (hend : np2 oc.val + rc.val ≤ 2 ^ k) :
-    formal.model_rate.locator_low erasures oc rc f kernel ⦃ r =>
+    formal.model.rate.locator_low erasures oc rc f kernel ⦃ r =>
       r.val.length = 2 ^ k ∧
       ∀ i < np2 oc.val + rc.val, gx (sget r i)
         = locProd (erasedLow f oc.val (np2 oc.val) (np2 oc.val + rc.val) (2 ^ k)) i ⦄ := by
-  unfold formal.model_rate.locator_low
+  unfold formal.model.rate.locator_low
   step with indicator_low.spec erasures oc rc f hoc (by rw [hL]; exact hz) (by omega)
     as ⟨stop, e1, hp1, hp2, hp3⟩
   rw [hL] at hp2 hp3
@@ -266,7 +266,7 @@ theorem locator_low.spec (k : Nat) (erasures kernel : Slice Std.U16) (oc rc : St
 
 /-! ## The locator on short domains -/
 
-theorem known_succ_pos (f : formal.model_rate.Flags) (oc c i : Nat)
+theorem known_succ_pos (f : formal.model.rate.Flags) (oc c i : Nat)
     (h : flag f i = true ∨ (oc ≤ i ∧ i < c)) :
     known f oc c (i + 1) = insert i (known f oc c i) := by
   ext a
@@ -281,7 +281,7 @@ theorem known_succ_pos (f : formal.model_rate.Flags) (oc c i : Nat)
       exact ⟨by omega, h⟩
     · exact ⟨by omega, p.2⟩
 
-theorem known_succ_neg (f : formal.model_rate.Flags) (oc c i : Nat)
+theorem known_succ_neg (f : formal.model.rate.Flags) (oc c i : Nat)
     (h : ¬ (flag f i = true ∨ (oc ≤ i ∧ i < c))) :
     known f oc c (i + 1) = known f oc c i := by
   ext a
@@ -295,7 +295,7 @@ theorem known_succ_neg (f : formal.model_rate.Flags) (oc c i : Nat)
     exact h p.2
   · exact fun p => ⟨by omega, p.2⟩
 
-theorem not_mem_known (f : formal.model_rate.Flags) (oc c i : Nat) : i ∉ known f oc c i := by
+theorem not_mem_known (f : formal.model.rate.Flags) (oc c i : Nat) : i ∉ known f oc c i := by
   rw [mem_known]
   omega
 
@@ -309,7 +309,7 @@ theorem klist_set (l : List Std.Usize) (count : Nat) (i : Std.Usize) (h : count 
   simp
 
 theorem known_positions_loop.spec (known : Array Std.Usize 32#usize) (stop oc c : Std.Usize)
-    (f : formal.model_rate.Flags) (count i : Std.Usize) (hs : stop.val ≤ 32)
+    (f : formal.model.rate.Flags) (count i : Std.Usize) (hs : stop.val ≤ 32)
     (hi : i.val ≤ stop.val) (hc : count.val ≤ i.val)
     (hnd : (klist known.val count.val).Nodup)
     (hfs : (klist known.val count.val).toFinset = low.known f oc.val c.val i.val) :
@@ -516,7 +516,7 @@ theorem direct_cast (exp log : Table) (h : TableSpec exp log) (K : Finset Nat) (
 /-- `locator_direct` leaves at every position of a short domain the logarithm of the product
 of `w i + w j` over the erased positions `j` other than `i`. -/
 theorem locator_direct.spec (k : Nat) (erasures : Slice Std.U16) (oc : Std.Usize)
-    (f : formal.model_rate.Flags) (exp log : Table) (ht : TableSpec exp log) (hk : k ≤ 16)
+    (f : formal.model.rate.Flags) (exp log : Table) (ht : TableSpec exp log) (hk : k ≤ 16)
     (hoc : oc.val ≤ 65536) (hlen : erasures.val.length ≤ 32)
     (hn : erasures.val.length ≤ 2 ^ k) :
     rate.schedule.locator_direct RInst erasures oc f log ⦃ r =>

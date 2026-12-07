@@ -24,7 +24,7 @@ Everything added to verify it lives in one module at the top of the Merkle compo
 - [`formal/harness.rs`](../../storage/src/merkle/formal/harness.rs): production's code run for the
   claims (`Ranged` and `peak_digest`). The claims hold for every implementation of `Nodes`, so it
   needs little review.
-- [`formal/extract.rs`](../../storage/src/merkle/formal/extract.rs): the searches that find the
+- [`formal/harness/extract.rs`](../../storage/src/merkle/formal/harness/extract.rs): the searches that find the
   collisions the claims report. They need no review: a claim returns `true` only if
   `is_collision` accepts what they find.
 - [`formal/fuzz.rs`](../../storage/src/merkle/formal/fuzz.rs): `check_range_claims`, the glue

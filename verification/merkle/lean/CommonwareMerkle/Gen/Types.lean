@@ -64,14 +64,15 @@ structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
   backward : Self → RustM Bool
   peaks : Self → Std.U64 → RustM (Option (alloc.vec.Vec element.Peak))
 
-/-- [commonware_verification_merkle::formal::extract::walk::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/extract.rs', lines 126:73-128:9 -/
-def formal.extract.walk.closure_1 (N : Type _) (Clause0_Digest : Type _) :=
+/-- [commonware_verification_merkle::formal::harness::extract::walk::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 126:73-128:9 -/
+def formal.harness.extract.walk.closure_1 (N : Type _) (Clause0_Digest :
+  Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::claims::terms::Collision]
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 474:4-486:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 477:4-489:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Collision (D : Type _) where
 | Leaf : Std.U64 → formal.claims.terms.Collision D
@@ -86,9 +87,10 @@ inductive formal.claims.terms.Collision (D : Type _) where
   D →
   formal.claims.terms.Collision D
 
-/-- [commonware_verification_merkle::formal::extract::walk::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/extract.rs', lines 99:73-101:9 -/
-def formal.extract.walk.closure (N : Type _) (Clause0_Digest : Type _) :=
+/-- [commonware_verification_merkle::formal::harness::extract::walk::{closure}]
+    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 99:73-101:9 -/
+def formal.harness.extract.walk.closure (N : Type _) (Clause0_Digest : Type _)
+  :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
@@ -119,21 +121,21 @@ structure range.RangeLayout where
   listed_after : Std.Usize
 
 /-- [commonware_verification_merkle::formal::harness::Ranged]
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 16:0-19:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 21:0-24:1 -/
 structure formal.harness.Ranged (N : Type _) where
   nodes : N
 
-/-- [commonware_verification_merkle::formal::extract::walk_range::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/extract.rs', lines 540:73-542:9 -/
-def formal.extract.walk_range.closure_1 (N : Type _) (E : Type _)
+/-- [commonware_verification_merkle::formal::harness::extract::walk_range::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 540:73-542:9 -/
+def formal.harness.extract.walk_range.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
-/-- [commonware_verification_merkle::formal::extract::walk_range::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/extract.rs', lines 493:73-495:9 -/
-def formal.extract.walk_range.closure (N : Type _) (E : Type _) (Clause0_Digest
-  : Type _) :=
+/-- [commonware_verification_merkle::formal::harness::extract::walk_range::{closure}]
+    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 493:73-495:9 -/
+def formal.harness.extract.walk_range.closure (N : Type _) (E : Type _)
+  (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
@@ -145,17 +147,17 @@ structure multi.Multi (E : Type _) (D : Type _) where
   positions : Slice Std.U64
   digests : Slice D
 
-/-- [commonware_verification_merkle::formal::extract::walk_multi::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/extract.rs', lines 925:73-927:9 -/
-def formal.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
+/-- [commonware_verification_merkle::formal::harness::extract::walk_multi::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 925:73-927:9 -/
+def formal.harness.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
-/-- [commonware_verification_merkle::formal::extract::walk_multi::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/extract.rs', lines 891:73-893:9 -/
-def formal.extract.walk_multi.closure (N : Type _) (E : Type _) (Clause0_Digest
-  : Type _) :=
+/-- [commonware_verification_merkle::formal::harness::extract::walk_multi::{closure}]
+    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 891:73-893:9 -/
+def formal.harness.extract.walk_multi.closure (N : Type _) (E : Type _)
+  (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 

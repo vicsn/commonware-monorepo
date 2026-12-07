@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result
 namespace commonware_verification_merkle.formal
 open claims.terms model harness
 
-open extract
+open harness.extract
 
 /-- The peak holds location `l`. -/
 def HoldsLoc (p : element.Peak) (l : Nat) : Prop :=

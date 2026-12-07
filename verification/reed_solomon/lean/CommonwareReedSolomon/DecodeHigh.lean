@@ -4,7 +4,7 @@ public import CommonwareReedSolomon.EncodeHigh
 /-! # The high-rate decoder
 
 Production's `decode_high` (`rate/schedule.rs`), run on shards of one field element each with
-the erasure locator of `formal::model_rate::locator_high`, restores every erased value of the
+the erasure locator of `formal::model::rate::locator_high`, restores every erased value of the
 codeword polynomial when the erased points are at most a chunk: `decode_high.spec`. The claim
 `decode_high_restores_erasures` follows from it and `encode_high.spec`. Checked; nothing here
 is trusted. -/
@@ -24,7 +24,7 @@ open commonware_verification_reed_solomon.high_encode
 open commonware_verification_reed_solomon.walsh commonware_verification_reed_solomon.locator
 open commonware_verification_reed_solomon.locator_field
 open commonware_verification_reed_solomon.fwht
-open formal.model_rate.Flags.Insts
+open formal.model.rate.Flags.Insts
 open Finset
 @[expose] public section
 noncomputable section
@@ -32,11 +32,11 @@ noncomputable section
 /-! ## The received flags -/
 
 /-- The received flags of the element model. -/
-abbrev Flags := formal.model_rate.Flags
+abbrev Flags := formal.model.rate.Flags
 
 /-- How the schedules read the flags. -/
 abbrev FInst :=
-  formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+  formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
 
 /-- Whether position `p` holds a received shard. -/
 def recv (fl : Flags) (p : Nat) : Bool := decide (p < fl.data.val.length) && fl.data.val[p]!
@@ -190,10 +190,10 @@ theorem locator_high.spec (er : Slice Std.U16) (O R : Std.Usize) (fl : Flags)
     (hend : 2 ^ mu + O.val ≤ 2 ^ k) (hz : ∀ j, sget er j = 0)
     (hKl : kernel.val.length = 2 ^ k)
     (hK : ∀ j < 2 ^ k, zf kernel j = 2 ^ (16 - k) * wht k (logZ log) j) :
-    formal.model_rate.locator_high er O R fl kernel ⦃ r => r.val.length = 2 ^ k ∧
+    formal.model.rate.locator_high er O R fl kernel ⦃ r => r.val.length = 2 ^ k ∧
       ∀ i < 2 ^ k, zf r i =
         ∑ j ∈ (Er fl O.val R.val (2 ^ mu)).erase i, logZ log (i ^^^ j) ⦄ := by
-  unfold formal.model_rate.locator_high
+  unfold formal.model.rate.locator_high
   step with indicator_high.spec er O R fl mu hch (by omega) hz as ⟨e, er1, he, hl, hv⟩
   step with convolve.spec k er1 kernel e hk (by omega) hKl (by omega) as ⟨r, hrl, hrz⟩
   refine ⟨hrl, fun i hi => ?_⟩
@@ -223,9 +223,9 @@ theorem received_count_high_loop.spec (fl : Flags) (R c stop count i : Std.Usize
     (hi : i.val ≤ stop.val) (hstop : stop.val ≤ 65536)
     (hinv : count.val =
       ((range i.val).filter (fun p => (p < R.val ∨ c.val ≤ p) ∧ recv fl p = true)).card) :
-    formal.reference.received_count_high_loop fl R c stop count i ⦃ r => r.val =
+    formal.model.reference.received_count_high_loop fl R c stop count i ⦃ r => r.val =
       ((range stop.val).filter (fun p => (p < R.val ∨ c.val ≤ p) ∧ recv fl p = true)).card ⦄ := by
-  unfold formal.reference.received_count_high_loop
+  unfold formal.model.reference.received_count_high_loop
   have hci : count.val ≤ i.val := by
     rw [hinv]
     exact (card_filter_le _ _).trans (by rw [card_range])
@@ -236,7 +236,7 @@ theorem received_count_high_loop.spec (fl : Flags) (R c stop count i : Std.Usize
           (if (i.val < R.val ∨ c.val ≤ i.val) ∧ recv fl i.val = true then 1 else 0) →
         (do
           let i1 ← i + 1#usize
-          formal.reference.received_count_high_loop fl R c stop count1 i1) ⦃ r => r.val =
+          formal.model.reference.received_count_high_loop fl R c stop count1 i1) ⦃ r => r.val =
             ((range stop.val).filter
               (fun p => (p < R.val ∨ c.val ≤ p) ∧ recv fl p = true)).card ⦄ := by
       intro count1 h1
@@ -273,9 +273,9 @@ termination_by stop.val - i.val
 decreasing_by all_goals scalar_decr_tac
 
 theorem received_count_high.spec (fl : Flags) (O R c : Std.Usize) (h : c.val + O.val ≤ 65536) :
-    formal.reference.received_count_high fl O R c ⦃ r =>
+    formal.model.reference.received_count_high fl O R c ⦃ r =>
       r.val = (Kn fl O.val R.val c.val).card ⦄ := by
-  unfold formal.reference.received_count_high
+  unfold formal.model.reference.received_count_high
   step as ⟨e, he⟩
   step with received_count_high_loop.spec fl R c e 0#usize 0#usize (by scalar_tac) (by omega)
     (by simp) as ⟨r, hr⟩

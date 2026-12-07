@@ -1,18 +1,18 @@
-//! The field GF(2)[x] / `GF_POLYNOMIAL`, defined without tables, and the polynomials over it
+//! The field `GF(2)[x] / GF_POLYNOMIAL`, defined without tables, and the polynomials over it
 //! that the additive FFT evaluates.
 //!
 //! A polynomial over GF(2) of degree below 16 is a `u16` whose bit `i` is the coefficient of
 //! `x^i`. Adding two polynomials is XOR.
 
 use super::{
-    super::{
+    super::super::{
         engine::field::{
             CANTOR_BASIS, Exp, GF_BITS, GF_ORDER, GF_POLYNOMIAL, GfElement, Log, SHARD_CHUNK_BYTES,
             mul,
         },
         rate::schedule::Received as _,
     },
-    model_rate::Flags,
+    rate::Flags,
 };
 
 /// The polynomial `x`.

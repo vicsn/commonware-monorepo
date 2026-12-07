@@ -6,7 +6,7 @@ public import CommonwareReedSolomon.Fwht
 /-! # The high-rate encoder
 
 Production's `encode_high` (`rate/schedule.rs`), run on shards of one field element each
-(`formal/model_rate.rs`), leaves the values of the codeword polynomial of the originals at the
+(`formal/model/rate.rs`), leaves the values of the codeword polynomial of the originals at the
 recovery points: `encode_high.spec`. The claims `encode_high_evaluates_codeword_polynomial`
 and `encode_high_is_linear` follow. The specifications of the work buffer's operations are
 here too. Checked; nothing here is trusted. -/
@@ -21,18 +21,18 @@ open commonware_verification_reed_solomon.novel commonware_verification_reed_sol
 open commonware_verification_reed_solomon.novel_derivative
 open commonware_verification_reed_solomon.high_codeword
 open commonware_verification_reed_solomon.transform_claims
-open formal.model.Elements.Insts formal.model_rate.ElementWork.Insts
+open formal.model.elements.Elements.Insts formal.model.rate.ElementWork.Insts
 @[expose] public section
 noncomputable section
 
 /-! ## The work buffer of one element per shard -/
 
 /-- The work buffer of the element model. -/
-abbrev Work := formal.model_rate.ElementWork
+abbrev Work := formal.model.rate.ElementWork
 
 /-- The operations of the rate schedules on the element model. -/
 abbrev WInst :=
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
 
 /-- Shard `i` of a work buffer, as a number. -/
 def wv (wk : Work) (i : Nat) : Nat := (wk.elements.data.val[i]!).val
@@ -73,9 +73,9 @@ theorem shard_count.spec (wk : Work) :
 
 theorem zero_range_loop.spec (data : Slice Std.U16) (stop i : Std.Usize)
     (hstop : stop.val ≤ data.val.length) :
-    formal.model_rate.zero_range_loop data stop i ⦃ r => r.val.length = data.val.length ∧
+    formal.model.rate.zero_range_loop data stop i ⦃ r => r.val.length = data.val.length ∧
       ∀ k, gs r k = if i.val ≤ k ∧ k < stop.val then 0 else gs data k ⦄ := by
-  unfold formal.model_rate.zero_range_loop
+  unfold formal.model.rate.zero_range_loop
   split
   · have hlt : i.val < stop.val := by scalar_tac
     step as ⟨s, hs⟩
@@ -106,7 +106,7 @@ theorem zero.spec (wk : Work) (start stop : Std.Usize)
   show Commonware_verification_reed_solomonRateScheduleWork.zero
     wk start stop ⦃ _ ⦄
   unfold Commonware_verification_reed_solomonRateScheduleWork.zero
-  simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok, formal.model_rate.zero_range]
+  simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok, formal.model.rate.zero_range]
   step with zero_range_loop.spec wk.elements.data.slice stop start hstop as ⟨r, hl, hv⟩
   exact ⟨⟨⟨hl, rfl, rfl⟩, rfl⟩, hv⟩
 
@@ -263,8 +263,8 @@ theorem Chunk.mu_le {O R c mu : Nat} (h : Chunk O R c mu) : mu ≤ 16 := by
   omega
 
 theorem high_chunk.spec (O R c : Std.Usize) :
-    formal.reference.high_chunk O R c ⦃ b => b = true → ∃ mu, Chunk O.val R.val c.val mu ⦄ := by
-  unfold formal.reference.high_chunk
+    formal.model.reference.high_chunk O R c ⦃ b => b = true → ∃ mu, Chunk O.val R.val c.val mu ⦄ := by
+  unfold formal.model.reference.high_chunk
   simp only [engine.field.GF_ORDER]
   by_cases h1 : O > 0#usize
   · by_cases h2 : R > 0#usize
@@ -302,8 +302,8 @@ theorem high_chunk.spec (O R c : Std.Usize) :
 def Size (O c n kk : Nat) : Prop := n = 2 ^ kk ∧ c + O ≤ n ∧ n / 2 < c + O
 
 theorem high_size.spec (O c n : Std.Usize) (h : c.val + O.val ≤ 65536) :
-    formal.reference.high_size O c n ⦃ b => b = true → ∃ kk, Size O.val c.val n.val kk ⦄ := by
-  unfold formal.reference.high_size
+    formal.model.reference.high_size O c n ⦃ b => b = true → ∃ kk, Size O.val c.val n.val kk ⦄ := by
+  unfold formal.model.reference.high_size
   step as ⟨e, he⟩
   step as ⟨b, hb⟩
   split
@@ -340,9 +340,9 @@ theorem Size.chunks {O R c mu n kk : Nat} (hc : Chunk O R c mu) (hs : Size O c n
 
 theorem high_encoder_work_count.spec (O c : Std.Usize) (hc : 0 < c.val) (hO : O.val < 65536)
     (hc' : c.val ≤ 65536) :
-    formal.reference.high_encoder_work_count O c ⦃ r => ∃ P, r.val = P * c.val ∧
+    formal.model.reference.high_encoder_work_count O c ⦃ r => ∃ P, r.val = P * c.val ∧
       O.val ≤ P * c.val ∧ P * c.val < O.val + c.val ⦄ := by
-  unfold formal.reference.high_encoder_work_count
+  unfold formal.model.reference.high_encoder_work_count
   step as ⟨l, hl⟩
   have hdm := Nat.div_add_mod O.val c.val
   have hml := Nat.mod_lt O.val hc
@@ -636,11 +636,11 @@ theorem keep.spec (a b : Std.U16) (holds : Bool) :
 theorem is_codeword_polynomial_high_loop.spec (co orig : Slice Std.U16) (O c n : Std.Usize)
     (exp log : Table) (holds : Bool) (x : Std.Usize) (ht : TableSpec exp log)
     (hn : n.val ≤ 65536) (hcx : c.val ≤ x.val) (hO : O.val ≤ orig.val.length) :
-    formal.reference.is_codeword_polynomial_high_loop co orig O c n exp log holds x ⦃ r =>
+    formal.model.reference.is_codeword_polynomial_high_loop co orig O c n exp log holds x ⦃ r =>
       r = true → holds = true ∧ ∀ y, x.val ≤ y → y < n.val →
         novEval (gs co) co.val.length y =
           if y - c.val < O.val then gs orig (y - c.val) else 0 ⦄ := by
-  unfold formal.reference.is_codeword_polynomial_high_loop
+  unfold formal.model.reference.is_codeword_polynomial_high_loop
   split
   · have hlt : x.val < n.val := by scalar_tac
     step as ⟨j, hj⟩
@@ -670,11 +670,11 @@ decreasing_by scalar_decr_tac
 theorem is_codeword_polynomial_high.spec (co orig : Slice Std.U16) (O c n : Std.Usize)
     (exp log : Table) (ht : TableSpec exp log) (hn : n.val ≤ 65536) (hcn : c.val ≤ n.val)
     (hO : O.val ≤ orig.val.length) :
-    formal.reference.is_codeword_polynomial_high co orig O c n exp log ⦃ r =>
+    formal.model.reference.is_codeword_polynomial_high co orig O c n exp log ⦃ r =>
       r = true → co.val.length = n.val - c.val ∧ ∀ y, c.val ≤ y → y < n.val →
         novEval (gs co) co.val.length y =
           if y - c.val < O.val then gs orig (y - c.val) else 0 ⦄ := by
-  unfold formal.reference.is_codeword_polynomial_high
+  unfold formal.model.reference.is_codeword_polynomial_high
   step as ⟨i1, hi1⟩
   step with is_codeword_polynomial_high_loop.spec co orig O c n exp log _ c ht hn (le_refl _) hO
     as ⟨r, hr⟩

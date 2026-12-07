@@ -21,14 +21,16 @@ use super::{
         copy_block, erasures_low, log_walsh, mul16_entry, place_received_high, place_received_low,
         skew, tables, xor_elements_high, xor_elements_low,
     },
-    model::Elements,
-    model_rate::{ElementWork, Flags, locator_high},
-    reference::{
-        X, cantor_to_polynomial, derivative_coefficient, element, high_chunk,
-        high_encoder_work_count, high_size, indicator, is_codeword_polynomial_high,
-        is_codeword_polynomial_low, is_zero, locator_product, logarithm_sum, low_chunk,
-        low_encoder_work_count, low_size, novel_basis_eval, polynomial_mul, product,
-        received_count_high, received_count_low, subspace_polynomial, transform_fits,
+    model::{
+        elements::Elements,
+        rate::{ElementWork, Flags, locator_high},
+        reference::{
+            X, cantor_to_polynomial, derivative_coefficient, element, high_chunk,
+            high_encoder_work_count, high_size, indicator, is_codeword_polynomial_high,
+            is_codeword_polynomial_low, is_zero, locator_product, logarithm_sum, low_chunk,
+            low_encoder_work_count, low_size, novel_basis_eval, polynomial_mul, product,
+            received_count_high, received_count_low, subspace_polynomial, transform_fits,
+        },
     },
 };
 
@@ -324,8 +326,8 @@ pub fn ifft_interpolates_novel_basis(
 
 /// (Safety.) The formal derivative schedule works coefficient by coefficient: on `data.len()`
 /// shards of one element each, up to `GF_ORDER`, production's `formal_derivative` leaves in shard
-/// `k` the element `k` of `data` plus the elements `k + 2^b` over the clear bits `b` of `k` with `k
-/// + 2^b` below `data.len()`. These are the coefficients of the polynomial plus its derivative,
+/// `k` the element `k` of `data` plus the elements `k + 2^b` over the clear bits `b` of `k`
+/// with `k + 2^b` below `data.len()`. These are the coefficients of the polynomial plus its derivative,
 /// which is the derivative wherever the polynomial vanishes.
 pub fn formal_derivative_is_coefficientwise(data: Vec<GfElement>, k: usize) -> bool {
     if data.len() > GF_ORDER || k >= data.len() {

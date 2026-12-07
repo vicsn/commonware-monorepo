@@ -5,7 +5,7 @@ public import CommonwareVerification.Result
 
 /-! # The reference definitions
 
-What the Rust functions of `formal/reference.rs` compute, in terms of `Bits.lean`. Checked;
+What the Rust functions of `formal/model/reference.rs` compute, in terms of `Bits.lean`. Checked;
 nothing here is trusted. -/
 
 namespace commonware_verification_reed_solomon.reference
@@ -31,8 +31,8 @@ theorem shift_val (i shifted : Std.Usize) (hi : i.val < 65536)
   omega
 
 @[step] theorem times_x.spec (a : Std.U16) :
-    formal.reference.times_x a ⦃ r => r.val = tx a.val ⦄ := by
-  unfold formal.reference.times_x
+    formal.model.reference.times_x a ⦃ r => r.val = tx a.val ⦄ := by
+  unfold formal.model.reference.times_x
   have ha : a.val < 65536 := by scalar_tac
   have hsz := usize_pow_ge
   have hnb := numBits_ge
@@ -75,8 +75,8 @@ theorem bit_test (b i1 i2 : Std.U16) (i : Nat) (h1 : i1.val = b.val >>> i)
 theorem polynomial_mul_loop.spec (b product shifted : Std.U16) (i : Std.Usize) (a : Nat)
     (hi : i.val ≤ 16) (hs : shifted.val = tx^[i.val] a)
     (hp : product.val = xsum (fun k => tx^[k] a) b.val i.val) :
-    formal.reference.polynomial_mul_loop b product shifted i ⦃ r => r.val = pmul a b.val ⦄ := by
-  unfold formal.reference.polynomial_mul_loop
+    formal.model.reference.polynomial_mul_loop b product shifted i ⦃ r => r.val = pmul a b.val ⦄ := by
+  unfold formal.model.reference.polynomial_mul_loop
   simp only [engine.field.GF_BITS]
   step*
   · have hbit := bit_test b i1 i2 i.val i1_post i2_post
@@ -106,8 +106,8 @@ termination_by 16 - i.val
 decreasing_by all_goals scalar_decr_tac
 
 @[step] theorem polynomial_mul.spec (a b : Std.U16) :
-    formal.reference.polynomial_mul a b ⦃ r => r.val = pmul a.val b.val ⦄ := by
-  unfold formal.reference.polynomial_mul
+    formal.model.reference.polynomial_mul a b ⦃ r => r.val = pmul a.val b.val ⦄ := by
+  unfold formal.model.reference.polynomial_mul
   exact polynomial_mul_loop.spec b 0#u16 a 0#usize a.val (by simp) (by simp) (by simp [xsum])
 
 theorem cantor_basis_val : engine.field.CANTOR_BASIS.val.map (fun x => x.val) = cantor := by
@@ -122,9 +122,9 @@ theorem cantor_basis_get (k : Nat) (hk : k < 16) :
 
 theorem cantor_to_polynomial_loop.spec (value polynomial : Std.U16) (i : Std.Usize)
     (hi : i.val ≤ 16) (hp : polynomial.val = xsum (fun k => cantor[k]!) value.val i.val) :
-    formal.reference.cantor_to_polynomial_loop value polynomial i ⦃ r =>
+    formal.model.reference.cantor_to_polynomial_loop value polynomial i ⦃ r =>
       r.val = toPoly value.val ⦄ := by
-  unfold formal.reference.cantor_to_polynomial_loop
+  unfold formal.model.reference.cantor_to_polynomial_loop
   simp only [engine.field.GF_BITS]
   step*
   · have hbit := bit_test value i1 i2 i.val i1_post i2_post
@@ -154,8 +154,8 @@ termination_by 16 - i.val
 decreasing_by all_goals scalar_decr_tac
 
 @[step] theorem cantor_to_polynomial.spec (a : Std.U16) :
-    formal.reference.cantor_to_polynomial a ⦃ r => r.val = toPoly a.val ⦄ := by
-  unfold formal.reference.cantor_to_polynomial
+    formal.model.reference.cantor_to_polynomial a ⦃ r => r.val = toPoly a.val ⦄ := by
+  unfold formal.model.reference.cantor_to_polynomial
   exact cantor_to_polynomial_loop.spec a 0#u16 0#usize (by simp) (by simp [xsum])
 
 end

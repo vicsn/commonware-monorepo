@@ -6,7 +6,7 @@ use super::harness::{fixed, variable};
 use crate::merkle::{
     formal::{
         claims::terms::{is_collision, same},
-        extract::{extract_commit, extract_root},
+        harness::extract::{extract_commit, extract_root},
     },
     proof::element::{Nodes, root_digest},
 };

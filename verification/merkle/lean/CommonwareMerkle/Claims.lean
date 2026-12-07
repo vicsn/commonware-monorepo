@@ -20,7 +20,7 @@ open Aeneas Aeneas.Std Result CommonwareVerification
 namespace commonware_verification_merkle.formal
 open claims.terms model harness
 
-open extract claims
+open harness.extract claims
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}

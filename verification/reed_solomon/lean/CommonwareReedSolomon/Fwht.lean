@@ -891,10 +891,10 @@ theorem indicator_loop.spec (L : Nat) (erased : Slice Bool) (m : Std.Usize)
     (hL : erased.val.length = L) (hd : data.val.length = L) (hj : j.val ≤ L)
     (hinv : ∀ x < L, sget data.slice x
       = if x < j.val ∧ x < m.val ∧ bget erased x = true then 1 else 0) :
-    formal.reference.indicator_loop erased m data j ⦃ r =>
+    formal.model.reference.indicator_loop erased m data j ⦃ r =>
       r.val.length = L ∧
       ∀ x < L, sget r.slice x = if x < m.val ∧ bget erased x = true then 1 else 0 ⦄ := by
-  unfold formal.reference.indicator_loop
+  unfold formal.model.reference.indicator_loop
   simp only []
   have hstep : (¬ (j.val < m.val ∧ bget erased j.val = true)) → ∀ x < L, sget data.slice x
       = if x < j.val + 1 ∧ x < m.val ∧ bget erased x = true then 1 else 0 := by
@@ -963,11 +963,11 @@ decreasing_by all_goals scalar_decr_tac
 
 /-- The reference indicator: one at the erased positions and zero elsewhere. -/
 @[step] theorem indicator.spec (erased : Slice Bool) (m : Std.Usize) :
-    formal.reference.indicator erased m ⦃ r =>
+    formal.model.reference.indicator erased m ⦃ r =>
       r.val.length = erased.val.length ∧
       ∀ x < erased.val.length,
         sget r.slice x = if x < m.val ∧ bget erased x = true then 1 else 0 ⦄ := by
-  unfold formal.reference.indicator
+  unfold formal.model.reference.indicator
   simp only []
   step as ⟨data, hv, hlen⟩
   have e : (Slice.len erased).val = erased.val.length := by simp
@@ -1015,9 +1015,9 @@ theorem logarithm_sum_loop.spec (L : Nat) (erased : Slice Bool) (m i : Std.Usize
     (hL : erased.val.length = L) (hlen : L ≤ 65536) (hi : i.val < 65536) (hj : j.val ≤ L)
     (hsum : sum.val = ∑ x ∈ pre erased m.val i.val j.val, get log (i.val ^^^ x))
     (hb : sum.val ≤ j.val * 65535) :
-    formal.reference.logarithm_sum_loop erased m i log sum j ⦃ r =>
+    formal.model.reference.logarithm_sum_loop erased m i log sum j ⦃ r =>
       r.val = ∑ x ∈ pre erased m.val i.val L, get log (i.val ^^^ x) ⦄ := by
-  unfold formal.reference.logarithm_sum_loop
+  unfold formal.model.reference.logarithm_sum_loop
   simp only []
   split
   · rename_i hlt
@@ -1025,7 +1025,7 @@ theorem logarithm_sum_loop.spec (L : Nat) (erased : Slice Bool) (m i : Std.Usize
     have hskip : (¬ (j.val ≠ i.val ∧ j.val < m.val ∧ bget erased j.val = true)) →
         (do
           let j1 ← j + 1#usize
-          formal.reference.logarithm_sum_loop erased m i log sum j1) ⦃ r =>
+          formal.model.reference.logarithm_sum_loop erased m i log sum j1) ⦃ r =>
         r.val = ∑ x ∈ pre erased m.val i.val L, get log (i.val ^^^ x) ⦄ := by
       intro hc
       step as ⟨j1, hj1⟩
@@ -1083,9 +1083,9 @@ decreasing_by all_goals scalar_decr_tac
 /-- The reference sum of logarithms over the erased positions other than `i`. -/
 @[step] theorem logarithm_sum.spec (erased : Slice Bool) (m i : Std.Usize) (log : Table)
     (hlen : erased.val.length ≤ 65536) (hi : i.val < 65536) :
-    formal.reference.logarithm_sum erased m i log ⦃ r =>
+    formal.model.reference.logarithm_sum erased m i log ⦃ r =>
       r.val = ∑ x ∈ (erasedSet erased m.val).erase i.val, get log (i.val ^^^ x) ⦄ := by
-  unfold formal.reference.logarithm_sum
+  unfold formal.model.reference.logarithm_sum
   rw [← pre_eq]
   exact logarithm_sum_loop.spec erased.val.length erased m i log 0#u64 0#usize rfl hlen hi
     (by simp) (by simp [pre]) (by simp)
@@ -1094,9 +1094,9 @@ theorem locator_product_loop.spec (L : Nat) (erased : Slice Bool) (m i : Std.Usi
     (exp log : Table) (h : TableSpec exp log) (value : Std.U16) (j : Std.Usize)
     (hL : erased.val.length = L) (hlen : L ≤ 65536) (hi : i.val < 65536) (hj : j.val ≤ L)
     (hv : value.val = (∏ x ∈ pre erased m.val i.val j.val, (pt i.val + pt x)).val) :
-    formal.reference.locator_product_loop erased m i exp log value j ⦃ r =>
+    formal.model.reference.locator_product_loop erased m i exp log value j ⦃ r =>
       r.val = (∏ x ∈ pre erased m.val i.val L, (pt i.val + pt x)).val ⦄ := by
-  unfold formal.reference.locator_product_loop
+  unfold formal.model.reference.locator_product_loop
   simp only []
   split
   · rename_i hlt
@@ -1104,7 +1104,7 @@ theorem locator_product_loop.spec (L : Nat) (erased : Slice Bool) (m i : Std.Usi
     have hskip : (¬ (j.val ≠ i.val ∧ j.val < m.val ∧ bget erased j.val = true)) →
         (do
           let j1 ← j + 1#usize
-          formal.reference.locator_product_loop erased m i exp log value j1) ⦃ r =>
+          formal.model.reference.locator_product_loop erased m i exp log value j1) ⦃ r =>
         r.val = (∏ x ∈ pre erased m.val i.val L, (pt i.val + pt x)).val ⦄ := by
       intro hc
       step as ⟨j1, hj1⟩
@@ -1158,9 +1158,9 @@ decreasing_by all_goals scalar_decr_tac
 /-- The reference product over the erased positions other than `i`. -/
 @[step] theorem locator_product.spec (erased : Slice Bool) (m i : Std.Usize) (exp log : Table)
     (h : TableSpec exp log) (hlen : erased.val.length ≤ 65536) (hi : i.val < 65536) :
-    formal.reference.locator_product erased m i exp log ⦃ r =>
+    formal.model.reference.locator_product erased m i exp log ⦃ r =>
       r.val = (locProd (erasedSet erased m.val) i.val).val ⦄ := by
-  unfold formal.reference.locator_product locProd
+  unfold formal.model.reference.locator_product locProd
   rw [← pre_eq]
   exact locator_product_loop.spec erased.val.length erased m i exp log h 1#u16 0#usize rfl hlen
     hi (by simp) (by simp [pre])

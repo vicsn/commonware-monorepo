@@ -11,7 +11,7 @@ use super::{
         },
         rate::schedule::{DIRECT_EVALUATION_LIMIT, Received as _, locator_direct},
     },
-    model_rate::{Flags, locator_low},
+    model::rate::{Flags, locator_low},
 };
 
 /// Production's [`Exp`] and [`Log`] tables, on the heap as production keeps them.

@@ -32,15 +32,15 @@ noncomputable section
 
 /-- The positions that hold a received shard: those of the originals below `oc` and of the
 recovery shards from `c` up to `stop` that the flags mark. -/
-def receivedSet (f : formal.model_rate.Flags) (oc c stop : Nat) : Finset Nat :=
+def receivedSet (f : formal.model.rate.Flags) (oc c stop : Nat) : Finset Nat :=
   (range stop).filter (fun i => (i < oc ∨ c ≤ i) ∧ flag f i = true)
 
-theorem mem_receivedSet (f : formal.model_rate.Flags) (oc c stop i : Nat) :
+theorem mem_receivedSet (f : formal.model.rate.Flags) (oc c stop i : Nat) :
     i ∈ receivedSet f oc c stop ↔ i < stop ∧ (i < oc ∨ c ≤ i) ∧ flag f i = true := by
   simp [receivedSet]
 
 /-- The known positions are the received ones and the padding of the originals. -/
-theorem card_known (f : formal.model_rate.Flags) (oc c stop : Nat)
+theorem card_known (f : formal.model.rate.Flags) (oc c stop : Nat)
     (hc : c ≤ stop) : (known f oc c stop).card = (receivedSet f oc c stop).card + (c - oc) := by
   have hu : known f oc c stop = receivedSet f oc c stop ∪ Ico oc c := by
     ext i
@@ -60,7 +60,7 @@ theorem card_known (f : formal.model_rate.Flags) (oc c stop : Nat)
   rw [mem_Ico] at hi'
   omega
 
-theorem card_erasedLow (f : formal.model_rate.Flags) (oc c stop n : Nat) (hsn : stop ≤ n) :
+theorem card_erasedLow (f : formal.model.rate.Flags) (oc c stop n : Nat) (hsn : stop ≤ n) :
     (erasedLow f oc c stop n).card + (known f oc c stop).card = n := by
   have hsub : known f oc c stop ⊆ range n := by
     intro i hi
@@ -71,7 +71,7 @@ theorem card_erasedLow (f : formal.model_rate.Flags) (oc c stop n : Nat) (hsn : 
 
 /-- The product of the codeword polynomial and the erasure locator fits the decoding transform
 when at least `oc` shards are received. -/
-theorem decode_degree (a : Nat → GF) (f : formal.model_rate.Flags) (oc c stop n : Nat)
+theorem decode_degree (a : Nat → GF) (f : formal.model.rate.Flags) (oc c stop n : Nat)
     (hc : c ≤ 65536) (hoc : oc ≤ c) (hcs : c ≤ stop) (hsn : stop ≤ n)
     (hcount : oc ≤ (receivedSet f oc c stop).card) :
     (nov a c * loc (erasedLow f oc c stop n)).degree < n := by
@@ -112,7 +112,7 @@ theorem reveal_value (v : Nat) (hv : v < 65536) (L x : GF) (hL : locator_field.g
 /-! ## The schedule -/
 
 theorem scale_received_loop.spec (e : Work) (er : Slice Std.U16)
-    (f : formal.model_rate.Flags) (stop i : Std.Usize) (hg : Good e)
+    (f : formal.model.rate.Flags) (stop i : Std.Usize) (hg : Good e)
     (hs : stop.val ≤ e.elements.data.val.length) (hel : stop.val ≤ er.val.length) :
     rate.schedule.scale_received_loop WInst RInst e er f stop i ⦃ o => SameW e o ∧
       (∀ j, i.val ≤ j → j < stop.val →
@@ -160,7 +160,7 @@ termination_by stop.val - i.val
 decreasing_by all_goals scalar_decr_tac
 
 theorem reveal_missing_loop.spec (e : Work) (er : Slice Std.U16)
-    (f : formal.model_rate.Flags) (stop i : Std.Usize) (hg : Good e)
+    (f : formal.model.rate.Flags) (stop i : Std.Usize) (hg : Good e)
     (hs : stop.val ≤ e.elements.data.val.length) (hel : stop.val ≤ er.val.length) :
     rate.schedule.reveal_missing_loop WInst RInst e er f stop i ⦃ o => SameW e o ∧
       (∀ j, i.val ≤ j → j < stop.val →
@@ -214,7 +214,7 @@ decreasing_by all_goals scalar_decr_tac
 times the erasure locator at every point of the transform. After the IFFT, the derivative and
 the FFT, every erased position below `stop` holds the value of the codeword polynomial times
 the derivative of the locator. -/
-theorem decode_domain.spec (e : Work) (er : Slice Std.U16) (f : formal.model_rate.Flags)
+theorem decode_domain.spec (e : Work) (er : Slice Std.U16) (f : formal.model.rate.Flags)
     (oc c stop : Std.Usize) (k : Nat) (a : Nat → GF) (hg : Good e) (hk : k ≤ 16)
     (hn : e.elements.data.val.length = 2 ^ k) (hoc : oc.val ≤ c.val) (hc : c.val ≤ 65536)
     (hcs : c.val ≤ stop.val) (hsn : stop.val ≤ 2 ^ k) (hel : stop.val ≤ er.val.length)
@@ -319,7 +319,7 @@ at the padding points `oc..np2 oc` are zero, and every received position holds i
 are received, every missing original position ends as the value of the polynomial there, and
 with `cr` so does every missing recovery position. -/
 theorem decode_low.spec (e : Work) (oc rc : Std.Usize) (er : Slice Std.U16)
-    (f : formal.model_rate.Flags) (cr : Bool) (k : Nat) (a : Nat → GF) (hg : Good e)
+    (f : formal.model.rate.Flags) (cr : Bool) (k : Nat) (a : Nat → GF) (hg : Good e)
     (hk : k ≤ 16) (hn : e.elements.data.val.length = 2 ^ k)
     (hsup : np2 oc.val + rc.val ≤ 65536) (hsn : np2 oc.val + rc.val ≤ 2 ^ k)
     (hel : np2 oc.val + rc.val ≤ er.val.length)
@@ -388,9 +388,9 @@ theorem decode_low.spec (e : Work) (oc rc : Std.Usize) (er : Slice Std.U16)
 
 /-- The transform size that `low_size` accepts. -/
 theorem low_size.spec (rc c size : Std.Usize) (hb : c.val + rc.val ≤ 65536) :
-    formal.reference.low_size rc c size ⦃ b => b = true →
+    formal.model.reference.low_size rc c size ⦃ b => b = true →
       ∃ k, k ≤ 16 ∧ size.val = 2 ^ k ∧ c.val + rc.val ≤ size.val ⦄ := by
-  unfold formal.reference.low_size
+  unfold formal.model.reference.low_size
   step as ⟨stop, hstop⟩
   step as ⟨b, hb1⟩
   split
@@ -408,30 +408,30 @@ theorem low_size.spec (rc c size : Std.Usize) (hb : c.val + rc.val ≤ 65536) :
     · step*
   · step*
 
-theorem receivedSet_succ (f : formal.model_rate.Flags) (oc c i : Nat) :
+theorem receivedSet_succ (f : formal.model.rate.Flags) (oc c i : Nat) :
     receivedSet f oc c (i + 1) =
       if (i < oc ∨ c ≤ i) ∧ flag f i = true then insert i (receivedSet f oc c i)
       else receivedSet f oc c i := by
   unfold receivedSet
   rw [range_add_one, filter_insert]
 
-theorem not_mem_receivedSet (f : formal.model_rate.Flags) (oc c i : Nat) :
+theorem not_mem_receivedSet (f : formal.model.rate.Flags) (oc c i : Nat) :
     i ∉ receivedSet f oc c i := by
   simp [receivedSet]
 
-theorem received_count_low_loop.spec (f : formal.model_rate.Flags) (oc c stop count i : Std.Usize)
+theorem received_count_low_loop.spec (f : formal.model.rate.Flags) (oc c stop count i : Std.Usize)
     (hi : i.val ≤ stop.val) (hcount : count.val = (receivedSet f oc.val c.val i.val).card)
     (hci : count.val ≤ i.val) :
-    formal.reference.received_count_low_loop f oc c stop count i ⦃ r =>
+    formal.model.reference.received_count_low_loop f oc c stop count i ⦃ r =>
       r.val = (receivedSet f oc.val c.val stop.val).card ⦄ := by
-  unfold formal.reference.received_count_low_loop
+  unfold formal.model.reference.received_count_low_loop
   split
   · have hlt : i.val < stop.val := by scalar_tac
     have hyes : (i.val < oc.val ∨ c.val ≤ i.val) → flag f i.val = true →
         (do
           let count1 ← count + 1#usize
           let i1 ← i + 1#usize
-          formal.reference.received_count_low_loop f oc c stop count1 i1) ⦃ r =>
+          formal.model.reference.received_count_low_loop f oc c stop count1 i1) ⦃ r =>
           r.val = (receivedSet f oc.val c.val stop.val).card ⦄ := by
       intro hpos hfl
       step as ⟨count1, hc1⟩
@@ -442,7 +442,7 @@ theorem received_count_low_loop.spec (f : formal.model_rate.Flags) (oc c stop co
     have hno : ¬ ((i.val < oc.val ∨ c.val ≤ i.val) ∧ flag f i.val = true) →
         (do
           let i1 ← i + 1#usize
-          formal.reference.received_count_low_loop f oc c stop count i1) ⦃ r =>
+          formal.model.reference.received_count_low_loop f oc c stop count i1) ⦃ r =>
           r.val = (receivedSet f oc.val c.val stop.val).card ⦄ := by
       intro hneg
       step as ⟨i1, hi1⟩
@@ -474,11 +474,11 @@ termination_by stop.val - i.val
 decreasing_by all_goals scalar_decr_tac
 
 /-- `received_count_low` counts the received shard positions. -/
-theorem received_count_low.spec (f : formal.model_rate.Flags) (oc rc c : Std.Usize)
+theorem received_count_low.spec (f : formal.model.rate.Flags) (oc rc c : Std.Usize)
     (hb : c.val + rc.val ≤ 65536) :
-    formal.reference.received_count_low f oc rc c ⦃ r =>
+    formal.model.reference.received_count_low f oc rc c ⦃ r =>
       r.val = (receivedSet f oc.val c.val (c.val + rc.val)).card ⦄ := by
-  unfold formal.reference.received_count_low
+  unfold formal.model.reference.received_count_low
   step as ⟨stop, hstop⟩
   rw [← hstop]
   exact received_count_low_loop.spec f oc c stop 0#usize 0#usize (by simp) (by simp [receivedSet])
@@ -487,7 +487,7 @@ theorem received_count_low.spec (f : formal.model_rate.Flags) (oc rc c : Std.Usi
 /-! ## The harness -/
 
 theorem place_received_low_loop.spec (shards : alloc.vec.Vec Std.U16)
-    (originals recovery : Slice Std.U16) (f : formal.model_rate.Flags)
+    (originals recovery : Slice Std.U16) (f : formal.model.rate.Flags)
     (oc c stop i : Std.Usize) (ho : oc.val ≤ originals.val.length)
     (hr : stop.val ≤ c.val + recovery.val.length) (hs : stop.val ≤ shards.val.length) :
     formal.harness.place_received_low_loop shards originals recovery f oc c stop i ⦃ r =>
@@ -574,7 +574,7 @@ termination_by stop.val - i.val
 decreasing_by all_goals scalar_decr_tac
 
 /-- The harness computes the logarithms of the erasure locator by either path. -/
-theorem erasures_low.spec (oc rc c size : Std.Usize) (f : formal.model_rate.Flags)
+theorem erasures_low.spec (oc rc c size : Std.Usize) (f : formal.model.rate.Flags)
     (t : formal.harness.Tables) (k : Nat) (ht : TableSpec t.exp t.log) (hk : k ≤ 16)
     (hsize : size.val = 2 ^ k) (hc : c.val = np2 oc.val) (hoc : oc.val ≤ 65536)
     (hend : c.val + rc.val ≤ 2 ^ k) :
@@ -623,7 +623,7 @@ theorem erasures_low.spec (oc rc c size : Std.Usize) (f : formal.model_rate.Flag
 
 /-- The harness puts the received shards where the decoder expects them. -/
 theorem place_received_low.spec (shards : alloc.vec.Vec Std.U16)
-    (originals recovery : Slice Std.U16) (f : formal.model_rate.Flags) (oc rc c : Std.Usize)
+    (originals recovery : Slice Std.U16) (f : formal.model.rate.Flags) (oc rc c : Std.Usize)
     (ho : oc.val ≤ originals.val.length)
     (hr : rc.val ≤ recovery.val.length) (hs : c.val + rc.val ≤ shards.val.length) :
     formal.harness.place_received_low shards originals recovery f oc rc c ⦃ r =>

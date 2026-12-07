@@ -260,9 +260,9 @@ theorem encode_low.spec_polynomial (e : Work) (oc rc : Std.Usize) (Q : Nat) (hg 
 
 /-- The layout that `low_chunk` accepts. -/
 theorem low_chunk.spec (oc rc c : Std.Usize) :
-    formal.reference.low_chunk oc rc c ⦃ b => b = true →
+    formal.model.reference.low_chunk oc rc c ⦃ b => b = true →
       1 ≤ oc.val ∧ 1 ≤ rc.val ∧ c.val = np2 oc.val ∧ c.val + rc.val ≤ 65536 ⦄ := by
-  unfold formal.reference.low_chunk
+  unfold formal.model.reference.low_chunk
   simp only [engine.field.GF_ORDER]
   split
   · split
@@ -304,9 +304,9 @@ theorem low_chunk.spec (oc rc c : Std.Usize) :
 /-- The number of shards of the encoder's work buffer is a number of whole chunks. -/
 theorem low_encoder_work_count.spec (rc c : Std.Usize) (hc : 0 < c.val)
     (hb : rc.val + c.val ≤ 65536) :
-    formal.reference.low_encoder_work_count rc c ⦃ r => ∃ Q,
+    formal.model.reference.low_encoder_work_count rc c ⦃ r => ∃ Q,
       r.val = Q * c.val ∧ rc.val ≤ Q * c.val ∧ Q * c.val < rc.val + c.val ⦄ := by
-  unfold formal.reference.low_encoder_work_count
+  unfold formal.model.reference.low_encoder_work_count
   have hdm := Nat.div_add_mod rc.val c.val
   have hml := Nat.mod_lt rc.val hc
   step as ⟨last, hlast⟩
@@ -323,20 +323,20 @@ theorem low_encoder_work_count.spec (rc c : Std.Usize) (hc : 0 < c.val)
 theorem is_codeword_polynomial_low_loop.spec (coefs originals : Slice Std.U16)
     (oc c : Std.Usize) (exp log : Table) (holds : Bool) (x : Std.Usize)
     (ht : TableSpec exp log) (hoc : oc.val ≤ originals.val.length) (hc : c.val ≤ 65536) :
-    formal.reference.is_codeword_polynomial_low_loop coefs originals oc c exp log holds x ⦃ r =>
+    formal.model.reference.is_codeword_polynomial_low_loop coefs originals oc c exp log holds x ⦃ r =>
       r = true → holds = true ∧ ∀ y, x.val ≤ y → y < c.val →
         novEval (gs coefs) coefs.val.length y = if y < oc.val then gs originals y else 0 ⦄ := by
-  unfold formal.reference.is_codeword_polynomial_low_loop
+  unfold formal.model.reference.is_codeword_polynomial_low_loop
   split
   · have hlt : x.val < c.val := by scalar_tac
     have hcont : ∀ expected : Std.U16,
         (w expected.val = if x.val < oc.val then gs originals x.val else 0) →
         (do
           let i ← lift (UScalar.cast .U16 x)
-          let i1 ← formal.reference.novel_basis_eval coefs i exp log
+          let i1 ← formal.model.reference.novel_basis_eval coefs i exp log
           let holds1 ← if i1 != expected then Result.ok false else Result.ok holds
           let x1 ← x + 1#usize
-          formal.reference.is_codeword_polynomial_low_loop coefs originals oc c exp log
+          formal.model.reference.is_codeword_polynomial_low_loop coefs originals oc c exp log
             holds1 x1) ⦃ r =>
           r = true → holds = true ∧ ∀ y, x.val ≤ y → y < c.val →
             novEval (gs coefs) coefs.val.length y =
@@ -381,10 +381,10 @@ codeword's values at the points below `c`. -/
 theorem is_codeword_polynomial_low.spec (coefs originals : Slice Std.U16) (oc c : Std.Usize)
     (exp log : Table) (ht : TableSpec exp log) (hoc : oc.val ≤ originals.val.length)
     (hc : c.val ≤ 65536) :
-    formal.reference.is_codeword_polynomial_low coefs originals oc c exp log ⦃ r =>
+    formal.model.reference.is_codeword_polynomial_low coefs originals oc c exp log ⦃ r =>
       r = true → coefs.val.length = c.val ∧ ∀ y < c.val,
         novEval (gs coefs) c.val y = if y < oc.val then gs originals y else 0 ⦄ := by
-  unfold formal.reference.is_codeword_polynomial_low
+  unfold formal.model.reference.is_codeword_polynomial_low
   dsimp only
   step with is_codeword_polynomial_low_loop.spec coefs originals oc c exp log _ 0#usize ht hoc
     hc as ⟨r, hr⟩

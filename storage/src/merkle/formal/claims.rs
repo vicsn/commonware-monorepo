@@ -8,8 +8,11 @@ use super::{
         multi::{Multi, multi_root},
         range::{range_root, valid_peaks},
     },
-    extract::{extract, extract_multi, extract_range, extract_root},
-    harness::{Ranged, peak_digest},
+    harness::{
+        Ranged,
+        extract::{extract, extract_multi, extract_range, extract_root},
+        peak_digest,
+    },
     model::{peak_nodes, siblings, sort_nodes, subtree},
 };
 use alloc::vec::Vec;

@@ -149,7 +149,7 @@ theorem cantor_basis_is_cantor_true (i : Std.Usize) :
       fmul_self _ _ tables_post _ (by positivity) hblt, i5_post, shl _ (by omega), i4_post]
     exact cantor_square i.val hi hi0
 
-theorem x_val : formal.reference.X.val = 2 := by simp [formal.reference.X]
+theorem x_val : formal.model.reference.X.val = 2 := by simp [formal.model.reference.X]
 
 theorem exp_is_power_of_x_true (e : Std.U16) :
     formal.claims.exp_is_power_of_x e = RustM.ok true := by

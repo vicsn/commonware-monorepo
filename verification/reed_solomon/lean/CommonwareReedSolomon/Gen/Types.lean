@@ -44,10 +44,10 @@ structure engine.transform.Quads (Self : Type _) where
   ifft_quad : Self → Std.Usize → Std.Usize → Std.U16 → Std.U16 →
     Std.U16 → RustM Self
 
-/-- [commonware_verification_reed_solomon::formal::model::Elements]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 14:0-21:1
+/-- [commonware_verification_reed_solomon::formal::model::elements::Elements]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 14:0-21:1
     Visibility: public -/
-structure formal.model.Elements where
+structure formal.model.elements.Elements where
   data : alloc.vec.Vec Std.U16
   exp : Array Std.U16 65536#usize
   log : Array Std.U16 65536#usize
@@ -74,11 +74,11 @@ structure rate.schedule.Work (Self : Type _) where
     Self
   formal_derivative : Self → RustM Self
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::ElementWork]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 21:0-26:1
+/-- [commonware_verification_reed_solomon::formal::model::rate::ElementWork]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 21:0-26:1
     Visibility: public -/
-structure formal.model_rate.ElementWork where
-  elements : formal.model.Elements
+structure formal.model.rate.ElementWork where
+  elements : formal.model.elements.Elements
   skew : Array Std.U16 65535#usize
 
 /-- Trait declaration: [commonware_verification_reed_solomon::rate::schedule::Received]
@@ -86,10 +86,10 @@ structure formal.model_rate.ElementWork where
 structure rate.schedule.Received (Self : Type _) where
   received : Self → Std.Usize → RustM Bool
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::Flags]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 103:0-106:1
+/-- [commonware_verification_reed_solomon::formal::model::rate::Flags]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 103:0-106:1
     Visibility: public -/
-structure formal.model_rate.Flags where
+structure formal.model.rate.Flags where
   data : alloc.vec.Vec Bool
 
 end commonware_verification_reed_solomon

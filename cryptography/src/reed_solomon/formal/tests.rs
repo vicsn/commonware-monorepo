@@ -1,6 +1,9 @@
 //! Runs every claim on production's functions.
 
-use super::{claims, model::Elements, reference::novel_basis_eval};
+use super::{
+    claims,
+    model::{elements::Elements, reference::novel_basis_eval},
+};
 use crate::reed_solomon::engine::{
     self, Engine, GF_BITS, GF_MODULUS, GF_ORDER, GfElement, Naive, SHARD_CHUNK_BYTES, Scalar,
     ShardsRefMut, fwht,
@@ -490,7 +493,7 @@ fn elements_at(
     let (chunk, i) = (k / (SHARD_CHUNK_BYTES / 2), k % (SHARD_CHUNK_BYTES / 2));
     chunks
         .chunks(shard_chunks)
-        .map(|shard| super::reference::element(&shard[chunk], i))
+        .map(|shard| super::model::reference::element(&shard[chunk], i))
         .collect()
 }
 
@@ -679,9 +682,9 @@ fn convolve_is_eval_poly() {
 
 /// The rate schedules on one element per shard against the public encoders and decoders.
 mod rate_schedules {
-    use super::super::{
-        model::Elements,
-        model_rate::{ElementWork, Flags, locator_high, locator_low},
+    use super::super::model::{
+        elements::Elements,
+        rate::{ElementWork, Flags, locator_high, locator_low},
     };
     use crate::reed_solomon::{
         decoder_result::RecoveryDecoderResult,
@@ -1067,9 +1070,13 @@ mod rate_schedules {
 mod high_rate_claims {
     use super::super::{
         claims,
-        model::Elements,
-        model_rate::ElementWork,
-        reference::{high_chunk, high_encoder_work_count, high_size, is_codeword_polynomial_high},
+        model::{
+            elements::Elements,
+            rate::ElementWork,
+            reference::{
+                high_chunk, high_encoder_work_count, high_size, is_codeword_polynomial_high,
+            },
+        },
     };
     use crate::reed_solomon::{
         engine::{
@@ -1284,8 +1291,10 @@ mod high_rate_claims {
 mod low_rate_claims {
     use super::super::{
         claims,
-        model::Elements,
-        reference::{is_codeword_polynomial_low, low_chunk, low_encoder_work_count, low_size},
+        model::{
+            elements::Elements,
+            reference::{is_codeword_polynomial_low, low_chunk, low_encoder_work_count, low_size},
+        },
     };
     use crate::reed_solomon::{
         engine::{

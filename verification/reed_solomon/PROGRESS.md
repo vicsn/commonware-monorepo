@@ -36,7 +36,7 @@ No claim added and nothing proved. `engine/transform.rs` (new) holds the schedul
 `Scalar` and `Naive` transforms and of the portable formal derivative as generic functions over
 the traits `ShardXor`, `Butterflies` and `Quads`, with the skew table as a parameter.
 `engine_scalar.rs`, `engine_naive.rs` and `shards.rs` implement the traits on chunks,
-`formal/model.rs` (new) on one element per shard with production's `mul`. `engine/fwht.rs` now
+`formal/model/elements.rs` (new) on one element per shard with production's `mul`. `engine/fwht.rs` now
 depends only on `field.rs` and holds `convolve`, the body of `eval_poly` and
 `eval_poly_short`. The verification crate compiles the three files unchanged; `Gen` contains
 `engine.transform.*`, `engine.fwht.*` and `formal.model.*`. Tests added:
@@ -131,7 +131,7 @@ index: `zero`, `clear`, `mul`, `xor_within`, `copy_within`, `fft`, `ifft`,
 `negate_logs` and `locator_direct`, with `next_power_of_two` as a loop.
 `rate/engine_work.rs` (new) implements `Work` for an engine with its `ShardsRefMut` and
 `Received` for `FixedBitSet`; the encoders, the decoders, `eval_erasures`, `eval_walsh` and
-`eval_direct` call the schedules. `formal/model_rate.rs` (new) implements the traits on one
+`eval_direct` call the schedules. `formal/model/rate.rs` (new) implements the traits on one
 element per shard with the schedules of `engine/transform.rs`, and composes the indicators
 with `fwht::convolve` as `rate::eval_locator` does. The verification crate compiles
 `rate/schedule.rs` unchanged; `Gen` contains `rate.schedule.*` and `formal.model_rate.*`.
@@ -154,9 +154,9 @@ Claims added and proved: `encode_low_evaluates_codeword_polynomial` (P20),
 `encode_low_is_linear` (P21) and `decode_low_restores_erasures` (P22, MDS recovery), all for
 production's schedules `encode_low`, `decode_low`, `indicator_low`, `negate_logs` and
 `locator_direct` of `rate/schedule.rs`, extracted unchanged and run on `ElementWork` and
-`Flags` of `formal/model_rate.rs` with tables, skew table and Walsh kernel from production's
+`Flags` of `formal/model/rate.rs` with tables, skew table and Walsh kernel from production's
 generators. No production function, trait or model item changed. Reference definitions
-(`formal/reference.rs`): `low_chunk`, `low_size`, `low_encoder_work_count`,
+(`formal/model/reference.rs`): `low_chunk`, `low_size`, `low_encoder_work_count`,
 `is_codeword_polynomial_low`, `received_count_low`. Harness (`formal/harness.rs`):
 `xor_elements_low`, `place_received_low`, `erasures_low` (the path choice of
 `rate_low::with_erasures`: `locator_direct` for a domain of at most 32 positions, else
@@ -190,9 +190,9 @@ root `#check_claims` on all 27 claims.
 Claims added: `encode_high_evaluates_codeword_polynomial` (P17), `encode_high_is_linear` (P18)
 and `decode_high_restores_erasures` (P19), stated over production's `encode_high`,
 `decode_high` and `indicator_high` of `rate/schedule.rs`, extracted unchanged and run on
-`ElementWork` and `Flags` of `formal/model_rate.rs` with tables, skew table and Walsh kernel
+`ElementWork` and `Flags` of `formal/model/rate.rs` with tables, skew table and Walsh kernel
 from production's generators. No production function, trait or model item changed. Reference
-definitions (`formal/reference.rs`): `high_chunk`, `high_size`, `high_encoder_work_count`,
+definitions (`formal/model/reference.rs`): `high_chunk`, `high_size`, `high_encoder_work_count`,
 `is_codeword_polynomial_high`, `received_count_high`. Harness (`formal/harness.rs`):
 `xor_elements_high`, `place_received_high`. Lean: `HighCodeword.lean` (`IsCodeword`,
 `codeword_exists`, `codeword_unique`, `encode_math`, `decode_math`), `EncodeHigh.lean`

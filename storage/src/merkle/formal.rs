@@ -15,9 +15,9 @@
 //! - [`model`]: the honest structure, which production computes in code that is not extracted.
 //!   The completeness claims are stated over it, so an auditor reads it too.
 //! - [`harness`]: production's code run for the claims, such as `reconstruct` on one peak. The
-//!   claims hold for every implementation of [`Nodes`], so it needs little review.
-//! - [`extract`]: the searches that find the collisions the claims report. It needs no review: a
-//!   claim returns `true` only if `is_collision` accepts what they find.
+//!   claims hold for every implementation of [`Nodes`], so it needs little review. Its
+//!   [`harness::extract`] holds the searches that find the collisions the claims report, which
+//!   need no review: a claim returns `true` only if `is_collision` accepts what they find.
 //!
 //! With the `fuzzing` feature, `fuzz` runs the claims on production's MMR and MMB. The claims
 //! hold for every geometry, so they cover every Merkle family.
@@ -25,12 +25,15 @@
 //! [`Nodes`]: super::proof::element::Nodes
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
-#![allow(clippy::option_if_let_else, clippy::question_mark, clippy::manual_map)]
+#![allow(
+    clippy::option_if_let_else,
+    clippy::question_mark,
+    clippy::manual_map,
+    clippy::len_zero
+)]
 
 #[path = "formal/claims.rs"]
 pub(crate) mod claims;
-#[path = "formal/extract.rs"]
-pub(crate) mod extract;
 #[cfg(feature = "fuzzing")]
 #[path = "formal/fuzz.rs"]
 mod fuzz;

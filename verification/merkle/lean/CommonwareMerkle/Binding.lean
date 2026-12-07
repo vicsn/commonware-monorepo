@@ -17,7 +17,7 @@ open Aeneas Aeneas.Std Result
 namespace commonware_verification_merkle.formal
 open claims.terms model harness
 
-open extract
+open harness.extract
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -214,7 +214,7 @@ decreasing_by all_goals scalar_decr_tac
 
 /-- `extract` returns only real collisions, and finds one when two different elements give the
 same digest of a peak through openings that `reconN` accepts in full. -/
-@[step] theorem extract.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
+@[step] theorem harness.extract.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
     (a : Slice Std.U8) (pa : Slice D) (b : Slice Std.U8) (pb : Slice D) :
     extract H A nodes p height start location a pa b pb ⦃ r =>
       (∀ c, r = some c → Collides law a b c) ∧

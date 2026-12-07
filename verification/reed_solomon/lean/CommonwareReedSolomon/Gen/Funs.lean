@@ -38,11 +38,11 @@ def engine.field.CANTOR_BASIS : Array Std.U16 16#usize :=
     Visibility: public -/
 @[global_simps, irreducible] def engine.field.GF_BITS : Std.Usize := 16#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::cantor_to_polynomial]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 54:4-59:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::cantor_to_polynomial]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 54:4-59:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.cantor_to_polynomial_loop
+def formal.model.reference.cantor_to_polynomial_loop
   (value : Std.U16) (polynomial : Std.U16) (i : Std.Usize) :
   RustM Std.U16
   := do
@@ -58,40 +58,40 @@ def formal.reference.cantor_to_polynomial_loop
         ok (polynomial ^^^ i3)
       else ok polynomial
     let i3 ← i + 1#usize
-    formal.reference.cantor_to_polynomial_loop value polynomial1 i3
+    formal.model.reference.cantor_to_polynomial_loop value polynomial1 i3
   else ok polynomial
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::cantor_to_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 51:0-61:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::cantor_to_polynomial]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 51:0-61:1
     Visibility: public -/
 @[reducible]
-def formal.reference.cantor_to_polynomial
+def formal.model.reference.cantor_to_polynomial
   (value : Std.U16) : RustM Std.U16 := do
-  formal.reference.cantor_to_polynomial_loop value 0#u16 0#usize
+  formal.model.reference.cantor_to_polynomial_loop value 0#u16 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::cantor_basis_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 36:0-38:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 38:0-40:1
     Visibility: public -/
 def formal.claims.cantor_basis_is_linear
   (a : Std.U16) (b : Std.U16) : RustM Bool := do
   let i ← lift (a ^^^ b)
-  let i1 ← formal.reference.cantor_to_polynomial i
-  let i2 ← formal.reference.cantor_to_polynomial a
-  let i3 ← formal.reference.cantor_to_polynomial b
+  let i1 ← formal.model.reference.cantor_to_polynomial i
+  let i2 ← formal.model.reference.cantor_to_polynomial a
+  let i3 ← formal.model.reference.cantor_to_polynomial b
   let i4 ← lift (i2 ^^^ i3)
   ok (i1 = i4)
 
 /-- [commonware_verification_reed_solomon::formal::claims::cantor_basis_is_independent]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 41:0-43:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 43:0-45:1
     Visibility: public -/
 def formal.claims.cantor_basis_is_independent
   (a : Std.U16) (b : Std.U16) : RustM Bool := do
   if a = b
   then ok true
   else
-    let i ← formal.reference.cantor_to_polynomial a
-    let i1 ← formal.reference.cantor_to_polynomial b
+    let i ← formal.model.reference.cantor_to_polynomial a
+    let i1 ← formal.model.reference.cantor_to_polynomial b
     ok (i != i1)
 
 /-- [commonware_verification_reed_solomon::engine::field::add_mod]:
@@ -289,12 +289,13 @@ def formal.harness.tables : RustM formal.harness.Tables := do
   ok { exp, log }
 
 /-- [commonware_verification_reed_solomon::formal::claims::cantor_basis_is_cantor]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 48:0-59:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 50:0-61:1
     Visibility: public -/
 def formal.claims.cantor_basis_is_cantor (i : Std.Usize) : RustM Bool := do
   if i = 0#usize
-  then let i1 ← formal.reference.cantor_to_polynomial 1#u16
-       ok (i1 = 1#u16)
+  then
+    let i1 ← formal.model.reference.cantor_to_polynomial 1#u16
+    ok (i1 = 1#u16)
   else
     if i >= engine.field.GF_BITS
     then ok true
@@ -309,10 +310,10 @@ def formal.claims.cantor_basis_is_cantor (i : Std.Usize) : RustM Bool := do
       let i5 ← 1#u16 <<< i4
       ok (i3 = i5)
 
-/-- [commonware_verification_reed_solomon::formal::reference::times_x]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 22:0-30:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::times_x]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 22:0-30:1
     Visibility: public -/
-def formal.reference.times_x (a : Std.U16) : RustM Std.U16 := do
+def formal.model.reference.times_x (a : Std.U16) : RustM Std.U16 := do
   let i ← lift (UScalar.cast .Usize a)
   let shifted ← i <<< 1#i32
   if shifted >= engine.field.GF_ORDER
@@ -321,11 +322,11 @@ def formal.reference.times_x (a : Std.U16) : RustM Std.U16 := do
     ok (UScalar.cast .U16 i1)
   else ok (UScalar.cast .U16 shifted)
 
-/-- [commonware_verification_reed_solomon::formal::reference::polynomial_mul]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 39:4-45:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::polynomial_mul]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 39:4-45:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.polynomial_mul_loop
+def formal.model.reference.polynomial_mul_loop
   (b : Std.U16) (product : Std.U16) (shifted : Std.U16) (i : Std.Usize) :
   RustM Std.U16
   := do
@@ -337,48 +338,49 @@ def formal.reference.polynomial_mul_loop
       if i2 = 1#u16
       then ok (product ^^^ shifted)
       else ok product
-    let shifted1 ← formal.reference.times_x shifted
+    let shifted1 ← formal.model.reference.times_x shifted
     let i3 ← i + 1#usize
-    formal.reference.polynomial_mul_loop b product1 shifted1 i3
+    formal.model.reference.polynomial_mul_loop b product1 shifted1 i3
   else ok product
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::polynomial_mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 34:0-47:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::polynomial_mul]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 34:0-47:1
     Visibility: public -/
 @[reducible]
-def formal.reference.polynomial_mul
+def formal.model.reference.polynomial_mul
   (a : Std.U16) (b : Std.U16) : RustM Std.U16 := do
-  formal.reference.polynomial_mul_loop b 0#u16 a 0#usize
+  formal.model.reference.polynomial_mul_loop b 0#u16 a 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::X]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 19:0-19:27
+/-- [commonware_verification_reed_solomon::formal::model::reference::X]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 19:0-19:27
     Visibility: public -/
-@[global_simps, irreducible] def formal.reference.X : Std.U16 := 2#u16
+@[global_simps, irreducible] def formal.model.reference.X : Std.U16 := 2#u16
 
 /-- [commonware_verification_reed_solomon::formal::claims::exp_is_power_of_x]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 63:0-71:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 65:0-73:1
     Visibility: public -/
 def formal.claims.exp_is_power_of_x (e : Std.U16) : RustM Bool := do
   let tables ← formal.harness.tables
   if e = 0#u16
   then
     let i ← Array.index_usize tables.exp 0#usize
-    let i1 ← formal.reference.cantor_to_polynomial i
+    let i1 ← formal.model.reference.cantor_to_polynomial i
     ok (i1 = 1#u16)
   else
     let i ← e - 1#u16
     let i1 ← lift (UScalar.cast .Usize i)
     let i2 ← Array.index_usize tables.exp i1
-    let previous ← formal.reference.cantor_to_polynomial i2
+    let previous ← formal.model.reference.cantor_to_polynomial i2
     let i3 ← lift (UScalar.cast .Usize e)
     let i4 ← Array.index_usize tables.exp i3
-    let i5 ← formal.reference.cantor_to_polynomial i4
-    let i6 ← formal.reference.polynomial_mul previous formal.reference.X
+    let i5 ← formal.model.reference.cantor_to_polynomial i4
+    let i6 ←
+      formal.model.reference.polynomial_mul previous formal.model.reference.X
     ok (i5 = i6)
 
 /-- [commonware_verification_reed_solomon::formal::claims::log_inverts_exp]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 75:0-82:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 77:0-84:1
     Visibility: public -/
 def formal.claims.log_inverts_exp (e : Std.U16) : RustM Bool := do
   let tables ← formal.harness.tables
@@ -396,7 +398,7 @@ def formal.claims.log_inverts_exp (e : Std.U16) : RustM Bool := do
     ok (i3 = e)
 
 /-- [commonware_verification_reed_solomon::formal::claims::exp_inverts_log]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 86:0-94:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 88:0-96:1
     Visibility: public -/
 def formal.claims.exp_inverts_log (a : Std.U16) : RustM Bool := do
   let tables ← formal.harness.tables
@@ -413,7 +415,7 @@ def formal.claims.exp_inverts_log (a : Std.U16) : RustM Bool := do
     else ok false
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul_is_polynomial_mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 99:0-105:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 101:0-107:1
     Visibility: public -/
 def formal.claims.mul_is_polynomial_mul
   (a : Std.U16) (log_m : Std.U16) : RustM Bool := do
@@ -421,14 +423,14 @@ def formal.claims.mul_is_polynomial_mul
   let i ← lift (UScalar.cast .Usize log_m)
   let m ← Array.index_usize tables.exp i
   let product ← engine.field.mul a log_m tables.exp tables.log
-  let i1 ← formal.reference.cantor_to_polynomial product
-  let i2 ← formal.reference.cantor_to_polynomial a
-  let i3 ← formal.reference.cantor_to_polynomial m
-  let i4 ← formal.reference.polynomial_mul i2 i3
+  let i1 ← formal.model.reference.cantor_to_polynomial product
+  let i2 ← formal.model.reference.cantor_to_polynomial a
+  let i3 ← formal.model.reference.cantor_to_polynomial m
+  let i4 ← formal.model.reference.polynomial_mul i2 i3
   ok (i1 = i4)
 
 /-- [commonware_verification_reed_solomon::formal::claims::nonzero_has_inverse]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 109:0-113:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 111:0-115:1
     Visibility: public -/
 def formal.claims.nonzero_has_inverse (a : Std.U16) : RustM Bool := do
   let tables ← formal.harness.tables
@@ -443,7 +445,7 @@ def formal.claims.nonzero_has_inverse (a : Std.U16) : RustM Bool := do
     ok (i2 = i3)
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul_distributes_over_xor]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 116:0-120:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 118:0-122:1
     Visibility: public -/
 def formal.claims.mul_distributes_over_xor
   (a : Std.U16) (b : Std.U16) (log_m : Std.U16) : RustM Bool := do
@@ -456,7 +458,7 @@ def formal.claims.mul_distributes_over_xor
   ok (sum = i3)
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul_adds_logarithms]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 123:0-132:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 125:0-134:1
     Visibility: public -/
 def formal.claims.mul_adds_logarithms
   (a : Std.U16) (log_m : Std.U16) (log_n : Std.U16) : RustM Bool := do
@@ -478,7 +480,7 @@ def engine.field.sub_mod (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
   ok (UScalar.cast .U16 i3)
 
 /-- [commonware_verification_reed_solomon::formal::claims::add_mod_and_sub_mod_are_modular]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 136:0-142:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 138:0-144:1
     Visibility: public -/
 def formal.claims.add_mod_and_sub_mod_are_modular
   (a : Std.U16) (b : Std.U16) : RustM Bool := do
@@ -589,7 +591,7 @@ def formal.harness.mul16_entry
   engine.field.fill_mul16_entry lut log_m tables.exp tables.log
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul16_is_mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 145:0-149:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 147:0-151:1
     Visibility: public -/
 def formal.claims.mul16_is_mul
   (a : Std.U16) (log_m : Std.U16) : RustM Bool := do
@@ -643,10 +645,10 @@ def engine.field.mul16_chunk
   := do
   engine.field.mul16_chunk_loop lut x 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::element]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 65:0-67:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::element]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 65:0-67:1
     Visibility: public -/
-def formal.reference.element
+def formal.model.reference.element
   (chunk : Array Std.U8 64#usize) (i : Std.Usize) : RustM Std.U16 := do
   let i1 ← Array.index_usize chunk i
   let i2 ← lift (UScalar.cast .U16 i1)
@@ -658,7 +660,7 @@ def formal.reference.element
   ok (i2 ||| i7)
 
 /-- [commonware_verification_reed_solomon::formal::claims::chunk_mul_is_elementwise]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 153:0-167:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 155:0-169:1
     Visibility: public -/
 def formal.claims.chunk_mul_is_elementwise
   (chunk : Array Std.U8 64#usize) (log_m : Std.U16) (i : Std.Usize) :
@@ -671,8 +673,8 @@ def formal.claims.chunk_mul_is_elementwise
     let tables ← formal.harness.tables
     let lut ← formal.harness.mul16_entry log_m tables
     let chunk1 ← engine.field.mul16_chunk lut chunk
-    let i2 ← formal.reference.element chunk1 i
-    let i3 ← formal.reference.element chunk i
+    let i2 ← formal.model.reference.element chunk1 i
+    let i3 ← formal.model.reference.element chunk i
     let i4 ← engine.field.mul i3 log_m tables.exp tables.log
     ok (i2 = i4)
 
@@ -717,7 +719,7 @@ def engine.field.mul16_add_chunk
   engine.field.mul16_add_chunk_loop lut x y 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::chunk_mul_add_is_elementwise]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 171:0-187:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 173:0-189:1
     Visibility: public -/
 def formal.claims.chunk_mul_add_is_elementwise
   (x : Array Std.U8 64#usize) (y : Array Std.U8 64#usize) (log_m : Std.U16)
@@ -731,17 +733,17 @@ def formal.claims.chunk_mul_add_is_elementwise
     let tables ← formal.harness.tables
     let lut ← formal.harness.mul16_entry log_m tables
     let x1 ← engine.field.mul16_add_chunk lut x y
-    let i2 ← formal.reference.element y i
+    let i2 ← formal.model.reference.element y i
     let product ← engine.field.mul i2 log_m tables.exp tables.log
-    let i3 ← formal.reference.element x1 i
-    let i4 ← formal.reference.element x i
+    let i3 ← formal.model.reference.element x1 i
+    let i4 ← formal.model.reference.element x i
     let i5 ← lift (i4 ^^^ product)
     ok (i3 = i5)
 
-/-- [commonware_verification_reed_solomon::formal::reference::product]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 71:0-77:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::product]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 71:0-77:1
     Visibility: public -/
-def formal.reference.product
+def formal.model.reference.product
   (a : Std.U16) (b : Std.U16) (exp : Array Std.U16 65536#usize)
   (log : Array Std.U16 65536#usize) :
   RustM Std.U16
@@ -753,11 +755,11 @@ def formal.reference.product
     let i1 ← Array.index_usize log i
     engine.field.mul a i1 exp log
 
-/-- [commonware_verification_reed_solomon::formal::reference::subspace_polynomial]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 86:4-89:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::subspace_polynomial]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 86:4-89:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.subspace_polynomial_loop
+def formal.model.reference.subspace_polynomial_loop
   (x : Std.U16) (exp : Array Std.U16 65536#usize)
   (log : Array Std.U16 65536#usize) (size : Std.Usize) (value : Std.U16)
   (u : Std.Usize) :
@@ -767,25 +769,25 @@ def formal.reference.subspace_polynomial_loop
   then
     let i ← lift (UScalar.cast .U16 u)
     let i1 ← lift (x ^^^ i)
-    let value1 ← formal.reference.product value i1 exp log
+    let value1 ← formal.model.reference.product value i1 exp log
     let u1 ← u + 1#usize
-    formal.reference.subspace_polynomial_loop x exp log size value1 u1
+    formal.model.reference.subspace_polynomial_loop x exp log size value1 u1
   else ok value
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::subspace_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 82:0-91:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::subspace_polynomial]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 82:0-91:1
     Visibility: public -/
-def formal.reference.subspace_polynomial
+def formal.model.reference.subspace_polynomial
   (m : Std.Usize) (x : Std.U16) (exp : Array Std.U16 65536#usize)
   (log : Array Std.U16 65536#usize) :
   RustM Std.U16
   := do
   let size ← 1#usize <<< m
-  formal.reference.subspace_polynomial_loop x exp log size 1#u16 0#usize
+  formal.model.reference.subspace_polynomial_loop x exp log size 1#u16 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::subspace_polynomial_is_shift]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 192:0-199:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 194:0-201:1
     Visibility: public -/
 def formal.claims.subspace_polynomial_is_shift
   (m : Std.Usize) (x : Std.U16) : RustM Bool := do
@@ -793,7 +795,8 @@ def formal.claims.subspace_polynomial_is_shift
   then ok true
   else
     let tables ← formal.harness.tables
-    let i ← formal.reference.subspace_polynomial m x tables.exp tables.log
+    let i ←
+      formal.model.reference.subspace_polynomial m x tables.exp tables.log
     let i1 ← x >>> m
     ok (i = i1)
 
@@ -990,7 +993,7 @@ def formal.harness.skew
   engine.field.fill_skew a tables.exp tables.log
 
 /-- [commonware_verification_reed_solomon::formal::claims::skew_holds_shifted_offsets]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 204:0-219:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 206:0-221:1
     Visibility: public -/
 def formal.claims.skew_holds_shifted_offsets
   (m : Std.Usize) (j : Std.Usize) : RustM Bool := do
@@ -1236,11 +1239,11 @@ def engine.fwht.convolve
   let i := Slice.len data2
   engine.fwht.fwht data2 i
 
-/-- [commonware_verification_reed_solomon::formal::reference::logarithm_sum]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 132:4-137:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::logarithm_sum]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 132:4-137:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.logarithm_sum_loop
+def formal.model.reference.logarithm_sum_loop
   (erased : Slice Bool) (truncated_size : Std.Usize) (i : Std.Usize)
   (log : Array Std.U16 65536#usize) (sum : Std.U64) (j : Std.Usize) :
   RustM Std.U64
@@ -1265,26 +1268,28 @@ def formal.reference.logarithm_sum_loop
         else ok sum
       else ok sum
     let j1 ← j + 1#usize
-    formal.reference.logarithm_sum_loop erased truncated_size i log sum1 j1
+    formal.model.reference.logarithm_sum_loop erased truncated_size i log sum1
+      j1
   else ok sum
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::logarithm_sum]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 129:0-139:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::logarithm_sum]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 129:0-139:1
     Visibility: public -/
 @[reducible]
-def formal.reference.logarithm_sum
+def formal.model.reference.logarithm_sum
   (erased : Slice Bool) (truncated_size : Std.Usize) (i : Std.Usize)
   (log : Array Std.U16 65536#usize) :
   RustM Std.U64
   := do
-  formal.reference.logarithm_sum_loop erased truncated_size i log 0#u64 0#usize
+  formal.model.reference.logarithm_sum_loop erased truncated_size i log 0#u64
+    0#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::indicator]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 118:4-123:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::indicator]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 118:4-123:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.indicator_loop
+def formal.model.reference.indicator_loop
   (erased : Slice Bool) (truncated_size : Std.Usize)
   (data : alloc.vec.Vec Std.U16) (j : Std.Usize) :
   RustM (alloc.vec.Vec Std.U16)
@@ -1306,20 +1311,20 @@ def formal.reference.indicator_loop
         else ok data
       else ok data
     let j1 ← j + 1#usize
-    formal.reference.indicator_loop erased truncated_size data1 j1
+    formal.model.reference.indicator_loop erased truncated_size data1 j1
   else ok data
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::indicator]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 115:0-125:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::indicator]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 115:0-125:1
     Visibility: public -/
-def formal.reference.indicator
+def formal.model.reference.indicator
   (erased : Slice Bool) (truncated_size : Std.Usize) :
   RustM (alloc.vec.Vec Std.U16)
   := do
   let i := Slice.len erased
   let data ← alloc.vec.from_elem core.clone.CloneU16 0#u16 i
-  formal.reference.indicator_loop erased truncated_size data 0#usize
+  formal.model.reference.indicator_loop erased truncated_size data 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]: loop 0:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 170:4-173:5 -/
@@ -1421,7 +1426,7 @@ def formal.harness.log_walsh
   ok (deref_mut_back s1)
 
 /-- [commonware_verification_reed_solomon::formal::claims::convolve_sums_logarithms]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 226:0-238:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 228:0-240:1
     Visibility: public -/
 def formal.claims.convolve_sums_logarithms
   (erased : alloc.vec.Vec Bool) (truncated_size : Std.Usize) (i : Std.Usize) :
@@ -1443,7 +1448,7 @@ def formal.claims.convolve_sums_logarithms
           let tables ← formal.harness.tables
           let kernel ← formal.harness.log_walsh n tables
           let s := alloc.vec.Vec.deref erased
-          let data ← formal.reference.indicator s truncated_size
+          let data ← formal.model.reference.indicator s truncated_size
           let (s1, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut data)
           let s2 := alloc.vec.Vec.deref kernel
           let s3 ← engine.fwht.convolve s1 truncated_size s2
@@ -1456,16 +1461,16 @@ def formal.claims.convolve_sums_logarithms
           let i3 ← i2 % modulus
           let s4 := alloc.vec.Vec.deref erased
           let i4 ←
-            formal.reference.logarithm_sum s4 truncated_size i tables.log
+            formal.model.reference.logarithm_sum s4 truncated_size i tables.log
           let i5 ← i4 % modulus
           ok (i3 = i5)
   else ok true
 
-/-- [commonware_verification_reed_solomon::formal::reference::locator_product]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 153:4-158:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::locator_product]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 153:4-158:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.locator_product_loop
+def formal.model.reference.locator_product_loop
   (erased : Slice Bool) (truncated_size : Std.Usize) (i : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize)
   (value : Std.U16) (j : Std.Usize) :
@@ -1485,30 +1490,30 @@ def formal.reference.locator_product_loop
           then
             let i2 ← lift (i ^^^ j)
             let i3 ← lift (UScalar.cast .U16 i2)
-            formal.reference.product value i3 exp log
+            formal.model.reference.product value i3 exp log
           else ok value
         else ok value
       else ok value
     let j1 ← j + 1#usize
-    formal.reference.locator_product_loop erased truncated_size i exp log
+    formal.model.reference.locator_product_loop erased truncated_size i exp log
       value1 j1
   else ok value
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::locator_product]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 144:0-160:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::locator_product]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 144:0-160:1
     Visibility: public -/
 @[reducible]
-def formal.reference.locator_product
+def formal.model.reference.locator_product
   (erased : Slice Bool) (truncated_size : Std.Usize) (i : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
   RustM Std.U16
   := do
-  formal.reference.locator_product_loop erased truncated_size i exp log 1#u16
-    0#usize
+  formal.model.reference.locator_product_loop erased truncated_size i exp log
+    1#u16 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::locator_multiplies]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 244:0-264:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 246:0-266:1
     Visibility: public -/
 def formal.claims.locator_multiplies
   (erased : alloc.vec.Vec Bool) (truncated_size : Std.Usize) (i : Std.Usize)
@@ -1531,7 +1536,7 @@ def formal.claims.locator_multiplies
           let tables ← formal.harness.tables
           let kernel ← formal.harness.log_walsh n tables
           let s := alloc.vec.Vec.deref erased
-          let data ← formal.reference.indicator s truncated_size
+          let data ← formal.model.reference.indicator s truncated_size
           let (s1, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut data)
           let s2 := alloc.vec.Vec.deref kernel
           let s3 ← engine.fwht.convolve s1 truncated_size s2
@@ -1541,12 +1546,13 @@ def formal.claims.locator_multiplies
               data1 i
           let s4 := alloc.vec.Vec.deref erased
           let locator ←
-            formal.reference.locator_product s4 truncated_size i tables.exp
-              tables.log
+            formal.model.reference.locator_product s4 truncated_size i
+              tables.exp tables.log
           let scaled ← engine.field.mul a log_locator tables.exp tables.log
           let i1 ← engine.field.GF_MODULUS - log_locator
           let restored ← engine.field.mul scaled i1 tables.exp tables.log
-          let i2 ← formal.reference.product a locator tables.exp tables.log
+          let i2 ←
+            formal.model.reference.product a locator tables.exp tables.log
           if scaled = i2
           then ok (restored = a)
           else ok false
@@ -1693,10 +1699,10 @@ def engine.transform.fft
       truncated_size skew_delta
   else ok shards1
 
-/-- [commonware_verification_reed_solomon::formal::reference::transform_fits]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 203:0-217:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::transform_fits]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 203:0-217:1
     Visibility: public -/
-def formal.reference.transform_fits
+def formal.model.reference.transform_fits
   (len : Std.Usize) (pos : Std.Usize) (size : Std.Usize)
   (truncated_size : Std.Usize) (skew_delta : Std.Usize) :
   RustM Bool
@@ -1725,11 +1731,11 @@ def formal.reference.transform_fits
              ok (remainder = 0#usize)
   else ok false
 
-/-- [commonware_verification_reed_solomon::formal::reference::novel_basis_term]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 174:4-179:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::novel_basis_term]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 174:4-179:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.novel_basis_term_loop
+def formal.model.reference.novel_basis_term_loop
   (j : Std.Usize) (x : Std.U16) (exp : Array Std.U16 65536#usize)
   (log : Array Std.U16 65536#usize) (term : Std.U16) (i : Std.Usize) :
   RustM Std.U16
@@ -1742,29 +1748,29 @@ def formal.reference.novel_basis_term_loop
       if i2 = 1#usize
       then do
            let i3 ← x >>> i
-           formal.reference.product term i3 exp log
+           formal.model.reference.product term i3 exp log
       else ok term
     let i3 ← i + 1#usize
-    formal.reference.novel_basis_term_loop j x exp log term1 i3
+    formal.model.reference.novel_basis_term_loop j x exp log term1 i3
   else ok term
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::novel_basis_term]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 165:0-181:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::novel_basis_term]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 165:0-181:1
     Visibility: public -/
 @[reducible]
-def formal.reference.novel_basis_term
+def formal.model.reference.novel_basis_term
   (coefficient : Std.U16) (j : Std.Usize) (x : Std.U16)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
   RustM Std.U16
   := do
-  formal.reference.novel_basis_term_loop j x exp log coefficient 0#usize
+  formal.model.reference.novel_basis_term_loop j x exp log coefficient 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::novel_basis_eval]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 193:4-196:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::novel_basis_eval]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 193:4-196:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.novel_basis_eval_loop
+def formal.model.reference.novel_basis_eval_loop
   (coefficients : Slice Std.U16) (x : Std.U16)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize)
   (sum : Std.U16) (j : Std.Usize) :
@@ -1774,23 +1780,24 @@ def formal.reference.novel_basis_eval_loop
   if j < i
   then
     let i1 ← Slice.index_usize coefficients j
-    let i2 ← formal.reference.novel_basis_term i1 j x exp log
+    let i2 ← formal.model.reference.novel_basis_term i1 j x exp log
     let sum1 ← lift (sum ^^^ i2)
     let j1 ← j + 1#usize
-    formal.reference.novel_basis_eval_loop coefficients x exp log sum1 j1
+    formal.model.reference.novel_basis_eval_loop coefficients x exp log sum1 j1
   else ok sum
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::novel_basis_eval]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 185:0-198:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::novel_basis_eval]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 185:0-198:1
     Visibility: public -/
 @[reducible]
-def formal.reference.novel_basis_eval
+def formal.model.reference.novel_basis_eval
   (coefficients : Slice Std.U16) (x : Std.U16)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
   RustM Std.U16
   := do
-  formal.reference.novel_basis_eval_loop coefficients x exp log 0#u16 0#usize
+  formal.model.reference.novel_basis_eval_loop coefficients x exp log 0#u16
+    0#usize
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_two_layers]:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 204:0-237:1 -/
@@ -1819,13 +1826,13 @@ def engine.transform.ifft_two_layers
     let shards3 ← ButterfliesInst.ifft_butterfly shards2 pos s2 log_m02
     ButterfliesInst.ifft_butterfly shards3 s1 s3 log_m02
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::ifft_butterfly]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 65:4-70:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::ifft_butterfly]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 65:4-70:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.ifft_butterfly
-  (self : formal.model.Elements) (x : Std.Usize) (y : Std.Usize)
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.ifft_butterfly
+  (self : formal.model.elements.Elements) (x : Std.Usize) (y : Std.Usize)
   (log_m : Std.U16) :
-  RustM formal.model.Elements
+  RustM formal.model.elements.Elements
   := do
   let value ←
     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -1844,13 +1851,13 @@ def
   let v1 := index_mut_back1 i4
   ok { self with data := v1 }
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::fft_butterfly]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 58:4-63:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::fft_butterfly]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 58:4-63:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.fft_butterfly
-  (self : formal.model.Elements) (x : Std.Usize) (y : Std.Usize)
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.fft_butterfly
+  (self : formal.model.elements.Elements) (x : Std.Usize) (y : Std.Usize)
   (log_m : Std.U16) :
-  RustM formal.model.Elements
+  RustM formal.model.elements.Elements
   := do
   let i ←
     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -1869,12 +1876,12 @@ def
   let v1 := index_mut_back1 i4
   ok { self with data := v1 }
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::xor]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 53:4-56:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::xor]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 53:4-56:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.xor
-  (self : formal.model.Elements) (x : Std.Usize) (y : Std.Usize) :
-  RustM formal.model.Elements
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.xor
+  (self : formal.model.elements.Elements) (x : Std.Usize) (y : Std.Usize) :
+  RustM formal.model.elements.Elements
   := do
   let value ←
     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -1886,30 +1893,30 @@ def
   let v := index_mut_back i1
   ok { self with data := v }
 
-/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::Elements<'_0>}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 52:0-71:1 -/
+/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::Butterflies for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 52:0-71:1 -/
 @[reducible]
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
-  : engine.transform.Butterflies formal.model.Elements := {
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
+  : engine.transform.Butterflies formal.model.elements.Elements := {
   xor :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.xor
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.xor
   fft_butterfly :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.fft_butterfly
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.fft_butterfly
   ifft_butterfly :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.ifft_butterfly
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies.ifft_butterfly
 }
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::Quads for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::ifft_quad]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 85:4-94:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::Quads for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::ifft_quad]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 85:4-94:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.ifft_quad
-  (self : formal.model.Elements) (pos : Std.Usize) (dist : Std.Usize)
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.ifft_quad
+  (self : formal.model.elements.Elements) (pos : Std.Usize) (dist : Std.Usize)
   (log_m01 : Std.U16) (log_m23 : Std.U16) (log_m02 : Std.U16) :
-  RustM formal.model.Elements
+  RustM formal.model.elements.Elements
   := do
   engine.transform.ifft_two_layers
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
     self pos dist log_m01 log_m23 log_m02
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_two_layers]:
@@ -1941,30 +1948,30 @@ def engine.transform.fft_two_layers
   then ButterfliesInst.xor shards2 s3 s2
   else ButterfliesInst.fft_butterfly shards2 s2 s3 log_m23
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::Quads for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::fft_quad]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 74:4-83:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::Quads for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::fft_quad]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 74:4-83:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.fft_quad
-  (self : formal.model.Elements) (pos : Std.Usize) (dist : Std.Usize)
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.fft_quad
+  (self : formal.model.elements.Elements) (pos : Std.Usize) (dist : Std.Usize)
   (log_m01 : Std.U16) (log_m23 : Std.U16) (log_m02 : Std.U16) :
-  RustM formal.model.Elements
+  RustM formal.model.elements.Elements
   := do
   engine.transform.fft_two_layers
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
     self pos dist log_m01 log_m23 log_m02
 
-/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::Quads for commonware_verification_reed_solomon::formal::model::Elements<'_0>}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 73:0-95:1 -/
+/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::Quads for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 73:0-95:1 -/
 @[reducible]
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
-  : engine.transform.Quads formal.model.Elements := {
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
+  : engine.transform.Quads formal.model.elements.Elements := {
   ButterfliesInst :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformButterflies
   fft_quad :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.fft_quad
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.fft_quad
   ifft_quad :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.ifft_quad
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.ifft_quad
 }
 
 /-- [commonware_verification_reed_solomon::formal::harness::copy_block]: loop 0:
@@ -1998,7 +2005,7 @@ def formal.harness.copy_block
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::fft_evaluates_novel_basis]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 269:0-292:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 271:0-294:1
     Visibility: public -/
 def formal.claims.fft_evaluates_novel_basis
   (data : alloc.vec.Vec Std.U16) (pos : Std.Usize) (size : Std.Usize)
@@ -2007,7 +2014,7 @@ def formal.claims.fft_evaluates_novel_basis
   := do
   let i := alloc.vec.Vec.len data
   let b ←
-    formal.reference.transform_fits i pos size truncated_size skew_delta
+    formal.model.reference.transform_fits i pos size truncated_size skew_delta
   if b
   then
     if t >= truncated_size
@@ -2019,7 +2026,7 @@ def formal.claims.fft_evaluates_novel_basis
       let coefficients ← formal.harness.copy_block s pos size
       let e ←
         engine.transform.fft
-          formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
+          formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
           { data, exp := tables.exp, log := tables.log } skew pos size
           truncated_size skew_delta
       let i1 ← skew_delta + t
@@ -2029,7 +2036,8 @@ def formal.claims.fft_evaluates_novel_basis
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
           e.data i2
       let s1 := alloc.vec.Vec.deref coefficients
-      let i4 ← formal.reference.novel_basis_eval s1 x tables.exp tables.log
+      let i4 ←
+        formal.model.reference.novel_basis_eval s1 x tables.exp tables.log
       ok (i3 = i4)
   else ok true
 
@@ -2172,11 +2180,11 @@ def engine.transform.ifft
       shards1 skew pos dist skew_delta
   else ok shards1
 
-/-- [commonware_verification_reed_solomon::formal::reference::is_zero]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 223:4-228:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::is_zero]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 223:4-228:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.is_zero_loop
+def formal.model.reference.is_zero_loop
   (data : Slice Std.U16) («end» : Std.Usize) (zero : Bool) (i : Std.Usize) :
   RustM Bool
   := do
@@ -2187,26 +2195,26 @@ def formal.reference.is_zero_loop
                   then ok false
                   else ok zero
     let i2 ← i + 1#usize
-    formal.reference.is_zero_loop data «end» zero1 i2
+    formal.model.reference.is_zero_loop data «end» zero1 i2
   else ok zero
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::is_zero]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 220:0-230:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::is_zero]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 220:0-230:1
     Visibility: public -/
 @[reducible]
-def formal.reference.is_zero
+def formal.model.reference.is_zero
   (data : Slice Std.U16) (start : Std.Usize) («end» : Std.Usize) :
   RustM Bool
   := do
-  formal.reference.is_zero_loop data «end» true start
+  formal.model.reference.is_zero_loop data «end» true start
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::xor_leaf]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 42:4-49:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::xor_leaf]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 42:4-49:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_leaf
-  (self : formal.model.Elements) (base : Std.Usize) :
-  RustM formal.model.Elements
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_leaf
+  (self : formal.model.elements.Elements) (base : Std.Usize) :
+  RustM formal.model.elements.Elements
   := do
   let i ← base + 1#usize
   let b ←
@@ -2237,10 +2245,10 @@ def
   let v2 := index_mut_back2 i7
   ok { self with data := v2 }
 
-/-- [commonware_verification_reed_solomon::formal::model::xor_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 26:4-30:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::xor_range]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 26:4-30:5 -/
 @[rust_loop]
-def formal.model.xor_range_loop
+def formal.model.elements.xor_range_loop
   (data : Slice Std.U16) (x : Std.Usize) (y : Std.Usize) (count : Std.Usize)
   (i : Std.Usize) :
   RustM (Slice Std.U16)
@@ -2254,55 +2262,55 @@ def formal.model.xor_range_loop
     let i4 ← lift (i3 ^^^ value)
     let s ← Slice.update data i2 i4
     let i5 ← i + 1#usize
-    formal.model.xor_range_loop s x y count i5
+    formal.model.elements.xor_range_loop s x y count i5
   else ok data
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::model::xor_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 24:0-31:1 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::xor_range]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 24:0-31:1 -/
 @[reducible]
-def formal.model.xor_range
+def formal.model.elements.xor_range
   (data : Slice Std.U16) (x : Std.Usize) (y : Std.Usize) (count : Std.Usize) :
   RustM (Slice Std.U16)
   := do
-  formal.model.xor_range_loop data x y count 0#usize
+  formal.model.elements.xor_range_loop data x y count 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::xor_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 38:4-40:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::xor_within]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 38:4-40:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_within
-  (self : formal.model.Elements) (x : Std.Usize) (y : Std.Usize)
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_within
+  (self : formal.model.elements.Elements) (x : Std.Usize) (y : Std.Usize)
   (count : Std.Usize) :
-  RustM formal.model.Elements
+  RustM formal.model.elements.Elements
   := do
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut self.data)
-  let s1 ← formal.model.xor_range s x y count
+  let s1 ← formal.model.elements.xor_range s x y count
   let v := deref_mut_back s1
   ok { self with data := v }
 
-/-- [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::Elements<'_0>}::shard_count]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 34:4-36:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}::shard_count]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 34:4-36:5 -/
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.shard_count
-  (self : formal.model.Elements) : RustM Std.Usize := do
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.shard_count
+  (self : formal.model.elements.Elements) : RustM Std.Usize := do
   ok (alloc.vec.Vec.len self.data)
 
-/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::Elements<'_0>}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model.rs', lines 33:0-50:1 -/
+/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::elements::{impl commonware_verification_reed_solomon::engine::transform::ShardXor for commonware_verification_reed_solomon::formal::model::elements::Elements<'_0>}]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 33:0-50:1 -/
 @[reducible]
 def
-  formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
-  : engine.transform.ShardXor formal.model.Elements := {
+  formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
+  : engine.transform.ShardXor formal.model.elements.Elements := {
   shard_count :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.shard_count
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.shard_count
   xor_within :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_within
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_within
   xor_leaf :=
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_leaf
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_leaf
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::ifft_interpolates_novel_basis]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 298:0-323:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 300:0-325:1
     Visibility: public -/
 def formal.claims.ifft_interpolates_novel_basis
   (data : alloc.vec.Vec Std.U16) (pos : Std.Usize) (size : Std.Usize)
@@ -2311,7 +2319,7 @@ def formal.claims.ifft_interpolates_novel_basis
   := do
   let i := alloc.vec.Vec.len data
   let b ←
-    formal.reference.transform_fits i pos size truncated_size skew_delta
+    formal.model.reference.transform_fits i pos size truncated_size skew_delta
   let fits ← if b
                then ok (t < size)
                else ok false
@@ -2320,7 +2328,7 @@ def formal.claims.ifft_interpolates_novel_basis
     let s := alloc.vec.Vec.deref data
     let i1 ← pos + truncated_size
     let i2 ← pos + size
-    let b1 ← formal.reference.is_zero s i1 i2
+    let b1 ← formal.model.reference.is_zero s i1 i2
     if b1
     then
       let tables ← formal.harness.tables
@@ -2331,8 +2339,8 @@ def formal.claims.ifft_interpolates_novel_basis
           data i3
       let e ←
         engine.transform.ifft
-          formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
-          formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
+          formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
+          formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
           { data, exp := tables.exp, log := tables.log } skew pos size
           truncated_size skew_delta
       let s1 := alloc.vec.Vec.deref e.data
@@ -2340,7 +2348,8 @@ def formal.claims.ifft_interpolates_novel_basis
       let i4 ← skew_delta + t
       let x ← lift (UScalar.cast .U16 i4)
       let s2 := alloc.vec.Vec.deref coefficients
-      let i5 ← formal.reference.novel_basis_eval s2 x tables.exp tables.log
+      let i5 ←
+        formal.model.reference.novel_basis_eval s2 x tables.exp tables.log
       ok (i5 = value)
     else ok true
   else ok true
@@ -2435,11 +2444,11 @@ def engine.transform.formal_derivative
   then engine.transform.derivative_passes ShardXorInst shards1 1#usize
   else engine.transform.derivative_passes ShardXorInst shards1 fused4_end
 
-/-- [commonware_verification_reed_solomon::formal::reference::derivative_coefficient]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 103:4-109:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::derivative_coefficient]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 103:4-109:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.derivative_coefficient_loop
+def formal.model.reference.derivative_coefficient_loop
   (data : Slice Std.U16) (k : Std.Usize) (value : Std.U16) (b : Std.Usize) :
   RustM Std.U16
   := do
@@ -2460,20 +2469,20 @@ def formal.reference.derivative_coefficient_loop
         else ok value
       else ok value
     let b1 ← b + 1#usize
-    formal.reference.derivative_coefficient_loop data k value1 b1
+    formal.model.reference.derivative_coefficient_loop data k value1 b1
   else ok value
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::derivative_coefficient]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 100:0-111:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::derivative_coefficient]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 100:0-111:1
     Visibility: public -/
-def formal.reference.derivative_coefficient
+def formal.model.reference.derivative_coefficient
   (data : Slice Std.U16) (k : Std.Usize) : RustM Std.U16 := do
   let value ← Slice.index_usize data k
-  formal.reference.derivative_coefficient_loop data k value 0#usize
+  formal.model.reference.derivative_coefficient_loop data k value 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::formal_derivative_is_coefficientwise]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 330:0-344:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 332:0-346:1
     Visibility: public -/
 def formal.claims.formal_derivative_is_coefficientwise
   (data : alloc.vec.Vec Std.U16) (k : Std.Usize) : RustM Bool := do
@@ -2487,10 +2496,10 @@ def formal.claims.formal_derivative_is_coefficientwise
     else
       let tables ← formal.harness.tables
       let s := alloc.vec.Vec.deref data
-      let expected ← formal.reference.derivative_coefficient s k
+      let expected ← formal.model.reference.derivative_coefficient s k
       let e ←
         engine.transform.formal_derivative
-          formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
+          formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
           { data, exp := tables.exp, log := tables.log } 0#usize
       let i2 ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -2579,11 +2588,11 @@ def rate.schedule.encode_high
     else ok work2
   WorkInst.fft work3 0#usize chunk_size recovery_count 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::is_codeword_polynomial_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 288:4-295:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::is_codeword_polynomial_high]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 288:4-295:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.is_codeword_polynomial_high_loop
+def formal.model.reference.is_codeword_polynomial_high_loop
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
   (original_count : Std.Usize) (chunk_size : Std.Usize) (size : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize)
@@ -2598,20 +2607,20 @@ def formal.reference.is_codeword_polynomial_high_loop
       then Slice.index_usize originals j
       else ok 0#u16
     let i ← lift (UScalar.cast .U16 x)
-    let i1 ← formal.reference.novel_basis_eval coefficients i exp log
+    let i1 ← formal.model.reference.novel_basis_eval coefficients i exp log
     let holds1 ← if i1 != expected
                    then ok false
                    else ok holds
     let x1 ← x + 1#usize
-    formal.reference.is_codeword_polynomial_high_loop coefficients originals
-      original_count chunk_size size exp log holds1 x1
+    formal.model.reference.is_codeword_polynomial_high_loop coefficients
+      originals original_count chunk_size size exp log holds1 x1
   else ok holds
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::is_codeword_polynomial_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 277:0-297:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::is_codeword_polynomial_high]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 277:0-297:1
     Visibility: public -/
-def formal.reference.is_codeword_polynomial_high
+def formal.model.reference.is_codeword_polynomial_high
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
   (original_count : Std.Usize) (chunk_size : Std.Usize) (size : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
@@ -2619,13 +2628,13 @@ def formal.reference.is_codeword_polynomial_high
   := do
   let i := Slice.len coefficients
   let i1 ← size - chunk_size
-  formal.reference.is_codeword_polynomial_high_loop coefficients originals
-    original_count chunk_size size exp log (i = i1) chunk_size
+  formal.model.reference.is_codeword_polynomial_high_loop coefficients
+    originals original_count chunk_size size exp log (i = i1) chunk_size
 
-/-- [commonware_verification_reed_solomon::formal::reference::high_encoder_work_count]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 259:0-266:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::high_encoder_work_count]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 259:0-266:1
     Visibility: public -/
-def formal.reference.high_encoder_work_count
+def formal.model.reference.high_encoder_work_count
   (original_count : Std.Usize) (chunk_size : Std.Usize) : RustM Std.Usize := do
   let last_count ← original_count % chunk_size
   if last_count = 0#usize
@@ -2633,10 +2642,10 @@ def formal.reference.high_encoder_work_count
   else let i ← original_count - last_count
        i + chunk_size
 
-/-- [commonware_verification_reed_solomon::formal::reference::high_size]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 252:0-255:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::high_size]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 252:0-255:1
     Visibility: public -/
-def formal.reference.high_size
+def formal.model.reference.high_size
   (original_count : Std.Usize) (chunk_size : Std.Usize) (size : Std.Usize) :
   RustM Bool
   := do
@@ -2650,10 +2659,10 @@ def formal.reference.high_size
     else ok false
   else ok false
 
-/-- [commonware_verification_reed_solomon::formal::reference::high_chunk]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 235:0-247:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::high_chunk]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 235:0-247:1
     Visibility: public -/
-def formal.reference.high_chunk
+def formal.model.reference.high_chunk
   (original_count : Std.Usize) (recovery_count : Std.Usize)
   (chunk_size : Std.Usize) :
   RustM Bool
@@ -2685,52 +2694,52 @@ def formal.reference.high_chunk
     else ok false
   else ok false
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::formal_derivative]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 97:4-99:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::formal_derivative]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 97:4-99:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
-  (self : formal.model_rate.ElementWork) :
-  RustM formal.model_rate.ElementWork
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
+  (self : formal.model.rate.ElementWork) :
+  RustM formal.model.rate.ElementWork
   := do
   let e ←
     engine.transform.formal_derivative
-      formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
+      formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
       self.elements 0#usize
   ok { self with elements := e }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::ifft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 86:4-95:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::ifft]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 86:4-95:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.ifft
-  (self : formal.model_rate.ElementWork) (pos : Std.Usize) (size : Std.Usize)
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.ifft
+  (self : formal.model.rate.ElementWork) (pos : Std.Usize) (size : Std.Usize)
   (truncated_size : Std.Usize) (skew_delta : Std.Usize) :
-  RustM formal.model_rate.ElementWork
+  RustM formal.model.rate.ElementWork
   := do
   let e ←
     engine.transform.ifft
-      formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
-      formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
+      formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
+      formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
       self.elements self.skew pos size truncated_size skew_delta
   ok { self with elements := e }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::fft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 75:4-84:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::fft]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 75:4-84:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.fft
-  (self : formal.model_rate.ElementWork) (pos : Std.Usize) (size : Std.Usize)
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.fft
+  (self : formal.model.rate.ElementWork) (pos : Std.Usize) (size : Std.Usize)
   (truncated_size : Std.Usize) (skew_delta : Std.Usize) :
-  RustM formal.model_rate.ElementWork
+  RustM formal.model.rate.ElementWork
   := do
   let e ←
     engine.transform.fft
-      formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
+      formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
       self.elements self.skew pos size truncated_size skew_delta
   ok { self with elements := e }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::copy_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 42:4-46:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::copy_range]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 42:4-46:5 -/
 @[rust_loop]
-def formal.model_rate.copy_range_loop
+def formal.model.rate.copy_range_loop
   (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
   (count : Std.Usize) (i : Std.Usize) :
   RustM (Slice Std.U16)
@@ -2742,52 +2751,52 @@ def formal.model_rate.copy_range_loop
     let i2 ← dest + i
     let s ← Slice.update data i2 value
     let i3 ← i + 1#usize
-    formal.model_rate.copy_range_loop s src dest count i3
+    formal.model.rate.copy_range_loop s src dest count i3
   else ok data
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::copy_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 40:0-47:1 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::copy_range]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 40:0-47:1 -/
 @[reducible]
-def formal.model_rate.copy_range
+def formal.model.rate.copy_range
   (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
   (count : Std.Usize) :
   RustM (Slice Std.U16)
   := do
-  formal.model_rate.copy_range_loop data src dest count 0#usize
+  formal.model.rate.copy_range_loop data src dest count 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::copy_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 71:4-73:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::copy_within]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 71:4-73:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.copy_within
-  (self : formal.model_rate.ElementWork) (src : Std.Usize) (dest : Std.Usize)
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.copy_within
+  (self : formal.model.rate.ElementWork) (src : Std.Usize) (dest : Std.Usize)
   (count : Std.Usize) :
-  RustM formal.model_rate.ElementWork
+  RustM formal.model.rate.ElementWork
   := do
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut self.elements.data)
-  let s1 ← formal.model_rate.copy_range s src dest count
+  let s1 ← formal.model.rate.copy_range s src dest count
   let v := deref_mut_back s1
   ok { self with elements := { self.elements with data := v } }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::xor_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 67:4-69:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::xor_within]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 67:4-69:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.xor_within
-  (self : formal.model_rate.ElementWork) (x : Std.Usize) (y : Std.Usize)
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.xor_within
+  (self : formal.model.rate.ElementWork) (x : Std.Usize) (y : Std.Usize)
   (count : Std.Usize) :
-  RustM formal.model_rate.ElementWork
+  RustM formal.model.rate.ElementWork
   := do
   let e ←
-    formal.model.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_within
+    formal.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor.xor_within
       self.elements x y count
   ok { self with elements := e }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 62:4-65:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::mul]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 62:4-65:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.mul
-  (self : formal.model_rate.ElementWork) (i : Std.Usize) (log_m : Std.U16) :
-  RustM formal.model_rate.ElementWork
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.mul
+  (self : formal.model.rate.ElementWork) (i : Std.Usize) (log_m : Std.U16) :
+  RustM formal.model.rate.ElementWork
   := do
   let value ←
     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -2799,12 +2808,12 @@ def
   let v := index_mut_back i1
   ok { self with elements := { self.elements with data := v } }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::clear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 58:4-60:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::clear]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 58:4-60:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.clear
-  (self : formal.model_rate.ElementWork) (i : Std.Usize) :
-  RustM formal.model_rate.ElementWork
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.clear
+  (self : formal.model.rate.ElementWork) (i : Std.Usize) :
+  RustM formal.model.rate.ElementWork
   := do
   let (_, index_mut_back) ←
     alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -2812,10 +2821,10 @@ def
   let v := index_mut_back 0#u16
   ok { self with elements := { self.elements with data := v } }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::zero_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 31:4-34:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::zero_range]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 31:4-34:5 -/
 @[rust_loop]
-def formal.model_rate.zero_range_loop
+def formal.model.rate.zero_range_loop
   (data : Slice Std.U16) («end» : Std.Usize) (i : Std.Usize) :
   RustM (Slice Std.U16)
   := do
@@ -2823,67 +2832,67 @@ def formal.model_rate.zero_range_loop
   then
     let s ← Slice.update data i 0#u16
     let i1 ← i + 1#usize
-    formal.model_rate.zero_range_loop s «end» i1
+    formal.model.rate.zero_range_loop s «end» i1
   else ok data
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::zero_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 29:0-35:1 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::zero_range]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 29:0-35:1 -/
 @[reducible]
-def formal.model_rate.zero_range
+def formal.model.rate.zero_range
   (data : Slice Std.U16) (start : Std.Usize) («end» : Std.Usize) :
   RustM (Slice Std.U16)
   := do
-  formal.model_rate.zero_range_loop data «end» start
+  formal.model.rate.zero_range_loop data «end» start
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::zero]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 54:4-56:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::zero]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 54:4-56:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.zero
-  (self : formal.model_rate.ElementWork) (start : Std.Usize)
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.zero
+  (self : formal.model.rate.ElementWork) (start : Std.Usize)
   («end» : Std.Usize) :
-  RustM formal.model_rate.ElementWork
+  RustM formal.model.rate.ElementWork
   := do
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut self.elements.data)
-  let s1 ← formal.model_rate.zero_range s start «end»
+  let s1 ← formal.model.rate.zero_range s start «end»
   let v := deref_mut_back s1
   ok { self with elements := { self.elements with data := v } }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}::shard_count]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 50:4-52:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}::shard_count]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 50:4-52:5 -/
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.shard_count
-  (self : formal.model_rate.ElementWork) : RustM Std.Usize := do
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.shard_count
+  (self : formal.model.rate.ElementWork) : RustM Std.Usize := do
   ok (alloc.vec.Vec.len self.elements.data)
 
-/-- Trait implementation: [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model_rate::ElementWork<'_0>}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 49:0-100:1 -/
+/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::model::rate::ElementWork<'_0>}]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 49:0-100:1 -/
 @[reducible]
 def
-  formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-  : rate.schedule.Work formal.model_rate.ElementWork := {
+  formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+  : rate.schedule.Work formal.model.rate.ElementWork := {
   shard_count :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.shard_count
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.shard_count
   zero :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.zero
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.zero
   clear :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.clear
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.clear
   mul :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.mul
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.mul
   xor_within :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.xor_within
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.xor_within
   copy_within :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.copy_within
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.copy_within
   fft :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.fft
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.fft
   ifft :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.ifft
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.ifft
   formal_derivative :=
-    formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
+    formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 353:0-395:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 355:0-397:1
     Visibility: public -/
 def formal.claims.encode_high_evaluates_codeword_polynomial
   (work : alloc.vec.Vec Std.U16) (original_count : Std.Usize)
@@ -2892,17 +2901,19 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
   RustM Bool
   := do
   let b ←
-    formal.reference.high_chunk original_count recovery_count chunk_size
+    formal.model.reference.high_chunk original_count recovery_count chunk_size
   let fits ←
     if b
     then
       do
-      let b1 ← formal.reference.high_size original_count chunk_size size
+      let b1 ←
+        formal.model.reference.high_size original_count chunk_size size
       if b1
       then
         let i1 := alloc.vec.Vec.len work
         let i2 ←
-          formal.reference.high_encoder_work_count original_count chunk_size
+          formal.model.reference.high_encoder_work_count original_count
+            chunk_size
         if i1 = i2
         then ok (i < recovery_count)
         else ok false
@@ -2915,13 +2926,13 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
     let s := alloc.vec.Vec.deref coefficients
     let s1 := alloc.vec.Vec.deref work
     let b1 ←
-      formal.reference.is_codeword_polynomial_high s s1 original_count
+      formal.model.reference.is_codeword_polynomial_high s s1 original_count
         chunk_size size tables.exp tables.log
     if b1
     then
       let ew ←
         rate.schedule.encode_high
-          formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+          formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
           {
             elements := { data := work, exp := tables.exp, log := tables.log },
             skew
@@ -2931,7 +2942,8 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
           ew.elements.data i
       let s2 := alloc.vec.Vec.deref coefficients
-      let i2 ← formal.reference.novel_basis_eval s2 x tables.exp tables.log
+      let i2 ←
+        formal.model.reference.novel_basis_eval s2 x tables.exp tables.log
       ok (i1 = i2)
     else ok true
   else ok true
@@ -2966,7 +2978,7 @@ def formal.harness.xor_elements_high
   formal.harness.xor_elements_high_loop a b (alloc.vec.Vec.new Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 400:0-447:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 402:0-449:1
     Visibility: public -/
 def formal.claims.encode_high_is_linear
   (a : alloc.vec.Vec Std.U16) (b : alloc.vec.Vec Std.U16)
@@ -2975,14 +2987,15 @@ def formal.claims.encode_high_is_linear
   RustM Bool
   := do
   let b1 ←
-    formal.reference.high_chunk original_count recovery_count chunk_size
+    formal.model.reference.high_chunk original_count recovery_count chunk_size
   let fits ←
     if b1
     then
       do
       let i1 := alloc.vec.Vec.len a
       let i2 ←
-        formal.reference.high_encoder_work_count original_count chunk_size
+        formal.model.reference.high_encoder_work_count original_count
+          chunk_size
       if i1 = i2
       then
         let i3 := alloc.vec.Vec.len b
@@ -3001,17 +3014,17 @@ def formal.claims.encode_high_is_linear
     let sum ← formal.harness.xor_elements_high s s1
     let ew ←
       rate.schedule.encode_high
-        formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+        formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
         { elements := { data := a, exp := tables.exp, log := tables.log }, skew
         } original_count recovery_count
     let ew1 ←
       rate.schedule.encode_high
-        formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+        formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
         { elements := { data := b, exp := tables.exp, log := tables.log }, skew
         } original_count recovery_count
     let ew2 ←
       rate.schedule.encode_high
-        formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+        formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
         {
           elements := { data := sum, exp := tables.exp, log := tables.log },
           skew
@@ -3148,11 +3161,11 @@ def rate.schedule.decode_high
       0#usize recovery_count
   else ok work2
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::model_rate::Flags}::received]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 109:4-111:5 -/
+/-- [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::model::rate::Flags}::received]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 109:4-111:5 -/
 def
-  formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
-  (self : formal.model_rate.Flags) (i : Std.Usize) : RustM Bool := do
+  formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+  (self : formal.model.rate.Flags) (i : Std.Usize) : RustM Bool := do
   let i1 := alloc.vec.Vec.len self.data
   if i < i1
   then
@@ -3160,12 +3173,12 @@ def
       self.data i
   else ok false
 
-/-- [commonware_verification_reed_solomon::formal::reference::received_count_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 311:4-316:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::received_count_high]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 311:4-316:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.received_count_high_loop
-  (received : formal.model_rate.Flags) (recovery_count : Std.Usize)
+def formal.model.reference.received_count_high_loop
+  (received : formal.model.rate.Flags) (recovery_count : Std.Usize)
   (chunk_size : Std.Usize) («end» : Std.Usize) (count : Std.Usize)
   (i : Std.Usize) :
   RustM Std.Usize
@@ -3177,7 +3190,7 @@ def formal.reference.received_count_high_loop
       then
         do
         let b ←
-          formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+          formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
             received i
         if b
         then count + 1#usize
@@ -3187,29 +3200,29 @@ def formal.reference.received_count_high_loop
         then
           do
           let b ←
-            formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+            formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
               received i
           if b
           then count + 1#usize
           else ok count
         else ok count
     let i1 ← i + 1#usize
-    formal.reference.received_count_high_loop received recovery_count
+    formal.model.reference.received_count_high_loop received recovery_count
       chunk_size «end» count1 i1
   else ok count
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::received_count_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 302:0-318:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::received_count_high]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 302:0-318:1
     Visibility: public -/
-def formal.reference.received_count_high
-  (received : formal.model_rate.Flags) (original_count : Std.Usize)
+def formal.model.reference.received_count_high
+  (received : formal.model.rate.Flags) (original_count : Std.Usize)
   (recovery_count : Std.Usize) (chunk_size : Std.Usize) :
   RustM Std.Usize
   := do
   let «end» ← chunk_size + original_count
-  formal.reference.received_count_high_loop received recovery_count chunk_size
-    «end» 0#usize 0#usize
+  formal.model.reference.received_count_high_loop received recovery_count
+    chunk_size «end» 0#usize 0#usize
 
 /-- [commonware_verification_reed_solomon::rate::schedule::fill_ones]: loop 0:
     Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 344:4-347:5 -/
@@ -3285,28 +3298,28 @@ def rate.schedule.indicator_high
       «end»
   ok («end», erasures3)
 
-/-- Trait implementation: [commonware_verification_reed_solomon::formal::model_rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::model_rate::Flags}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 108:0-112:1 -/
+/-- Trait implementation: [commonware_verification_reed_solomon::formal::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::model::rate::Flags}]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 108:0-112:1 -/
 @[reducible]
 def
-  formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
-  : rate.schedule.Received formal.model_rate.Flags := {
+  formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+  : rate.schedule.Received formal.model.rate.Flags := {
   received :=
-    formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+    formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
 }
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::locator_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 119:0-128:1
+/-- [commonware_verification_reed_solomon::formal::model::rate::locator_high]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 119:0-128:1
     Visibility: public -/
-def formal.model_rate.locator_high
+def formal.model.rate.locator_high
   (erasures : Slice Std.U16) (original_count : Std.Usize)
-  (recovery_count : Std.Usize) (received : formal.model_rate.Flags)
+  (recovery_count : Std.Usize) (received : formal.model.rate.Flags)
   (kernel : Slice Std.U16) :
   RustM (Slice Std.U16)
   := do
   let («end», erasures1) ←
     rate.schedule.indicator_high
-      formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+      formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
       erasures original_count recovery_count received
   engine.fwht.convolve erasures1 «end» kernel
 
@@ -3316,7 +3329,7 @@ def formal.model_rate.locator_high
 @[rust_loop]
 def formal.harness.place_received_high_loop
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
-  (recovery : Slice Std.U16) (received : formal.model_rate.Flags)
+  (recovery : Slice Std.U16) (received : formal.model.rate.Flags)
   (recovery_count : Std.Usize) (chunk_size : Std.Usize) («end» : Std.Usize)
   (i : Std.Usize) :
   RustM (alloc.vec.Vec Std.U16)
@@ -3324,7 +3337,7 @@ def formal.harness.place_received_high_loop
   if i < «end»
   then
     let b ←
-      formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+      formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
         received i
     let shards1 ←
       if b
@@ -3360,7 +3373,7 @@ partial_fixpoint
     Visibility: public -/
 def formal.harness.place_received_high
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
-  (recovery : Slice Std.U16) (received : formal.model_rate.Flags)
+  (recovery : Slice Std.U16) (received : formal.model.rate.Flags)
   (original_count : Std.Usize) (recovery_count : Std.Usize)
   (chunk_size : Std.Usize) :
   RustM (alloc.vec.Vec Std.U16)
@@ -3370,7 +3383,7 @@ def formal.harness.place_received_high
     recovery_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_high_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 467:0-550:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 469:0-552:1
     Visibility: public -/
 def formal.claims.decode_high_restores_erasures
   (work : alloc.vec.Vec Std.U16) (original_count : Std.Usize)
@@ -3380,17 +3393,19 @@ def formal.claims.decode_high_restores_erasures
   RustM Bool
   := do
   let b ←
-    formal.reference.high_chunk original_count recovery_count chunk_size
+    formal.model.reference.high_chunk original_count recovery_count chunk_size
   let fits ←
     if b
     then
       do
-      let b1 ← formal.reference.high_size original_count chunk_size size
+      let b1 ←
+        formal.model.reference.high_size original_count chunk_size size
       if b1
       then
         let i1 := alloc.vec.Vec.len work
         let i2 ←
-          formal.reference.high_encoder_work_count original_count chunk_size
+          formal.model.reference.high_encoder_work_count original_count
+            chunk_size
         if i1 = i2
         then let i3 := alloc.vec.Vec.len shards
              ok (i3 = size)
@@ -3400,13 +3415,13 @@ def formal.claims.decode_high_restores_erasures
   if fits
   then
     let count ←
-      formal.reference.received_count_high { data := received } original_count
-        recovery_count chunk_size
+      formal.model.reference.received_count_high { data := received }
+        original_count recovery_count chunk_size
     if count < original_count
     then ok true
     else
       let b1 ←
-        formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+        formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
           { data := received } i
       if b1
       then ok true
@@ -3417,7 +3432,7 @@ def formal.claims.decode_high_restores_erasures
         let originals ← formal.harness.copy_block s 0#usize original_count
         let ew ←
           rate.schedule.encode_high
-            formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+            formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
             {
               elements :=
                 { data := work, exp := tables.exp, log := tables.log },
@@ -3433,14 +3448,14 @@ def formal.claims.decode_high_restores_erasures
         let (s3, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
         let s4 := alloc.vec.Vec.deref kernel
         let s5 ←
-          formal.model_rate.locator_high s3 original_count recovery_count
+          formal.model.rate.locator_high s3 original_count recovery_count
             { data := received } s4
         let erasures1 := deref_mut_back s5
         let s6 := alloc.vec.Vec.deref erasures1
         let ew1 ←
           rate.schedule.decode_high
-            formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-            formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+            formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+            formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
             {
               elements :=
                 { data := shards1, exp := tables.exp, log := tables.log },
@@ -3558,11 +3573,11 @@ def rate.schedule.encode_low
     WorkInst.fft work4 chunk_start chunk_size last_count i
   else ok work4
 
-/-- [commonware_verification_reed_solomon::formal::reference::is_codeword_polynomial_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 375:4-381:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::is_codeword_polynomial_low]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 375:4-381:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.is_codeword_polynomial_low_loop
+def formal.model.reference.is_codeword_polynomial_low_loop
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
   (original_count : Std.Usize) (chunk_size : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize)
@@ -3576,33 +3591,33 @@ def formal.reference.is_codeword_polynomial_low_loop
       then Slice.index_usize originals x
       else ok 0#u16
     let i ← lift (UScalar.cast .U16 x)
-    let i1 ← formal.reference.novel_basis_eval coefficients i exp log
+    let i1 ← formal.model.reference.novel_basis_eval coefficients i exp log
     let holds1 ← if i1 != expected
                    then ok false
                    else ok holds
     let x1 ← x + 1#usize
-    formal.reference.is_codeword_polynomial_low_loop coefficients originals
-      original_count chunk_size exp log holds1 x1
+    formal.model.reference.is_codeword_polynomial_low_loop coefficients
+      originals original_count chunk_size exp log holds1 x1
   else ok holds
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::is_codeword_polynomial_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 365:0-383:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::is_codeword_polynomial_low]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 365:0-383:1
     Visibility: public -/
-def formal.reference.is_codeword_polynomial_low
+def formal.model.reference.is_codeword_polynomial_low
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
   (original_count : Std.Usize) (chunk_size : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
   RustM Bool
   := do
   let i := Slice.len coefficients
-  formal.reference.is_codeword_polynomial_low_loop coefficients originals
+  formal.model.reference.is_codeword_polynomial_low_loop coefficients originals
     original_count chunk_size exp log (i = chunk_size) 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::low_encoder_work_count]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 347:0-354:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::low_encoder_work_count]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 347:0-354:1
     Visibility: public -/
-def formal.reference.low_encoder_work_count
+def formal.model.reference.low_encoder_work_count
   (recovery_count : Std.Usize) (chunk_size : Std.Usize) : RustM Std.Usize := do
   let last_count ← recovery_count % chunk_size
   if last_count = 0#usize
@@ -3610,10 +3625,10 @@ def formal.reference.low_encoder_work_count
   else let i ← recovery_count - last_count
        i + chunk_size
 
-/-- [commonware_verification_reed_solomon::formal::reference::low_chunk]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 323:0-335:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::low_chunk]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 323:0-335:1
     Visibility: public -/
-def formal.reference.low_chunk
+def formal.model.reference.low_chunk
   (original_count : Std.Usize) (recovery_count : Std.Usize)
   (chunk_size : Std.Usize) :
   RustM Bool
@@ -3646,7 +3661,7 @@ def formal.reference.low_chunk
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 559:0-598:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 561:0-600:1
     Visibility: public -/
 def formal.claims.encode_low_evaluates_codeword_polynomial
   (work : alloc.vec.Vec Std.U16) (original_count : Std.Usize)
@@ -3654,14 +3669,15 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
   (coefficients : alloc.vec.Vec Std.U16) (i : Std.Usize) :
   RustM Bool
   := do
-  let b ← formal.reference.low_chunk original_count recovery_count chunk_size
+  let b ←
+    formal.model.reference.low_chunk original_count recovery_count chunk_size
   let fits ←
     if b
     then
       do
       let i1 := alloc.vec.Vec.len work
       let i2 ←
-        formal.reference.low_encoder_work_count recovery_count chunk_size
+        formal.model.reference.low_encoder_work_count recovery_count chunk_size
       if i1 = i2
       then ok (i < recovery_count)
       else ok false
@@ -3673,13 +3689,13 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
     let s := alloc.vec.Vec.deref coefficients
     let s1 := alloc.vec.Vec.deref work
     let b1 ←
-      formal.reference.is_codeword_polynomial_low s s1 original_count
+      formal.model.reference.is_codeword_polynomial_low s s1 original_count
         chunk_size tables.exp tables.log
     if b1
     then
       let ew ←
         rate.schedule.encode_low
-          formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+          formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
           {
             elements := { data := work, exp := tables.exp, log := tables.log },
             skew
@@ -3690,7 +3706,8 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
           ew.elements.data i
       let s2 := alloc.vec.Vec.deref coefficients
-      let i3 ← formal.reference.novel_basis_eval s2 x tables.exp tables.log
+      let i3 ←
+        formal.model.reference.novel_basis_eval s2 x tables.exp tables.log
       ok (i2 = i3)
     else ok true
   else ok true
@@ -3725,7 +3742,7 @@ def formal.harness.xor_elements_low
   formal.harness.xor_elements_low_loop a b (alloc.vec.Vec.new Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 603:0-650:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 605:0-652:1
     Visibility: public -/
 def formal.claims.encode_low_is_linear
   (a : alloc.vec.Vec Std.U16) (b : alloc.vec.Vec Std.U16)
@@ -3734,14 +3751,14 @@ def formal.claims.encode_low_is_linear
   RustM Bool
   := do
   let b1 ←
-    formal.reference.low_chunk original_count recovery_count chunk_size
+    formal.model.reference.low_chunk original_count recovery_count chunk_size
   let fits ←
     if b1
     then
       do
       let i1 := alloc.vec.Vec.len a
       let i2 ←
-        formal.reference.low_encoder_work_count recovery_count chunk_size
+        formal.model.reference.low_encoder_work_count recovery_count chunk_size
       if i1 = i2
       then
         let i3 := alloc.vec.Vec.len b
@@ -3760,17 +3777,17 @@ def formal.claims.encode_low_is_linear
     let sum ← formal.harness.xor_elements_low s s1
     let ew ←
       rate.schedule.encode_low
-        formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+        formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
         { elements := { data := a, exp := tables.exp, log := tables.log }, skew
         } original_count recovery_count
     let ew1 ←
       rate.schedule.encode_low
-        formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+        formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
         { elements := { data := b, exp := tables.exp, log := tables.log }, skew
         } original_count recovery_count
     let ew2 ←
       rate.schedule.encode_low
-        formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+        formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
         {
           elements := { data := sum, exp := tables.exp, log := tables.log },
           skew
@@ -3811,12 +3828,12 @@ def rate.schedule.decode_low
       chunk_size recovery_end
   else ok work2
 
-/-- [commonware_verification_reed_solomon::formal::reference::received_count_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 397:4-402:5
+/-- [commonware_verification_reed_solomon::formal::model::reference::received_count_low]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 397:4-402:5
     Visibility: public -/
 @[rust_loop]
-def formal.reference.received_count_low_loop
-  (received : formal.model_rate.Flags) (original_count : Std.Usize)
+def formal.model.reference.received_count_low_loop
+  (received : formal.model.rate.Flags) (original_count : Std.Usize)
   (chunk_size : Std.Usize) («end» : Std.Usize) (count : Std.Usize)
   (i : Std.Usize) :
   RustM Std.Usize
@@ -3828,7 +3845,7 @@ def formal.reference.received_count_low_loop
       then
         do
         let b ←
-          formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+          formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
             received i
         if b
         then count + 1#usize
@@ -3838,34 +3855,34 @@ def formal.reference.received_count_low_loop
         then
           do
           let b ←
-            formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+            formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
               received i
           if b
           then count + 1#usize
           else ok count
         else ok count
     let i1 ← i + 1#usize
-    formal.reference.received_count_low_loop received original_count chunk_size
-      «end» count1 i1
+    formal.model.reference.received_count_low_loop received original_count
+      chunk_size «end» count1 i1
   else ok count
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::formal::reference::received_count_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 388:0-404:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::received_count_low]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 388:0-404:1
     Visibility: public -/
-def formal.reference.received_count_low
-  (received : formal.model_rate.Flags) (original_count : Std.Usize)
+def formal.model.reference.received_count_low
+  (received : formal.model.rate.Flags) (original_count : Std.Usize)
   (recovery_count : Std.Usize) (chunk_size : Std.Usize) :
   RustM Std.Usize
   := do
   let «end» ← chunk_size + recovery_count
-  formal.reference.received_count_low_loop received original_count chunk_size
-    «end» 0#usize 0#usize
+  formal.model.reference.received_count_low_loop received original_count
+    chunk_size «end» 0#usize 0#usize
 
-/-- [commonware_verification_reed_solomon::formal::reference::low_size]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/reference.rs', lines 340:0-343:1
+/-- [commonware_verification_reed_solomon::formal::model::reference::low_size]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 340:0-343:1
     Visibility: public -/
-def formal.reference.low_size
+def formal.model.reference.low_size
   (recovery_count : Std.Usize) (chunk_size : Std.Usize) (size : Std.Usize) :
   RustM Bool
   := do
@@ -4074,18 +4091,18 @@ def rate.schedule.indicator_low
       received chunk_size «end» 0#usize
   ok («end», erasures1)
 
-/-- [commonware_verification_reed_solomon::formal::model_rate::locator_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model_rate.rs', lines 135:0-145:1
+/-- [commonware_verification_reed_solomon::formal::model::rate::locator_low]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 135:0-145:1
     Visibility: public -/
-def formal.model_rate.locator_low
+def formal.model.rate.locator_low
   (erasures : Slice Std.U16) (original_count : Std.Usize)
-  (recovery_count : Std.Usize) (received : formal.model_rate.Flags)
+  (recovery_count : Std.Usize) (received : formal.model.rate.Flags)
   (kernel : Slice Std.U16) :
   RustM (Slice Std.U16)
   := do
   let («end», erasures1) ←
     rate.schedule.indicator_low
-      formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+      formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
       erasures original_count recovery_count received
   let erasures2 ← engine.fwht.convolve erasures1 «end» kernel
   rate.schedule.negate_logs erasures2 «end»
@@ -4096,7 +4113,7 @@ def formal.model_rate.locator_low
 def formal.harness.erasures_low
   (original_count : Std.Usize) (recovery_count : Std.Usize)
   (chunk_size : Std.Usize) (size : Std.Usize)
-  (received : formal.model_rate.Flags) (tables : formal.harness.Tables) :
+  (received : formal.model.rate.Flags) (tables : formal.harness.Tables) :
   RustM (alloc.vec.Vec Std.U16)
   := do
   let «end» ← chunk_size + recovery_count
@@ -4106,7 +4123,7 @@ def formal.harness.erasures_low
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
     let s1 ←
       rate.schedule.locator_direct
-        formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+        formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
         s original_count received tables.log
     ok (deref_mut_back s1)
   else
@@ -4115,7 +4132,7 @@ def formal.harness.erasures_low
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
     let s1 := alloc.vec.Vec.deref kernel
     let s2 ←
-      formal.model_rate.locator_low s original_count recovery_count received s1
+      formal.model.rate.locator_low s original_count recovery_count received s1
     ok (deref_mut_back s2)
 
 /-- [commonware_verification_reed_solomon::formal::harness::place_received_low]: loop 0:
@@ -4124,7 +4141,7 @@ def formal.harness.erasures_low
 @[rust_loop]
 def formal.harness.place_received_low_loop
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
-  (recovery : Slice Std.U16) (received : formal.model_rate.Flags)
+  (recovery : Slice Std.U16) (received : formal.model.rate.Flags)
   (original_count : Std.Usize) (chunk_size : Std.Usize) («end» : Std.Usize)
   (i : Std.Usize) :
   RustM (alloc.vec.Vec Std.U16)
@@ -4132,7 +4149,7 @@ def formal.harness.place_received_low_loop
   if i < «end»
   then
     let b ←
-      formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+      formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
         received i
     let shards1 ←
       if b
@@ -4168,7 +4185,7 @@ partial_fixpoint
     Visibility: public -/
 def formal.harness.place_received_low
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
-  (recovery : Slice Std.U16) (received : formal.model_rate.Flags)
+  (recovery : Slice Std.U16) (received : formal.model.rate.Flags)
   (original_count : Std.Usize) (recovery_count : Std.Usize)
   (chunk_size : Std.Usize) :
   RustM (alloc.vec.Vec Std.U16)
@@ -4178,7 +4195,7 @@ def formal.harness.place_received_low
     original_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_low_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 671:0-754:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 673:0-756:1
     Visibility: public -/
 def formal.claims.decode_low_restores_erasures
   (work : alloc.vec.Vec Std.U16) (original_count : Std.Usize)
@@ -4187,17 +4204,19 @@ def formal.claims.decode_low_restores_erasures
   (compute_recovery : Bool) (i : Std.Usize) :
   RustM Bool
   := do
-  let b ← formal.reference.low_chunk original_count recovery_count chunk_size
+  let b ←
+    formal.model.reference.low_chunk original_count recovery_count chunk_size
   let fits ←
     if b
     then
       do
-      let b1 ← formal.reference.low_size recovery_count chunk_size size
+      let b1 ← formal.model.reference.low_size recovery_count chunk_size size
       if b1
       then
         let i1 := alloc.vec.Vec.len work
         let i2 ←
-          formal.reference.low_encoder_work_count recovery_count chunk_size
+          formal.model.reference.low_encoder_work_count recovery_count
+            chunk_size
         if i1 = i2
         then let i3 := alloc.vec.Vec.len shards
              ok (i3 = size)
@@ -4207,13 +4226,13 @@ def formal.claims.decode_low_restores_erasures
   if fits
   then
     let count ←
-      formal.reference.received_count_low { data := received } original_count
-        recovery_count chunk_size
+      formal.model.reference.received_count_low { data := received }
+        original_count recovery_count chunk_size
     if count < original_count
     then ok true
     else
       let b1 ←
-        formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
+        formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
           { data := received } i
       if b1
       then ok true
@@ -4224,7 +4243,7 @@ def formal.claims.decode_low_restores_erasures
         let originals ← formal.harness.copy_block s 0#usize original_count
         let ew ←
           rate.schedule.encode_low
-            formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+            formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
             {
               elements :=
                 { data := work, exp := tables.exp, log := tables.log },
@@ -4241,8 +4260,8 @@ def formal.claims.decode_low_restores_erasures
         let s3 := alloc.vec.Vec.deref erasures
         let ew1 ←
           rate.schedule.decode_low
-            formal.model_rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-            formal.model_rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+            formal.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
+            formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
             {
               elements :=
                 { data := shards1, exp := tables.exp, log := tables.log },

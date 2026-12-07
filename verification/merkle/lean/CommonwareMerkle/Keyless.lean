@@ -19,7 +19,7 @@ open Aeneas Aeneas.Std Result
 namespace commonware_verification_merkle.qmdb_formal
 open claims.terms harness
 
-open formal formal.extract
+open formal formal.harness.extract
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
