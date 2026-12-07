@@ -153,24 +153,69 @@ theorem byte_val (n : Nat) : (byte n).val = n % 256 := by
   show (BitVec.ofNat 8 n).toNat = _
   simp
 
-theorem byte_mod (n : Nat) : byte (n % 256) = byte n := by
-  apply UScalar.eq_of_val_eq
-  simp [byte_val]
+theorem toLEBytes32 (b : BitVec 32) : b.toLEBytes = [b.setWidth 8, ((b >>> 8).setWidth 24).setWidth 8,
+    ((((b >>> 8).setWidth 24) >>> 8).setWidth 16).setWidth 8,
+    ((((((b >>> 8).setWidth 24) >>> 8).setWidth 16) >>> 8).setWidth 8).setWidth 8] := by
+  rw [BitVec.toLEBytes, ite_eq_left (by decide)]
+  rw [BitVec.toLEBytes, ite_eq_left (by decide)]
+  rw [BitVec.toLEBytes, ite_eq_left (by decide)]
+  rw [BitVec.toLEBytes, ite_eq_left (by decide)]
+  rw [BitVec.toLEBytes, ite_eq_right (by decide)]
 
-theorem cast_byte (x : Std.Usize) : UScalar.cast .U8 x = byte x.val := by
-  apply UScalar.eq_of_val_eq
-  simp only [byte_val, UScalar.cast_val_eq]
-  simp
+/-- `u32::to_be_bytes` writes `be4`. -/
+theorem to_be_bytes_eq (x : Std.U32) :
+    x.bv.toBEBytes.map (@UScalar.mk UScalarTy.U8) = be4 x.val := by
+  have : x.val = x.bv.toNat := rfl
+  rw [this]
+  generalize x.bv = b
+  rw [BitVec.toBEBytes, toLEBytes32]
+  simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, List.map_cons,
+    List.map_nil, be4]
+  refine congrArg₂ _ ?_ (congrArg₂ _ ?_ (congrArg₂ _ ?_ (congrArg₂ _ ?_ rfl))) <;>
+    apply UScalar.eq_of_val_eq <;> simp only [byte_val] <;> show BitVec.toNat _ = _ <;>
+    simp [BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow] <;> omega
 
-theorem set4_slice (M : Nat) (d : List Std.U8) (a b c e : Std.U8) (h : d.length ≤ M) :
-    (((((List.replicate (M + 4) 0#u8).set 0 a).set 1 b).set 2 c).set 3 e).setSlice! 4 d =
-      [a, b, c, e] ++ d ++ List.replicate (M - d.length) 0#u8 := by
-  rw [show M + 4 = Nat.succ (Nat.succ (Nat.succ (Nat.succ M))) by rfl]
-  simp only [List.replicate_succ, List.set_cons_zero, List.set_cons_succ, List.setSlice!]
-  simp only [List.length_cons, List.length_replicate]
-  have hm : min d.length (M + 1 + 1 + 1 + 1 - 4) = d.length := by omega
-  rw [hm, List.take_of_length_le (le_refl _)]
-  simp [List.drop_replicate]
+theorem or_shift8 (y x : Nat) (h : y < 256) : y ||| x <<< 8 = y + x * 256 := by
+  rw [Nat.lor_comm, ← Nat.shiftLeft_add_eq_or_of_lt (by simpa using h), Nat.shiftLeft_eq]; omega
+
+theorem fromLEBytes_cons (x : BitVec 8) (l : List (BitVec 8)) :
+    (BitVec.fromLEBytes (x :: l)).toNat = x.toNat + (BitVec.fromLEBytes l).toNat * 256 := by
+  have hx := x.isLt
+  simp only [BitVec.fromLEBytes, BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_setWidth,
+    List.length_cons]
+  have hl := (BitVec.fromLEBytes l).isLt
+  generalize (BitVec.fromLEBytes l) = F at hl ⊢
+  have p : 2 ^ (8 * (l.length + 1)) = 2 ^ (8 * l.length) * 256 := by rw [Nat.mul_add, Nat.pow_add]
+  have h1 : x.toNat % 2 ^ (8 * (l.length + 1)) = x.toNat := Nat.mod_eq_of_lt (by
+    rw [p]; have := Nat.one_le_two_pow (n := 8 * l.length); simp at hx; omega)
+  have h2 : F.toNat % 2 ^ (8 * (l.length + 1)) = F.toNat := Nat.mod_eq_of_lt (by rw [p]; omega)
+  have h3 : F.toNat <<< 8 % 2 ^ (8 * (l.length + 1)) = F.toNat <<< 8 := by
+    apply Nat.mod_eq_of_lt; rw [p, Nat.shiftLeft_eq]; omega
+  rw [h1, h2, h3, or_shift8 _ _ (by simpa using hx)]
+
+/-- `u32::from_be_bytes` reads the big-endian value of its four bytes. -/
+theorem from_be_bytes_val (a b c d : Std.U8) :
+    (BitVec.fromBEBytes ([a, b, c, d].map U8.bv)).toNat =
+      a.val * 16777216 + b.val * 65536 + c.val * 256 + d.val := by
+  rw [BitVec.fromBEBytes, BitVec.toNat_cast]
+  show (BitVec.fromLEBytes [d.bv, c.bv, b.bv, a.bv]).toNat = _
+  rw [fromLEBytes_cons, fromLEBytes_cons, fromLEBytes_cons, fromLEBytes_cons]
+  have e : (BitVec.fromLEBytes ([] : List (BitVec 8))).toNat = 0 := rfl
+  have ha : a.val = a.bv.toNat := rfl
+  have hb : b.val = b.bv.toNat := rfl
+  have hc : c.val = c.bv.toNat := rfl
+  have hd : d.val = d.bv.toNat := rfl
+  rw [e, ha, hb, hc, hd]
+  omega
+
+theorem prefix_slice (M : Nat) (b d : List Std.U8) (hb : b.length = 4) (h : d.length ≤ M) :
+    ((List.replicate (M + 4) 0#u8).setSlice! 0 b).setSlice! 4 d =
+      b ++ d ++ List.replicate (M - d.length) 0#u8 := by
+  have h1 : (List.replicate (M + 4) 0#u8).setSlice! 0 b = b ++ List.replicate M 0#u8 := by
+    simp [List.setSlice!, hb, List.drop_replicate]
+  rw [h1]
+  simp [List.setSlice!, hb, List.take_append, List.drop_append, List.drop_replicate,
+    Nat.min_eq_left h]
 
 theorem prepare_data_spec (data : Slice Std.U8) (k w : Std.Usize)
     (room : 4 + data.length ≤ k.val * w.val) (fits : k.val * w.val ≤ Usize.max)
@@ -181,25 +226,25 @@ theorem prepare_data_spec (data : Slice Std.U8) (k w : Std.Usize)
   simp only [Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload.remaining,
     Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload.copy_into]
   step*
-  all_goals try (simp [*, alloc.vec.Vec.set_length, List.slice_length]; omega)
-  all_goals simp [*, alloc.vec.Vec.set_length, List.slice_length, cast_byte, byte_mod,
-    alloc.vec.Vec.setSlice!, Slice.setSlice!] at *
-  have hmin : min (k.val * w.val - 4) data.val.length = data.val.length := by
-    simp only [Slice.length] at room; omega
-  obtain ⟨M, hM⟩ : ∃ M, k.val * w.val = M + 4 := ⟨k.val * w.val - 4, by omega⟩
-  have hv : ∀ (L : List Std.U8) h, (({ slice := Slice.from L h } : alloc.vec.Vec Std.U8)).val = L :=
-    fun L h => alloc.vec.Vec.from_val L h
-  have hs : ∀ (v : alloc.vec.Vec Std.U8) i x, (v.set i x).slice.val = (v.set i x).val :=
-    fun _ _ _ => by simp [alloc.vec.Vec.val]
-  simp only [hv, hs]
-  rw [hmin, List.take_of_length_le (le_refl _)]
-  have h0 : (0#usize : Usize).val = 0 := by simp
-  have h1 : (1#usize : Usize).val = 1 := by simp
-  have h2 : (2#usize : Usize).val = 2 := by simp
-  have h3 : (3#usize : Usize).val = 3 := by simp
-  simp only [alloc.vec.Vec.set_val_eq, padded_post, i_post, hM, h0, h1, h2, h3]
-  rw [set4_slice M _ _ _ _ _ (by simp only [Slice.length] at room; omega)]
-  simp [layout, be4, hM]
+  · simp only [Slice.len_val] at *; scalar_tac
+  · have hs3 : s3.len.val = data.length := by
+      have := s3_post1; simp only [Slice.len_val] at *; scalar_tac
+    have hx : x.val = data.val := by
+      rw [x_post, hs3, List.slice]; simp [Slice.length]
+    have hc : i1.val = data.length := by
+      rw [i1_post, UScalar.cast_val_eq, Slice.len_val]; apply Nat.mod_eq_of_lt
+      simp only [Slice.length] at short ⊢; simp; omega
+    have hs2 : s2.val = be4 data.length := by
+      rw [s2_post, s1_post, Array.val_to_slice, a_post, to_be_bytes_eq, hc]
+    obtain ⟨M, hM⟩ : ∃ M, k.val * w.val = M + 4 := ⟨k.val * w.val - 4, by omega⟩
+    rw [s4_post, s3_post2]
+    show (Slice.setSlice! (index_mut_back s2).slice _ _).val = _
+    simp only [Slice.setSlice!_val, hp, hx]
+    have hv := s_post2 s2
+    simp only [alloc.vec.Vec.val] at hv
+    have hpv : padded.slice.val = padded.val := rfl
+    rw [hv, hs2, hpv, padded_post, i_post, hM, prefix_slice M _ _ (by rfl) (by simp only [Slice.length] at room; omega)]
+    simp [layout, hM]
 
 /-! ## flat and split -/
 theorem flat_nil : flat [] = [] := rfl
@@ -557,11 +602,11 @@ theorem layout_iff (F d : List Std.U8) (k w : Nat) (hF : F.length = k * w) (hd :
     rw [List.eq_replicate_iff]
     exact ⟨by rw [List.length_drop]; omega, h3⟩
 
-theorem cast_u8_usize (x : Std.U8) : (UScalar.cast .Usize x).val = x.val := by
+theorem cast_u32_usize (x : Std.U32) : (UScalar.cast .Usize x).val = x.val := by
   rw [UScalar.cast_val_eq]
   apply Nat.mod_eq_of_lt
-  have h1 : x.val < 256 := by have := x.hBounds; simpa using this
-  have h2 : 256 ≤ 2 ^ UScalarTy.Usize.numBits := by
+  have h1 : x.val < 4294967296 := by have := x.hBounds; simpa using this
+  have h2 : 4294967296 ≤ 2 ^ UScalarTy.Usize.numBits := by
     rcases System.Platform.numBits_eq with h | h <;> simp [h]
   omega
 
@@ -607,12 +652,14 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal.model.Hash H)
       rw [flat_length _ _ hW, List.length_take, Nat.min_eq_left hlk]
     step*
     all_goals try (
-      have h4 := take4 _ _ _ _ _ i_post i3_post i7_post i11_post
-      have hL : data_len.val = i.val * 16777216 + i3.val * 65536 + i7.val * 256 + i11.val := by
-        rw [data_len_post, i10_post, i6_post, i2_post, i5_post, i9_post, i1_post, i4_post, i8_post,
-          i12_post, cast_u8_usize, cast_u8_usize, cast_u8_usize, cast_u8_usize]
+      have h4 := take4 _ _ _ _ _ i_post i1_post i2_post i3_post
+      have hL : data_len.val = i.val * 16777216 + i1.val * 65536 + i2.val * 256 + i3.val := by
+        rw [data_len_post, cast_u32_usize]
+        show i4.bv.toNat = _
+        rw [i4_post, BitVec.toNat_cast]
+        exact from_be_bytes_val i i1 i2 i3
       have hLt : data_len.val < 4294967296 := by
-        have := i.hBounds; have := i3.hBounds; have := i7.hBounds; have := i11.hBounds
+        have := i.hBounds; have := i1.hBounds; have := i2.hBounds; have := i3.hBounds
         simp at *; omega
       have hlenQ : ∀ d : alloc.vec.Vec Std.U8, (d.length ≤ 4294967295 ∧ 4 + d.length ≤ k.val * w.val ∧
           flat (word.val.take k.val) = layout d.val k.val w.val) → d.length = data_len.val := by
@@ -631,17 +678,17 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal.model.Hash H)
       · apply err_spec
         rintro d ⟨-, hd1, hd2, hd3, hd4⟩
         have := hlenQ d ⟨hd1, hd3, hd4⟩
-        rw [this, ← i14_post] at hd2
-        have e : i14 = w := UScalar.eq_of_val_eq hd2
-        have h := ‹(i14 != w) = true›
+        rw [this, ← i6_post] at hd2
+        have e : i6 = w := UScalar.eq_of_val_eq hd2
+        have h := ‹(i6 != w) = true›
         simp [e] at h
       · step*
         · unfold alloc.vec.Vec.with_capacity; simp [flat]
         · intro x hx; simp [flat] at hx
         all_goals (
-          have hE : i15.val = 4 + data_len.val := by scalar_tac
-          have hiw : i14.val = w.val := by
-            have h := ‹¬(i14 != w) = true›
+          have hE : i7.val = 4 + data_len.val := by scalar_tac
+          have hiw : i6.val = w.val := by
+            have h := ‹¬(i6 != w) = true›
             simpa using h)
         · rw [‹o = some value›] at o_post
           simp only [copied] at o_post
@@ -652,7 +699,7 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal.model.Hash H)
           have hQ : (∀ x ∈ word.val.take k.val, x.length = w.val) ∧ value.length ≤ 4294967295 ∧
               canon value.length k.val = w.val ∧ 4 + value.length ≤ k.val * w.val ∧
               flat (word.val.take k.val) = layout value.val k.val w.val := by
-            refine ⟨hW, by omega, by rw [hdl, ← i14_post, hiw], by omega, ?_⟩
+            refine ⟨hW, by omega, by rw [hdl, ← i6_post, hiw], by omega, ?_⟩
             have hdl' : value.val.length = data_len.val := hdl
             rw [layout_iff _ _ _ _ hFlen (by omega), h4, hdl', be4_iff _ _ _ _ _ hLt, ← hE]
             exact ⟨hL.symm, hdv.symm, hz⟩

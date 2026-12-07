@@ -244,10 +244,7 @@ pub(crate) fn check<B: Backend>(
 pub(crate) fn prepare_data<P: Payload>(data: P, k: usize, shard_len: usize) -> Vec<u8> {
     let data_len = data.remaining();
     let mut padded = vec![0u8; k * shard_len];
-    padded[0] = (data_len / 16777216 % 256) as u8;
-    padded[1] = (data_len / 65536 % 256) as u8;
-    padded[2] = (data_len / 256 % 256) as u8;
-    padded[3] = (data_len % 256) as u8;
+    padded[..PREFIX].copy_from_slice(&(data_len as u32).to_be_bytes());
     data.copy_into(&mut padded[PREFIX..PREFIX + data_len]);
     padded
 }
@@ -413,10 +410,12 @@ pub(crate) fn extract_data<B: Backend>(
     }
 
     // Read the length prefix, which may span shards.
-    let data_len = byte_at(env, word, shard_len, 0) as usize * 16777216
-        + byte_at(env, word, shard_len, 1) as usize * 65536
-        + byte_at(env, word, shard_len, 2) as usize * 256
-        + byte_at(env, word, shard_len, 3) as usize;
+    let data_len = u32::from_be_bytes([
+        byte_at(env, word, shard_len, 0),
+        byte_at(env, word, shard_len, 1),
+        byte_at(env, word, shard_len, 2),
+        byte_at(env, word, shard_len, 3),
+    ]) as usize;
     if data_len > total_len - PREFIX {
         return Err(Error::Inconsistent);
     }

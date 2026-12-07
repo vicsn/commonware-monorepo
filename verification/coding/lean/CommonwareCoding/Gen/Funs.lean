@@ -50,7 +50,7 @@ impl_def Slice.Insts.CoreCmpPartialEqSlice {T : Type _} {U : Type _}
 @[global_simps, irreducible] def rules.PREFIX : Std.Usize := 4#usize
 
 /-- [commonware_verification_coding::rules::prepare_data]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 244:0-253:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 244:0-250:1 -/
 def rules.prepare_data
   {P : Type _} (PayloadInst : rules.Payload P) (data : P) (k : Std.Usize)
   (shard_len : Std.Usize) :
@@ -59,39 +59,20 @@ def rules.prepare_data
   let data_len ← PayloadInst.remaining data
   let i ← k * shard_len
   let padded ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i
-  let i1 ← data_len / 16777216#usize
-  let i2 ← i1 % 256#usize
-  let (_, index_mut_back) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-      padded 0#usize
-  let i3 ← lift (UScalar.cast .U8 i2)
-  let i4 ← data_len / 65536#usize
-  let i5 ← i4 % 256#usize
-  let padded1 := index_mut_back i3
-  let (_, index_mut_back1) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-      padded1 1#usize
-  let i6 ← lift (UScalar.cast .U8 i5)
-  let i7 ← data_len / 256#usize
-  let i8 ← i7 % 256#usize
-  let padded2 := index_mut_back1 i6
-  let (_, index_mut_back2) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-      padded2 2#usize
-  let i9 ← lift (UScalar.cast .U8 i8)
-  let i10 ← data_len % 256#usize
-  let padded3 := index_mut_back2 i9
-  let (_, index_mut_back3) ←
-    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-      padded3 3#usize
-  let i11 ← lift (UScalar.cast .U8 i10)
-  let padded4 := index_mut_back3 i11
-  let i12 ← rules.PREFIX + data_len
-  let (s, index_mut_back4) ←
+  let (s, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexRangeToUsizeSlice
+      Std.U8) padded { «end» := rules.PREFIX }
+  let i1 ← lift (UScalar.cast .U32 data_len)
+  let a ← lift (core.num.U32.to_be_bytes i1)
+  let s1 ← lift (Array.to_slice a)
+  let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+  let padded1 := index_mut_back s2
+  let i2 ← rules.PREFIX + data_len
+  let (s3, index_mut_back1) ←
     alloc.vec.Vec.index_mut (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)
-      padded4 { start := rules.PREFIX, «end» := i12 }
-  let s1 ← PayloadInst.copy_into data s
-  ok (index_mut_back4 s1)
+      padded1 { start := rules.PREFIX, «end» := i2 }
+  let s4 ← PayloadInst.copy_into data s3
+  ok (index_mut_back1 s4)
 
 /-- [commonware_verification_coding::rules::MAX_CODEWORD_BYTES]
     Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 31:0-31:65 -/
@@ -131,7 +112,7 @@ def rules.MAX_DATA : RustM Std.Usize :=
   ok (UScalar.cast .Usize core.num.U32.MAX)
 
 /-- [commonware_verification_coding::rules::encode]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 304:4-307:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 301:4-304:5 -/
 @[rust_loop]
 def rules.encode_loop0
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -154,7 +135,7 @@ def rules.encode_loop0
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::encode]: loop 1:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 317:4-329:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 314:4-326:1 -/
 @[rust_loop]
 def rules.encode_loop1
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -189,7 +170,7 @@ def rules.encode_loop1
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::encode]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 263:0-329:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 260:0-326:1 -/
 def rules.encode
   {B : Type _} {P : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _}
   {Clause0_Tree : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _}
@@ -996,7 +977,7 @@ def formal.claims.encoded_shards_check
   else ok true
 
 /-- [commonware_verification_coding::rules::verify_commitment]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 585:4-591:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 584:4-590:5 -/
 @[rust_loop]
 def rules.verify_commitment_loop0
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1025,7 +1006,7 @@ def rules.verify_commitment_loop0
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::verify_commitment]: loop 1:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 599:4-608:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 598:4-607:5 -/
 @[rust_loop]
 def rules.verify_commitment_loop1
   {Clause0_Digest : Type _} (known : Slice (Option Clause0_Digest))
@@ -1057,7 +1038,7 @@ def rules.verify_commitment_loop1
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::verify_commitment]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 577:0-614:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 576:0-613:1 -/
 def rules.verify_commitment
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
@@ -1088,7 +1069,7 @@ def rules.verify_commitment
     else ok (core.result.Result.Err rules.Error.Inconsistent)
 
 /-- [commonware_verification_coding::rules::reconstruct]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 540:4-547:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 539:4-546:5 -/
 @[rust_loop]
 def rules.reconstruct_loop0
   {Clause0_Shard : Type _} {Clause0_Digest : Type _} (k : Std.Usize)
@@ -1113,7 +1094,7 @@ def rules.reconstruct_loop0
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::reconstruct]: loop 1:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 550:4-564:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 549:4-563:5 -/
 @[rust_loop]
 def rules.reconstruct_loop1
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1158,7 +1139,7 @@ def rules.reconstruct_loop1
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::reconstruct]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 529:0-573:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 528:0-572:1 -/
 def rules.reconstruct
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
@@ -1191,7 +1172,7 @@ def rules.reconstruct
     ok (core.result.Result.Err (rules.Error.Codec e))
 
 /-- [commonware_verification_coding::rules::reencode]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 482:4-485:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 481:4-484:5 -/
 @[rust_loop]
 def rules.reencode_loop0
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1213,7 +1194,7 @@ def rules.reencode_loop0
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::reencode]: loop 2:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 511:4-518:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 510:4-517:5 -/
 @[rust_loop]
 def rules.reencode_loop1_loop0
   {Clause0_Shard : Type _} {Clause0_Digest : Type _} (k : Std.Usize)
@@ -1239,7 +1220,7 @@ def rules.reencode_loop1_loop0
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::reencode]: loop 1:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 496:4-520:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 495:4-519:1 -/
 @[rust_loop]
 def rules.reencode_loop1
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1291,7 +1272,7 @@ def rules.reencode_loop1
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::reencode]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 472:0-520:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 471:0-519:1 -/
 def rules.reencode
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
@@ -1320,7 +1301,7 @@ def rules.reencode
     ok (core.result.Result.Err (rules.Error.Codec e))
 
 /-- [commonware_verification_coding::rules::collect]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 440:4-443:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 439:4-442:5 -/
 @[rust_loop]
 def rules.collect_loop0
   (total : Std.U16) (slots : alloc.vec.Vec (Option Std.Usize)) (i : Std.Usize)
@@ -1337,7 +1318,7 @@ def rules.collect_loop0
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::collect]: loop 1:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 445:4-466:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 444:4-465:1 -/
 @[rust_loop]
 def rules.collect_loop1
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1386,7 +1367,7 @@ def rules.collect_loop1
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::collect]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 431:0-466:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 430:0-465:1 -/
 def rules.collect
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
@@ -1402,7 +1383,7 @@ def rules.collect
   rules.collect_loop1 BackendInst env total root shard_len chunks slots 0#usize
 
 /-- [commonware_verification_coding::rules::zero_from]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 339:4-346:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 336:4-343:1 -/
 @[rust_loop]
 def rules.zero_from_loop
   (shard : Slice Std.U8) (p : Std.Usize) : RustM Bool := do
@@ -1418,14 +1399,14 @@ def rules.zero_from_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::zero_from]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 337:0-346:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 334:0-343:1 -/
 @[reducible]
 def rules.zero_from
   (shard : Slice Std.U8) («from» : Std.Usize) : RustM Bool := do
   rules.zero_from_loop shard «from»
 
 /-- [commonware_verification_coding::rules::copy_payload]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 371:4-395:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 368:4-392:1 -/
 @[rust_loop]
 def rules.copy_payload_loop
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1474,7 +1455,7 @@ def rules.copy_payload_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::copy_payload]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 362:0-395:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 359:0-392:1 -/
 def rules.copy_payload
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
@@ -1488,7 +1469,7 @@ def rules.copy_payload
   rules.copy_payload_loop BackendInst env word k shard_len «end» data 0#usize
 
 /-- [commonware_verification_coding::rules::widths_are]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 351:4-358:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 348:4-355:1 -/
 @[rust_loop]
 def rules.widths_are_loop
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1512,7 +1493,7 @@ def rules.widths_are_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::widths_are]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 349:0-358:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 346:0-355:1 -/
 @[reducible]
 def rules.widths_are
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1525,7 +1506,7 @@ def rules.widths_are
   rules.widths_are_loop BackendInst env word k shard_len 0#usize
 
 /-- [commonware_verification_coding::rules::byte_at]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 332:0-334:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 329:0-331:1 -/
 def rules.byte_at
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
@@ -1541,7 +1522,7 @@ def rules.byte_at
   Slice.index_usize s i1
 
 /-- [commonware_verification_coding::rules::extract_data]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 401:0-427:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 398:0-426:1 -/
 def rules.extract_data
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
@@ -1558,34 +1539,28 @@ def rules.extract_data
     then ok (core.result.Result.Err rules.Error.Inconsistent)
     else
       let i ← rules.byte_at BackendInst env word shard_len 0#usize
-      let i1 ← lift (UScalar.cast .Usize i)
-      let i2 ← i1 * 16777216#usize
-      let i3 ← rules.byte_at BackendInst env word shard_len 1#usize
-      let i4 ← lift (UScalar.cast .Usize i3)
-      let i5 ← i4 * 65536#usize
-      let i6 ← i2 + i5
-      let i7 ← rules.byte_at BackendInst env word shard_len 2#usize
-      let i8 ← lift (UScalar.cast .Usize i7)
-      let i9 ← i8 * 256#usize
-      let i10 ← i6 + i9
-      let i11 ← rules.byte_at BackendInst env word shard_len 3#usize
-      let i12 ← lift (UScalar.cast .Usize i11)
-      let data_len ← i10 + i12
-      let i13 ← total_len - rules.PREFIX
-      if data_len > i13
+      let i1 ← rules.byte_at BackendInst env word shard_len 1#usize
+      let i2 ← rules.byte_at BackendInst env word shard_len 2#usize
+      let i3 ← rules.byte_at BackendInst env word shard_len 3#usize
+      let i4 ←
+        lift (core.num.U32.from_be_bytes
+          (Array.make 4#usize [ i, i1, i2, i3 ]))
+      let data_len ← lift (UScalar.cast .Usize i4)
+      let i5 ← total_len - rules.PREFIX
+      if data_len > i5
       then ok (core.result.Result.Err rules.Error.Inconsistent)
       else
-        let i14 ← rules.canonical_shard_len data_len k
-        if i14 != shard_len
+        let i6 ← rules.canonical_shard_len data_len k
+        if i6 != shard_len
         then ok (core.result.Result.Err rules.Error.Inconsistent)
         else
-          let i15 ← rules.PREFIX + data_len
-          let o ← rules.copy_payload BackendInst env word k shard_len i15
+          let i7 ← rules.PREFIX + data_len
+          let o ← rules.copy_payload BackendInst env word k shard_len i7
           core.option.Option.ok_or o rules.Error.Inconsistent
   else ok (core.result.Result.Err rules.Error.Inconsistent)
 
 /-- [commonware_verification_coding::rules::decode]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 659:4-666:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 658:4-665:5 -/
 @[rust_loop]
 def rules.decode_loop
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
@@ -1615,7 +1590,7 @@ def rules.decode_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::rules::decode]:
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 626:0-676:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 625:0-675:1 -/
 def rules.decode
   {B : Type _} {Clause0_Shard : Type _} {Clause0_Digest : Type _} {Clause0_Tree
   : Type _} {Clause0_Proof : Type _} {Clause0_Error : Type _} (BackendInst :
