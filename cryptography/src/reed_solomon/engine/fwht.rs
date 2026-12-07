@@ -48,7 +48,7 @@ pub(crate) fn fwht(data: &mut [GfElement], m_truncated: usize) {
 
 /// Returns `(a + b, a - b)` modulo `GF_MODULUS`.
 #[inline(always)]
-const fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
+fn fwht_2(a: GfElement, b: GfElement) -> (GfElement, GfElement) {
     let sum = add_mod(a, b);
     let dif = sub_mod(a, b);
     (sum, dif)
@@ -80,20 +80,16 @@ fn fwht_4(data: &mut [GfElement], offset: u16, dist: u16) {
 
 /// Returns `a * b` modulo `GF_MODULUS`, allowing both 0 and 65535 to represent zero.
 #[inline(always)]
-const fn mul_mod(a: GfElement, b: GfElement) -> GfElement {
-    let product = a as u32 * b as u32;
+fn mul_mod(a: GfElement, b: GfElement) -> GfElement {
+    let product = u32::from(a) * u32::from(b);
     add_mod(product as GfElement, (product >> GF_BITS) as GfElement)
 }
 
 /// Multiplies each entry of `data` by the entry of `kernel` at the same position, modulo
 /// `GF_MODULUS`, over the positions both have.
 #[inline(always)]
-const fn scale(data: &mut [GfElement], kernel: &[GfElement]) {
-    let count = if data.len() < kernel.len() {
-        data.len()
-    } else {
-        kernel.len()
-    };
+fn scale(data: &mut [GfElement], kernel: &[GfElement]) {
+    let count = data.len().min(kernel.len());
     let mut i = 0;
     while i < count {
         data[i] = mul_mod(data[i], kernel[i]);

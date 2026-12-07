@@ -73,21 +73,21 @@ pub type Skew = [GfElement; GF_MODULUS as usize];
 
 /// Addition modulo 65535, allowing both 0 and 65535 to represent zero.
 #[inline(always)]
-pub(crate) const fn add_mod(x: GfElement, y: GfElement) -> GfElement {
-    let sum = x as u32 + y as u32;
+pub(crate) fn add_mod(x: GfElement, y: GfElement) -> GfElement {
+    let sum = u32::from(x) + u32::from(y);
     (sum + (sum >> GF_BITS)) as GfElement
 }
 
 /// Subtraction modulo 65535, allowing both 0 and 65535 to represent zero.
 #[inline(always)]
-pub(crate) const fn sub_mod(x: GfElement, y: GfElement) -> GfElement {
-    let dif = (x as u32).wrapping_sub(y as u32);
+pub(crate) fn sub_mod(x: GfElement, y: GfElement) -> GfElement {
+    let dif = u32::from(x).wrapping_sub(u32::from(y));
     dif.wrapping_add(dif >> GF_BITS) as GfElement
 }
 
 /// Multiply `x` by `exp[log_m]` using [`Exp`] and [`Log`] tables.
 #[inline(always)]
-pub const fn mul(x: GfElement, log_m: GfElement, exp: &Exp, log: &Log) -> GfElement {
+pub fn mul(x: GfElement, log_m: GfElement, exp: &Exp, log: &Log) -> GfElement {
     if x == 0 {
         0
     } else {
@@ -162,7 +162,7 @@ pub(crate) const fn fill_exp_log(exp: &mut Exp, log: &mut Log) {
 }
 
 /// Fills the [`Mul16Entry`] of the element with logarithm `log_m` from [`Exp`] and [`Log`].
-pub(crate) const fn fill_mul16_entry(lut: &mut Mul16Entry, log_m: GfElement, exp: &Exp, log: &Log) {
+pub(crate) fn fill_mul16_entry(lut: &mut Mul16Entry, log_m: GfElement, exp: &Exp, log: &Log) {
     let mut i = 0;
     while i < 16 {
         lut[0][i] = mul(i as GfElement, log_m, exp, log);
@@ -244,7 +244,7 @@ const fn fill_skew_layer(skew: &mut Skew, basis: &[GfElement; GF_BITS - 1], m: u
 
 /// Replaces each `basis[i]` after entry `m` by `basis[i] * (basis[i] + 1)`, divided by the same
 /// product for `basis[m]`. Entry `m` is left holding the logarithm of that divisor's inverse.
-const fn advance_skew_basis(basis: &mut [GfElement; GF_BITS - 1], m: usize, exp: &Exp, log: &Log) {
+fn advance_skew_basis(basis: &mut [GfElement; GF_BITS - 1], m: usize, exp: &Exp, log: &Log) {
     let product = mul(basis[m], log[(basis[m] ^ 1) as usize], exp, log);
     basis[m] = GF_MODULUS - log[product as usize];
 
@@ -270,7 +270,7 @@ const fn fill_skew_logarithms(skew: &mut Skew, log: &Log) {
 ///
 /// A zero coefficient is stored as `GF_MODULUS`, the logarithm [`Log`] assigns to zero. Entry
 /// `GF_ORDER / 2 - 1` is only read, so `skew` must start zeroed.
-pub(crate) const fn fill_skew(skew: &mut Skew, exp: &Exp, log: &Log) {
+pub(crate) fn fill_skew(skew: &mut Skew, exp: &Exp, log: &Log) {
     let mut basis = [0; GF_BITS - 1];
     fill_skew_basis(&mut basis);
 

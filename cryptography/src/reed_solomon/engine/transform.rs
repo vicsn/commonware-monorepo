@@ -397,8 +397,7 @@ pub(crate) fn ifft_radix2<S: Butterflies>(
 #[inline(always)]
 fn derivative_pass<S: ShardXor>(shards: &mut S, i: usize) {
     let width = i & !(i - 1);
-    let rest = shards.shard_count() - i;
-    let count = if width < rest { width } else { rest };
+    let count = width.min(shards.shard_count() - i);
     shards.xor_within(i - width, i, count);
 }
 
@@ -453,5 +452,5 @@ pub(crate) fn formal_derivative<S: ShardXor>(shards: &mut S, start: usize) {
     derivative_blocks(shards, start, fused4_end);
 
     // There is no pass at 0.
-    derivative_passes(shards, if fused4_end == 0 { 1 } else { fused4_end });
+    derivative_passes(shards, fused4_end.max(1));
 }

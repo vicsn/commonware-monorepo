@@ -97,8 +97,8 @@ def formal.claims.cantor_basis_is_independent
 /-- [commonware_verification_reed_solomon::engine::field::add_mod]:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 76:0-79:1 -/
 def engine.field.add_mod (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
-  let i ← lift (UScalar.cast .U32 x)
-  let i1 ← lift (UScalar.cast .U32 y)
+  let i ← lift (core.convert.num.FromU32U16.from x)
+  let i1 ← lift (core.convert.num.FromU32U16.from y)
   let sum ← i + i1
   let i2 ← sum >>> engine.field.GF_BITS
   let i3 ← sum + i2
@@ -472,8 +472,8 @@ def formal.claims.mul_adds_logarithms
 /-- [commonware_verification_reed_solomon::engine::field::sub_mod]:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 83:0-86:1 -/
 def engine.field.sub_mod (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
-  let i ← lift (UScalar.cast .U32 x)
-  let i1 ← lift (UScalar.cast .U32 y)
+  let i ← lift (core.convert.num.FromU32U16.from x)
+  let i1 ← lift (core.convert.num.FromU32U16.from y)
   let dif ← lift (core.num.U32.wrapping_sub i i1)
   let i2 ← dif >>> engine.field.GF_BITS
   let i3 ← lift (core.num.U32.wrapping_add dif i2)
@@ -1041,8 +1041,8 @@ def formal.claims.skew_holds_shifted_offsets
 /-- [commonware_verification_reed_solomon::engine::fwht::mul_mod]:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 83:0-86:1 -/
 def engine.fwht.mul_mod (a : Std.U16) (b : Std.U16) : RustM Std.U16 := do
-  let i ← lift (UScalar.cast .U32 a)
-  let i1 ← lift (UScalar.cast .U32 b)
+  let i ← lift (core.convert.num.FromU32U16.from a)
+  let i1 ← lift (core.convert.num.FromU32U16.from b)
   let product ← i * i1
   let i2 ← lift (UScalar.cast .U16 product)
   let i3 ← product >>> engine.field.GF_BITS
@@ -1050,7 +1050,7 @@ def engine.fwht.mul_mod (a : Std.U16) (b : Std.U16) : RustM Std.U16 := do
   engine.field.add_mod i2 i4
 
 /-- [commonware_verification_reed_solomon::engine::fwht::scale]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 98:4-101:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 94:4-97:5 -/
 @[rust_loop]
 def engine.fwht.scale_loop
   (data : Slice Std.U16) (kernel : Slice Std.U16) (count : Std.Usize)
@@ -1069,14 +1069,12 @@ def engine.fwht.scale_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::scale]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 91:0-102:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 91:0-98:1 -/
 def engine.fwht.scale
   (data : Slice Std.U16) (kernel : Slice Std.U16) : RustM (Slice Std.U16) := do
   let i := Slice.len data
   let i1 := Slice.len kernel
-  let count ← if i < i1
-                then ok (Slice.len data)
-                else ok (Slice.len kernel)
+  let count ← lift (core.cmp.impls.OrdUsize.min i i1)
   engine.fwht.scale_loop data kernel count 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_2]:
@@ -1243,7 +1241,7 @@ def engine.fwht.fwht
   else ok data1
 
 /-- [commonware_verification_reed_solomon::engine::fwht::convolve]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 115:0-119:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 111:0-115:1 -/
 def engine.fwht.convolve
   (data : Slice Std.U16) (truncated_size : Std.Usize) (kernel : Slice Std.U16)
   :
@@ -1342,7 +1340,7 @@ def formal.model.reference.indicator
   formal.model.reference.indicator_loop erased truncated_size data 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 144:4-147:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 140:4-143:5 -/
 @[rust_loop]
 def engine.fwht.rotate_entries_loop
   (kernel : Slice Std.U16) (shift : Std.U32) (i : Std.Usize) :
@@ -1360,14 +1358,14 @@ def engine.fwht.rotate_entries_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 142:0-148:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 138:0-144:1 -/
 @[reducible]
 def engine.fwht.rotate_entries
   (kernel : Slice Std.U16) (shift : Std.U32) : RustM (Slice Std.U16) := do
   engine.fwht.rotate_entries_loop kernel shift 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 135:4-138:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 131:4-134:5 -/
 @[rust_loop]
 def engine.fwht.copy_logarithms_loop
   (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) (i : Std.Usize) :
@@ -1384,7 +1382,7 @@ def engine.fwht.copy_logarithms_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 133:0-139:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 129:0-135:1 -/
 @[reducible]
 def engine.fwht.copy_logarithms
   (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
@@ -1393,7 +1391,7 @@ def engine.fwht.copy_logarithms
   engine.fwht.copy_logarithms_loop kernel log 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::log2]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 125:4-128:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 121:4-124:5 -/
 @[rust_loop]
 def engine.fwht.log2_loop
   (shift : Std.U32) (rest : Std.Usize) : RustM Std.U32 := do
@@ -1406,13 +1404,13 @@ def engine.fwht.log2_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::log2]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 122:0-130:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 118:0-126:1 -/
 @[reducible]
 def engine.fwht.log2 (n : Std.Usize) : RustM Std.U32 := do
   engine.fwht.log2_loop 0#u32 n
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fill_log_walsh]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 162:0-171:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 158:0-167:1 -/
 def engine.fwht.fill_log_walsh
   (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
   RustM (Slice Std.U16)
@@ -2370,7 +2368,7 @@ def formal.claims.ifft_interpolates_novel_basis
   else ok true
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_pass]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 398:0-403:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 398:0-402:1 -/
 def engine.transform.derivative_pass
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
   (i : Std.Usize) :
@@ -2380,15 +2378,13 @@ def engine.transform.derivative_pass
   let i2 ← lift (~~~ i1)
   let width ← lift (i &&& i2)
   let i3 ← ShardXorInst.shard_count shards
-  let rest ← i3 - i
-  let count ← if width < rest
-                then ok width
-                else ok rest
-  let i4 ← i - width
-  ShardXorInst.xor_within shards i4 i count
+  let i4 ← i3 - i
+  let count ← lift (core.cmp.impls.OrdUsize.min width i4)
+  let i5 ← i - width
+  ShardXorInst.xor_within shards i5 i count
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_passes]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 428:4-431:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 427:4-430:5 -/
 @[rust_loop]
 def engine.transform.derivative_passes_loop
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
@@ -2404,7 +2400,7 @@ def engine.transform.derivative_passes_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_passes]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 425:0-432:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 424:0-431:1 -/
 def engine.transform.derivative_passes
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
   (start : Std.Usize) :
@@ -2414,7 +2410,7 @@ def engine.transform.derivative_passes
   engine.transform.derivative_passes_loop ShardXorInst shards «end» start
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_blocks]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 410:4-420:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 409:4-419:5 -/
 @[rust_loop]
 def engine.transform.derivative_blocks_loop
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
@@ -2434,7 +2430,7 @@ def engine.transform.derivative_blocks_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_blocks]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 408:0-421:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 407:0-420:1 -/
 @[reducible]
 def engine.transform.derivative_blocks
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
@@ -2444,7 +2440,7 @@ def engine.transform.derivative_blocks
   engine.transform.derivative_blocks_loop ShardXorInst shards «end» start
 
 /-- [commonware_verification_reed_solomon::engine::transform::formal_derivative]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 451:0-457:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 450:0-456:1 -/
 def engine.transform.formal_derivative
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
   (start : Std.Usize) :
@@ -2455,9 +2451,8 @@ def engine.transform.formal_derivative
   let fused4_end ← i1 * 4#usize
   let shards1 ←
     engine.transform.derivative_blocks ShardXorInst shards start fused4_end
-  if fused4_end = 0#usize
-  then engine.transform.derivative_passes ShardXorInst shards1 1#usize
-  else engine.transform.derivative_passes ShardXorInst shards1 fused4_end
+  let i2 ← lift (core.cmp.impls.OrdUsize.max fused4_end 1#usize)
+  engine.transform.derivative_passes ShardXorInst shards1 i2
 
 /-- [commonware_verification_reed_solomon::formal::model::reference::derivative_coefficient]: loop 0:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/model/reference.rs', lines 103:4-109:5

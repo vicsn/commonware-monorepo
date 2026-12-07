@@ -465,16 +465,19 @@ theorem pass_post (c : Nat → GF) (n m t q x cnt i : Nat) (e r : formal.model.e
     exact lowest_bit _ i.val t q i.bv.isLt htq
   step as ⟨i3, hi3⟩
   step as ⟨rest, hrest⟩
-  split
-  · have hlt : width.val < rest.val := by scalar_tac
-    step as ⟨i4, hi4⟩
+  step as ⟨count, hcount⟩
+  have hc : count.val = min width.val rest.val := by
+    rw [hcount, core.cmp.impls.OrdUsize.min_val]
+  by_cases hlt : width.val < rest.val
+  · step as ⟨i5, hi5⟩
     step as ⟨r, hr1, hr2⟩
-    exact ⟨hr1, pass_post c n m t q i4.val width.val i.val e r ht hi htq hin (by omega)
+    rw [hc, Nat.min_eq_left (by omega)] at hr2
+    exact ⟨hr1, pass_post c n m t q i5.val width.val i.val e r ht hi htq hin (by omega)
       (by omega) h hr2⟩
-  · have hge : ¬ width.val < rest.val := by scalar_tac
-    step as ⟨i4, hi4⟩
+  · step as ⟨i5, hi5⟩
     step as ⟨r, hr1, hr2⟩
-    exact ⟨hr1, pass_post c n m t q i4.val rest.val i.val e r ht hi htq hin (by omega)
+    rw [hc, Nat.min_eq_right (by omega)] at hr2
+    exact ⟨hr1, pass_post c n m t q i5.val rest.val i.val e r ht hi htq hin (by omega)
       (by omega) h hr2⟩
 
 theorem derivative_blocks_loop.spec (e : formal.model.elements.Elements) (stop base : Std.Usize)
@@ -567,22 +570,21 @@ theorem formal_derivative.spec_from (e : formal.model.elements.Elements) (start 
   apply WP.spec_bind hblocks
   rintro e1 ⟨hf1, ha1⟩
   have hlen1 : e1.data.val.length = n := by rw [hf1.2.2, hn]
-  split
-  · have h0 : fused.val = 0 := by scalar_tac
-    unfold engine.transform.derivative_passes
-    step as ⟨stop, hstop⟩
-    rw [h0] at ha1
-    refine WP.spec_mono (derivative_passes_loop.spec e1 stop 1#usize c n hlen1 hn' (by omega)
-      (by simp) (by scalar_tac) ha1) ?_
+  step as ⟨first, hfirst⟩
+  have hf : first.val = max fused.val 1 := by
+    rw [hfirst, core.cmp.impls.OrdUsize.max_val]; rfl
+  unfold engine.transform.derivative_passes
+  step as ⟨stop, hstop⟩
+  by_cases h0 : fused.val = 0
+  · rw [h0] at ha1
+    refine WP.spec_mono (derivative_passes_loop.spec e1 stop first c n hlen1 hn' (by omega)
+      (by omega) (by scalar_tac) (by rw [hf, h0]; exact ha1)) ?_
     rintro r ⟨hr1, hr2⟩
     refine ⟨hf1.trans hr1, ?_⟩
     intro k hk
     rw [hr2 k hk, partialDeriv_last]
-  · have h0 : fused.val ≠ 0 := by scalar_tac
-    unfold engine.transform.derivative_passes
-    step as ⟨stop, hstop⟩
-    refine WP.spec_mono (derivative_passes_loop.spec e1 stop fused c n hlen1 hn' (by omega)
-      (by omega) (by omega) ha1) ?_
+  · refine WP.spec_mono (derivative_passes_loop.spec e1 stop first c n hlen1 hn' (by omega)
+      (by omega) (by omega) (by rw [hf, Nat.max_eq_left (by omega)]; exact ha1)) ?_
     rintro r ⟨hr1, hr2⟩
     refine ⟨hf1.trans hr1, ?_⟩
     intro k hk

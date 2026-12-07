@@ -18,6 +18,10 @@ open commonware_verification_reed_solomon.tables
   step as ⟨e, l, h⟩
   exact h
 
+@[step] theorem from_u32_u16.spec (x : Std.U16) :
+    lift (core.convert.num.FromU32U16.from x) ⦃ r => r.val = x.val ⦄ := by
+  simp [lift, core.convert.num.FromU32U16.from_val_eq]
+
 @[step] theorem add_mod.spec (x y : Std.U16) :
     engine.field.add_mod x y ⦃ r => r.val % 65535 = (x.val + y.val) % 65535 ⦄ := by
   unfold engine.field.add_mod
@@ -26,8 +30,8 @@ open commonware_verification_reed_solomon.tables
   step*
   have hx : x.val < 65536 := by scalar_tac
   have hy : y.val < 65536 := by scalar_tac
-  rw [UScalar.cast_val_eq, i3_post, i2_post, sum_post, i_post, i1_post, U16.cast_U32_val_eq,
-    U16.cast_U32_val_eq, Nat.shiftRight_eq_div_pow]
+  rw [UScalar.cast_val_eq, i3_post, i2_post, sum_post, i_post, i1_post,
+    Nat.shiftRight_eq_div_pow]
   change (_ % 2 ^ 16) % 65535 = _
   simp only [Nat.reducePow]
   have hs : x.val + y.val ≤ 131070 := by omega
@@ -295,8 +299,7 @@ theorem mul_adds_logarithms_true (a log_m log_n : Std.U16) :
   have hsz : UScalar.size UScalarTy.U32 = 4294967296 := by
     simp; scalar_tac
   have hd : dif.val = (x.val + (4294967296 - y.val)) % 4294967296 := by
-    rw [dif_post, core.num.U32.wrapping_sub_val_eq, i_post, i1_post, U16.cast_U32_val_eq,
-      U16.cast_U32_val_eq, hsz]
+    rw [dif_post, core.num.U32.wrapping_sub_val_eq, i_post, i1_post, hsz]
   have h2 : i2.val = dif.val / 65536 := by
     rw [i2_post, Nat.shiftRight_eq_div_pow]
   have h3 : i3.val = (dif.val + i2.val) % 4294967296 := by

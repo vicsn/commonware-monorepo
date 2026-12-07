@@ -68,7 +68,7 @@ pub const fn element(chunk: &[u8; SHARD_CHUNK_BYTES], i: usize) -> GfElement {
 
 /// The product of the elements `a` and `b`, by production's `mul`: zero if `b` is zero, which
 /// has no logarithm.
-pub const fn product(a: GfElement, b: GfElement, exp: &Exp, log: &Log) -> GfElement {
+pub fn product(a: GfElement, b: GfElement, exp: &Exp, log: &Log) -> GfElement {
     if b == 0 {
         0
     } else {
@@ -79,7 +79,7 @@ pub const fn product(a: GfElement, b: GfElement, exp: &Exp, log: &Log) -> GfElem
 /// The value at `x` of the polynomial vanishing on the span of the first `m` basis elements:
 /// the product of `x + u` over the `2^m` elements `u` of the span, which are `0..2^m` in Cantor
 /// coordinates. Requires `m < GF_BITS`.
-pub const fn subspace_polynomial(m: usize, x: GfElement, exp: &Exp, log: &Log) -> GfElement {
+pub fn subspace_polynomial(m: usize, x: GfElement, exp: &Exp, log: &Log) -> GfElement {
     let size = 1usize << m;
     let mut value = 1;
     let mut u = 0;
@@ -162,7 +162,7 @@ pub fn locator_product(
 /// Term `j` of a polynomial in the novel basis at `x`: `coefficient` times the value at `x` of
 /// basis polynomial `j`, which is the product of the subspace polynomials of the set bits `i`
 /// of `j`. Their values are `x >> i` (`subspace_polynomial_is_shift`).
-pub const fn novel_basis_term(
+pub fn novel_basis_term(
     coefficient: GfElement,
     j: usize,
     x: GfElement,
@@ -182,7 +182,7 @@ pub const fn novel_basis_term(
 
 /// The value at `x` of the polynomial with the given coefficients in the novel basis: the sum
 /// of its terms. Requires at most `GF_ORDER` coefficients.
-pub const fn novel_basis_eval(
+pub fn novel_basis_eval(
     coefficients: &[GfElement],
     x: GfElement,
     exp: &Exp,

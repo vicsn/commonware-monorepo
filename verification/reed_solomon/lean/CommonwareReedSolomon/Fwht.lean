@@ -75,7 +75,7 @@ theorem zf_set (s : Slice Std.U16) (i : Std.Usize) (x : Std.U16) (k : Nat)
   step*
   apply mul_cast
   rw [r_post, i2_post, i4_post, UScalar.cast_val_eq, UScalar.cast_val_eq, i3_post, product_post,
-    i_post, i1_post, U16.cast_U32_val_eq, U16.cast_U32_val_eq, Nat.shiftRight_eq_div_pow]
+    i_post, i1_post, Nat.shiftRight_eq_div_pow]
   change (_ % 2 ^ 16 + _ % 2 ^ 16) % 65535 = _
   simp only [Nat.reducePow]
   rw [Nat.mod_eq_of_lt (mul_high_lt _ _ ha hb)]
@@ -714,21 +714,14 @@ data. -/
       res.val.length = data.val.length ∧
       ∀ j < data.val.length, zf res j = zf data j * zf kernel j ⦄ := by
   unfold engine.fwht.scale
-  simp only []
-  split
-  · rename_i hlt
-    step with scale_loop.spec data.val.length data data kernel (Slice.len data) 0#usize rfl
-      (by simp) (by simp; omega) (by simp) (by intro j hj; simp) as ⟨res, h1, h2⟩
-    refine ⟨h1, ?_⟩
-    intro j hj
-    rw [h2 j hj, ifp (by simpa using hj)]
-  · rename_i hlt
-    have hlt' : kernel.val.length ≤ data.val.length := by scalar_tac
-    step with scale_loop.spec data.val.length data data kernel (Slice.len kernel) 0#usize rfl
-      (by simp; omega) (by simp) (by simp) (by intro j hj; simp) as ⟨res, h1, h2⟩
-    refine ⟨h1, ?_⟩
-    intro j hj
-    rw [h2 j hj, ifp (by simp; omega)]
+  step as ⟨count, hcount⟩
+  have hc : count.val = data.val.length := by
+    rw [hcount, core.cmp.impls.OrdUsize.min_val]; simp; omega
+  step with scale_loop.spec data.val.length data data kernel count 0#usize rfl
+    (by omega) (by omega) (by simp) (by intro j hj; simp) as ⟨res, h1, h2⟩
+  refine ⟨h1, ?_⟩
+  intro j hj
+  rw [h2 j hj, ifp (by omega)]
 
 /-- Production's `convolve` on `2^k` entries is the pipeline `locator.convolve`. -/
 @[step] theorem convolve.spec (k : Nat) (data kernel : Slice Std.U16) (m : Std.Usize)
