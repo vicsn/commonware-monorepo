@@ -26,9 +26,9 @@ use terms::{
     within, witnessed,
 };
 
-/// **P1. A listener rejects a timestamp outside its window first.** A listener rejects a `Syn`
-/// whose timestamp is outside its window with `Rejection::Timestamp`, for every implementation of
-/// the production traits, so before it calls any of them.
+/// **P1. A listener rejects a timestamp outside its window first.** (Safety.) A listener rejects a
+/// `Syn` whose timestamp is outside its window with `Rejection::Timestamp`, for every
+/// implementation of the production traits, so before it calls any of them.
 pub(crate) fn listen_rejects_outside_window<T, I, P, F>(
     terms: &T,
     context: Context<'_, T::Transcript, I, P>,
@@ -50,9 +50,9 @@ where
     }
 }
 
-/// **P1. A dialer rejects a timestamp outside its window first.** A dialer rejects a `SynAck`
-/// whose timestamp is outside its window with `Rejection::Timestamp`, for every implementation of
-/// the production traits, so before it calls any of them.
+/// **P1. A dialer rejects a timestamp outside its window first.** (Safety.) A dialer rejects a
+/// `SynAck` whose timestamp is outside its window with `Rejection::Timestamp`, for every
+/// implementation of the production traits, so before it calls any of them.
 pub(crate) fn dial_rejects_outside_window<T, P>(
     terms: &T,
     secret: T::Secret,
@@ -74,8 +74,8 @@ where
     }
 }
 
-/// **P1. A listener accepts a timestamp inside its window.** A listener does not reject a `Syn`
-/// for its timestamp when the timestamp is inside its window.
+/// **P1. A listener accepts a timestamp inside its window.** (Safety.) A listener does not reject a
+/// `Syn` for its timestamp when the timestamp is inside its window.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn listen_accepts_inside_window(
     early: bool,
@@ -104,8 +104,8 @@ pub(crate) fn listen_accepts_inside_window(
     }
 }
 
-/// **P1. A dialer accepts a timestamp inside its window.** A dialer does not reject a `SynAck`
-/// for its timestamp when the timestamp is inside its window.
+/// **P1. A dialer accepts a timestamp inside its window.** (Safety.) A dialer does not reject a
+/// `SynAck` for its timestamp when the timestamp is inside its window.
 pub(crate) fn dial_accepts_inside_window(
     secret: usize,
     transcript: Term,
@@ -122,9 +122,9 @@ pub(crate) fn dial_accepts_inside_window(
     }
 }
 
-/// **P2. A listener draws its ephemeral secret only after the dialer's signature verifies.** When
-/// a listener rejects a `Syn` for its timestamp or signature, it does so even if drawing a secret
-/// panics.
+/// **P2. A listener draws its ephemeral secret only after the dialer's signature verifies.**
+/// (Safety.) When a listener rejects a `Syn` for its timestamp or signature, it does so even if
+/// drawing a secret panics.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn listen_draws_after_verifying(
     early: bool,
@@ -150,9 +150,9 @@ pub(crate) fn listen_draws_after_verifying(
     rejects_syn(&listen_start(&Native, context, Unavailable, msg))
 }
 
-/// **P3. Honest runs complete.** When each peer's timestamp is inside the other's window, the four
-/// steps accept each other's messages and both peers return the same secret transcript, in either
-/// version.
+/// **P3. Honest runs complete.** (Safety and liveness.) When each peer's timestamp is inside the
+/// other's window, the four steps accept each other's messages and both peers return the same
+/// secret transcript, in either version.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn handshake_completes(
     namespace: u64,
@@ -218,8 +218,8 @@ pub(crate) fn handshake_completes(
     }
 }
 
-/// **P4. A dialer accepts only the listener it expects.** A dialer accepts a `SynAck` only if it
-/// is signed with the identity key of the listener it expects.
+/// **P4. A dialer accepts only the listener it expects.** (Safety.) A dialer accepts a `SynAck`
+/// only if it is signed with the identity key of the listener it expects.
 pub(crate) fn dial_accepts_only_listener(
     secret: usize,
     transcript: Term,
@@ -237,8 +237,8 @@ pub(crate) fn dial_accepts_only_listener(
     }
 }
 
-/// **P4. A listener accepts only the dialer it expects.** A listener accepts a `Syn` only if it
-/// is signed with the identity key of the dialer it expects.
+/// **P4. A listener accepts only the dialer it expects.** (Safety.) A listener accepts a `Syn` only
+/// if it is signed with the identity key of the dialer it expects.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn listen_accepts_only_dialer(
     early: bool,
@@ -268,8 +268,8 @@ pub(crate) fn listen_accepts_only_dialer(
     }
 }
 
-/// **P4. A listener does not finish on its own confirmation.** Sending a listener's `SynAck`
-/// confirmation back as the dialer's `Ack` is rejected.
+/// **P4. A listener does not finish on its own confirmation.** (Safety.) Sending a listener's
+/// `SynAck` confirmation back as the dialer's `Ack` is rejected.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn listen_rejects_own_confirmation(
     early: bool,
@@ -298,8 +298,9 @@ pub(crate) fn listen_rejects_own_confirmation(
     }
 }
 
-/// **P4. A dialer rejects a signature of another transcript.** A dialer rejects a `SynAck` with
-/// the listener's signature of a transcript that does not extend the one the dialer kept.
+/// **P4. A dialer rejects a signature of another transcript.** (Safety.) A dialer rejects a
+/// `SynAck` with the listener's signature of a transcript that does not extend the one the dialer
+/// kept.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn dial_rejects_other_transcript(
     secret: usize,
@@ -327,8 +328,8 @@ pub(crate) fn dial_rejects_other_transcript(
     }
 }
 
-/// **P5. A dialer's signature binds.** A dialer's signature fixes the namespace, the version, its
-/// timestamp, both identities and its ephemeral key.
+/// **P5. A dialer's signature binds.** (Safety.) A dialer's signature fixes the namespace, the
+/// version, its timestamp, both identities and its ephemeral key.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn dialer_signature_binds(
     namespace: u64,
@@ -361,8 +362,8 @@ pub(crate) fn dialer_signature_binds(
             && secret == other_secret)
 }
 
-/// **P5. A listener's signature binds.** A listener's signature fixes the namespace, the version,
-/// both timestamps, both identities and both ephemeral keys.
+/// **P5. A listener's signature binds.** (Safety.) A listener's signature fixes the namespace, the
+/// version, both timestamps, both identities and both ephemeral keys.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn listener_signature_binds(
     namespace: u64,
@@ -410,8 +411,8 @@ pub(crate) fn listener_signature_binds(
     }
 }
 
-/// **P5. The roles sign different transcripts.** No transcript is signed both by a dialer and by
-/// a listener.
+/// **P5. The roles sign different transcripts.** (Safety.) No transcript is signed both by a dialer
+/// and by a listener.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn roles_sign_different_transcripts(
     namespace: u64,
@@ -444,9 +445,10 @@ pub(crate) fn roles_sign_different_transcripts(
     }
 }
 
-/// **P6. The claims about runs are not empty.** When each timestamp is inside the other peer's
-/// window, the run in which a dialer dials, the listener answers, the dialer finishes and the
-/// listener finishes ends with both peers finished with one secret transcript, in either version.
+/// **P6. The claims about runs are not empty.** (Liveness.) When each timestamp is inside the other
+/// peer's window, the run in which a dialer dials, the listener answers, the dialer finishes and
+/// the listener finishes ends with both peers finished with one secret transcript, in either
+/// version.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn handshake_reachable(
     namespace: u64,
@@ -494,10 +496,11 @@ pub(crate) fn handshake_reachable(
     both_finished(&execute(&actions), dialer, listener)
 }
 
-/// **P7. Dialer authentication.** On every run, a dialer that finishes a handshake with a listener and
-/// a secret transcript finishes one that this listener answered earlier, for this dialer and with
-/// this secret transcript, unless the listener's identity key leaked earlier. The secret transcript
-/// fixes the namespace, the version, both identities, both timestamps and both ephemeral keys.
+/// **P7. Dialer authentication.** (Safety.) On every run, a dialer that finishes a handshake with a
+/// listener and a secret transcript finishes one that this listener answered earlier, for this
+/// dialer and with this secret transcript, unless the listener's identity key leaked earlier. The
+/// secret transcript fixes the namespace, the version, both identities, both timestamps and both
+/// ephemeral keys.
 pub(crate) fn dialer_authentication(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -525,10 +528,11 @@ pub(crate) fn dialer_authentication(actions: &[Action], time: usize) -> bool {
     }
 }
 
-/// **P8. Listener authentication.** On every run, a listener that finishes a handshake with a dialer
-/// and a secret transcript finishes one that this dialer started earlier with this listener: the
-/// dialer kept a transcript that the listener's extends. This holds unless the dialer's identity
-/// key leaked earlier. A replayed `Syn` satisfies it: it rests on the dialer's signature.
+/// **P8. Listener authentication.** (Safety.) On every run, a listener that finishes a handshake
+/// with a dialer and a secret transcript finishes one that this dialer started earlier with this
+/// listener: the dialer kept a transcript that the listener's extends. This holds unless the
+/// dialer's identity key leaked earlier. A replayed `Syn` satisfies it: it rests on the dialer's
+/// signature.
 pub(crate) fn listener_authentication(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -556,9 +560,9 @@ pub(crate) fn listener_authentication(actions: &[Action], time: usize) -> bool {
     }
 }
 
-/// **P9. Secrecy for the dialer, with forward secrecy.** On every run, no recipe computes the secret
-/// transcript of a finished dialer, unless the listener's identity key leaked before the finish
-/// or what one of the two peers kept for this handshake leaked, at any time: the dialer's
+/// **P9. Secrecy for the dialer, with forward secrecy.** (Safety.) On every run, no recipe computes
+/// the secret transcript of a finished dialer, unless the listener's identity key leaked before the
+/// finish or what one of the two peers kept for this handshake leaked, at any time: the dialer's
 /// ephemeral secret or the listener's secret transcript. Identity keys that leak after the finish
 /// do not reveal it.
 pub(crate) fn dialer_secrecy(actions: &[Action], time: usize, recipe: &Recipe) -> bool {
@@ -579,9 +583,9 @@ pub(crate) fn dialer_secrecy(actions: &[Action], time: usize, recipe: &Recipe) -
     }
 }
 
-/// **P9. Secrecy for the listener, with forward secrecy.** On every run, no recipe computes the secret
-/// transcript of a finished listener, unless the dialer's identity key leaked before the finish or
-/// what one of the two peers kept for this handshake leaked, at any time.
+/// **P9. Secrecy for the listener, with forward secrecy.** (Safety.) On every run, no recipe
+/// computes the secret transcript of a finished listener, unless the dialer's identity key leaked
+/// before the finish or what one of the two peers kept for this handshake leaked, at any time.
 pub(crate) fn listener_secrecy(actions: &[Action], time: usize, recipe: &Recipe) -> bool {
     if too_long(actions) {
         return true;
@@ -598,10 +602,10 @@ pub(crate) fn listener_secrecy(actions: &[Action], time: usize, recipe: &Recipe)
     }
 }
 
-/// **P10. Key confirmation for the listener.** On every run, a listener that finishes a handshake with
-/// a dialer and a secret transcript finishes one that this dialer finished earlier with this
-/// listener and this secret transcript. This holds unless, before the listener finished, the
-/// dialer's identity key leaked or what one of the two peers kept for this handshake leaked. So
+/// **P10. Key confirmation for the listener.** (Safety.) On every run, a listener that finishes a
+/// handshake with a dialer and a secret transcript finishes one that this dialer finished earlier
+/// with this listener and this secret transcript. This holds unless, before the listener finished,
+/// the dialer's identity key leaked or what one of the two peers kept for this handshake leaked. So
 /// replaying a `Syn` does not by itself get a listener to finish.
 pub(crate) fn listener_key_confirmation(actions: &[Action], time: usize) -> bool {
     if too_long(actions) {
@@ -639,9 +643,9 @@ pub(crate) fn listener_key_confirmation(actions: &[Action], time: usize) -> bool
     }
 }
 
-/// **P11. Injective agreement.** On every run, no two finishes of dialers share a secret transcript,
-/// and no two finishes of listeners do, whatever leaked. With P7 and P10, each finish has a
-/// matching event of its peer that no other finish shares.
+/// **P11. Injective agreement.** (Safety.) On every run, no two finishes of dialers share a secret
+/// transcript, and no two finishes of listeners do, whatever leaked. With P7 and P10, each finish
+/// has a matching event of its peer that no other finish shares.
 pub(crate) fn injective_agreement(actions: &[Action], first: usize, second: usize) -> bool {
     if too_long(actions) {
         return true;
@@ -662,11 +666,12 @@ pub(crate) fn injective_agreement(actions: &[Action], first: usize, second: usiz
     }
 }
 
-/// **P12. Erasure.** On every run, once a dialer and its listener both finished a handshake with one
-/// secret transcript, no recipe computes it, unless the listener's identity key leaked before the
-/// dialer finished or what one of the two peers kept for this handshake leaked before both
-/// finished. A compromise of anything after both finished does not reveal it: each peer's last
-/// step takes what it kept, as production's `dial_end` and `listen_end` take it by value.
+/// **P12. Erasure.** (Safety.) On every run, once a dialer and its listener both finished a
+/// handshake with one secret transcript, no recipe computes it, unless the listener's identity key
+/// leaked before the dialer finished or what one of the two peers kept for this handshake leaked
+/// before both finished. A compromise of anything after both finished does not reveal it: each
+/// peer's last step takes what it kept, as production's `dial_end` and `listen_end` take it by
+/// value.
 pub(crate) fn erasure(actions: &[Action], dialed: usize, answered: usize, recipe: &Recipe) -> bool {
     if too_long(actions) {
         return true;
@@ -711,8 +716,8 @@ pub(crate) fn erasure(actions: &[Action], dialed: usize, answered: usize, recipe
     ) || !computes(&trace.known, recipe, transcript)
 }
 
-/// **P13. A listener rejects the other version.** A listener whose version differs from the
-/// dialer's rejects the dialer's `Syn`, in the same namespace and with the same identities,
+/// **P13. A listener rejects the other version.** (Safety.) A listener whose version differs from
+/// the dialer's rejects the dialer's `Syn`, in the same namespace and with the same identities,
 /// because the two versions sign different transcripts.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn listener_rejects_other_version(
@@ -756,8 +761,8 @@ pub(crate) fn listener_rejects_other_version(
     }
 }
 
-/// **P13. A dialer rejects the other version.** A dialer rejects every answer of a listener whose
-/// version differs from its own, whatever `Syn` the listener answered.
+/// **P13. A dialer rejects the other version.** (Safety.) A dialer rejects every answer of a
+/// listener whose version differs from its own, whatever `Syn` the listener answered.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn dialer_rejects_other_version(
     namespace: u64,
@@ -812,14 +817,14 @@ pub(crate) fn dialer_rejects_other_version(
     }
 }
 
-/// **An insecure SAKE admits a man in the middle.** With the deliberately insecure instance
-/// [`Unbound`](super::model::instance::Unbound), whose transcripts do not commit ephemeral keys, an attacker
-/// in the middle of an honest dialer and listener, who each expect the other and whose timestamps
-/// are inside each other's window, gets both to finish with different secret transcripts and
-/// computes both: it impersonates each peer to the other and reads what they protect with the
-/// transcript. P7 and P9 rule this out for the production steps on the symbolic instance; this
-/// claim shows that they depend on the steps committing the keys that are signed, the flaw of
-/// Dolev and Yao's example of a message and its sender's name encrypted separately.
+/// **An insecure SAKE admits a man in the middle.** (Liveness.) With the deliberately insecure
+/// instance [`Unbound`](super::model::instance::Unbound), whose transcripts do not commit ephemeral
+/// keys, an attacker in the middle of an honest dialer and listener, who each expect the other and
+/// whose timestamps are inside each other's window, gets both to finish with different secret
+/// transcripts and computes both: it impersonates each peer to the other and reads what they
+/// protect with the transcript. P7 and P9 rule this out for the production steps on the symbolic
+/// instance; this claim shows that they depend on the steps committing the keys that are signed,
+/// the flaw of Dolev and Yao's example of a message and its sender's name encrypted separately.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn unbound_keys_admit_man_in_the_middle(
     namespace: u64,

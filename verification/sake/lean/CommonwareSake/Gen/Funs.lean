@@ -90,7 +90,7 @@ def rules.listen_start
   else ok (core.result.Result.Err rules.Rejection.Timestamp)
 
 /-- [commonware_verification_sake::formal::claims::terms::inside]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 872:4-874:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 877:4-879:5 -/
 def formal.claims.terms.inside
   (window : rules.Window) (time_ms : Std.U64) : RustM Bool := do
   if window.start <= time_ms
@@ -952,7 +952,7 @@ def formal.model.terms.start
     «namespace») (formal.model.terms.Term.Version early))
 
 /-- [commonware_verification_sake::formal::claims::terms::copy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 882:4-887:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 887:4-892:5 -/
 def formal.claims.terms.copy (window : rules.Window) : RustM rules.Window := do
   ok window
 
@@ -1031,7 +1031,7 @@ def formal.claims.handshake_completes
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::signed_by]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 890:4-895:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 895:4-900:5 -/
 def formal.claims.terms.signed_by
   (signature : formal.model.terms.Term) (participant : Std.U64) :
   RustM Bool
@@ -1130,7 +1130,7 @@ def formal.claims.listen_rejects_own_confirmation
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::extends]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 898:4-906:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 903:4-911:5 -/
 def formal.claims.terms.extends
   (transcript : formal.model.terms.Term) («prefix» : formal.model.terms.Term)
   :
@@ -1159,7 +1159,7 @@ def formal.claims.terms.extends
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::dial_rejects_other_transcript]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 304:0-328:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 305:0-329:1 -/
 def formal.claims.dial_rejects_other_transcript
   (secret : Std.Usize) (transcript : formal.model.terms.Term)
   (listener : Std.U64) (window : rules.Window) (time_ms : Std.U64)
@@ -1227,7 +1227,7 @@ def formal.harness.dialer_signature
   ok syn.sig
 
 /-- [commonware_verification_sake::formal::claims::dialer_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 333:0-362:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 334:0-363:1 -/
 def formal.claims.dialer_signature_binds
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (dialer : Std.U64)
   (listener : formal.model.terms.Term) (secret : Std.Usize)
@@ -1292,7 +1292,7 @@ def formal.harness.listener_signature
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::listener_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 367:0-411:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 368:0-412:1 -/
 def formal.claims.listener_signature_binds
   («namespace» : Std.U64) (early : Bool) (now : Std.U64)
   (window : rules.Window) (listener : Std.U64)
@@ -1350,7 +1350,7 @@ def formal.claims.listener_signature_binds
         else ok false
 
 /-- [commonware_verification_sake::formal::claims::roles_sign_different_transcripts]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 416:0-445:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 417:0-446:1 -/
 def formal.claims.roles_sign_different_transcripts
   («namespace» : Std.U64) (early : Bool) (now : Std.U64) (dialer : Std.U64)
   (listener : formal.model.terms.Term) (secret : Std.Usize)
@@ -1921,7 +1921,7 @@ def formal.model.trace.execute
     } 0#usize
 
 /-- [commonware_verification_sake::formal::claims::terms::both_finished]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 910:4-935:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 915:4-940:5 -/
 def formal.claims.terms.both_finished
   (trace : formal.model.trace.Trace) (dialer : Std.U64) (listener : Std.U64) :
   RustM Bool
@@ -1966,7 +1966,7 @@ def formal.claims.terms.both_finished
     | formal.model.trace.Event.SessionCompromised _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::within]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 877:4-879:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 882:4-884:5 -/
 def formal.claims.terms.within
   (start : Std.U64) («end» : Std.U64) (time_ms : Std.U64) : RustM Bool := do
   if start <= time_ms
@@ -1974,7 +1974,7 @@ def formal.claims.terms.within
   else ok false
 
 /-- [commonware_verification_sake::formal::claims::handshake_reachable]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 451:0-495:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 453:0-497:1 -/
 def formal.claims.handshake_reachable
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_start : Std.U64)
@@ -2004,7 +2004,7 @@ def formal.claims.handshake_reachable
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::satisfies]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 966:4-1016:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 971:4-1021:5 -/
 def formal.claims.terms.satisfies
   (event : formal.model.trace.Event) (witness : formal.claims.terms.Witness) :
   RustM Bool
@@ -2067,7 +2067,7 @@ def formal.claims.terms.satisfies
       formal.claims.terms.extends transcript kept
 
 /-- [commonware_verification_sake::formal::claims::terms::witnessed]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1019:4-1027:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1024:4-1032:5 -/
 def formal.claims.terms.witnessed
   (events : Slice formal.model.trace.Event) («from» : Std.Usize)
   («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
@@ -2090,7 +2090,7 @@ def formal.claims.terms.witnessed
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::too_long]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 867:4-869:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 872:4-874:5 -/
 def formal.claims.terms.too_long
   (actions : Slice formal.model.trace.Action) : RustM Bool := do
   let i := Slice.len actions
@@ -2098,7 +2098,7 @@ def formal.claims.terms.too_long
   ok (i > i1)
 
 /-- [commonware_verification_sake::formal::claims::dialer_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 501:0-526:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 504:0-529:1 -/
 def formal.claims.dialer_authentication
   (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
@@ -2128,7 +2128,7 @@ def formal.claims.dialer_authentication
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 532:0-557:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 536:0-561:1 -/
 def formal.claims.listener_authentication
   (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
@@ -2158,7 +2158,7 @@ def formal.claims.listener_authentication
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::terms::computes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1030:4-1035:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1035:4-1040:5 -/
 def formal.claims.terms.computes
   (known : Slice formal.model.terms.Term)
   (recipe : formal.model.attacker.Recipe)
@@ -2172,7 +2172,7 @@ def formal.claims.terms.computes
     formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t transcript
 
 /-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1040:4-1060:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1045:4-1065:5 -/
 def formal.claims.terms.kept_secret
   (trace : formal.model.trace.Trace) (time : Std.Usize) (peer : Std.U64)
   (transcript : formal.model.terms.Term)
@@ -2200,7 +2200,7 @@ def formal.claims.terms.kept_secret
       ok (¬ b2)
 
 /-- [commonware_verification_sake::formal::claims::dialer_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 564:0-580:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 568:0-584:1 -/
 def formal.claims.dialer_secrecy
   (actions : Slice formal.model.trace.Action) (time : Std.Usize)
   (recipe : formal.model.attacker.Recipe) :
@@ -2228,7 +2228,7 @@ def formal.claims.dialer_secrecy
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 585:0-599:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 589:0-603:1 -/
 def formal.claims.listener_secrecy
   (actions : Slice formal.model.trace.Action) (time : Std.Usize)
   (recipe : formal.model.attacker.Recipe) :
@@ -2256,7 +2256,7 @@ def formal.claims.listener_secrecy
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_key_confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 606:0-640:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 610:0-644:1 -/
 def formal.claims.listener_key_confirmation
   (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
   RustM Bool
@@ -2293,7 +2293,7 @@ def formal.claims.listener_key_confirmation
       | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::injective_agreement]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 645:0-663:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 649:0-667:1 -/
 def formal.claims.injective_agreement
   (actions : Slice formal.model.trace.Action) (first : Std.Usize)
   (second : Std.Usize) :
@@ -2348,7 +2348,7 @@ def formal.claims.injective_agreement
           | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::erasure]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 670:0-712:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 675:0-717:1 -/
 def formal.claims.erasure
   (actions : Slice formal.model.trace.Action) (dialed : Std.Usize)
   (answered : Std.Usize) (recipe : formal.model.attacker.Recipe) :
@@ -2427,7 +2427,7 @@ def formal.claims.erasure
         | formal.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 718:0-757:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 723:0-762:1 -/
 def formal.claims.listener_rejects_other_version
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_secret : Std.Usize)
@@ -2474,7 +2474,7 @@ def formal.claims.listener_rejects_other_version
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 762:0-813:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 767:0-818:1 -/
 def formal.claims.dialer_rejects_other_version
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_window : rules.Window)
@@ -2785,7 +2785,7 @@ def formal.model.attacker.man_in_the_middle
     | core.result.Result.Err _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::unbound_keys_admit_man_in_the_middle]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 824:0-848:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 829:0-853:1 -/
 def formal.claims.unbound_keys_admit_man_in_the_middle
   («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
   (listener : Std.U64) (dialer_now : Std.U64) (dialer_window : rules.Window)

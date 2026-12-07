@@ -285,7 +285,7 @@ inductive formal.model.trace.Action where
 | FinishListen : Std.Usize → Std.Usize → formal.model.trace.Action
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 938:4-963:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 943:4-968:5 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :

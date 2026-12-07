@@ -6,8 +6,8 @@
 
 use super::Walk;
 
-/// **Start.** A walk from `floor` toward `tip` starts at `floor`, with the given limits, and ends
-/// in `floor..=tip`.
+/// **Start.** (Safety.) A walk from `floor` toward `tip` starts at `floor`, with the given limits,
+/// and ends in `floor..=tip`.
 pub(crate) fn walk_starts(floor: u64, tip: u64, entries: usize, skips: u64) -> bool {
     if floor > tip {
         return true;
@@ -20,9 +20,9 @@ pub(crate) fn walk_starts(floor: u64, tip: u64, entries: usize, skips: u64) -> b
         && walk.skips == skips
 }
 
-/// **Reach.** Reaching the update at `loc`, at or above the floor and below the end, moves the
-/// floor up to at most `loc`, and to `loc` exactly when `reach` returns `true` and the update
-/// may be decided. It changes neither the end nor the entries.
+/// **Reach.** (Safety.) Reaching the update at `loc`, at or above the floor and below the end,
+/// moves the floor up to at most `loc`, and to `loc` exactly when `reach` returns `true` and the
+/// update may be decided. It changes neither the end nor the entries.
 pub(crate) fn reach_stops_at(floor: u64, end: u64, entries: usize, skips: u64, loc: u64) -> bool {
     if loc < floor || loc >= end {
         return true;
@@ -41,8 +41,8 @@ pub(crate) fn reach_stops_at(floor: u64, end: u64, entries: usize, skips: u64, l
         && walk.entries == entries
 }
 
-/// **Decide.** Deciding the update at the floor, below the end, while entries remain, moves the
-/// floor one past it, at most to the end, and spends one entry.
+/// **Decide.** (Safety.) Deciding the update at the floor, below the end, while entries remain,
+/// moves the floor one past it, at most to the end, and spends one entry.
 pub(crate) fn decide_passes_one(floor: u64, end: u64, entries: usize, skips: u64) -> bool {
     if entries == 0 || floor >= end {
         return true;
@@ -57,8 +57,8 @@ pub(crate) fn decide_passes_one(floor: u64, end: u64, entries: usize, skips: u64
     walk.floor == floor + 1 && walk.floor <= end && walk.end == end && walk.entries == entries - 1
 }
 
-/// **Exhaust.** Exhausting a walk whose floor is at or below its end moves the floor up to at most
-/// the end, and changes neither the end nor the entries.
+/// **Exhaust.** (Safety.) Exhausting a walk whose floor is at or below its end moves the floor up
+/// to at most the end, and changes neither the end nor the entries.
 pub(crate) fn exhaust_within(floor: u64, end: u64, entries: usize, skips: u64) -> bool {
     if floor > end {
         return true;

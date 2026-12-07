@@ -8,6 +8,18 @@ active update it did not decide, for every driver that follows the rules in `flo
 [`verification/merkle`](../merkle/README.md): the claim is a Rust function that returns `true`,
 Aeneas extracts it, and Lean proves it returns `true` on every input.
 
+## Kind of claim
+
+Each claim below is labelled with the kind of property it states about production's behaviour.
+Every Lean theorem says that the claim function returns `true`, so the claim function itself
+terminates; the label ignores that and looks at what the claim says. A *safety* claim says that
+something bad never happens: a wrong value, a wrong acceptance or a violated postcondition. A
+*liveness* claim promises that something good does happen: a call completes successfully or a
+state is reachable. `exclusion_complete` is both: no update disagrees on whose span holds an
+absent key (safety), and an honest prover always finds an update that proves it absent
+(liveness). The floor-walk postconditions, `decide_passes_one` included, constrain the state
+after one step, so they are safety.
+
 ## What an auditor reads
 
 Only Rust:
@@ -20,12 +32,12 @@ Only Rust:
   one method of `Walk` on every walk state that meets the method's precondition, so no driver loop
   is restated.
 
-- **`walk_starts`:** `Walk::new` starts at the floor with the given limits and ends in `floor..=tip`.
-- **`reach_stops_at`:** reaching the update at `loc`, in `floor..end`, moves the floor up to at
+- **`walk_starts` (safety):** `Walk::new` starts at the floor with the given limits and ends in `floor..=tip`.
+- **`reach_stops_at` (safety):** reaching the update at `loc`, in `floor..end`, moves the floor up to at
   most `loc`, and to `loc` exactly when it returns `true`.
-- **`decide_passes_one`:** deciding the update at the floor, below the end, with an entry left,
+- **`decide_passes_one` (safety):** deciding the update at the floor, below the end, with an entry left,
   moves the floor one past it, at most to the end.
-- **`exhaust_within`:** exhausting moves the floor up to at most the end.
+- **`exhaust_within` (safety):** exhausting moves the floor up to at most the end.
 
 None of them overflows. For a driver that reaches the active updates in ascending order, skipping
 none, decides only after `reach` returned `true` and exhausts only when no active update remains
@@ -50,14 +62,14 @@ and tree maps and the metrics implement them in `storage.rs`. [`index/formal/har
 runs the cursor and iterator on one chain held by simple maps, and
 [`formal/claims.rs`](../../storage/src/index/formal/claims.rs) states, for every chain:
 
-- **`chain_visits`:** the cursor visits exactly the values `Values` yields, in the same order and
+- **`chain_visits` (safety):** the cursor visits exactly the values `Values` yields, in the same order and
   starting with the inline value, and writes the inline value back.
 
 The claims compare production's cursor with production's iterator, so no model of the chain is
 needed.
-- **`update_replaces`:** a cursor that steps to the `steps`-th value, for any `steps`, and updates it
+- **`update_replaces` (safety):** a cursor that steps to the `steps`-th value, for any `steps`, and updates it
   leaves the same chain with that value replaced, as `Values` yields it.
-- **`insert_appends`:** a cursor that steps past the last value and inserts leaves the same chain with
+- **`insert_appends` (safety):** a cursor that steps past the last value and inserts leaves the same chain with
   the new value appended.
 
 So whatever keys collide, `Values` yields every location of the chain, and whichever value a caller
@@ -83,9 +95,9 @@ key with production's binary search `next_index`
 next key is the one `next_index` picks after its own, and
 [`formal/claims.rs`](../../storage/src/qmdb/current/ordered/formal/claims.rs):
 
-- **`exclusion_sound`:** in a linked database, an active update that `excludes` a key proves the key
+- **`exclusion_sound` (safety):** in a linked database, an active update that `excludes` a key proves the key
   is not active. With the Merkle binding claims, a verified exclusion proof means absence.
-- **`exclusion_complete`:** in a linked, non-empty database, every inactive key is excluded by exactly
+- **`exclusion_complete` (safety and liveness):** in a linked, non-empty database, every inactive key is excluded by exactly
   one active update.
 
 That the async batch code calls `next_index` on exactly the active keys, and so keeps the updates

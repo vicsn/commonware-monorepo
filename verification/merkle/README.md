@@ -34,6 +34,18 @@ This crate compiles these files unchanged through `#[path]`,
 Lean proves that each claim returns `true`, and the fuzz target `proofs_malleability` runs
 the claims on production's MMR and MMB.
 
+## Kind of claim
+
+Each claim below is labelled with the kind of property it states about production's behaviour.
+Every Lean theorem says that the claim function returns `true`, so the claim function itself
+terminates; the label ignores that and looks at what the claim says. A *safety* claim says that
+something bad never happens: a wrong acceptance, a wrong rejection, a wrong value or two
+disagreeing outcomes (binding, in-range and rejection claims, injectivity). A *liveness* claim
+promises that something good does happen: a call completes successfully or a state is reachable.
+A claim that promises an honest input is accepted with the honest result (`completeness`,
+`multi_completeness`) is both: a wrong rejection is the safety violation, and the promised
+successful return is the liveness part.
+
 ## What an auditor reads
 
 Only Rust:
@@ -47,51 +59,51 @@ Only Rust:
     geometry as production. `peak_digest` runs production's `reconstruct` on one peak.
   - `Collision` and `is_collision`: two different inputs that one of `leaf_digest`,
     `node_digest`, `fold` or `commit` maps to the same digest.
-  - `completeness`: for a structure whose leaf at location `i` holds `elements[i]`, every peak
+  - `completeness` (safety and liveness): for a structure whose leaf at location `i` holds `elements[i]`, every peak
     of `2^height` leaves (height < 64) among them at any position and start location, and every
     leaf of that peak, the honest opening is accepted by `peak_digest` and yields the honest
     peak digest.
-  - `binding`: two openings of different elements at the same location of a peak, both chosen
+  - `binding` (safety): two openings of different elements at the same location of a peak, both chosen
     by the adversary, that `peak_digest` accepts with the same digest yield a hash collision,
     which `extract` finds and `is_collision` checks. The peak's position, height and start are
     trusted.
-  - `root_binding`: two single-element proofs of different elements at the same location that
+  - `root_binding` (safety): two single-element proofs of different elements at the same location that
     production's `root_digest` accepts with the same root yield a hash collision, which
     `extract_root` finds: in the commitment to the leaf count, in the folding of the peaks, or
     in the opened peak. Both proofs are the adversary's, including the leaf count and the
     inactive peaks each claims, so the claim holds whatever size the verifier is told: nothing
     about the structure is trusted. It excludes proofs with `usize::MAX` digests, which cannot
     exist in memory.
-  - `in_range`: a proof that `root_digest` accepts is for a location below the leaf count it
+  - `in_range` (safety): a proof that `root_digest` accepts is for a location below the leaf count it
     claims. `root_digest` checks this itself, so it holds for every geometry.
-  - `size_binding`: two proofs at the same location, of any elements, that `root_digest`
+  - `size_binding` (safety): two proofs at the same location, of any elements, that `root_digest`
     accepts with the same root but that claim different leaf counts or inactive peaks yield a
     collision of `commit`. The root commits to the size.
-  - `range_binding`: two range proofs whose ranges both hold a location, that give different
+  - `range_binding` (safety): two range proofs whose ranges both hold a location, that give different
     elements there and that production's `range_root` accepts with the same root, yield a hash
     collision, which `extract_range` finds. Both proofs are the adversary's, including their
     ranges, leaf counts and inactive peaks. `range_root` runs
     [`range.rs`](../../storage/src/merkle/proof/range.rs), the reconstruction production's
     `verify_range_inclusion` uses, so this binds every location that a range or
     single-element proof opens.
-  - `single_range`: a range proof of one element that production's `range_root` accepts gives
+  - `single_range` (safety): a range proof of one element that production's `range_root` accepts gives
     the same root under `root_digest` over `Ranged`, the nodes whose layout is production's
     `single_layout`. Every claim above about `root_digest` holds for every `Nodes`, `Ranged`
     included, so it holds for single-element verification as production runs it.
-  - `multi_binding`: two multi-proofs that both select a location, that give different
+  - `multi_binding` (safety): two multi-proofs that both select a location, that give different
     elements there and that production's `multi_root` accepts with the same root, yield a hash
     collision, which `extract_multi` finds. Both proofs are the adversary's, including their
     selected locations, digest positions, leaf counts and inactive peaks. `multi_root` runs
     [`multi.rs`](../../storage/src/merkle/proof/multi.rs), the reconstruction production's
     `verify_multi_inclusion` uses.
-  - `multi_rejects`: `multi_root` rejects every multi-proof that selects nothing, that does not
+  - `multi_rejects` (safety): `multi_root` rejects every multi-proof that selects nothing, that does not
     give one element for each selected location and one digest for each position, or whose
     locations or positions are not strictly ascending, so no location repeats or is out of
     order. `multi_binding` finds a location in the sorted list, which is sound only because of
     this; the claim states it, so reintroducing duplicate locations fails the Lean build, not
     only a test. `descends` in `claims.rs`, which the claim uses to say "not strictly ascending",
     is written independently of `multi.rs`'s `ascending`.
-  - `multi_completeness`: for a structure whose leaf at each location holds `elements[i]`, and any
+  - `multi_completeness` (safety and liveness): for a structure whose leaf at each location holds `elements[i]`, and any
     strictly ascending set of locations with their elements, `multi_root` accepts a proof that
     lists every node of the structure with its honest digest, by position and in ascending order,
     and gives the honest root: the one `fold_peaks` and `commit` make of the honest peak
@@ -135,12 +147,12 @@ are defined there. [`formal/harness.rs`](../../storage/src/qmdb/formal/harness.r
 operation from the encodings of its parts through the same functions, and
 [`formal/claims.rs`](../../storage/src/qmdb/formal/claims.rs) states:
 
-- `tags_differ`: the five tags differ, so the first byte names the kind of operation.
-- `variable_injective`: two different keyless operations have different variable encodings,
+- `tags_differ` (safety): the five tags differ, so the first byte names the kind of operation.
+- `variable_injective` (safety): two different keyless operations have different variable encodings,
   unless the metadata of two commits are encodings of which one is a proper prefix of the other.
   Nothing is assumed about the codecs of values and floors: such a pair shows that the value codec
   is not prefix-free, as a failed binding claim shows a hash collision.
-- `fixed_injective`: two different keyless operations whose values and floors have the fixed
+- `fixed_injective` (safety): two different keyless operations whose values and floors have the fixed
   sizes have different fixed encodings.
 
 The claims exclude parts longer than `usize::MAX / 4` bytes, which cannot exist in memory.
@@ -154,11 +166,11 @@ A keyless database's root is the Merkle root over its encoded operations, hashed
 `qmdb::hasher` does, and a single-operation `verify` runs `element.rs`. The claims combine root
 binding with the injectivity of the encoding:
 
-- `value_binding`: two keyless operations at the same location whose proofs `root_digest`
+- `value_binding` (safety): two keyless operations at the same location whose proofs `root_digest`
   accepts with the same root are the same operation. So if a proof verifies `Append(v)` at a
   location under a root, the operation there is `Append(v)`. Both proofs are the adversary's,
   including the sizes they claim.
-- `commit_binding`: two proofs that each show a commit as the last operation (at one less than
+- `commit_binding` (safety): two proofs that each show a commit as the last operation (at one less than
   the leaf count the proof claims), accepted with the same root, carry the same metadata and
   floor, even if they claim different sizes. `extract_commit` finds the collision in the root's
   commitment to the size for proofs at different locations.

@@ -56,23 +56,34 @@ split by how much review each part needs:
 
 ## What is proved
 
-| Property | Claims |
-| --- | --- |
-| P1. A step rejects a peer timestamp outside its window, for every implementation of the traits, so before it calls any; on the symbolic instance it does not reject a timestamp inside the window | `listen_rejects_outside_window`, `dial_rejects_outside_window`, `listen_accepts_inside_window`, `dial_accepts_inside_window` |
-| P2. A listener draws its ephemeral secret only after the dialer's signature verifies: a `Syn` rejected for its timestamp or signature is rejected the same way when drawing panics | `listen_draws_after_verifying` |
-| P3. Honest runs complete: when each timestamp is inside the other's window, the four steps accept and both peers return the same secret transcript, in V0 and V1 | `handshake_completes` |
-| P4. A step accepts only signatures with the expected peer's key; a dialer rejects the listener's signature of a transcript that does not extend its own; a listener does not finish on its own confirmation | `dial_accepts_only_listener`, `listen_accepts_only_dialer`, `dial_rejects_other_transcript`, `listen_rejects_own_confirmation` |
-| P5. A dialer's signature fixes the namespace, the version, its timestamp, both identities and its ephemeral key; a listener's fixes those and its own timestamp and key; no transcript is signed in both roles | `dialer_signature_binds`, `listener_signature_binds`, `roles_sign_different_transcripts` |
-| P6. The claims about runs are not empty: the run in which a dialer dials, the listener answers and both finish ends with both finished with one transcript | `handshake_reachable` |
-| P7. Dialer authentication: a dialer that finishes with a listener and a secret transcript finishes one that this listener answered earlier for this dialer with this transcript, unless the listener's identity key leaked earlier | `dialer_authentication` |
-| P8. Listener authentication: a listener that finishes with a dialer finishes one that this dialer started earlier with this listener, unless the dialer's identity key leaked earlier; a replayed `Syn` satisfies it | `listener_authentication` |
-| P9. Secrecy, with forward secrecy: no recipe computes the secret transcript of a finished dialer (listener) from what the attacker knows, unless the peer's identity key leaked before the finish or what one of the two peers kept for the handshake leaked; identity keys that leak after the finish do not reveal it | `dialer_secrecy`, `listener_secrecy` |
-| P10. Key confirmation for the listener: a listener that finishes finishes one that its dialer finished earlier with the same transcript, unless before that the dialer's identity key or what one of the peers kept leaked; so replaying a `Syn` does not by itself get a listener to finish | `listener_key_confirmation` |
-| P11. Injective agreement: no two finishes of dialers share a secret transcript, and no two finishes of listeners do, whatever leaked | `injective_agreement` |
-| P12. Erasure: once both peers finished with one transcript, a compromise of anything afterwards does not reveal it | `erasure` |
-| P13. Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version | `listener_rejects_other_version`, `dialer_rejects_other_version` |
+| Property | Claims | Kind |
+| --- | --- | --- |
+| P1. A step rejects a peer timestamp outside its window, for every implementation of the traits, so before it calls any; on the symbolic instance it does not reject a timestamp inside the window | `listen_rejects_outside_window`, `dial_rejects_outside_window`, `listen_accepts_inside_window`, `dial_accepts_inside_window` | Safety |
+| P2. A listener draws its ephemeral secret only after the dialer's signature verifies: a `Syn` rejected for its timestamp or signature is rejected the same way when drawing panics | `listen_draws_after_verifying` | Safety |
+| P3. Honest runs complete: when each timestamp is inside the other's window, the four steps accept and both peers return the same secret transcript, in V0 and V1 | `handshake_completes` | Safety and liveness |
+| P4. A step accepts only signatures with the expected peer's key; a dialer rejects the listener's signature of a transcript that does not extend its own; a listener does not finish on its own confirmation | `dial_accepts_only_listener`, `listen_accepts_only_dialer`, `dial_rejects_other_transcript`, `listen_rejects_own_confirmation` | Safety |
+| P5. A dialer's signature fixes the namespace, the version, its timestamp, both identities and its ephemeral key; a listener's fixes those and its own timestamp and key; no transcript is signed in both roles | `dialer_signature_binds`, `listener_signature_binds`, `roles_sign_different_transcripts` | Safety |
+| P6. The claims about runs are not empty: the run in which a dialer dials, the listener answers and both finish ends with both finished with one transcript | `handshake_reachable` | Liveness (reachability witness) |
+| P7. Dialer authentication: a dialer that finishes with a listener and a secret transcript finishes one that this listener answered earlier for this dialer with this transcript, unless the listener's identity key leaked earlier | `dialer_authentication` | Safety |
+| P8. Listener authentication: a listener that finishes with a dialer finishes one that this dialer started earlier with this listener, unless the dialer's identity key leaked earlier; a replayed `Syn` satisfies it | `listener_authentication` | Safety |
+| P9. Secrecy, with forward secrecy: no recipe computes the secret transcript of a finished dialer (listener) from what the attacker knows, unless the peer's identity key leaked before the finish or what one of the two peers kept for the handshake leaked; identity keys that leak after the finish do not reveal it | `dialer_secrecy`, `listener_secrecy` | Safety |
+| P10. Key confirmation for the listener: a listener that finishes finishes one that its dialer finished earlier with the same transcript, unless before that the dialer's identity key or what one of the peers kept leaked; so replaying a `Syn` does not by itself get a listener to finish | `listener_key_confirmation` | Safety |
+| P11. Injective agreement: no two finishes of dialers share a secret transcript, and no two finishes of listeners do, whatever leaked | `injective_agreement` | Safety |
+| P12. Erasure: once both peers finished with one transcript, a compromise of anything afterwards does not reveal it | `erasure` | Safety |
+| P13. Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version | `listener_rejects_other_version`, `dialer_rejects_other_version` | Safety |
+| An insecure SAKE admits a man in the middle: on `Unbound`, an instance whose transcripts do not commit ephemeral keys, an attacker between an honest dialer and listener gets both to finish with different secret transcripts and computes both, impersonating each peer to the other and reading what they protect | `unbound_keys_admit_man_in_the_middle` | Liveness (reachability witness of an attack on an insecure instance) |
 
-| An insecure SAKE admits a man in the middle: on `Unbound`, an instance whose transcripts do not commit ephemeral keys, an attacker between an honest dialer and listener gets both to finish with different secret transcripts and computes both, impersonating each peer to the other and reading what they protect | `unbound_keys_admit_man_in_the_middle` |
+Each row is labelled with the kind of property its claims state about production's behaviour. Every
+Lean theorem says that the claim function returns `true`, so the claim function itself terminates;
+the label ignores that. A *safety* claim says that something bad never happens: a wrong acceptance
+or rejection, a leaked secret or a disagreement between peers. A *liveness* claim promises that
+something good does happen: a run completes or a state is reachable. P3 is both: the steps must not
+reject an honest peer (safety) and the run must finish with equal transcripts (liveness). P6 and the
+man-in-the-middle claim are reachability witnesses, labelled liveness: each shows by an explicit run
+that a state is reachable, so that the safety claims about runs are not vacuous (P6) and that they
+depend on the steps committing the signed keys (man in the middle, on the deliberately insecure
+instance). P1 states two directions, each safety: a step rejects an out-of-window timestamp, and does
+not reject an in-window one for its timestamp.
 
 The claims about runs hold for every list of actions, so for every attacker strategy. They
 exclude lists of more than `usize::MAX / 3` actions, which cannot exist in memory: each action

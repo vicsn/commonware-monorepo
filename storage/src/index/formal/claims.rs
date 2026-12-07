@@ -8,9 +8,9 @@ use super::harness::{appended, chains, updated, values, visit};
 use alloc::vec::Vec;
 use terms::{same_values, too_long};
 
-/// **Every value is visited.** On a chain whose inline value is `head` and whose overflow values
-/// are `chain`, a `Cursor` visits exactly the values `Values`, which `get` iterates, yields, in
-/// the same order, starting with the inline value, and writes the inline value back unchanged.
+/// **Every value is visited.** (Safety.) On a chain whose inline value is `head` and whose overflow
+/// values are `chain`, a `Cursor` visits exactly the values `Values`, which `get` iterates, yields,
+/// in the same order, starting with the inline value, and writes the inline value back unchanged.
 pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
     if too_long(&chain) {
         return true;
@@ -22,9 +22,9 @@ pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
     expected.len() > 0 && expected[0] == head && same_values(&walked, &back)
 }
 
-/// **An update replaces one value.** A `Cursor` that steps to the `steps`-th value of a chain and
-/// updates it to `new` leaves a chain whose values, as `Values` yields them, are the old ones in
-/// the same order with that value replaced by `new`.
+/// **An update replaces one value.** (Safety.) A `Cursor` that steps to the `steps`-th value of a
+/// chain and updates it to `new` leaves a chain whose values, as `Values` yields them, are the old
+/// ones in the same order with that value replaced by `new`.
 pub(crate) fn update_replaces(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> bool {
     if too_long(&chain) || steps == 0 || steps > chain.len() + 1 {
         return true;
@@ -37,9 +37,9 @@ pub(crate) fn update_replaces(head: u64, chain: Vec<u64>, steps: usize, new: u64
     }
 }
 
-/// **An insert appends.** A `Cursor` that steps past the last value of a chain and inserts `new`
-/// leaves a chain whose values, as `Values` yields them, are the old ones in the same order
-/// followed by `new`.
+/// **An insert appends.** (Safety.) A `Cursor` that steps past the last value of a chain and
+/// inserts `new` leaves a chain whose values, as `Values` yields them, are the old ones in the same
+/// order followed by `new`.
 pub(crate) fn insert_appends(head: u64, chain: Vec<u64>, new: u64) -> bool {
     if too_long(&chain) {
         return true;

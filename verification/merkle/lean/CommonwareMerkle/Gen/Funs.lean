@@ -165,7 +165,7 @@ def formal.harness.peak_digest
           else ok (core.result.Result.Err element.Error.ExtraDigests)
 
 /-- [commonware_verification_merkle::formal::claims::terms::fills]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 612:4-615:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 613:4-616:5 -/
 def formal.claims.terms.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -183,7 +183,7 @@ def formal.claims.terms.fills
   else ok false
 
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 540:8-547:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 541:8-548:5 -/
 @[rust_loop]
 def formal.claims.terms.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -200,7 +200,7 @@ def formal.claims.terms.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::bytes_eq]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 535:4-547:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 536:4-548:5 -/
 def formal.claims.terms.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -210,7 +210,7 @@ def formal.claims.terms.bytes_eq
   else formal.claims.terms.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::formal::claims::terms::same]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 550:4-552:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 551:4-553:5 -/
 def formal.claims.terms.same
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (a : D) (b : D) :
@@ -481,7 +481,7 @@ def formal.extract.extract
                     ok found
 
 /-- [commonware_verification_merkle::formal::claims::terms::is_collision]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 583:4-608:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 584:4-609:5 -/
 def formal.claims.terms.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -2023,7 +2023,7 @@ def formal.harness.Ranged.Insts.Commonware_verification_merkleElementNodes {N :
 }
 
 /-- [commonware_verification_merkle::formal::claims::single_range]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 196:0-239:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 197:0-240:1 -/
 def formal.claims.single_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2702,7 +2702,7 @@ def formal.extract.extract_range
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::range_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 248:0-321:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 249:0-322:1 -/
 def formal.claims.range_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3595,7 +3595,7 @@ def formal.extract.extract_multi
               folded1))
 
 /-- [commonware_verification_merkle::formal::claims::multi_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 329:0-403:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 330:0-404:1 -/
 def formal.claims.multi_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3728,7 +3728,7 @@ def formal.claims.multi_binding
                                 else ok true
 
 /-- [commonware_verification_merkle::formal::claims::terms::descends]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 556:4-564:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 557:4-565:5 -/
 def formal.claims.terms.descends
   (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
   let i1 ← i + 1#usize
@@ -3744,7 +3744,7 @@ def formal.claims.terms.descends
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::multi_rejects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 413:0-443:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 414:0-444:1 -/
 def formal.claims.multi_rejects
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3901,7 +3901,7 @@ def formal.model.sort_nodes
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::selects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 619:4-639:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 620:4-640:5 -/
 def formal.claims.terms.selects
   {E : Type _} (coreconvertAsRefESliceU8Inst : core.convert.AsRef E (Slice
   Std.U8)) (chosen : Slice E) (locations : Slice Std.U64)
@@ -3937,7 +3937,7 @@ def formal.claims.terms.selects
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::multi_completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 459:0-526:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 460:0-527:1 -/
 def formal.claims.multi_completeness
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -4385,7 +4385,7 @@ def qmdb_formal.harness.variable
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::is_prefix]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 260:8-267:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 261:8-268:5 -/
 @[rust_loop]
 def qmdb_formal.claims.terms.is_prefix_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -4402,7 +4402,7 @@ def qmdb_formal.claims.terms.is_prefix_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::is_prefix]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 255:4-267:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 256:4-268:5 -/
 def qmdb_formal.claims.terms.is_prefix
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -4412,7 +4412,7 @@ def qmdb_formal.claims.terms.is_prefix
   else qmdb_formal.claims.terms.is_prefix_loop a b 0#usize
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::prefix_conflict]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 293:4-306:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 294:4-307:5 -/
 def qmdb_formal.claims.terms.prefix_conflict
   (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
   (append_b : Bool) (value_b : Slice Std.U8) (present_b : Bool) :
@@ -4436,7 +4436,7 @@ def qmdb_formal.claims.terms.prefix_conflict
       else ok false
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::bytes_eq]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 245:8-252:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 246:8-253:5 -/
 @[rust_loop]
 def qmdb_formal.claims.terms.bytes_eq_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -4453,7 +4453,7 @@ def qmdb_formal.claims.terms.bytes_eq_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::bytes_eq]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 240:4-252:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 241:4-253:5 -/
 def qmdb_formal.claims.terms.bytes_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -4463,7 +4463,7 @@ def qmdb_formal.claims.terms.bytes_eq
   else qmdb_formal.claims.terms.bytes_eq_loop a b 0#usize
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::same_operation]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 272:4-288:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 273:4-289:5 -/
 def qmdb_formal.claims.terms.same_operation
   (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
   (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
@@ -4500,7 +4500,7 @@ def qmdb_formal.claims.terms.same_operation
       else ok false
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::fits]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 235:4-237:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 236:4-238:5 -/
 def qmdb_formal.claims.terms.fits
   (value : Slice Std.U8) (floor : Slice Std.U8) : RustM Bool := do
   let i := Slice.len value
@@ -4628,7 +4628,7 @@ def qmdb_formal.harness.fixed
       ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::fixed_injective]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 67:0-95:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 68:0-96:1 -/
 def qmdb_formal.claims.fixed_injective
   (value_size : Std.Usize) (append_a : Bool) (value_a : Slice Std.U8)
   (present_a : Bool) (floor_a : Slice Std.U8) (append_b : Bool)
@@ -4677,7 +4677,7 @@ def qmdb_formal.claims.fixed_injective
   else ok true
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::value_binding]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 104:0-158:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 105:0-159:1 -/
 def qmdb_formal.claims.value_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -4757,7 +4757,7 @@ def qmdb_formal.claims.value_binding
   else ok true
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::commit_binding]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 166:0-227:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 167:0-228:1 -/
 def qmdb_formal.claims.commit_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :

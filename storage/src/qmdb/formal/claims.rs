@@ -15,8 +15,8 @@ use crate::{
 };
 use terms::{bytes_eq, fits, prefix_conflict, same_operation};
 
-/// **Tags.** The five operation tags differ, so the first byte of an encoded operation names its
-/// variant, in every database.
+/// **Tags.** (Safety.) The five operation tags differ, so the first byte of an encoded operation
+/// names its variant, in every database.
 pub(crate) const fn tags_differ() -> bool {
     COMMIT != UPDATE
         && COMMIT != DELETE
@@ -30,9 +30,9 @@ pub(crate) const fn tags_differ() -> bool {
         && SET != APPEND
 }
 
-/// **Variable injectivity.** Two different keyless operations, given by the encodings of their
-/// parts, have different variable encodings, unless the metadata of two commits are encodings of
-/// which one is a proper prefix of the other: a value codec that is not prefix-free. Nothing is
+/// **Variable injectivity.** (Safety.) Two different keyless operations, given by the encodings of
+/// their parts, have different variable encodings, unless the metadata of two commits are encodings
+/// of which one is a proper prefix of the other: a value codec that is not prefix-free. Nothing is
 /// assumed about the codecs of values or floors.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn variable_injective(
@@ -61,8 +61,9 @@ pub(crate) fn variable_injective(
     prefix_conflict(append_a, value_a, present_a, append_b, value_b, present_b)
 }
 
-/// **Fixed injectivity.** Two different keyless operations whose values have `value_size` bytes
-/// and whose floors have 8 bytes, as the fixed codecs write them, have different fixed encodings.
+/// **Fixed injectivity.** (Safety.) Two different keyless operations whose values have `value_size`
+/// bytes and whose floors have 8 bytes, as the fixed codecs write them, have different fixed
+/// encodings.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn fixed_injective(
     value_size: usize,
@@ -94,11 +95,11 @@ pub(crate) fn fixed_injective(
     !bytes_eq(&a, &b)
 }
 
-/// **Value binding.** Two keyless operations at the same `location`, given by the encodings of
-/// their parts, whose single-operation proofs production's `root_digest` accepts with the same
-/// root, are the same operation: if a proof verifies `Append(v)` at a location, the operation
-/// there is `Append(v)`. Otherwise the proofs give a hash collision, or the metadata of two
-/// commits show that the value codec is not prefix-free. Both proofs are the adversary's,
+/// **Value binding.** (Safety.) Two keyless operations at the same `location`, given by the
+/// encodings of their parts, whose single-operation proofs production's `root_digest` accepts with
+/// the same root, are the same operation: if a proof verifies `Append(v)` at a location, the
+/// operation there is `Append(v)`. Otherwise the proofs give a hash collision, or the metadata of
+/// two commits show that the value codec is not prefix-free. Both proofs are the adversary's,
 /// including the sizes they claim.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn value_binding<N: Nodes>(
@@ -157,11 +158,11 @@ where
     }
 }
 
-/// **Commit binding.** Two single-operation proofs, each of a commit as the last operation (its
-/// location is one less than the leaf count the proof claims), that production's `root_digest`
-/// accepts with the same root, carry the same metadata and floor. Otherwise the proofs give a
-/// hash collision, or the metadata show that the value codec is not prefix-free. The proofs may
-/// claim different sizes, and so different locations.
+/// **Commit binding.** (Safety.) Two single-operation proofs, each of a commit as the last
+/// operation (its location is one less than the leaf count the proof claims), that production's
+/// `root_digest` accepts with the same root, carry the same metadata and floor. Otherwise the
+/// proofs give a hash collision, or the metadata show that the value codec is not prefix-free. The
+/// proofs may claim different sizes, and so different locations.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn commit_binding<N: Nodes>(
     nodes: &N,

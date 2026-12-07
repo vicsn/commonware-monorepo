@@ -4,8 +4,8 @@
 use super::harness::{Bytes, excluded_by, excluding};
 use terms::{active, linked};
 
-/// **Exclusion soundness.** In a database whose active updates are linked, an active update that
-/// production's `excludes` accepts for `query` proves `query` is not active.
+/// **Exclusion soundness.** (Safety.) In a database whose active updates are linked, an active
+/// update that production's `excludes` accepts for `query` proves `query` is not active.
 pub(crate) fn exclusion_sound(keys: &[Bytes], nexts: &[Bytes], i: usize, query: &Bytes) -> bool {
     if i >= keys.len() || !linked(keys, nexts) || !excluded_by(keys, nexts, i, query) {
         return true;
@@ -13,9 +13,9 @@ pub(crate) fn exclusion_sound(keys: &[Bytes], nexts: &[Bytes], i: usize, query: 
     !active(keys, query)
 }
 
-/// **Exclusion completeness.** In a database whose active updates are linked and not empty, every
-/// key that is not active is excluded by exactly one active update, so an honest prover can always
-/// prove it absent and no two updates disagree on whose span holds it.
+/// **Exclusion completeness.** (Safety and liveness.) In a database whose active updates are linked
+/// and not empty, every key that is not active is excluded by exactly one active update, so an
+/// honest prover can always prove it absent and no two updates disagree on whose span holds it.
 pub(crate) fn exclusion_complete(keys: &[Bytes], nexts: &[Bytes], query: &Bytes) -> bool {
     if keys.len() == 0 || !linked(keys, nexts) || active(keys, query) {
         return true;

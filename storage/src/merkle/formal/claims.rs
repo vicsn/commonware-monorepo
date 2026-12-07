@@ -15,9 +15,9 @@ use super::{
 use alloc::vec::Vec;
 use terms::{bytes_eq, descends, fills, is_collision, same, selects};
 
-/// **Completeness.** For a structure whose leaf at each location `i` holds `elements[i]`, and
-/// its peak at `position` with `2^height` leaves from location `start`, the honest opening of
-/// the peak's leaf at `index` is accepted and yields the peak's digest.
+/// **Completeness.** (Safety and liveness.) For a structure whose leaf at each location `i` holds
+/// `elements[i]`, and its peak at `position` with `2^height` leaves from location `start`, the
+/// honest opening of the peak's leaf at `index` is accepted and yields the peak's digest.
 pub(crate) fn completeness<N: Nodes>(
     nodes: &N,
     position: u64,
@@ -49,10 +49,10 @@ where
     }
 }
 
-/// **Binding.** Two openings of different elements `a` and `b` at the same `location` of the
-/// peak at `position` with `2^height` leaves from location `start`, which `peak_digest` accepts
-/// with the same digest, yield a collision in the hash. Both openings are chosen by the
-/// adversary; the peak's shape is trusted.
+/// **Binding.** (Safety.) Two openings of different elements `a` and `b` at the same `location` of
+/// the peak at `position` with `2^height` leaves from location `start`, which `peak_digest` accepts
+/// with the same digest, yield a collision in the hash. Both openings are chosen by the adversary;
+/// the peak's shape is trusted.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn binding<N: Nodes>(
     nodes: &N,
@@ -88,10 +88,10 @@ where
     }
 }
 
-/// **Root binding.** Two single-element proofs of different elements `a` and `b` at the same
-/// `location` that production's `root_digest` accepts with the same root yield a collision in
-/// the hash. Both proofs are chosen by the adversary, including the leaf counts `na` and `nb`
-/// and the inactive peaks `ia` and `ib` they claim; nothing about the structure is trusted.
+/// **Root binding.** (Safety.) Two single-element proofs of different elements `a` and `b` at the
+/// same `location` that production's `root_digest` accepts with the same root yield a collision in
+/// the hash. Both proofs are chosen by the adversary, including the leaf counts `na` and `nb` and
+/// the inactive peaks `ia` and `ib` they claim; nothing about the structure is trusted.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn root_binding<N: Nodes>(
     nodes: &N,
@@ -130,7 +130,7 @@ where
     }
 }
 
-/// **In range.** A single-element proof that production's `root_digest` accepts is for a
+/// **In range.** (Safety.) A single-element proof that production's `root_digest` accepts is for a
 /// location below the leaf count it claims, so a location has a fixed meaning under a root.
 pub(crate) fn in_range<N: Nodes>(
     nodes: &N,
@@ -150,8 +150,8 @@ pub(crate) fn in_range<N: Nodes>(
     }
 }
 
-/// **Size binding.** Two single-element proofs at the same `location`, of any elements, that
-/// production's `root_digest` accepts with the same root but that claim different leaf counts
+/// **Size binding.** (Safety.) Two single-element proofs at the same `location`, of any elements,
+/// that production's `root_digest` accepts with the same root but that claim different leaf counts
 /// or inactive peaks yield a collision in the hash: the root commits to the size.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn size_binding<N: Nodes>(
@@ -189,10 +189,11 @@ where
     }
 }
 
-/// **Single range.** A range proof of the one element `elements[0]` that production's `range_root` accepts gives the
-/// same root under production's `root_digest` over [`Ranged`]. So verifying one element by
-/// `range_root`, as production does, accepts only what `root_digest` accepts, and every claim
-/// about `root_digest` (root, size and keyless binding, in range) holds for it.
+/// **Single range.** (Safety.) A range proof of the one element `elements[0]` that production's
+/// `range_root` accepts gives the same root under production's `root_digest` over [`Ranged`]. So
+/// verifying one element by `range_root`, as production does, accepts only what `root_digest`
+/// accepts, and every claim about `root_digest` (root, size and keyless binding, in range) holds
+/// for it.
 pub(crate) fn single_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     leaves: u64,
@@ -238,12 +239,12 @@ where
     }
 }
 
-/// **Range binding.** Two range proofs whose ranges both hold `location`, of the elements `ea`
-/// from location `sa` and `eb` from `sb`, that give different elements there and that
-/// production's `range_root` accepts with the same root yield a collision in the hash. Both
-/// proofs are the adversary's, including the ranges, the leaf counts and the inactive peaks they
-/// claim. A single-element proof is a range proof of one element, so this binds every location a
-/// range or single-element proof opens against every other proof of it.
+/// **Range binding.** (Safety.) Two range proofs whose ranges both hold `location`, of the elements
+/// `ea` from location `sa` and `eb` from `sb`, that give different elements there and that
+/// production's `range_root` accepts with the same root yield a collision in the hash. Both proofs
+/// are the adversary's, including the ranges, the leaf counts and the inactive peaks they claim. A
+/// single-element proof is a range proof of one element, so this binds every location a range or
+/// single-element proof opens against every other proof of it.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
@@ -320,10 +321,10 @@ where
     }
 }
 
-/// **Multi-proof binding.** Two multi-proofs that both select `location`, `a` of the elements
-/// `ea` at the locations `la` with the digests `da` at the positions `pa`, and `b` likewise, that
-/// give different elements there and that production's `multi_root` accepts with the same root
-/// yield a collision in the hash. Both proofs are the adversary's, including the selected
+/// **Multi-proof binding.** (Safety.) Two multi-proofs that both select `location`, `a` of the
+/// elements `ea` at the locations `la` with the digests `da` at the positions `pa`, and `b`
+/// likewise, that give different elements there and that production's `multi_root` accepts with the
+/// same root yield a collision in the hash. Both proofs are the adversary's, including the selected
 /// locations, the positions, the leaf counts and the inactive peaks they claim.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
@@ -402,11 +403,11 @@ where
     }
 }
 
-/// **Multi-proof strictness.** A multi-proof that production's `multi_root` accepts selects at
-/// least one element and gives one element for each selected location and one digest for each
-/// position; its locations and its positions are strictly ascending, so no location repeats and
-/// none is out of order. Equivalently, `multi_root` rejects every input that lacks one of these.
-/// Both sequences are the adversary's, as are the leaf count and the inactive peaks.
+/// **Multi-proof strictness.** (Safety.) A multi-proof that production's `multi_root` accepts
+/// selects at least one element and gives one element for each selected location and one digest for
+/// each position; its locations and its positions are strictly ascending, so no location repeats
+/// and none is out of order. Equivalently, `multi_root` rejects every input that lacks one of
+/// these. Both sequences are the adversary's, as are the leaf count and the inactive peaks.
 ///
 /// `multi_binding` needs this: it looks a location up in a sorted list, which finds the only
 /// entry for it only if no location repeats.
@@ -442,8 +443,8 @@ where
     }
 }
 
-/// **Multi-proof completeness.** For a structure whose leaf at each location `i` holds
-/// `elements[i]`, every set of locations that `chosen` holds the elements of, strictly
+/// **Multi-proof completeness.** (Safety and liveness.) For a structure whose leaf at each location
+/// `i` holds `elements[i]`, every set of locations that `chosen` holds the elements of, strictly
 /// ascending, is accepted by production's `multi_root` with the honest root, when the proof lists
 /// every node of the structure with its honest digest, by position, in ascending order.
 ///
