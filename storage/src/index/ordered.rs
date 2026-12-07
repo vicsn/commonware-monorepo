@@ -30,8 +30,8 @@ use std::{
 impl<K: Ord + Copy + Send + Sync, V: Send + Sync> IndexEntry<V> for BTreeOccupiedEntry<'_, K, V> {
     type Key = K;
 
-    fn key(&self) -> K {
-        *BTreeOccupiedEntry::key(self)
+    fn key(&self) -> &K {
+        BTreeOccupiedEntry::key(self)
     }
 
     fn get(&self) -> &V {

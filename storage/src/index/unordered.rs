@@ -22,8 +22,8 @@ use std::collections::{
 impl<K: Copy + Send + Sync, V: Send + Sync> IndexEntry<V> for OccupiedEntry<'_, K, V> {
     type Key = K;
 
-    fn key(&self) -> K {
-        *OccupiedEntry::key(self)
+    fn key(&self) -> &K {
+        OccupiedEntry::key(self)
     }
 
     fn get(&self) -> &V {

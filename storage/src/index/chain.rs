@@ -21,7 +21,7 @@ pub trait IndexEntry<V: Send + Sync>: Send + Sync {
     type Key: Copy;
 
     /// Returns the entry's translated key.
-    fn key(&self) -> Self::Key;
+    fn key(&self) -> &Self::Key;
 
     /// Returns the entry's inline value.
     fn get(&self) -> &V;
@@ -132,7 +132,7 @@ impl<'a, V: Send + Sync, E: IndexEntry<V>, O: OverflowMap<E::Key, V>, M: Tally>
     #[inline]
     fn key(&mut self) -> E::Key {
         match &self.entry {
-            Some(entry) => entry.key(),
+            Some(entry) => *entry.key(),
             None => panic!("no active item in Cursor"),
         }
     }

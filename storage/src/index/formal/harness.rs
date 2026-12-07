@@ -13,7 +13,9 @@ pub(crate) struct Slot {
 impl IndexEntry<u64> for Slot {
     type Key = ();
 
-    fn key(&self) {}
+    fn key(&self) -> &() {
+        &()
+    }
 
     fn get(&self) -> &u64 {
         &self.value

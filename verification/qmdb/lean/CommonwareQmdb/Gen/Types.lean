@@ -87,12 +87,12 @@ structure chain.Values (K : Type _) (V : Type _) (O : Type _) where
   left : Std.Usize
 
 /-- [commonware_verification_qmdb::index_formal::harness::Chains]
-    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 30:0-32:1 -/
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 32:0-34:1 -/
 structure index_formal.harness.Chains where
   chain : Option (alloc.vec.Vec Std.U64)
 
 /-- [commonware_verification_qmdb::index_formal::harness::Uncounted]
-    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 59:0-59:28 -/
+    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 61:0-61:28 -/
 @[reducible]
 def index_formal.harness.Uncounted := Unit
 
