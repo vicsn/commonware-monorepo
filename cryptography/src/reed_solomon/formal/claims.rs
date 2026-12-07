@@ -32,18 +32,19 @@ use super::{
     },
 };
 
-/// The change of basis is linear: the polynomial of a XOR is the sum of the polynomials.
+/// (Safety.) The change of basis is linear: the polynomial of a XOR is the sum of the polynomials.
 pub fn cantor_basis_is_linear(a: GfElement, b: GfElement) -> bool {
     cantor_to_polynomial(a ^ b) == cantor_to_polynomial(a) ^ cantor_to_polynomial(b)
 }
 
-/// The Cantor basis is a basis: different coordinates stand for different polynomials.
+/// (Safety.) The Cantor basis is a basis: different coordinates stand for different polynomials.
 pub fn cantor_basis_is_independent(a: GfElement, b: GfElement) -> bool {
     a == b || cantor_to_polynomial(a) != cantor_to_polynomial(b)
 }
 
-/// The basis is a Cantor basis: its first element is one and every other element `b` satisfies
-/// `b^2 + b = ` the element before it. In Cantor coordinates basis element `i` is `1 << i`.
+/// (Safety.) The basis is a Cantor basis: its first element is one and every other element `b`
+/// satisfies `b^2 + b = ` the element before it. In Cantor coordinates basis element `i` is `1 <<
+/// i`.
 pub fn cantor_basis_is_cantor(i: usize) -> bool {
     if i == 0 {
         cantor_to_polynomial(1) == 1
@@ -57,8 +58,8 @@ pub fn cantor_basis_is_cantor(i: usize) -> bool {
     }
 }
 
-/// The exponentiation table lists the powers of `x`: entry zero is one and each entry is the
-/// previous one times `x`, up to entry `GF_MODULUS`.
+/// (Safety.) The exponentiation table lists the powers of `x`: entry zero is one and each entry is
+/// the previous one times `x`, up to entry `GF_MODULUS`.
 pub fn exp_is_power_of_x(e: GfElement) -> bool {
     let tables = tables();
     if e == 0 {
@@ -69,7 +70,7 @@ pub fn exp_is_power_of_x(e: GfElement) -> bool {
     }
 }
 
-/// The logarithm table inverts the exponentiation table below `GF_MODULUS`, so the powers
+/// (Safety.) The logarithm table inverts the exponentiation table below `GF_MODULUS`, so the powers
 /// `x^0, ..., x^(GF_MODULUS - 1)` are distinct, and entry `GF_MODULUS` is one again.
 pub fn log_inverts_exp(e: GfElement) -> bool {
     let tables = tables();
@@ -80,8 +81,8 @@ pub fn log_inverts_exp(e: GfElement) -> bool {
     }
 }
 
-/// The exponentiation table inverts the logarithm table: every element but zero is the power
-/// of `x` that its logarithm, below `GF_MODULUS`, names. Zero maps to `GF_MODULUS`.
+/// (Safety.) The exponentiation table inverts the logarithm table: every element but zero is the
+/// power of `x` that its logarithm, below `GF_MODULUS`, names. Zero maps to `GF_MODULUS`.
 pub fn exp_inverts_log(a: GfElement) -> bool {
     let tables = tables();
     let log_a = tables.log[a as usize];
@@ -92,8 +93,8 @@ pub fn exp_inverts_log(a: GfElement) -> bool {
     }
 }
 
-/// Production's multiplication is multiplication of polynomials modulo `GF_POLYNOMIAL`: for
-/// every element `a` and every logarithm `log_m`, the polynomial of `mul(a, log_m)` is the
+/// (Safety.) Production's multiplication is multiplication of polynomials modulo `GF_POLYNOMIAL`:
+/// for every element `a` and every logarithm `log_m`, the polynomial of `mul(a, log_m)` is the
 /// product of the polynomial of `a` and the polynomial of the element with logarithm `log_m`.
 pub fn mul_is_polynomial_mul(a: GfElement, log_m: GfElement) -> bool {
     let tables = tables();
@@ -103,7 +104,7 @@ pub fn mul_is_polynomial_mul(a: GfElement, log_m: GfElement) -> bool {
         == polynomial_mul(cantor_to_polynomial(a), cantor_to_polynomial(m))
 }
 
-/// Every element but zero has an inverse, so the polynomials modulo `GF_POLYNOMIAL` are a
+/// (Safety.) Every element but zero has an inverse, so the polynomials modulo `GF_POLYNOMIAL` are a
 /// field: the product of `a` and the element with logarithm `GF_MODULUS - log(a)` is one.
 pub fn nonzero_has_inverse(a: GfElement) -> bool {
     let tables = tables();
@@ -111,14 +112,14 @@ pub fn nonzero_has_inverse(a: GfElement) -> bool {
     a == 0 || mul(a, log_inverse, &tables.exp, &tables.log) == tables.exp[0]
 }
 
-/// Multiplication distributes over addition, which is XOR.
+/// (Safety.) Multiplication distributes over addition, which is XOR.
 pub fn mul_distributes_over_xor(a: GfElement, b: GfElement, log_m: GfElement) -> bool {
     let tables = tables();
     let sum = mul(a ^ b, log_m, &tables.exp, &tables.log);
     sum == mul(a, log_m, &tables.exp, &tables.log) ^ mul(b, log_m, &tables.exp, &tables.log)
 }
 
-/// Multiplying by two logarithms in turn multiplies by their sum modulo `GF_MODULUS`.
+/// (Safety.) Multiplying by two logarithms in turn multiplies by their sum modulo `GF_MODULUS`.
 pub fn mul_adds_logarithms(a: GfElement, log_m: GfElement, log_n: GfElement) -> bool {
     let tables = tables();
     let twice = mul(
@@ -130,8 +131,8 @@ pub fn mul_adds_logarithms(a: GfElement, log_m: GfElement, log_n: GfElement) -> 
     twice == mul(a, add_mod(log_m, log_n), &tables.exp, &tables.log)
 }
 
-/// `add_mod` adds and `sub_mod` subtracts modulo `GF_MODULUS`, with results that fit a table
-/// index.
+/// (Safety.) `add_mod` adds and `sub_mod` subtracts modulo `GF_MODULUS`, with results that fit a
+/// table index.
 pub fn add_mod_and_sub_mod_are_modular(a: GfElement, b: GfElement) -> bool {
     let modulus = GF_MODULUS as u32;
     let sum = add_mod(a, b) as u32;
@@ -140,15 +141,15 @@ pub fn add_mod_and_sub_mod_are_modular(a: GfElement, b: GfElement) -> bool {
         && (difference + b as u32) % modulus == a as u32 % modulus
 }
 
-/// The `Scalar` engine's four lookups, one per nibble of an element, multiply like `mul`.
+/// (Safety.) The `Scalar` engine's four lookups, one per nibble of an element, multiply like `mul`.
 pub fn mul16_is_mul(a: GfElement, log_m: GfElement) -> bool {
     let tables = tables();
     let lut = mul16_entry(log_m, &tables);
     mul16(&lut, a as u8, (a >> 8) as u8) == mul(a, log_m, &tables.exp, &tables.log)
 }
 
-/// The `Scalar` engine multiplies a chunk element by element: element `i` of the product is
-/// `mul` of element `i` of the chunk, whatever the other elements are.
+/// (Safety.) The `Scalar` engine multiplies a chunk element by element: element `i` of the product
+/// is `mul` of element `i` of the chunk, whatever the other elements are.
 pub fn chunk_mul_is_elementwise(
     chunk: [u8; SHARD_CHUNK_BYTES],
     log_m: GfElement,
@@ -165,8 +166,8 @@ pub fn chunk_mul_is_elementwise(
     }
 }
 
-/// The `Scalar` engine's multiply-and-add works element by element: element `i` of the result
-/// is element `i` of `x` plus `mul` of element `i` of `y`, whatever the other elements are.
+/// (Safety.) The `Scalar` engine's multiply-and-add works element by element: element `i` of the
+/// result is element `i` of `x` plus `mul` of element `i` of `y`, whatever the other elements are.
 pub fn chunk_mul_add_is_elementwise(
     x: [u8; SHARD_CHUNK_BYTES],
     y: [u8; SHARD_CHUNK_BYTES],
@@ -185,9 +186,9 @@ pub fn chunk_mul_add_is_elementwise(
     }
 }
 
-/// The polynomial vanishing on the span of the first `m` basis elements is a shift of Cantor
-/// coordinates: its value at `x` is `x >> m`. So it is linear over XOR, and its value at basis
-/// element `m` is one.
+/// (Safety.) The polynomial vanishing on the span of the first `m` basis elements is a shift of
+/// Cantor coordinates: its value at `x` is `x >> m`. So it is linear over XOR, and its value at
+/// basis element `m` is one.
 pub fn subspace_polynomial_is_shift(m: usize, x: GfElement) -> bool {
     if m >= GF_BITS {
         true
@@ -197,9 +198,9 @@ pub fn subspace_polynomial_is_shift(m: usize, x: GfElement) -> bool {
     }
 }
 
-/// The skew table holds the logarithms of the subspace polynomials at the offsets of the
-/// transform's blocks: for `m < GF_BITS` and `j` a multiple of `2^(m + 1)`, entry `j + 2^m - 1`
-/// is the logarithm of `j >> m`, which is `GF_MODULUS` for zero. These are all the entries.
+/// (Safety.) The skew table holds the logarithms of the subspace polynomials at the offsets of the
+/// transform's blocks: for `m < GF_BITS` and `j` a multiple of `2^(m + 1)`, entry `j + 2^m - 1` is
+/// the logarithm of `j >> m`, which is `GF_MODULUS` for zero. These are all the entries.
 pub fn skew_holds_shifted_offsets(m: usize, j: usize) -> bool {
     if m >= GF_BITS || j >= GF_ORDER {
         true
@@ -217,11 +218,11 @@ pub fn skew_holds_shifted_offsets(m: usize, j: usize) -> bool {
     }
 }
 
-/// The Walsh transforms compute the logarithm of the erasure locator. Let the erased positions
-/// be the `j < truncated_size` with `erased[j]`, among `n = erased.len()` positions, a power
-/// of two up to `GF_ORDER`. On their indicator and the kernel production generates for `n`,
-/// production's `convolve` leaves at every position `i` a number congruent modulo
-/// `GF_MODULUS` to the sum of the logarithms of `i ^ j` over the erased `j` other than `i`.
+/// (Safety.) The Walsh transforms compute the logarithm of the erasure locator. Let the erased
+/// positions be the `j < truncated_size` with `erased[j]`, among `n = erased.len()` positions, a
+/// power of two up to `GF_ORDER`. On their indicator and the kernel production generates for `n`,
+/// production's `convolve` leaves at every position `i` a number congruent modulo `GF_MODULUS` to
+/// the sum of the logarithms of `i ^ j` over the erased `j` other than `i`.
 pub fn convolve_sums_logarithms(erased: Vec<bool>, truncated_size: usize, i: usize) -> bool {
     let n = erased.len();
     if !n.is_power_of_two() || n > GF_ORDER || truncated_size > n || i >= n {
@@ -236,10 +237,10 @@ pub fn convolve_sums_logarithms(erased: Vec<bool>, truncated_size: usize, i: usi
     }
 }
 
-/// Multiplying through the number that `convolve` leaves at position `i` multiplies by the
-/// product of `i ^ j` over the erased `j` other than `i`, and multiplying through `GF_MODULUS`
-/// minus that number divides by it. The decoders pass both to the engine as logarithms, where
-/// `0` and `GF_MODULUS` both name one. Same erased positions as `convolve_sums_logarithms`.
+/// (Safety.) Multiplying through the number that `convolve` leaves at position `i` multiplies by
+/// the product of `i ^ j` over the erased `j` other than `i`, and multiplying through `GF_MODULUS`
+/// minus that number divides by it. The decoders pass both to the engine as logarithms, where `0`
+/// and `GF_MODULUS` both name one. Same erased positions as `convolve_sums_logarithms`.
 pub fn locator_multiplies(
     erased: Vec<bool>,
     truncated_size: usize,
@@ -262,7 +263,7 @@ pub fn locator_multiplies(
     }
 }
 
-/// The FFT evaluates: its input block holds the coefficients of a polynomial in the novel
+/// (Safety.) The FFT evaluates: its input block holds the coefficients of a polynomial in the novel
 /// basis, and output `t` below `truncated_size` is the value of that polynomial at the point
 /// `skew_delta + t`. Stated for the schedule of the `Scalar` engine on one element per shard.
 pub fn fft_evaluates_novel_basis(
@@ -290,8 +291,8 @@ pub fn fft_evaluates_novel_basis(
     }
 }
 
-/// The IFFT interpolates: if the inputs from `truncated_size` on are zero, its output block
-/// holds the coefficients of a polynomial in the novel basis whose value at the point
+/// (Safety.) The IFFT interpolates: if the inputs from `truncated_size` on are zero, its output
+/// block holds the coefficients of a polynomial in the novel basis whose value at the point
 /// `skew_delta + t` is input `t`, for every `t` of the block. Stated for the schedule of the
 /// `Scalar` engine on one element per shard.
 pub fn ifft_interpolates_novel_basis(
@@ -321,11 +322,11 @@ pub fn ifft_interpolates_novel_basis(
     }
 }
 
-/// The formal derivative schedule works coefficient by coefficient: on `data.len()` shards of
-/// one element each, up to `GF_ORDER`, production's `formal_derivative` leaves in shard `k`
-/// the element `k` of `data` plus the elements `k + 2^b` over the clear bits `b` of `k` with
-/// `k + 2^b` below `data.len()`. These are the coefficients of the polynomial plus its
-/// derivative, which is the derivative wherever the polynomial vanishes.
+/// (Safety.) The formal derivative schedule works coefficient by coefficient: on `data.len()`
+/// shards of one element each, up to `GF_ORDER`, production's `formal_derivative` leaves in shard
+/// `k` the element `k` of `data` plus the elements `k + 2^b` over the clear bits `b` of `k` with `k
+/// + 2^b` below `data.len()`. These are the coefficients of the polynomial plus its derivative,
+/// which is the derivative wherever the polynomial vanishes.
 pub fn formal_derivative_is_coefficientwise(data: Vec<GfElement>, k: usize) -> bool {
     if data.len() > GF_ORDER || k >= data.len() {
         true
@@ -342,13 +343,13 @@ pub fn formal_derivative_is_coefficientwise(data: Vec<GfElement>, k: usize) -> b
     }
 }
 
-/// The high-rate encoder evaluates the codeword polynomial. `work` is the encoder's work
-/// buffer: the originals at `0..original_count`, then anything up to a multiple of
-/// `chunk_size`. For every polynomial of degree below `size - chunk_size`, given by its
-/// `coefficients` in the novel basis, whose value at the point `chunk_size + j` is original `j`
-/// and which is zero at the points from `chunk_size + original_count` up to `size`:
-/// production's `encode_high` leaves in shard `i` below `recovery_count` the value of that
-/// polynomial at the point `i`. Stated on one element per shard.
+/// (Safety.) The high-rate encoder evaluates the codeword polynomial. `work` is the encoder's work
+/// buffer: the originals at `0..original_count`, then anything up to a multiple of `chunk_size`.
+/// For every polynomial of degree below `size - chunk_size`, given by its `coefficients` in the
+/// novel basis, whose value at the point `chunk_size + j` is original `j` and which is zero at the
+/// points from `chunk_size + original_count` up to `size`: production's `encode_high` leaves in
+/// shard `i` below `recovery_count` the value of that polynomial at the point `i`. Stated on one
+/// element per shard.
 pub fn encode_high_evaluates_codeword_polynomial(
     work: Vec<GfElement>,
     original_count: usize,
@@ -393,9 +394,9 @@ pub fn encode_high_evaluates_codeword_polynomial(
     }
 }
 
-/// The high-rate encoder is linear: recovery element `i` of the XOR of two work buffers is the
-/// XOR of their recovery elements `i`. Each buffer holds its originals at `0..original_count`,
-/// then anything up to a multiple of `chunk_size`.
+/// (Safety.) The high-rate encoder is linear: recovery element `i` of the XOR of two work buffers
+/// is the XOR of their recovery elements `i`. Each buffer holds its originals at
+/// `0..original_count`, then anything up to a multiple of `chunk_size`.
 pub fn encode_high_is_linear(
     a: Vec<GfElement>,
     b: Vec<GfElement>,
@@ -445,8 +446,8 @@ pub fn encode_high_is_linear(
     }
 }
 
-/// The high-rate decoder restores every erased shard from any `original_count` shards of a
-/// codeword.
+/// (Safety.) The high-rate decoder restores every erased shard from any `original_count` shards of
+/// a codeword.
 ///
 /// `work` is the encoder's work buffer as in `encode_high_evaluates_codeword_polynomial`, and
 /// the codeword is its originals with the recovery elements that production's `encode_high`
@@ -548,13 +549,13 @@ pub fn decode_high_restores_erasures(
     }
 }
 
-/// The low-rate encoder evaluates the codeword polynomial. `work` is the encoder's work
-/// buffer: the originals at `0..original_count`, then anything up to a multiple of
-/// `chunk_size`. For every polynomial of degree below `chunk_size`, given by its `coefficients`
-/// in the novel basis, whose value at the point `j` is original `j` and which is zero at the
-/// points from `original_count` up to `chunk_size`: production's `encode_low` leaves in shard
-/// `i` below `recovery_count` the value of that polynomial at the point `chunk_size + i`.
-/// Stated on one element per shard.
+/// (Safety.) The low-rate encoder evaluates the codeword polynomial. `work` is the encoder's work
+/// buffer: the originals at `0..original_count`, then anything up to a multiple of `chunk_size`.
+/// For every polynomial of degree below `chunk_size`, given by its `coefficients` in the novel
+/// basis, whose value at the point `j` is original `j` and which is zero at the points from
+/// `original_count` up to `chunk_size`: production's `encode_low` leaves in shard `i` below
+/// `recovery_count` the value of that polynomial at the point `chunk_size + i`. Stated on one
+/// element per shard.
 pub fn encode_low_evaluates_codeword_polynomial(
     work: Vec<GfElement>,
     original_count: usize,
@@ -596,8 +597,8 @@ pub fn encode_low_evaluates_codeword_polynomial(
     }
 }
 
-/// The low-rate encoder is linear: recovery element `i` of the XOR of two work buffers is the
-/// XOR of their recovery elements `i`. Each buffer holds its originals at `0..original_count`,
+/// (Safety.) The low-rate encoder is linear: recovery element `i` of the XOR of two work buffers is
+/// the XOR of their recovery elements `i`. Each buffer holds its originals at `0..original_count`,
 /// then anything up to a multiple of `chunk_size`.
 pub fn encode_low_is_linear(
     a: Vec<GfElement>,
@@ -648,7 +649,7 @@ pub fn encode_low_is_linear(
     }
 }
 
-/// The low-rate decoder restores every erased shard from any `original_count` shards of a
+/// (Safety.) The low-rate decoder restores every erased shard from any `original_count` shards of a
 /// codeword.
 ///
 /// `work` is the encoder's work buffer as in `encode_low_evaluates_codeword_polynomial`, and
