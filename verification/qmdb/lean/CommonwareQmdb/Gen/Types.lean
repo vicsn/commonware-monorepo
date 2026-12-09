@@ -21,6 +21,20 @@ set_option maxRecDepth 2048
 
 namespace commonware_verification_qmdb
 
+/-- Trait declaration: [commonware_verification_qmdb::formal_hash::Hash]
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 8:0-14:1
+    Visibility: public -/
+structure formal_hash.Hash (Self : Type _) (I : Type _) (Self_Digest : Type _)
+  where
+  hash : Self → I → RustM Self_Digest
+
+/-- [commonware_verification_qmdb::formal_hash::Collision]
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 17:0-22:1
+    Visibility: public -/
+structure formal_hash.Collision (I : Type _) where
+  a : I
+  b : I
+
 /-- Trait declaration: [commonware_verification_qmdb::chain::IndexEntry]
     Source: 'src/../../../storage/src/index/chain.rs', lines 19:0-34:1
     Visibility: public -/
@@ -86,25 +100,81 @@ structure chain.Values (K : Type _) (V : Type _) (O : Type _) where
   rest : Option (Slice V)
   left : Std.Usize
 
-/-- [commonware_verification_qmdb::index_formal::harness::Chains]
-    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 30:0-32:1 -/
-structure index_formal.harness.Chains where
+/-- [commonware_verification_qmdb::index_formal::claims::inputs::Chain]
+    Source: 'src/../../../storage/src/index/formal/claims/inputs.rs', lines 9:0-14:1
+    Visibility: public -/
+structure index_formal.claims.inputs.Chain where
+  head : Std.U64
+  chain : alloc.vec.Vec Std.U64
+
+/-- [commonware_verification_qmdb::index_formal::claims::inputs::UpdateReplaces]
+    Source: 'src/../../../storage/src/index/formal/claims/inputs.rs', lines 19:0-26:1
+    Visibility: public -/
+structure index_formal.claims.inputs.UpdateReplaces where
+  chain : index_formal.claims.inputs.Chain
+  steps : Std.Usize
+  new : Std.U64
+
+/-- [commonware_verification_qmdb::index_formal::claims::inputs::InsertAppends]
+    Source: 'src/../../../storage/src/index/formal/claims/inputs.rs', lines 31:0-36:1
+    Visibility: public -/
+structure index_formal.claims.inputs.InsertAppends where
+  chain : index_formal.claims.inputs.Chain
+  new : Std.U64
+
+/-- [commonware_verification_qmdb::index_formal::environment::harness::Chains]
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 31:0-33:1 -/
+structure index_formal.environment.harness.Chains where
   chain : Option (alloc.vec.Vec Std.U64)
 
-/-- [commonware_verification_qmdb::index_formal::harness::Uncounted]
-    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 59:0-59:28 -/
+/-- [commonware_verification_qmdb::index_formal::environment::harness::Uncounted]
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 60:0-60:28 -/
 @[reducible]
-def index_formal.harness.Uncounted := Unit
+def index_formal.environment.harness.Uncounted := Unit
 
-/-- [commonware_verification_qmdb::index_formal::harness::Slot]
-    Source: 'src/../../../storage/src/index/formal/harness.rs', lines 9:0-11:1 -/
-structure index_formal.harness.Slot where
+/-- [commonware_verification_qmdb::index_formal::environment::harness::Slot]
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 10:0-12:1 -/
+structure index_formal.environment.harness.Slot where
   value : Std.U64
 
-/-- [commonware_verification_qmdb::ordered::formal::harness::Bytes]
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/harness.rs', lines 9:0-9:44 -/
+/-- [commonware_verification_qmdb::ordered::formal::environment::harness::Key]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/environment/harness.rs', lines 12:0-12:28
+    Visibility: public -/
 @[reducible]
-def ordered.formal.harness.Bytes := alloc.vec.Vec Std.U8
+def ordered.formal.environment.harness.Key := alloc.vec.Vec Std.U8
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::inputs::Ordered]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims/inputs.rs', lines 9:0-14:1
+    Visibility: public -/
+structure ordered.formal.claims.inputs.Ordered where
+  keys : alloc.vec.Vec ordered.formal.environment.harness.Key
+  nexts : alloc.vec.Vec ordered.formal.environment.harness.Key
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::inputs::ExclusionSound]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims/inputs.rs', lines 19:0-26:1
+    Visibility: public -/
+structure ordered.formal.claims.inputs.ExclusionSound where
+  state : ordered.formal.claims.inputs.Ordered
+  i : Std.Usize
+  query : ordered.formal.environment.harness.Key
+
+/-- [commonware_verification_qmdb::ordered::formal::claims::inputs::ExclusionComplete]
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims/inputs.rs', lines 31:0-36:1
+    Visibility: public -/
+structure ordered.formal.claims.inputs.ExclusionComplete where
+  state : ordered.formal.claims.inputs.Ordered
+  query : ordered.formal.environment.harness.Key
+
+/-- [commonware_verification_qmdb::formal::claims::inputs::WalkKeepsFloor]
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims/inputs.rs', lines 9:0-22:1
+    Visibility: public -/
+structure formal.claims.inputs.WalkKeepsFloor where
+  floor : Std.U64
+  tip : Std.U64
+  entries : Std.Usize
+  skips : Std.U64
+  active : alloc.vec.Vec Std.U64
+  stop : Std.Usize
 
 /-- [commonware_verification_qmdb::walk::Walk]
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 9:0-18:1 -/

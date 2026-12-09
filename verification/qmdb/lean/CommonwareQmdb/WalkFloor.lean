@@ -4,7 +4,7 @@ public import CommonwareQmdb.Walk
 
 /-! # The floor invariant
 
-Proves `walk_keeps_floor` of `floor/formal/claims.rs`: the driver `drive` of `floor/formal/harness.rs`
+Proves `walk_keeps_floor` of `floor/formal/claims.rs`: the driver `drive` of `floor/formal/environment/harness.rs`
 keeps the floor in `floor..=tip`, at most at the walk's end and at or below every active update it did
 not decide. The proof is an induction over the driver's loop, using the specifications of the walk's
 methods in `Walk.lean`. Checked; nothing here is trusted.
@@ -131,17 +131,17 @@ theorem atLeast_of_first {l : List Std.U64} (hasc : Asc l 0) {d b : Nat} (hd : d
 theorem u64_le_max (x : Std.U64) : x.val ≤ U64.max := by scalar_tac
 
 theorem drive_loop_stop (active : Slice Std.U64) (stop : Std.Usize) (w : walk.Walk)
-    (d : Std.Usize) : formal.harness.drive_loop active stop w d false = ok (w, d) := by
-  rw [formal.harness.drive_loop]; simp
+    (d : Std.Usize) : formal.environment.harness.drive_loop active stop w d false = ok (w, d) := by
+  rw [formal.environment.harness.drive_loop]; simp
 
 theorem drive_loop_spec (active : Slice Std.U64) (stop : Std.Usize) (f0 tip : Std.U64)
     (hasc : Asc active.val 0) (w : walk.Walk) (decided : Std.Usize) (running : Bool)
     (h1 : f0.val ≤ w.floor.val) (h2 : w.floor.val ≤ w.«end».val) (h3 : w.«end».val ≤ tip.val)
     (h4 : decided.val ≤ active.val.length) (h5 : AtLeast active.val decided.val w.floor.val) :
-    formal.harness.drive_loop active stop w decided running ⦃ r =>
+    formal.environment.harness.drive_loop active stop w decided running ⦃ r =>
       f0.val ≤ r.1.floor.val ∧ r.1.floor.val ≤ r.1.«end».val ∧ r.1.«end».val ≤ tip.val ∧
       r.2.val ≤ active.val.length ∧ AtLeast active.val r.2.val r.1.floor.val ⦄ := by
-  rw [formal.harness.drive_loop]
+  rw [formal.environment.harness.drive_loop]
   simp only [drive_loop_stop]
   split
   · subst ‹running = true›
@@ -213,10 +213,12 @@ theorem drive_loop_spec (active : Slice Std.U64) (stop : Std.Usize) (f0 tip : St
 termination_by (if running then active.val.length - decided.val + 1 else 0)
 decreasing_by all_goals (simp only [‹running = true›, ↓reduceIte]; have := d4; simp at this; omega)
 
-theorem walk_keeps_floor_true (floor tip : Std.U64) (entries : Std.Usize) (skips : Std.U64)
-    (active : Slice Std.U64) (stop : Std.Usize) :
-    claims.walk_keeps_floor floor tip entries skips active stop ⦃ r => r = true ⦄ := by
+theorem walk_keeps_floor_true (input : claims.inputs.WalkKeepsFloor) :
+    claims.walk_keeps_floor input ⦃ r => r = true ⦄ := by
+  obtain ⟨floor, tip, entries, skips, active, stop⟩ := input
   unfold claims.walk_keeps_floor
+  dsimp only
+  generalize alloc.vec.Vec.deref active = active
   split
   · simp
   · step as ⟨b, hb⟩
@@ -226,7 +228,7 @@ theorem walk_keeps_floor_true (floor tip : Std.U64) (entries : Std.Usize) (skips
       · have hasc := hb.mp ‹_›
         have hal := hb1.mp ‹_›
         have hft : floor.val ≤ tip.val := (UScalar.le_equiv _ _).1 (not_lt.mp ‹¬floor > tip›)
-        unfold formal.harness.drive
+        unfold formal.environment.harness.drive
         step with walk_new_spec floor tip entries skips (not_lt.mp ‹¬floor > tip›) as
           ⟨walk1, n1, n2, n3, n4, n5⟩
         have hf1 : walk1.floor.val = floor.val := by rw [n1]

@@ -1,8 +1,9 @@
-//! Runs production's `Cursor` and `Values` on one chain for the claims in [`super::claims`]: maps
-//! that hold one translated key's chain, and the loops that drive the cursor and iterator. The
-//! claims hold for every chain and every number of steps, so this needs little review.
+//! Runs production's `Cursor` and `Values` on one chain for the claims in
+//! [`super::super::claims`]: maps that hold one translated key's chain, and the loops that drive
+//! the cursor and iterator. The claims hold for every chain and every number of steps, so this
+//! needs little review.
 
-use super::super::chain::{Cursor, IndexEntry, OverflowMap, Tally, Values};
+use super::super::super::chain::{Cursor, IndexEntry, OverflowMap, Tally, Values};
 use alloc::vec::Vec;
 
 /// An index entry that owns its inline value, for one translated key.

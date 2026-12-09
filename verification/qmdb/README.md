@@ -23,26 +23,38 @@ The files under proof have no dependencies, so this crate compiles them unchange
   [`current/ordered/successor.rs`](../../storage/src/qmdb/current/ordered/successor.rs) hold
   `excludes` and `next_index`.
 
-Three formal modules state the claims. None has a `model.rs`:
+Three formal modules state the claims, each with the files below. None has an adversary
+(`attacker.rs`), a model (`environment/model.rs`) or a search (`environment/extract.rs`): the
+claims compare production with production or with terms stated in `claims/terms.rs`.
 
 - [`floor/formal.rs`](../../storage/src/qmdb/floor/formal.rs) lists the rules a driver of the walk
-  follows. Read in full, with [`claims.rs`](../../storage/src/qmdb/floor/formal/claims.rs). Its
-  [`harness.rs`](../../storage/src/qmdb/floor/formal/harness.rs) is the driver `drive`, which
-  calls `new`, `reach`, `decide` and `exhaust` as `any`'s batch does; it needs little review
-  because the claim holds for every list of active updates and every stop point.
-- [`index/formal.rs`](../../storage/src/index/formal.rs) and its
-  [`claims.rs`](../../storage/src/index/formal/claims.rs): read in full. Its
-  [`harness.rs`](../../storage/src/index/formal/harness.rs) holds one chain in the maps `Slot` and
-  `Chains` and loops the cursor and iterator over it; it needs little review.
-- [`current/ordered/formal.rs`](../../storage/src/qmdb/current/ordered/formal.rs) and its
-  [`claims.rs`](../../storage/src/qmdb/current/ordered/formal/claims.rs), whose `terms` define an
-  active key and a linked set of updates: read in full. Its
-  [`harness.rs`](../../storage/src/qmdb/current/ordered/formal/harness.rs) holds keys as byte
-  strings in byte-lexicographic order, as production's keys are, and runs `excludes` on them;
-  review that the order is the byte order.
+  follows. Read in full, with [`claims.rs`](../../storage/src/qmdb/floor/formal/claims.rs), its
+  input [`claims/inputs.rs`](../../storage/src/qmdb/floor/formal/claims/inputs.rs) and its terms
+  [`claims/terms.rs`](../../storage/src/qmdb/floor/formal/claims/terms.rs).
+  [`environment/harness.rs`](../../storage/src/qmdb/floor/formal/environment/harness.rs) is the
+  driver `drive`, which calls `new`, `reach`, `decide` and `exhaust` as `any`'s batch does;
+  it needs little review because the claim holds for every list of active updates and every stop
+  point.
+- [`index/formal.rs`](../../storage/src/index/formal.rs),
+  [`claims.rs`](../../storage/src/index/formal/claims.rs),
+  [`claims/inputs.rs`](../../storage/src/index/formal/claims/inputs.rs) and
+  [`claims/terms.rs`](../../storage/src/index/formal/claims/terms.rs): read in full.
+  [`environment/harness.rs`](../../storage/src/index/formal/environment/harness.rs) holds one
+  chain in the maps `Slot` and `Chains` and loops the cursor and iterator over it; it needs
+  little review.
+- [`current/ordered/formal.rs`](../../storage/src/qmdb/current/ordered/formal.rs),
+  [`claims.rs`](../../storage/src/qmdb/current/ordered/formal/claims.rs),
+  [`claims/inputs.rs`](../../storage/src/qmdb/current/ordered/formal/claims/inputs.rs) and
+  [`claims/terms.rs`](../../storage/src/qmdb/current/ordered/formal/claims/terms.rs), which
+  defines an active key and a linked set of updates: read in full.
+  [`environment/harness.rs`](../../storage/src/qmdb/current/ordered/formal/environment/harness.rs)
+  holds keys (`Key`) as byte strings in byte-lexicographic order, as production's keys are, and
+  runs `excludes` on them; review that the order is the byte order.
 
-Unit tests in `floor.rs`, `index/formal.rs` and `current/ordered/formal.rs` run the claims on
-every small input. [`lean/CommonwareQmdb/Gen/FunsExternal.lean`](lean/CommonwareQmdb/Gen/FunsExternal.lean)
+Each module's `fuzz.rs` (feature `fuzzing`) runs its claims on fuzzed inputs, and on the honest
+inputs it builds from them (a walk whose hypotheses hold, a linked database), for the fuzz target
+[`qmdb_formal`](../../storage/fuzz/fuzz_targets/qmdb_formal.rs). Each module's `tests.rs` runs
+its claims on every small input. [`lean/CommonwareQmdb/Gen/FunsExternal.lean`](lean/CommonwareQmdb/Gen/FunsExternal.lean)
 is handwritten and trusted, like the Aeneas library's models: see
 [The chain of a translated key](#the-chain-of-a-translated-key).
 
@@ -114,7 +126,7 @@ verified exclusion proof implies absence.
 verification/qmdb/check.sh   # fuzzing, reproducible extraction, Lean proofs
 ```
 
-Before `prove.sh`, `check.sh` runs the fuzz targets `qmdb_any_unordered_operations` and
-`qmdb_any_ordered_operations` for `FUZZ_SECONDS` each (default 60). `FAST=1
+Before `prove.sh`, `check.sh` runs the fuzz targets `qmdb_any_unordered_operations`,
+`qmdb_any_ordered_operations` and `qmdb_formal` for `FUZZ_SECONDS` each (default 60). `FAST=1
 verification/qmdb/check.sh CommonwareQmdb.Walk` skips the fuzzing and builds only the named Lean
 targets.

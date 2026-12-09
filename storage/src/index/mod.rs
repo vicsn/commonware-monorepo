@@ -17,8 +17,8 @@ use crate::translator::Translator;
 use commonware_runtime::Metrics;
 
 mod chain;
-#[cfg(test)]
-mod formal;
+#[cfg(any(test, feature = "fuzzing"))]
+pub mod formal;
 mod storage;
 
 pub mod immutable;

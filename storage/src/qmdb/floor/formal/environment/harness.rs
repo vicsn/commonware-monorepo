@@ -1,14 +1,14 @@
-//! Drives production's [`Walk`] as a batch does, for the claim in [`super::claims`]. The claim
-//! holds for every list of active updates and every stop point, so this needs little review.
+//! Drives production's [`Walk`] as a batch does, for the claim in [`super::super::claims`]. The
+//! claim holds for every list of active updates and every stop point, so this needs little review.
 
-use super::super::Walk;
+use super::super::super::Walk;
 
 /// The walk and the number of active updates it decided after a driver ran it over `active`, the
 /// locations of the active updates in ascending order, as `any`'s batch does: reach each in
 /// turn while entries remain, stop when a policy stops at the update with index `stop` or when
 /// `reach` returns `false`, decide the rest, and exhaust the walk when no active update remains
 /// below its end.
-pub(crate) fn drive(
+pub(crate) const fn drive(
     floor: u64,
     tip: u64,
     entries: usize,

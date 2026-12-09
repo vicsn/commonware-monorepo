@@ -17,19 +17,21 @@ set_option linter.dupNamespace false
 set_option linter.unusedTactic false
 
 namespace commonware_verification_qmdb.index_formal
-open claims.terms harness
+open claims.terms environment.harness
 attribute [local step] vec_clone_spec visit_spec chains_spec values_spec
 
-theorem chain_visits_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) :
-    claims.chain_visits head chain ⦃ r => r = true ⦄ := by
+theorem chain_visits_true (input : claims.inputs.Chain) :
+    claims.chain_visits input ⦃ r => r = true ⦄ := by
+  obtain ⟨head, chain⟩ := input
   unfold claims.chain_visits
+  dsimp only
   step with too_long_spec
   split
   · simp
   rename_i h
   have hf : chain.val.length + 2 ≤ Usize.max := by
-    have : r = false := by simpa using h
-    simpa [deref_val] using r_post this
+    have : b = false := by simpa using h
+    simpa [deref_val] using b_post this
   step with vec_clone_spec as ⟨cl, cl_post⟩
   step with chains_spec as ⟨c0, c0_post⟩
   step with values_spec as ⟨expected, expected_post0⟩
@@ -47,19 +49,20 @@ theorem chain_visits_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) :
   rw [hix]
   simp only [bind_tc_eq, bind_ok, ite_true]
   apply same_values_spec
-  simp [deref_val, walked_post, back1_post, back_post, expected_post]
+  simp [deref_val, walked_post, back1_post, back_post, expected_post, cl_post]
 
-theorem update_replaces_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (steps : Std.Usize)
-    (new : Std.U64) :
-    claims.update_replaces head chain steps new ⦃ r => r = true ⦄ := by
+theorem update_replaces_true (input : claims.inputs.UpdateReplaces) :
+    claims.update_replaces input ⦃ r => r = true ⦄ := by
+  obtain ⟨⟨head, chain⟩, steps, new⟩ := input
   unfold claims.update_replaces
+  dsimp only
   step with too_long_spec
   split
   · simp
   rename_i h
   have hf : chain.val.length + 2 ≤ Usize.max := by
-    have : r = false := by simpa using h
-    simpa [deref_val] using r_post this
+    have : b = false := by simpa using h
+    simpa [deref_val] using b_post this
   split
   · simp
   rename_i h0
@@ -85,18 +88,20 @@ theorem update_replaces_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (s
     scalar_tac
   apply same_values_spec
   try simp only [deref_val] at expected_post
-  simp [v_post, heq, back_post, expected_post, i2_post]
+  simp [v_post, heq, back_post, expected_post, i2_post, cl_post]
 
-theorem insert_appends_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (new : Std.U64) :
-    claims.insert_appends head chain new ⦃ r => r = true ⦄ := by
+theorem insert_appends_true (input : claims.inputs.InsertAppends) :
+    claims.insert_appends input ⦃ r => r = true ⦄ := by
+  obtain ⟨⟨head, chain⟩, new⟩ := input
   unfold claims.insert_appends
+  dsimp only
   step with too_long_spec
   split
   · simp
   rename_i h
   have hf : chain.val.length + 2 ≤ Usize.max := by
-    have : r = false := by simpa using h
-    simpa [deref_val] using r_post this
+    have : b = false := by simpa using h
+    simpa [deref_val] using b_post this
   step with vec_clone_spec as ⟨cl, cl_post⟩
   step with chains_spec as ⟨c0, c0_post⟩
   step with values_spec as ⟨expected, expected_post0⟩
@@ -108,7 +113,7 @@ theorem insert_appends_true (head : Std.U64) (chain : alloc.vec.Vec Std.U64) (ne
   subst ho
   step with values_spec as ⟨v, v_post⟩
   apply same_values_spec
-  simp [deref_val, v_post, hov, expected1_post, expected_post, orderM]
+  simp [deref_val, v_post, hov, expected1_post, expected_post, orderM, cl_post]
 
 end commonware_verification_qmdb.index_formal
 

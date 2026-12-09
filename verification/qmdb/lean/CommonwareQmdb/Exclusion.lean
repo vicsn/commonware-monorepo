@@ -22,7 +22,8 @@ open Aeneas Aeneas.Std Result
 set_option linter.dupNamespace false
 
 namespace commonware_verification_qmdb.ordered.formal
-open claims.terms harness
+open claims.terms environment.harness
+open commonware_verification_qmdb.formal_hash (bytes_eq bytes_eq_loop)
 
 open commonware_verification_qmdb.formal (spansA IsSucc count_spans)
 
@@ -117,33 +118,33 @@ decreasing_by all_goals scalar_decr_tac
   step*
   simpa using r_post
 
-@[step] theorem Bytes.eq.spec (a b : Bytes) :
-    Bytes.Insts.CoreCmpPartialEqBytes.eq a b ⦃ r => (r = true ↔ a.val = b.val) ⦄ := by
-  unfold Bytes.Insts.CoreCmpPartialEqBytes.eq
+@[step] theorem Key.eq.spec (a b : Key) :
+    Key.Insts.CoreCmpPartialEqKey.eq a b ⦃ r => (r = true ↔ a.val = b.val) ⦄ := by
+  unfold Key.Insts.CoreCmpPartialEqKey.eq
   step*
   simpa using r_post
 
-@[step] theorem Bytes.lt.spec (a b : Bytes) :
-    Bytes.Insts.CoreCmpPartialOrdBytes.lt a b ⦃ r => (r = true ↔ toN a.val < toN b.val) ⦄ := by
-  unfold Bytes.Insts.CoreCmpPartialOrdBytes.lt
+@[step] theorem Key.lt.spec (a b : Key) :
+    Key.Insts.CoreCmpPartialOrdKey.lt a b ⦃ r => (r = true ↔ toN a.val < toN b.val) ⦄ := by
+  unfold Key.Insts.CoreCmpPartialOrdKey.lt
   step*
   simpa using r_post
 
 /-- Key `j` of `u`, as naturals. -/
-def kN (u : List Bytes) (j : Nat) : List Nat := toN ((u[j]?.map (·.val)).getD [])
+def kN (u : List Key) (j : Nat) : List Nat := toN ((u[j]?.map (·.val)).getD [])
 
-theorem kN_eq (u : List Bytes) (j : Nat) (h : j < u.length) : kN u j = toN u[j].val := by
+theorem kN_eq (u : List Key) (j : Nat) (h : j < u.length) : kN u j = toN u[j].val := by
   simp [kN, List.getElem?_eq_getElem h]
 
-@[step] theorem excludes.spec (k n q : Bytes) :
-    ordered.exclusion.excludes Bytes.Insts.CoreCmpPartialOrdBytes k n q ⦃ r =>
+@[step] theorem excludes.spec (k n q : Key) :
+    ordered.exclusion.excludes Key.Insts.CoreCmpPartialOrdKey k n q ⦃ r =>
       r = decide (toN q.val ≠ toN k.val ∧ spansA (toN k.val) (toN n.val) (toN q.val)) ⦄ := by
   unfold ordered.exclusion.excludes core.cmp.impls.PartialEqShared.eq
     core.cmp.impls.PartialOrdShared.lt
-  have e1 : Bytes.Insts.CoreCmpPartialOrdBytes.partialEqInst.eq =
-      Bytes.Insts.CoreCmpPartialEqBytes.eq := rfl
-  have e2 : core.cmp.PartialOrd.lt Bytes.Insts.CoreCmpPartialOrdBytes =
-      Bytes.Insts.CoreCmpPartialOrdBytes.lt := rfl
+  have e1 : Key.Insts.CoreCmpPartialOrdKey.partialEqInst.eq =
+      Key.Insts.CoreCmpPartialEqKey.eq := rfl
+  have e2 : core.cmp.PartialOrd.lt Key.Insts.CoreCmpPartialOrdKey =
+      Key.Insts.CoreCmpPartialOrdKey.lt := rfl
   rw [e1, e2]
   step
   split
@@ -157,26 +158,26 @@ theorem kN_eq (u : List Bytes) (j : Nat) (h : j < u.length) : kN u j = toN u[j].
     cases b1 <;> cases b2 <;> cases before_end <;> simp_all
 
 /-- Whether update `j` excludes `q`. -/
-def exclB (ks ns : List Bytes) (j : Nat) (q : List Nat) : Bool :=
+def exclB (ks ns : List Key) (j : Nat) (q : List Nat) : Bool :=
   decide (q ≠ kN ks j ∧ spansA (kN ks j) (kN ns j) q)
 
-@[step] theorem excluded_by.spec (ks ns : Slice Bytes) (i : Std.Usize) (q : Bytes)
+@[step] theorem excluded_by.spec (ks ns : Slice Key) (i : Std.Usize) (q : Key)
     (h : i.val < ks.length) (h' : i.val < ns.length) :
     excluded_by ks ns i q ⦃ r => r = exclB ks.val ns.val i.val (toN q.val) ⦄ := by
   unfold excluded_by
   step*
-  rw [r_post, exclB, kN_eq _ _ h, kN_eq _ _ h', b_post, b1_post]
+  rw [r_post, exclB, kN_eq _ _ h, kN_eq _ _ h', k_post, k1_post]
 
 /-- The keys are strictly ascending. -/
-def Asc (u : List Bytes) : Prop := ∀ a b, a < b → b < u.length → kN u a < kN u b
+def Asc (u : List Key) : Prop := ∀ a b, a < b → b < u.length → kN u a < kN u b
 
-theorem asc_le {u : List Bytes} (ha : Asc u) {a b : Nat} (h : a ≤ b) (hb : b < u.length) :
+theorem asc_le {u : List Key} (ha : Asc u) {a b : Nat} (h : a ≤ b) (hb : b < u.length) :
     kN u a ≤ kN u b := by
   rcases Nat.lt_or_eq_of_le h with h | h
   · exact le_of_lt (ha a b h hb)
   · rw [h]
 
-@[step] theorem ascending_loop.spec (u : Slice Bytes) (i : Std.Usize) (hi : 1 ≤ i.val) :
+@[step] theorem ascending_loop.spec (u : Slice Key) (i : Std.Usize) (hi : 1 ≤ i.val) :
     claims.terms.ascending_loop u i ⦃ r => r = true →
       ∀ j, i.val ≤ j → j < u.length → kN u.val (j - 1) < kN u.val j ⦄ := by
   unfold claims.terms.ascending_loop
@@ -187,13 +188,13 @@ theorem asc_le {u : List Bytes} (ha : Asc u) {a b : Nat} (h : a ≤ b) (hb : b <
     have hlt : i.val < u.val.length := by scalar_tac
     have e : i.val - 1 = i2.val := by scalar_tac
     have hlt2 : i2.val < u.val.length := by omega
-    rw [e, kN_eq _ _ hlt2, kN_eq _ _ hlt, ← b_post, ← b1_post]
-    simpa using b2_post.1 ‹_›
+    rw [e, kN_eq _ _ hlt2, kN_eq _ _ hlt, ← k_post, ← k1_post]
+    simpa using b_post.1 ‹_›
   · exact r_post r_post1 j (by omega) j_post1
 termination_by u.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem ascending.spec (u : Slice Bytes) :
+@[step] theorem ascending.spec (u : Slice Key) :
     claims.terms.ascending u ⦃ r => r = true → Asc u.val ⦄ := by
   unfold claims.terms.ascending
   step*
@@ -208,16 +209,16 @@ decreasing_by all_goals scalar_decr_tac
     · exact lt_trans (ih h (by omega)) h1
     · rw [h]; exact h1
 
-@[step] theorem next_index_loop.spec (u : Slice Bytes) (key : Bytes) (lo hi : Std.Usize)
+@[step] theorem next_index_loop.spec (u : Slice Key) (key : Key) (lo hi : Std.Usize)
     (hasc : Asc u.val) (hlh : lo.val ≤ hi.val) (hh : hi.val ≤ u.length)
     (hlo : ∀ j, j < lo.val → ¬ toN key.val < kN u.val j)
     (hhi : ∀ j, hi.val ≤ j → j < u.length → toN key.val < kN u.val j) :
-    ordered.successor.next_index_loop Bytes.Insts.CoreCmpPartialOrdBytes key u lo hi ⦃ r =>
+    ordered.successor.next_index_loop Key.Insts.CoreCmpPartialOrdKey key u lo hi ⦃ r =>
       r.val ≤ u.length ∧ (∀ j, j < r.val → ¬ toN key.val < kN u.val j) ∧
         (∀ j, r.val ≤ j → j < u.length → toN key.val < kN u.val j) ⦄ := by
   unfold ordered.successor.next_index_loop
-  have e2 : core.cmp.PartialOrd.lt Bytes.Insts.CoreCmpPartialOrdBytes =
-      Bytes.Insts.CoreCmpPartialOrdBytes.lt := rfl
+  have e2 : core.cmp.PartialOrd.lt Key.Insts.CoreCmpPartialOrdKey =
+      Key.Insts.CoreCmpPartialOrdKey.lt := rfl
   step*
   · intro j hj hj'
     have hm : mid.val < u.val.length := by scalar_tac
@@ -238,9 +239,9 @@ decreasing_by all_goals scalar_decr_tac
 termination_by hi.val - lo.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem next_index.spec (u : Slice Bytes) (key : Bytes) (hasc : Asc u.val)
+@[step] theorem next_index.spec (u : Slice Key) (key : Key) (hasc : Asc u.val)
     (hne : 0 < u.length) :
-    ordered.successor.next_index Bytes.Insts.CoreCmpPartialOrdBytes key u ⦃ r =>
+    ordered.successor.next_index Key.Insts.CoreCmpPartialOrdKey key u ⦃ r =>
       r.val < u.length ∧
         IsSucc (List.range u.length) (kN u.val) (toN key.val) (kN u.val r.val) ⦄ := by
   unfold ordered.successor.next_index
@@ -260,7 +261,7 @@ decreasing_by all_goals scalar_decr_tac
     · rw [List.mem_range] at hm
       simpa using asc_le hasc (Nat.zero_le m) hm
 
-@[step] theorem linked_loop.spec (ks ns : Slice Bytes) (i : Std.Usize) (hasc : Asc ks.val)
+@[step] theorem linked_loop.spec (ks ns : Slice Key) (i : Std.Usize) (hasc : Asc ks.val)
     (hl : ns.length = ks.length) :
     claims.terms.linked_loop ks ns i ⦃ r => r = true →
       ∀ j, i.val ≤ j → j < ks.length →
@@ -273,11 +274,11 @@ decreasing_by all_goals scalar_decr_tac
     have hi : i.val < ks.val.length := by scalar_tac
     have hi' : i.val < ns.val.length := by scalar_tac
     have hi2 : i2.val < ks.val.length := by scalar_tac
-    have hk : toN b.val = kN ks.val i.val := by rw [kN_eq _ _ hi, b_post]
+    have hk : toN k.val = kN ks.val i.val := by rw [kN_eq _ _ hi, k_post]
     have heq : kN ks.val i2.val = kN ns.val i.val := by
-      rw [kN_eq _ _ hi2, kN_eq _ _ hi', ← b1_post, ← b2_post]
-      simp only [deref_val'] at b3_post
-      rw [b3_post.1 ‹_›]
+      rw [kN_eq _ _ hi2, kN_eq _ _ hi', ← k1_post, ← k2_post]
+      simp only [deref_val'] at b_post
+      rw [b_post.1 ‹_›]
     rw [← heq, ← hk]
     exact i2_post1
   · exact r_post r_post1 j (by omega) ‹_›
@@ -285,11 +286,11 @@ termination_by ks.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
 /-- What `linked` checks. -/
-def Linked (ks ns : List Bytes) : Prop :=
+def Linked (ks ns : List Key) : Prop :=
   ns.length = ks.length ∧ Asc ks ∧
     ∀ j, j < ks.length → IsSucc (List.range ks.length) (kN ks) (kN ks j) (kN ns j)
 
-@[step] theorem linked.spec (ks ns : Slice Bytes) :
+@[step] theorem linked.spec (ks ns : Slice Key) :
     claims.terms.linked ks ns ⦃ r => r = true → Linked ks.val ns.val ⦄ := by
   unfold claims.terms.linked
   step*
@@ -299,14 +300,14 @@ def Linked (ks ns : List Bytes) : Prop :=
   have hasc := b_post ‹_›
   exact ⟨by simpa using hl, hasc, fun j hj => r_post r_post1 j (Nat.zero_le _) (by simpa using hj)⟩
 
-@[step] theorem active_loop.spec (u : Slice Bytes) (key : Bytes) (i : Std.Usize) :
+@[step] theorem active_loop.spec (u : Slice Key) (key : Key) (i : Std.Usize) :
     claims.terms.active_loop u key i ⦃ r =>
       (r = true ↔ ∃ j, i.val ≤ j ∧ j < u.length ∧ kN u.val j = toN key.val) ⦄ := by
   unfold claims.terms.active_loop
   step*
   · have hlt : i.val < u.length := by scalar_tac
     refine iff_of_true trivial ⟨i.val, le_rfl, hlt, ?_⟩
-    rw [kN_eq _ _ hlt, ← b_post]; simpa using congrArg toN (b1_post.1 ‹_›)
+    rw [kN_eq _ _ hlt, ← k_post]; simpa using congrArg toN (b_post.1 ‹_›)
   · have hlt : i.val < u.length := by scalar_tac
     rw [r_post]
     constructor
@@ -315,13 +316,13 @@ def Linked (ks ns : List Bytes) : Prop :=
       rcases Nat.lt_or_ge j (i.val + 1) with hj | hj
       · have : j = i.val := by omega
         subst this
-        exfalso; apply ‹¬b1 = true›; rw [b1_post]
-        rw [kN_eq _ _ hlt, ← b_post] at h3; simpa using toN_inj h3
+        exfalso; apply ‹¬b = true›; rw [b_post]
+        rw [kN_eq _ _ hlt, ← k_post] at h3; simpa using toN_inj h3
       · exact ⟨j, by omega, h2, h3⟩
 termination_by u.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem excluding_loop.spec (ks ns : Slice Bytes) (q : Bytes) (count i : Std.Usize)
+@[step] theorem excluding_loop.spec (ks ns : Slice Key) (q : Key) (count i : Std.Usize)
     (hl : ns.length = ks.length) (hc : count.val ≤ i.val) (hi : i.val ≤ ks.length) :
     excluding_loop ks ns q count i ⦃ r =>
       r.val = count.val + ((List.range' i.val (ks.length - i.val)).filter
@@ -357,9 +358,13 @@ theorem not_spans_key (S : List Nat) (g : Nat → List Nat) (k n : List Nat) (j 
       · simp only [not_exists, not_and] at hex
         exact absurd (h3 hex j hj) (not_le.2 hn)
 
-theorem exclusion_sound_true (keys nexts : Slice Bytes) (i : Std.Usize) (query : Bytes) :
-    claims.exclusion_sound keys nexts i query ⦃ r => r = true ⦄ := by
+theorem exclusion_sound_true (input : claims.inputs.ExclusionSound) :
+    claims.exclusion_sound input ⦃ r => r = true ⦄ := by
+  obtain ⟨⟨keys, nexts⟩, i, query⟩ := input
   unfold claims.exclusion_sound
+  dsimp only
+  generalize alloc.vec.Vec.deref keys = keys
+  generalize alloc.vec.Vec.deref nexts = nexts
   step*
   have hi : i.val < keys.length := by scalar_tac
   have hL := b_post ‹_›
@@ -373,9 +378,13 @@ theorem exclusion_sound_true (keys nexts : Slice Bytes) (i : Std.Usize) (query :
   have hL' := b_post ‹_›
   exact not_spans_key _ _ _ _ j (List.mem_range.2 hj) (hL'.2.2 i.val (by scalar_tac)) (hk ▸ hx.2)
 
-theorem exclusion_complete_true (keys nexts : Slice Bytes) (query : Bytes) :
-    claims.exclusion_complete keys nexts query ⦃ r => r = true ⦄ := by
+theorem exclusion_complete_true (input : claims.inputs.ExclusionComplete) :
+    claims.exclusion_complete input ⦃ r => r = true ⦄ := by
+  obtain ⟨⟨keys, nexts⟩, query⟩ := input
   unfold claims.exclusion_complete
+  dsimp only
+  generalize alloc.vec.Vec.deref keys = keys
+  generalize alloc.vec.Vec.deref nexts = nexts
   step*
   · have hL := b_post ‹_›
     have := hL.1

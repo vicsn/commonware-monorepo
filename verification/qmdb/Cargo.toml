@@ -11,3 +11,5 @@ description = "Formal statements about the QMDB floor walk, proved in Lean."
 [features]
 # Mirrors `commonware-storage`'s feature so the crate compiles as storage does; never enabled.
 fuzzing = []
+# Mirrors `commonware-storage`'s feature so the inputs' derives are known; never enabled.
+arbitrary = []

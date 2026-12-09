@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 
 if [ -z "${FAST:-}" ]; then
   nightly=$(sed -n 's/^nightly = "\(.*\)"/\1/p' ../../.github/toolchains.toml)
-  for target in qmdb_any_unordered_operations qmdb_any_ordered_operations; do
+  for target in qmdb_any_unordered_operations qmdb_any_ordered_operations qmdb_formal; do
     (cd ../../storage/fuzz && cargo "+$nightly" fuzz run "$target" --fuzz-dir . -- \
       -max_total_time="${FUZZ_SECONDS:-60}" -rss_limit_mb=4000)
   done

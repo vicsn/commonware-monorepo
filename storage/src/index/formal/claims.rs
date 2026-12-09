@@ -4,8 +4,12 @@
 //! Each claim holds for every chain, so for every way an adversary makes keys collide, and the
 //! update and insert claims for every number of steps a caller takes before it writes.
 
-use super::harness::{appended, chains, updated, values, visit};
-use alloc::vec::Vec;
+#[path = "claims/inputs.rs"]
+pub(crate) mod inputs;
+#[path = "claims/terms.rs"]
+pub(crate) mod terms;
+
+use super::environment::harness::{appended, chains, updated, values, visit};
 use terms::{same_values, too_long};
 
 /// **A cursor visits every value of a chain, in order.** (Safety.) On a chain whose inline value is
@@ -16,12 +20,13 @@ use terms::{same_values, too_long};
 /// where it moves from the inline value into the overflow values, would make a writer miss a
 /// location that `get` returns. It pins the exact sequence of values on every chain, including the
 /// collisions an adversary forces.
-pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
-    if too_long(&chain) {
+pub(crate) fn chain_visits(input: &inputs::Chain) -> bool {
+    let head = input.head;
+    if too_long(&input.chain) {
         return true;
     }
-    let expected = values(Some(&head), &chains(chain.clone()));
-    let walked = visit(head, chain);
+    let expected = values(Some(&head), &chains(input.chain.clone()));
+    let walked = visit(head, input.chain.clone());
     let mut back = expected.clone();
     back.push(head);
     expected.len() > 0 && expected[0] == head && same_values(&walked, &back)
@@ -33,13 +38,16 @@ pub(crate) fn chain_visits(head: u64, chain: Vec<u64>) -> bool {
 /// dropped the values after it or lost the inline value would silently remove the location of
 /// another key that shares the translated key. It pins every value of the resulting chain for
 /// every position a caller updates, the inline value and the last overflow value included.
-pub(crate) fn update_replaces(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> bool {
-    if too_long(&chain) || steps == 0 || steps > chain.len() + 1 {
+pub(crate) fn update_replaces(input: &inputs::UpdateReplaces) -> bool {
+    let head = input.chain.head;
+    let steps = input.steps;
+    let new = input.new;
+    if too_long(&input.chain.chain) || steps == 0 || steps > input.chain.chain.len() + 1 {
         return true;
     }
-    let mut expected = values(Some(&head), &chains(chain.clone()));
+    let mut expected = values(Some(&head), &chains(input.chain.chain.clone()));
     expected[steps - 1] = new;
-    match updated(head, chain, steps, new) {
+    match updated(head, input.chain.chain.clone(), steps, new) {
         (Some(head), overflow) => same_values(&values(Some(&head), &overflow), &expected),
         (None, _) => false,
     }
@@ -51,40 +59,16 @@ pub(crate) fn update_replaces(head: u64, chain: Vec<u64>, steps: usize, new: u64
 /// way, so a cursor that overwrote the last value instead, or lost the chain while creating its
 /// overflow values, would drop an existing key from the index. It pins the whole resulting chain,
 /// including on a chain with no overflow values yet.
-pub(crate) fn insert_appends(head: u64, chain: Vec<u64>, new: u64) -> bool {
-    if too_long(&chain) {
+pub(crate) fn insert_appends(input: &inputs::InsertAppends) -> bool {
+    let head = input.chain.head;
+    let new = input.new;
+    if too_long(&input.chain.chain) {
         return true;
     }
-    let mut expected = values(Some(&head), &chains(chain.clone()));
+    let mut expected = values(Some(&head), &chains(input.chain.chain.clone()));
     expected.push(new);
-    match appended(head, chain, new) {
+    match appended(head, input.chain.chain.clone(), new) {
         (Some(head), overflow) => same_values(&values(Some(&head), &overflow), &expected),
         (None, _) => false,
-    }
-}
-
-/// The terms the claims are stated in. Lean checks every function of [`super`] as a claim, so
-/// these live in a module of their own.
-pub(crate) mod terms {
-    /// Whether two lists of values are equal.
-    pub(crate) fn same_values(a: &[u64], b: &[u64]) -> bool {
-        if a.len() != b.len() {
-            return false;
-        }
-        let mut i = 0;
-        while i < a.len() {
-            if a[i] != b[i] {
-                return false;
-            }
-            i += 1;
-        }
-        true
-    }
-
-    /// Whether a chain of `chain.len()` overflow values, with its inline value and one more value,
-    /// could not be held in a vector. Such a chain cannot exist in memory; excluding it keeps the
-    /// claims' lists representable.
-    pub(crate) const fn too_long(chain: &[u64]) -> bool {
-        chain.len() > usize::MAX - 2
     }
 }

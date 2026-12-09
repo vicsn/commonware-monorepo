@@ -5,7 +5,7 @@ public import CommonwareQmdb.IndexModel
 /-! # The iterator over a translated key's chain
 
 Proves `values_spec`, `get_spec` and `chains_spec`, in terms of the models of `IndexModel.lean`, about production's `chain::Values`, and specs of the helper functions of
-`storage/src/index/formal.rs` the claims use. Checked; nothing here is trusted.
+`storage/src/index/formal/environment/harness.rs` and `claims/terms.rs` the claims use. Checked; nothing here is trusted.
 -/
 
 @[expose] public section
@@ -18,7 +18,7 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.unusedSimpArgs false
 
 namespace commonware_verification_qmdb.index_formal
-open claims.terms harness
+open claims.terms environment.harness
 
 
 theorem iv_take_succ_eq (l : List Std.U64) (i : Nat) (h : i < l.length) :

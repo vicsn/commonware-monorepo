@@ -17,10 +17,10 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 namespace commonware_verification_qmdb.index_formal
-open claims.terms harness
-abbrev SI := index_formal.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
-abbrev OI := index_formal.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
-abbrev TI := index_formal.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
+open claims.terms environment.harness
+abbrev SI := index_formal.environment.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
+abbrev OI := index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
+abbrev TI := index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
 abbrev Cur := chain.Cursor Std.U64 Slot Chains Uncounted Unit
 
 theorem ex_of_spec {α : Type} {m : Result α} {P : α → Prop} (h : m ⦃ r => P r ⦄) :
