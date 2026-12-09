@@ -1,202 +1,28 @@
+use super::slot_core;
+pub(crate) use super::slot_core::{Change, Status};
 use crate::simplex::types::Proposal;
 use commonware_cryptography::Digest;
 use tracing::warn;
 
-/// Proposal verification status within a round.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Status {
-    /// No proposal recorded.
-    #[default]
-    None,
-    /// Proposal recorded, verification pending.
-    Unverified,
-    /// Proposal verified: built locally, restored from our own vote, or
-    /// verified by the automaton.
-    Verified,
-    /// Conflicting proposals were observed for the round, suppressing our
-    /// notarize and finalize votes.
-    Equivocated,
-}
+pub(crate) type Slot<D> = slot_core::Slot<Proposal<D>>;
 
-/// Describes how a proposal slot changed after an update.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Change<D>
-where
-    D: Digest,
-{
-    /// First proposal recorded for the round.
-    New,
-    /// Proposal matches the recorded one.
-    Unchanged,
-    /// Proposal conflicts with the recorded one. `retained` is what the slot
-    /// now holds and `dropped` is the discarded proposal.
-    Equivocated {
-        dropped: Proposal<D>,
-        retained: Proposal<D>,
-    },
-}
-
-/// Tracks proposal state, build/verify flags, and conflicts.
-#[derive(Default)]
-pub struct Slot<D>
-where
-    D: Digest,
-{
-    proposal: Option<Proposal<D>>,
-    status: Status,
-    requested_build: bool,
-    requested_verify: bool,
-}
-
-impl<D> Slot<D>
-where
-    D: Digest,
-{
-    pub const fn new() -> Self {
-        Self {
-            proposal: None,
-            status: Status::None,
-            requested_build: false,
-            requested_verify: false,
-        }
-    }
-
-    pub const fn proposal(&self) -> Option<&Proposal<D>> {
-        self.proposal.as_ref()
-    }
-
-    pub const fn status(&self) -> Status {
-        self.status
-    }
-
-    /// Returns whether the slot contains a concrete proposal and no equivocation.
-    pub fn has_unequivocated_proposal(&self) -> bool {
-        self.proposal.is_some() && self.status != Status::Equivocated
-    }
-
-    pub const fn should_build(&self) -> bool {
-        !self.requested_build && self.proposal.is_none()
-    }
-
-    pub const fn set_building(&mut self) {
-        self.requested_build = true;
-    }
-
-    /// Clears the build request.
-    pub const fn clear_request(&mut self) {
-        self.requested_build = false;
-    }
-
-    /// Returns whether verification has yet to be requested for this slot.
-    ///
-    /// Unlike [`Self::should_build`], this does not test for an absent
-    /// proposal: verification is driven by a proposal the caller already
-    /// holds, whereas building is what produces one.
-    pub const fn should_verify(&self) -> bool {
-        !self.requested_verify
-    }
-
-    /// Records a proposal that has already been verified.
-    ///
-    /// Returns `true` if the slot holds the proposal afterwards, whether it was empty or
-    /// already held that proposal, and `false` if it holds a different one, which is left
-    /// unchanged. Conflicting proposals are handled separately as equivocation, and a slot
-    /// that has recorded equivocation keeps that status.
+impl<D: Digest> Slot<D> {
+    /// Records a verified proposal if the slot is empty or holds that proposal.
     pub fn record_verified(&mut self, proposal: Proposal<D>) -> bool {
-        match &self.proposal {
-            Some(existing) if existing == &proposal => {}
-            Some(existing) => {
-                // This can happen if we receive a certificate for a conflicting proposal.
-                // Normally, we would ignore this case but it is required to support
-                // [Twins](https://arxiv.org/abs/2004.10617) testing.
+        match self.try_record_verified(proposal) {
+            Ok(()) => true,
+            Err(proposal) => {
+                // A certificate for a conflicting proposal may already hold the slot.
+                // Leaving it in place supports Twins tests with duplicated validators.
+                let existing = self
+                    .proposal()
+                    .expect("conflicting proposal must be recorded");
                 warn!(
                     ?existing,
                     ?proposal,
                     "ignoring verified proposal because slot already populated"
                 );
-                return false;
-            }
-            None => self.proposal = Some(proposal),
-        }
-
-        // The verdict is settled, so no build or verification request is needed.
-        if self.status != Status::Equivocated {
-            self.status = Status::Verified;
-        }
-        self.requested_build = true;
-        self.requested_verify = true;
-        true
-    }
-
-    pub const fn request_verify(&mut self) -> bool {
-        if self.requested_verify {
-            return false;
-        }
-        self.requested_verify = true;
-        true
-    }
-
-    pub fn mark_verified(&mut self) -> bool {
-        if self.status != Status::Unverified {
-            return false;
-        }
-        self.status = Status::Verified;
-        true
-    }
-
-    /// Records a proposal observed via a vote.
-    ///
-    /// A conflicting vote never replaces the recorded proposal, but marks the
-    /// slot [Status::Equivocated]. Once equivocation is recorded, votes are
-    /// ignored entirely (returning `None`), even if they target the recorded
-    /// payload.
-    pub fn update_vote(&mut self, proposal: &Proposal<D>) -> Option<Change<D>> {
-        if self.status == Status::Equivocated {
-            return None;
-        }
-        Some(match &self.proposal {
-            None => {
-                self.proposal = Some(proposal.clone());
-                self.status = Status::Unverified;
-                Change::New
-            }
-            Some(existing) if existing == proposal => Change::Unchanged,
-            Some(existing) => {
-                let retained = existing.clone();
-                self.status = Status::Equivocated;
-                Change::Equivocated {
-                    dropped: proposal.clone(),
-                    retained,
-                }
-            }
-        })
-    }
-
-    /// Records a proposal recovered from a certificate.
-    ///
-    /// Certificates are authoritative: a conflicting certificate replaces the
-    /// recorded proposal, even after equivocation was recorded, and marks the
-    /// slot [Status::Equivocated]. Recovered certificates authenticate the
-    /// proposal but do not confer verification status (which may require
-    /// ensuring additional data is available).
-    pub fn update_certificate(&mut self, proposal: &Proposal<D>) -> Change<D> {
-        match &self.proposal {
-            None => {
-                self.proposal = Some(proposal.clone());
-                self.status = Status::Unverified;
-                Change::New
-            }
-            Some(existing) if existing == proposal => Change::Unchanged,
-            Some(existing) => {
-                let dropped = existing.clone();
-                self.proposal = Some(proposal.clone());
-                self.requested_build = true;
-                self.requested_verify = true;
-                self.status = Status::Equivocated;
-                Change::Equivocated {
-                    dropped,
-                    retained: proposal.clone(),
-                }
+                false
             }
         }
     }

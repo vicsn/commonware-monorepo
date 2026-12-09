@@ -1,7 +1,9 @@
 mod actor;
 mod ingress;
 mod round;
+pub(crate) mod signing;
 mod slot;
+mod slot_core;
 mod state;
 
 use crate::{

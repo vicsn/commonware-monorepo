@@ -1,4 +1,7 @@
-use super::slot::{Change as ProposalChange, Slot as ProposalSlot, Status as ProposalStatus};
+use super::{
+    signing::{Decision, Signing},
+    slot::{Change as ProposalChange, Slot as ProposalSlot, Status as ProposalStatus},
+};
 use crate::{
     simplex::{
         actors::span::ViewSpan,
@@ -12,47 +15,6 @@ use commonware_runtime::telemetry::traces::TracedExt as _;
 use commonware_utils::{futures::Aborter, ordered::Quorum};
 use std::time::{Duration, SystemTime};
 use tracing::{Span, debug, info_span};
-
-/// Our nullify or finalize vote for a round, and the round-local timeouts
-/// that can still fire.
-///
-/// No honest participant votes both nullify and finalize in a single view (see
-/// [Same-Term Vote Safety](crate::simplex#same-term-vote-safety)). Neither
-/// vote is retracted, so a round never returns to [Decision::Pending].
-enum Decision {
-    /// Neither vote broadcast. The leader and certification deadlines are
-    /// armed on view entry. [Round::next_timeout] ignores the leader deadline
-    /// once a proposal is known (which can happen before view entry) and the
-    /// certification deadline once certified. The latch holds the first
-    /// explicit timeout, which can precede view entry and never moves.
-    Pending {
-        leader: Option<SystemTime>,
-        certification: Option<SystemTime>,
-        latch: Option<(SystemTime, TimeoutReason)>,
-    },
-    /// Nullify vote broadcast. Only the retry deadline can fire, and
-    /// [Round::next_timeout] schedules it on the first poll after each vote.
-    Nullify { retry: Option<SystemTime> },
-    /// Finalize vote broadcast. No round-local timeout can fire.
-    Finalize,
-}
-
-impl Decision {
-    /// Returns true if neither vote was broadcast.
-    const fn is_pending(&self) -> bool {
-        matches!(self, Self::Pending { .. })
-    }
-
-    /// Returns true if we broadcast a nullify vote.
-    const fn is_nullify(&self) -> bool {
-        matches!(self, Self::Nullify { .. })
-    }
-
-    /// Returns true if we broadcast a finalize vote.
-    const fn is_finalize(&self) -> bool {
-        matches!(self, Self::Finalize)
-    }
-}
 
 /// Tracks the leader of a round.
 #[derive(Debug, Clone)]
@@ -109,7 +71,7 @@ pub struct Round<S: Scheme, D: Digest> {
 
     proposal: ProposalSlot<D>,
 
-    decision: Decision,
+    signing: Signing<SystemTime, (SystemTime, TimeoutReason)>,
 
     // Same-term stall anchor armed by `Self::set_deadlines`. Unlike the
     // round-local timeouts, it survives both local votes and is only
@@ -118,7 +80,6 @@ pub struct Round<S: Scheme, D: Digest> {
 
     // Certificates received from batcher (constructed or from network).
     notarization: Option<Notarization<S, D>>,
-    broadcast_notarize: bool,
     broadcast_notarization: bool,
     nullification: Option<Nullification<S>>,
     broadcast_nullification: bool,
@@ -143,14 +104,9 @@ impl<S: Scheme, D: Digest> Round<S, D> {
             span: ViewSpan::new(),
             leader: None,
             proposal: ProposalSlot::new(),
-            decision: Decision::Pending {
-                leader: None,
-                certification: None,
-                latch: None,
-            },
+            signing: Signing::new(),
             stall_deadline: None,
             notarization: None,
-            broadcast_notarize: false,
             broadcast_notarization: false,
             nullification: None,
             broadcast_nullification: false,
@@ -166,7 +122,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
     fn propose_ready(&self) -> Option<Leader<S::PublicKey>> {
         let leader = self.leader.as_ref()?;
         if !self.is_signer(leader.idx)
-            || self.decision.is_nullify()
+            || self.signing.decision.is_nullify()
             || !self.proposal.should_build()
         {
             return None;
@@ -196,7 +152,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
     fn verify_ready(&self) -> Option<&Leader<S::PublicKey>> {
         let leader = self.leader.as_ref()?;
         if self.is_signer(leader.idx)
-            || self.decision.is_nullify()
+            || self.signing.decision.is_nullify()
             || !self.proposal.should_verify()
         {
             return None;
@@ -434,7 +390,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
 
     /// Returns true if we already broadcast a notarize vote for this round.
     pub const fn broadcast_notarize(&self) -> bool {
-        self.broadcast_notarize
+        self.signing.notarized
     }
 
     /// Returns true if certification was aborted due to finalization.
@@ -470,7 +426,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
     /// Returns `true` if the slot holds the proposal, `false` if we already broadcast nullify
     /// or the slot holds a different proposal (e.g., a certificate for it arrived first).
     pub fn proposed(&mut self, now: SystemTime, proposal: Proposal<D>) -> bool {
-        if self.decision.is_nullify() {
+        if self.signing.decision.is_nullify() {
             return false;
         }
         if !self.proposal.record_verified(proposal) {
@@ -486,7 +442,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
     /// or the slot was in an invalid state (e.g., we received a certificate for a
     /// conflicting proposal).
     pub fn verified(&mut self) -> bool {
-        if self.decision.is_nullify() {
+        if self.signing.decision.is_nullify() {
             return false;
         }
         if !self.proposal.mark_verified() {
@@ -500,7 +456,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
     ///
     /// Returns true if the proposal should trigger verification, false otherwise.
     pub fn set_proposal(&mut self, proposal: &Proposal<D>) -> bool {
-        if self.decision.is_nullify() {
+        if self.signing.decision.is_nullify() {
             return false;
         }
         match self.proposal.update_vote(proposal) {
@@ -545,7 +501,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
             leader,
             certification,
             ..
-        } = &mut self.decision
+        } = &mut self.signing.decision
         {
             *leader = Some(leader_deadline);
             *certification = Some(certification_deadline);
@@ -563,7 +519,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
     /// without touching any deadline: in particular, the stall deadline anchors
     /// term-level stall protection and must not be reset by a per-view timeout.
     pub const fn latch_timeout(&mut self, now: SystemTime, reason: TimeoutReason) {
-        if let Decision::Pending { latch, .. } = &mut self.decision
+        if let Decision::Pending { latch, .. } = &mut self.signing.decision
             && latch.is_none()
         {
             *latch = Some((now, reason));
@@ -575,13 +531,8 @@ impl<S: Scheme, D: Digest> Round<S, D> {
     /// Returns `Some(true)` if this is a retry (we've already broadcast nullify before),
     /// `Some(false)` if this is the first timeout for this round, and `None` if we
     /// should not timeout (e.g. because we have already finalized).
-    pub const fn construct_nullify(&mut self) -> Option<bool> {
-        if self.decision.is_finalize() {
-            return None;
-        }
-        let retry = self.decision.is_nullify();
-        self.decision = Decision::Nullify { retry: None };
-        Some(retry)
+    pub fn construct_nullify(&mut self) -> Option<bool> {
+        self.signing.reserve_nullify()
     }
 
     /// Returns the next round-local timeout and its reason.
@@ -596,7 +547,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
         }
         let proposed = self.proposal().is_some();
         let certified = self.is_certified();
-        match &mut self.decision {
+        match &mut self.signing.decision {
             Decision::Finalize => None,
             // Schedule the retry on the first poll after a nullify broadcast
             // (this also covers rounds restored from replay).
@@ -752,55 +703,28 @@ impl<S: Scheme, D: Digest> Round<S, D> {
         // Requiring a verified proposal prevents us from voting for a proposal if
         // we have observed equivocation (where the proposal would be set to
         // ProposalStatus::Equivocated) or if verification hasn't completed yet.
-        !self.broadcast_notarize
-            && !self.decision.is_nullify()
-            && matches!(self.proposal.status(), ProposalStatus::Verified)
+        self.signing.can_notarize(self.is_verified())
     }
 
     /// Returns a proposal candidate for notarization if we're ready to vote.
     ///
     /// Marks that we've broadcast our notarize vote to prevent duplicates.
     pub const fn construct_notarize(&mut self) -> Option<&Proposal<D>> {
-        if !self.can_construct_notarize() {
-            return None;
-        }
-        self.broadcast_notarize = true;
-        self.proposal.proposal()
+        self.proposal.notarize_candidate(&mut self.signing)
     }
 
     /// Returns a proposal candidate for finalization if we're ready to vote.
     ///
     /// Marks that we've broadcast our finalize vote to prevent duplicates.
     pub fn construct_finalize(&mut self) -> Option<&Proposal<D>> {
-        // Ensure we haven't already broadcast a finalize vote or nullify vote.
-        // The nullify check is the never-healing base case of same-term vote
-        // safety (see the module documentation).
-        if !self.decision.is_pending() {
-            return None;
-        }
-        // We do not check for an observed finalization here: the caller only
-        // requests finalize votes for views above the last finalized view,
-        // a premise of the same-term vote safety argument (see the module
-        // documentation).
-
-        // If we have a proposal and we have not yet detected equivocation, we are willing
-        // to consider constructing a finalize vote.
-        if !self.proposal.has_unequivocated_proposal() {
-            return None;
-        }
-
-        // If there doesn't exist a notarization certificate, return None.
-        self.notarization.as_ref()?;
-
-        // If we haven't certified the proposal, return None.
-        //
-        // Note, this does not require verification.
-        if !self.is_certified() {
-            return None;
-        }
-
-        self.decision = Decision::Finalize;
-        self.proposal.proposal()
+        // The caller requests votes above its last finalized view and
+        // enforces the same-term gate before checking round-local eligibility.
+        let certified = self.is_certified();
+        self.proposal.finalize_candidate(
+            &mut self.signing,
+            self.notarization.as_ref().map(|n| &n.proposal),
+            certified,
+        )
     }
 
     pub fn replay(&mut self, artifact: &Artifact<S, D>) {
@@ -814,7 +738,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
                 // Our journaled notarize is a durable local verification of its
                 // proposal, which a replayed certificate may already hold.
                 self.proposal.record_verified(notarize.proposal.clone());
-                self.broadcast_notarize = true;
+                self.signing.replay_notarize();
             }
             Artifact::Nullify(nullify) => {
                 assert!(
@@ -824,11 +748,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
 
                 // Votes are journaled only after construction, which refuses
                 // a nullify once we vote finalize.
-                assert!(
-                    !self.decision.is_finalize(),
-                    "replayed nullify conflicts with local finalize"
-                );
-                self.decision = Decision::Nullify { retry: None };
+                self.signing.replay_nullify();
             }
             Artifact::Finalize(finalize) => {
                 assert!(
@@ -838,11 +758,7 @@ impl<S: Scheme, D: Digest> Round<S, D> {
 
                 // Votes are journaled only after construction, which refuses
                 // a finalize once we vote nullify.
-                assert!(
-                    !self.decision.is_nullify(),
-                    "replayed finalize conflicts with local nullify"
-                );
-                self.decision = Decision::Finalize;
+                self.signing.replay_finalize();
             }
             Artifact::Notarization(_) => {
                 self.broadcast_notarization = true;
@@ -1255,12 +1171,12 @@ mod tests {
         assert!(equivocator.is_none());
 
         // Recovered certificates must not imply that we cast a local notarize vote.
-        assert!(!round.broadcast_notarize);
+        assert!(!round.broadcast_notarize());
         assert_eq!(round.construct_notarize(), None);
 
         // But we should still broadcast the recovered certificate.
         assert_eq!(round.broadcast_notarization(), Some(certificate));
-        assert!(!round.broadcast_notarize);
+        assert!(!round.broadcast_notarize());
         assert_eq!(round.broadcast_notarization(), None);
     }
 
@@ -1294,12 +1210,12 @@ mod tests {
         assert!(equivocator.is_none());
 
         // Recovered certificates must not imply that we cast a local finalize vote.
-        assert!(!round.decision.is_finalize());
+        assert!(!round.signing.decision.is_finalize());
         assert_eq!(round.construct_finalize(), None);
 
         // But we should still broadcast the recovered certificate.
         assert_eq!(round.broadcast_finalization(), Some(certificate));
-        assert!(!round.decision.is_finalize());
+        assert!(!round.signing.decision.is_finalize());
         assert_eq!(round.broadcast_finalization(), None);
     }
 
@@ -1355,7 +1271,7 @@ mod tests {
         let mut round = Round::new(local_scheme, round);
         round.set_leader(Participant::new(0));
         round.replay(&Artifact::Notarize(notarize_local));
-        assert!(round.broadcast_notarize);
+        assert!(round.broadcast_notarize());
         round.replay(&Artifact::Notarization(notarization.clone()));
         assert!(round.broadcast_notarization);
         round.replay(&Artifact::Nullification(nullification.clone()));
@@ -1430,7 +1346,7 @@ mod tests {
         // Proposal should be restored as verified.
         assert_eq!(round.proposal.proposal(), Some(&proposal));
         assert_eq!(round.proposal.status(), ProposalStatus::Verified);
-        assert!(round.broadcast_notarize);
+        assert!(round.broadcast_notarize());
 
         // No verification request should be emitted.
         assert_eq!(
@@ -2049,7 +1965,7 @@ mod tests {
         round.replay(&Artifact::Notarize(notarize));
         assert_eq!(round.proposal.proposal(), Some(&proposal));
         assert_eq!(round.proposal.status(), ProposalStatus::Verified);
-        assert!(round.broadcast_notarize);
+        assert!(round.broadcast_notarize());
         assert_eq!(round.request_verify(), VerifyRequest::Skip);
     }
 
@@ -2067,7 +1983,9 @@ mod tests {
         round.replay(&Artifact::Notarize(notarize));
         assert_eq!(round.proposal.proposal(), Some(&certified));
         assert_eq!(round.proposal.status(), ProposalStatus::Unverified);
-        assert!(round.broadcast_notarize);
+        assert!(round.broadcast_notarize());
         assert_eq!(round.request_verify(), VerifyRequest::Send);
+        round.certified(true);
+        assert_eq!(round.construct_finalize(), Some(&certified));
     }
 }

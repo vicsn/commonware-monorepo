@@ -1,0 +1,15 @@
+[package]
+name = "commonware-verification-simplex"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Formal statements about Simplex voting and committee quorums, proved in Lean."
+
+# Outside the Commonware workspace: Charon builds this crate with its own nightly.
+[workspace]
+
+[lib]
+path = "../../consensus/src/simplex/formal/extraction.rs"
+
+[package.metadata.charon]
+start_from = ["crate::formal::signer"]
