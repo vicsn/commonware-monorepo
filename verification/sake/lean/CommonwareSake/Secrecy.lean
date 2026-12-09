@@ -12,7 +12,7 @@ a dialer's only with a logged compromise of its session. Checked; nothing here i
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract formal.claims formal.claims.terms
 @[expose] public section
 
 /-! ## Secrets that the attacker reaches -/

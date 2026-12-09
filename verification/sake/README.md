@@ -12,62 +12,76 @@ attacker. [`verification/README.md`](../README.md) describes the method.
 ## What an auditor reads
 
 Everything added to verify the handshake lives in one module beside the steps,
-[`sake/formal.rs`](../../cryptography/src/handshake/sake/formal.rs), compiled only for tests. The code under proof is
-[`rules.rs`](../../cryptography/src/handshake/sake/rules.rs), which has no imports; this crate compiles it unchanged.
+[`sake/formal.rs`](../../cryptography/src/handshake/sake/formal.rs), compiled only for tests and
+the fuzz target. The code under proof is
+[`rules.rs`](../../cryptography/src/handshake/sake/rules.rs), which has no imports; this crate
+compiles it unchanged. The files follow the layout of [`verification/README.md`](../README.md).
 
-- [`formal/claims.rs`](../../cryptography/src/handshake/sake/formal/claims.rs): the claims, and in
-  its `terms` module what they are stated in (which earlier event a claim asks for, what a
-  transcript extends). An auditor reads all of it.
-- [`formal/model/`](../../cryptography/src/handshake/sake/formal/model): the threat model, one
-  file per role. These are the assumptions the claims rest on, so an auditor reads all of it:
-  - [`terms.rs`](../../cryptography/src/handshake/sake/formal/model/terms.rs), the cryptographic
-    assumptions. `Term`: a value is the term of how it was computed, and two values are equal only
-    when they were computed the same way. A transcript is the chain of packets committed to it, a
-    signature verifies only for the key and message it was made with, a confirmation is a code of a
-    label under a transcript, and a Diffie-Hellman secret is the pair of the two fresh values,
-    smaller first, so both peers compute the same term. An ephemeral key is its bytes:
-    `Ephemeral(n, raw)` is the key of fresh value `n` in encoding `raw`, and `LowOrder(raw)` a
-    point of small order. `equivalent` is the relation under which X25519, which ignores the top
-    bit, reduces modulo the prime and clears the cofactor, reads two keys as one point: every
-    encoding of `n` is one class, and every point of small order another. `shared` reads its peer
-    only through its class, and gives no secret for a point of small order, as production's
-    exchange rejects it; a transcript commits the key's bytes.
-  - [`instance.rs`](../../cryptography/src/handshake/sake/formal/model/instance.rs), the honest
-    peers' side: `Native`, the instance of production's traits on terms that the steps run on,
-    and the `Signer` of a participant.
-  - [`hashed.rs`](../../cryptography/src/handshake/sake/formal/model/hashed.rs), the same
-    instance with the hash opened: `Hash` is any function from a term to a digest, and
-    `Hashed` and `Keyed` compare transcripts and confirmations only by the bytes of their
-    digests under it. A signature verifies when the digest of what it signs has the bytes of the
-    digest of the transcript it is checked against, and a confirmation is the digest of a code.
-    The claims about single steps run on it, so they do not assume that the hash has no
-    collisions.
-  - [`attacker.rs`](../../cryptography/src/handshake/sake/formal/model/attacker.rs), the
-    attacker. `Recipe` and `derive`: a Dolev-Yao attacker. It knows a list of terms, and
-    `derive` computes a term from it by a recipe: it reads every known term and every public
-    value, builds terms with every constructor whose inputs it knows, and opens signatures, which
-    is the only way it takes a term apart. It knows every point of small order and re-encodes any
-    key it knows, within its class. A table at the top of the file lists the rules. Nothing else
-    of a run reaches it.
-  - [`trace.rs`](../../cryptography/src/handshake/sake/formal/model/trace.rs), runs of the steps on
-    `Native` against the attacker. The claims about runs are stated over what a run records, its
-    `Trace`:
-    - A run executes a list of actions, all chosen by the attacker: who dials or answers whom, in
-      which namespace and version, every clock value and window, which message a step reads, which
-      messages it builds and sends, and when an identity key or what a peer keeps leaks.
-    - A run records what the attacker knows (every field of every message sent and every value
-      that leaked, in order), the network, the events in order (a position is a time) and the
-      sessions.
-    - A peer's last step takes its session, as production's `dial_end` and `listen_end` take
-      `DialState` and `ListenState` by value, so a session finishes at most once and a compromise
-      after that finds nothing.
-- [`formal/harness.rs`](../../cryptography/src/handshake/sake/formal/harness.rs): plumbing that
-  packages single steps on `Native` (the signature a dialer or listener makes, whether a listener
-  rejects a `Syn`) for the claims to compare, and the searches for the collisions they report. It
-  adds no assumption.
-- [`formal/tests.rs`](../../cryptography/src/handshake/sake/formal/tests.rs): the tests, which run
-  every claim on small runs and compare production's public steps with the hashed instance (see
-  [Production's public steps](#productions-public-steps)).
+- [`formal/claims.rs`](../../cryptography/src/handshake/sake/formal/claims.rs): the claims. Each takes the hash, if it runs on one, and
+  its input. An auditor reads all of it, with:
+  - [`claims/inputs.rs`](../../cryptography/src/handshake/sake/formal/claims/inputs.rs), one struct per claim holding what it quantifies
+    over besides the hash. Claims with the same inputs share one (`Handshake`, `AtTime`,
+    `Secrecy`), and `ListenStep`, `DialerRun` and `ListenerRun` are parts that several share.
+  - [`claims/terms.rs`](../../cryptography/src/handshake/sake/formal/claims/terms.rs), what the claims are stated in: which earlier event
+    a claim asks for, what a transcript extends, what a signature was made with.
+- [`formal/attacker.rs`](../../cryptography/src/handshake/sake/formal/attacker.rs): what the attacker controls, which bounds what the
+  claims about runs quantify over, so an auditor reads all of it. `Recipe` and `derive`: a
+  Dolev-Yao attacker. It knows a list of terms, and `derive` computes a term from it by a recipe:
+  it reads every known term and every public value, builds terms with every constructor whose
+  inputs it knows, and opens signatures, which is the only way it takes a term apart. It knows
+  every point of small order and re-encodes any key it knows, within its class. A table at the top
+  of the file lists the rules. `Action` and `Schedule`: a run executes a list of actions, all
+  chosen by the attacker: who dials or answers whom, in which namespace and version, every clock
+  value and window, which message a step reads, which messages it builds and sends, and when an
+  identity key or what a peer keeps leaks. The test-only `Unbound` and `man_in_the_middle` are
+  an attack on a deliberately insecure instance (see
+  [Why the keys are signed](#why-the-keys-are-signed)).
+- [`formal/environment/`](../../cryptography/src/handshake/sake/formal/environment): what the claims run on.
+  - [`model/`](../../cryptography/src/handshake/sake/formal/environment/model), the assumptions the claims rest on, so an auditor reads
+    all of it:
+    - [`symbolic.rs`](../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs), the cryptographic assumptions. `Term`:
+      a value is the term of how it was computed, and two values are equal only when they were
+      computed the same way. A transcript is the chain of packets committed to it, a signature
+      verifies only for the key and message it was made with, a confirmation is a code of a label
+      under a transcript, and a Diffie-Hellman secret is the pair of the two fresh values, smaller
+      first, so both peers compute the same term. An ephemeral key is its bytes:
+      `Ephemeral(n, raw)` is the key of fresh value `n` in encoding `raw`, and `LowOrder(raw)` a
+      point of small order. `equivalent` is the relation under which X25519, which ignores the top
+      bit, reduces modulo the prime and clears the cofactor, reads two keys as one point: every
+      encoding of `n` is one class, and every point of small order another. `shared` reads its
+      peer only through its class, and gives no secret for a point of small order, as production's
+      exchange rejects it; a transcript commits the key's bytes.
+    - [`instance.rs`](../../cryptography/src/handshake/sake/formal/environment/model/instance.rs), the honest peers' side: `Native`, the
+      instance of production's traits on terms that the steps run on, and the `Signer` of a
+      participant; and the same instance with the hash opened, `Hashed` and `Keyed`, which
+      compare transcripts and confirmations only by the bytes of their digests under any
+      `Hash<Term>` of the shared hash model,
+      [`cryptography/src/formal/environment.rs`](../../cryptography/src/formal/environment.rs). A
+      signature verifies when the digest of what it signs has the bytes of the digest of the
+      transcript it is checked against, and a confirmation is the digest of a code. The claims
+      about single steps run on it, so they do not assume that the hash has no collisions.
+    - [`trace.rs`](../../cryptography/src/handshake/sake/formal/environment/model/trace.rs), runs of the steps on `Native` against the
+      attacker. The claims about runs are stated over what a run records, its `Trace`:
+      - A run records what the attacker knows (every field of every message sent and every value
+        that leaked, in order), the network, the events in order (a position is a time) and the
+        sessions.
+      - A peer's last step takes its session, as production's `dial_end` and `listen_end` take
+        `DialState` and `ListenState` by value, so a session finishes at most once and a
+        compromise after that finds nothing.
+  - [`harness.rs`](../../cryptography/src/handshake/sake/formal/environment/harness.rs), plumbing that packages single steps on the
+    hashed instance (the signature a dialer or listener makes, whether a listener rejects a `Syn`,
+    the transcript a step checks a signature against) for the claims to compare. It adds no
+    assumption.
+  - [`extract.rs`](../../cryptography/src/handshake/sake/formal/environment/extract.rs), the searches for the collisions the claims
+    report. They need no review.
+- [`formal/fuzz.rs`](../../cryptography/src/handshake/sake/formal/fuzz.rs): the glue that the `sake_formal` fuzz target drives, reviewed
+  as a test. `Claim` has one variant per input struct and `check` runs its claims on a hash; the
+  hashes are `Rendered` (no collisions), `Constant` (every two terms collide) and
+  `Blake3Rendered` (production's BLAKE3). `honest` builds every claim's input from an honest
+  handshake, and `run_production` and `run_symbolic` compare production's public steps with the
+  hashed instance (see [Production's public steps](#productions-public-steps)).
+- [`formal/tests.rs`](../../cryptography/src/handshake/sake/formal/tests.rs): the tests, which run every claim on small runs and on honest
+  inputs, and compare production's public steps with the hashed instance.
 
 ## What is proved
 
@@ -93,12 +107,12 @@ The claims about single steps, every claim whose first argument is a `Hash`, hol
 `Hash` whose functions return, as the Merkle claims hold for every `Nodes`: they assume nothing of
 the hash, not even that it has no collisions. Where a hash with collisions could make a
 step accept what the claim rules out, the claim instead exhibits a collision, two different terms
-whose digests have the same bytes, and checks it with `is_collision` in `claims.rs`. The searches
-in `harness.rs` that find the two terms need no review: a claim returns `true` on a collision
+whose digests have the same bytes, and checks it with the shared hash model's `is_collision`. The
+searches in `environment/extract.rs` that find the two terms need no review: a claim returns `true` on a collision
 only if `is_collision` accepts it. `listen_draws_after_verifying` and `handshake_completes` need
 no collision: a hash is a function, so equal transcripts have equal digests.
 
-The claims about runs, `handshake_reachable` and every claim over a list of `Action`s, are stated
+The claims about runs, `handshake_reachable` and every claim over a `Schedule` of `Action`s, are stated
 on `Native`, whose terms are equal only when they were computed the same way: for them the hash is
 still ideal. They hold for every list of actions, so for every attacker strategy. They exclude
 lists of more than `usize::MAX / 3` actions, which cannot exist in memory: each action teaches the
@@ -118,7 +132,9 @@ extracted: it is a concrete run on `Unbound`, a deliberately insecure instance o
 transcripts do not commit ephemeral keys, and says nothing about production. It shows Dolev and
 Yao's lesson about a public-key protocol that encrypts a message and its sender's name separately,
 so that an attacker recombines them: here each ephemeral key travels beside the transcript its
-owner signs, not inside it. `man_in_the_middle` in that file is the attack, using only what the
+owner signs, not inside it. `man_in_the_middle` in
+[`formal/attacker.rs`](../../cryptography/src/handshake/sake/formal/attacker.rs), compiled only for
+tests, is the attack, using only what the
 attacker draws and reads off the wire and the rules of `derive`:
 
 1. It forwards the dialer's `Syn` with its own ephemeral key in place of the dialer's. The
@@ -137,12 +153,13 @@ both keys. `dialer_authentication` and `dialer_secrecy` prove that no attack suc
 ## Production's public steps
 
 The extraction covers `rules.rs`, not the glue in `protocol.rs`: the version's flag, the window
-built from the accepted range, and the mapping of rejections to errors. The test
-`production_and_model_agree` in
-[`formal/tests.rs`](../../cryptography/src/handshake/sake/formal/tests.rs) runs production's public
-steps (BLAKE3, X25519 and Ed25519) beside the hashed instance on every combination of a set of
-namespaces, versions, expected peers and timestamps, and checks that both accept and reject the
-same messages for the same reason. This is a test, not a proof.
+built from the accepted range, and the mapping of rejections to errors. `run_production` and
+`run_symbolic` in [`formal/fuzz.rs`](../../cryptography/src/handshake/sake/formal/fuzz.rs) run
+production's public steps (BLAKE3, X25519 and Ed25519) and the hashed instance on one scenario.
+The test `production_and_model_agree` runs them on every combination of a set of namespaces,
+versions, expected peers and timestamps, and the `sake_formal` fuzz target on arbitrary scenarios,
+and both check that the two accept and reject the same messages for the same reason. This is a
+test, not a proof.
 
 ## What is not proved
 
@@ -157,7 +174,9 @@ same messages for the same reason. This is a test, not a proof.
 ## Running it
 
 `bash verification/sake/check.sh` runs the Rust tests of the module and `cargo build`, then
-`prove.sh sake`. `FAST=1` skips the Rust; arguments name Lean targets to build. A new worktree
+`prove.sh sake`. `FAST=1` skips the Rust; arguments name Lean targets to build. The fuzz target runs the claims
+on arbitrary and honest inputs and the comparison with production:
+`cargo +nightly fuzz run sake_formal` in `cryptography/`. A new worktree
 can copy each target's `lean/.lake` from another to avoid building Mathlib and Aeneas again.
 
 ### Coverage

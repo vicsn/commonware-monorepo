@@ -10,7 +10,7 @@ fresh value and so the session, and a session is taken once. Checked; nothing he
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract formal.claims formal.claims.terms
 @[expose] public section
 
 /-- Every finish was logged by a session that its last step took. -/
@@ -230,8 +230,11 @@ theorem distinct_prun (l : List Action) (hl : l.length ≤ Usize.max) : Distinct
         exact hlis _ _ _ this l' d' (by rw [old j hj'] at h2; rw [← h2]; exact List.getElem_mem _)
     · omega
 
-theorem injective_agreement_true (actions : Slice Action) (first second : Std.Usize) :
-    formal.claims.injective_agreement actions first second = RustM.ok true := by
+theorem injective_agreement_true (input : formal.claims.inputs.InjectiveAgreement) :
+    formal.claims.injective_agreement input = RustM.ok true := by
+  obtain ⟨schedule, first, second⟩ := input
+  simp only [formal.claims.injective_agreement]
+  generalize alloc.vec.Vec.deref schedule = actions
   simp only [formal.claims.injective_agreement, too_long_ok, bind_ok]
   by_cases hl : Usize.max / 3 < actions.val.length
   · simp [hl]

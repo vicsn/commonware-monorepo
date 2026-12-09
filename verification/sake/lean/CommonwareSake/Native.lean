@@ -3,12 +3,12 @@ public import CommonwareSake.Gen.Funs
 public import CommonwareVerification.Result
 
 /-! What the extracted symbolic instance of
-`cryptography/src/handshake/sake/formal/model/instance.rs` computes. Checked. Each lemma equates an extracted function with the term it returns, so that
+`cryptography/src/handshake/sake/formal/environment/model/instance.rs` computes. Checked. Each lemma equates an extracted function with the term it returns, so that
 proofs about the handshake read terms instead of monadic code. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std CommonwareVerification
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
 deriving instance DecidableEq for Term
@@ -51,10 +51,10 @@ set_option maxHeartbeats 4000000 in
   | _ => simp_all
 
 theorem label_ok (s : Slice Std.U8) (h : 0 < s.length) :
-    formal.model.terms.label s =
+    formal.environment.model.symbolic.label s =
       RustM.ok (Term.Label (s.val[s.length - 1]'(by simp at h ⊢; omega))) := by
   apply ok_of_spec
-  unfold formal.model.terms.label
+  unfold formal.environment.model.symbolic.label
   have hne : ¬ (Slice.len s = 0#usize) := by
     intro e; have := congrArg UScalar.val e; simp at this; scalar_tac
   simp only [hne, ite_false]
@@ -85,11 +85,11 @@ abbrev listenerTag : Term := Term.Label 100#u8
 /-- The term of the dialer's label: its last byte, `l`. -/
 abbrev dialerTag : Term := Term.Label 108#u8
 
-@[simp] theorem listenerLabel_term : formal.model.terms.label listenerLabel = RustM.ok listenerTag := by
+@[simp] theorem listenerLabel_term : formal.environment.model.symbolic.label listenerLabel = RustM.ok listenerTag := by
   rw [label_ok _ (by simp [listenerLabel, Array.to_slice])]
   rfl
 
-@[simp] theorem dialerLabel_term : formal.model.terms.label dialerLabel = RustM.ok dialerTag := by
+@[simp] theorem dialerLabel_term : formal.environment.model.symbolic.label dialerLabel = RustM.ok dialerTag := by
   rw [label_ok _ (by simp [dialerLabel, Array.to_slice])]
   rfl
 
@@ -109,17 +109,17 @@ def lowOrder (peer : Term) : Bool :=
   | _ => false
 
 @[simp] theorem class_ok (peer : Term) :
-    formal.model.terms.class peer =
+    formal.environment.model.symbolic.class peer =
       RustM.ok (match peer with
         | .Ephemeral n _ => .Ephemeral n 0#u64
         | .LowOrder _ => .LowOrder 0#u64
         | _ => peer) := by
-  cases peer <;> simp [formal.model.terms.class]
+  cases peer <;> simp [formal.environment.model.symbolic.class]
 
 @[simp] theorem shared_ok (n : Std.Usize) (peer : Term) :
-    formal.model.terms.shared n peer =
+    formal.environment.model.symbolic.shared n peer =
       RustM.ok (if lowOrder peer then none else some (dh n peer)) := by
-  cases peer <;> simp [formal.model.terms.shared, dh, lowOrder] <;> split_ifs <;> rfl
+  cases peer <;> simp [formal.environment.model.symbolic.shared, dh, lowOrder] <;> split_ifs <;> rfl
 
 /-- Whether `signature` signs `transcript` for the identity `peer`. -/
 def verifies (peer transcript signature : Term) : Bool :=
@@ -128,8 +128,8 @@ def verifies (peer transcript signature : Term) : Bool :=
   | _, _ => false
 
 @[simp] theorem commit_ok (t p : Term) :
-    formal.model.terms.commit t p = RustM.ok (.Commit t p) := by
-  simp [formal.model.terms.commit, core.mem.replace]
+    formal.environment.model.symbolic.commit t p = RustM.ok (.Commit t p) := by
+  simp [formal.environment.model.symbolic.commit, core.mem.replace]
 
 section
 open Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
@@ -168,7 +168,7 @@ open Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
 @[simp] theorem signer_commit_ok (s : Signer) (t : Term) :
     Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit s t =
       RustM.ok (.Commit t (.Identity (.Key s))) := by
-  simp [Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit, formal.model.terms.identity]
+  simp [Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit, formal.environment.model.symbolic.identity]
 
 @[simp] theorem sign_ok (s : Signer) (t : Term) :
     sign s t = RustM.ok (.Signature (.Key s) t) := by

@@ -4,21 +4,21 @@ public import CommonwareSake.Steps
 /-! # What the steps compute on the hashed instance
 
 What the four production steps of `cryptography/src/handshake/sake/rules.rs` compute on the
-hashed instance of `cryptography/src/handshake/sake/formal/model/hashed.rs`, for every hash whose
+hashed instance of `cryptography/src/handshake/sake/formal/environment/model/instance.rs`, for every hash whose
 functions return, and what the claims' collision checks compute. The steps commit the same terms
 as on the symbolic instance; only their comparisons differ, which read the bytes of digests.
 Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std Result CommonwareVerification
-open formal.model.terms formal.model.instance formal.model.hashed formal.harness
+open formal.environment.model.symbolic formal.environment.model.instance formal.environment.harness formal.environment.extract
 @[expose] public section
 
-variable {H D : Type _} {HI : formal.model.hashed.Hash H D}
+variable {H D : Type _} {HI : formal_hash.Hash H Term D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
 
 /-- A hash whose functions return: the hypotheses that `#check_claims` grants a claim. -/
-structure Lawful (HI : formal.model.hashed.Hash H D) (A : core.convert.AsRef D (Slice Std.U8))
+structure Lawful (HI : formal_hash.Hash H Term D) (A : core.convert.AsRef D (Slice Std.U8))
     (h : H) : Prop where
   /-- `hash` returns. -/
   hash_ok : ∀ t, ∃ d, HI.hash h t = ok d
@@ -59,8 +59,8 @@ theorem spec_exists {α : Type _} {m : Result α} {P : α → Prop} (hm : m ⦃ 
 /-- `bytes_eq_loop` from index `i` decides equality, given equal lengths and equal prefixes. -/
 theorem bytes_eq_loop.spec (a b : Slice Std.U8) (i : Std.Usize) (len : a.length = b.length)
     (le : i.val ≤ a.length) (prefix_eq : a.val.take i.val = b.val.take i.val) :
-    bytes_eq_loop a b i ⦃ r => (r = true ↔ a = b) ⦄ := by
-  unfold bytes_eq_loop
+    formal_hash.bytes_eq_loop a b i ⦃ r => (r = true ↔ a = b) ⦄ := by
+  unfold formal_hash.bytes_eq_loop
   step*
   · have same : i2 = i3 := UScalar.eq_of_val_eq (by simpa using ‹¬(i2 != i3) = true›)
     have lt : i.val < a.val.length := by scalar_tac
@@ -78,8 +78,8 @@ decreasing_by scalar_decr_tac
 
 /-- `bytes_eq` decides equality. -/
 theorem bytes_eq.spec (a b : Slice Std.U8) :
-    bytes_eq a b ⦃ r => (r = true ↔ a = b) ⦄ := by
-  unfold bytes_eq
+    formal_hash.bytes_eq a b ⦃ r => (r = true ↔ a = b) ⦄ := by
+  unfold formal_hash.bytes_eq
   simp only []
   split
   · rename_i differ
@@ -89,21 +89,21 @@ theorem bytes_eq.spec (a b : Slice Std.U8) :
   · rename_i same
     exact bytes_eq_loop.spec a b 0#usize (by have := UScalar.eq_of_val_eq (by simpa using same : a.len.val = b.len.val); simpa using congrArg UScalar.val this) (by simp) (by simp)
 
-theorem bytes_eq_ok (a b : Slice Std.U8) : bytes_eq a b = ok (decide (a = b)) := by
+theorem bytes_eq_ok (a b : Slice Std.U8) : formal_hash.bytes_eq a b = ok (decide (a = b)) := by
   obtain ⟨r, hr, hp⟩ := spec_exists (bytes_eq.spec a b)
   rw [hr]; cases r <;> by_cases e : a = b <;> simp_all
 
 @[simp] theorem same_eq (law : Lawful HI A h) (a b : D) :
-    formal.model.hashed.same A a b = ok (decide (bytesF law a = bytesF law b)) := by
-  simp [formal.model.hashed.same, as_ref_eq law, bytes_eq_ok]
+    formal_hash.same A a b = ok (decide (bytesF law a = bytesF law b)) := by
+  simp [formal_hash.same, as_ref_eq law, bytes_eq_ok]
 
 /-! ## The instance -/
 
 /-- The hashed instance, and the identity of a peer under it. -/
-abbrev HT (HI : formal.model.hashed.Hash H D) (A : core.convert.AsRef D (Slice Std.U8)) :=
+abbrev HT (HI : formal_hash.Hash H Term D) (A : core.convert.AsRef D (Slice Std.U8)) :=
   Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize HI A
 
-abbrev HP (HI : formal.model.hashed.Hash H D) (A : core.convert.AsRef D (Slice Std.U8)) :=
+abbrev HP (HI : formal_hash.Hash H Term D) (A : core.convert.AsRef D (Slice Std.U8)) :=
   Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm HI A
 
 /-- Whether `signature` signs, for the identity `peer`, a term whose digest has the bytes of the
@@ -290,11 +290,11 @@ theorem hlisten_end_eq (law : Lawful HI A h) (transcript : Term) (confirmation :
 /-! ## The claims' terms -/
 
 theorem is_collision_eq (law : Lawful HI A h) (a b : Term) :
-    formal.claims.terms.is_collision HI A h { a, b } =
+    formal_hash.is_collision Term.Insts.CoreCmpPartialEqTerm HI A h { a, b } =
       RustM.ok (decide (a ≠ b ∧ viewF law a = viewF law b)) := by
   by_cases e : a = b
-  · subst e; simp [formal.claims.terms.is_collision]
-  · simp [formal.claims.terms.is_collision, e, hash_eq law, same_eq law]
+  · subst e; simp [formal_hash.is_collision]
+  · simp [formal_hash.is_collision, formal_hash.collides, e, hash_eq law, same_eq law]
     congr
 
 /-- Whether a verifier cannot tell two signatures apart. -/
@@ -324,7 +324,7 @@ theorem alike_eq (law : Lawful HI A h) (a b : Term) :
     (msg : rules.Syn Term Term) :
     listen_checks early t listener dialer msg =
       RustM.ok (listenOpening early t listener dialer msg) := by
-  cases early <;> simp [listen_checks, listenOpening, formal.model.terms.identity]
+  cases early <;> simp [listen_checks, listenOpening, formal.environment.model.symbolic.identity]
 
 end
 end commonware_verification_sake.formal

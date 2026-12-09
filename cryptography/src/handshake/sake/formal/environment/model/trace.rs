@@ -1,7 +1,7 @@
 //! Runs of production's steps on the symbolic instance against the attacker. The claims about
 //! runs are stated over what a run records, so an auditor reads it.
 //!
-//! A run executes a list of actions. The attacker chooses every action: who dials or listens to
+//! A run executes a [`Schedule`] of [`Action`]s. The attacker chooses every action: who dials or listens to
 //! whom, in which namespace and version, every clock value and window, which message on the
 //! network a step reads, and when keys and kept state leak. It also sends messages that it builds
 //! from what it knows.
@@ -15,6 +15,8 @@
 //! `ListenState` by value, so a session finishes at most once and a later compromise finds
 //! nothing: taking a session appends it to the finished sessions.
 //!
+//! [`Schedule`]: super::super::super::attacker::Schedule
+//!
 //! Every list only grows. Each action appends at most three entries to each list and draws at most
 //! one fresh value.
 
@@ -22,10 +24,12 @@
 #![allow(clippy::match_like_matches_macro, clippy::question_mark)]
 
 use super::{
-    super::super::rules::{self, Context, Syn, SynAck, Window},
-    attacker::{Recipe, derive},
+    super::super::{
+        super::rules::{self, Context, Syn, SynAck, Window},
+        attacker::{Action, derive},
+    },
     instance::{Draw, Native, Signer},
-    terms::{self, Term},
+    symbolic::{self, Term},
 };
 
 /// A message on the network.
@@ -67,7 +71,12 @@ pub(crate) enum Event {
     /// The identity key of a participant leaked.
     KeyCompromised(u64),
     /// What a participant kept for a handshake leaked. `transcript` is the transcript it kept.
-    SessionCompromised { owner: u64, transcript: Term },
+    SessionCompromised {
+        // Read only by the tests, which check whose session leaked.
+        #[cfg_attr(not(test), allow(dead_code))]
+        owner: u64,
+        transcript: Term,
+    },
 }
 
 /// What a peer keeps between its steps.
@@ -103,57 +112,6 @@ pub(crate) struct Trace {
     pub(crate) finished: Vec<usize>,
     /// The number of fresh values drawn so far.
     pub(crate) fresh: usize,
-}
-
-/// What the attacker does next, or which step of a peer it runs.
-pub(crate) enum Action {
-    /// Draw a fresh value and learn it.
-    Fresh,
-    /// Learn the identity key of a participant.
-    CompromiseKey(u64),
-    /// Learn what the `n`-th session keeps: a dialer's ephemeral secret or a listener's secret
-    /// transcript.
-    CompromiseSession(usize),
-    /// Send a `Syn` built from recipes.
-    SendSyn {
-        time_ms: u64,
-        epk: Recipe,
-        sig: Recipe,
-    },
-    /// Send a `SynAck` built from recipes.
-    SendSynAck {
-        time_ms: u64,
-        epk: Recipe,
-        sig: Recipe,
-        confirmation: Recipe,
-    },
-    /// Send an `Ack` built from a recipe.
-    SendAck(Recipe),
-    /// A dialer starts a handshake with a listener.
-    Dial {
-        dialer: u64,
-        listener: u64,
-        namespace: u64,
-        early: bool,
-        now: u64,
-        start: u64,
-        end: u64,
-    },
-    /// A listener answers the `Syn` at position `syn` of the network.
-    Listen {
-        listener: u64,
-        dialer: u64,
-        namespace: u64,
-        early: bool,
-        now: u64,
-        start: u64,
-        end: u64,
-        syn: usize,
-    },
-    /// The dialer of session `session` reads the `SynAck` at position `syn_ack`.
-    FinishDial { session: usize, syn_ack: usize },
-    /// The listener of session `session` reads the `Ack` at position `ack`.
-    FinishListen { session: usize, ack: usize },
 }
 
 /// A copy of a `Syn`.
@@ -212,11 +170,11 @@ fn dial(
     end: u64,
 ) {
     let signer = Signer(dialer);
-    let peer = terms::identity(listener);
+    let peer = symbolic::identity(listener);
     let fresh = draw(trace);
     let context = Context {
         early,
-        transcript: terms::start(namespace, early),
+        transcript: symbolic::start(namespace, early),
         now,
         window: Window { start, end },
         signer: &signer,
@@ -261,11 +219,11 @@ fn listen(
         _ => return,
     };
     let signer = Signer(listener);
-    let peer = terms::identity(dialer);
+    let peer = symbolic::identity(dialer);
     let fresh = draw(trace);
     let context = Context {
         early,
-        transcript: terms::start(namespace, early),
+        transcript: symbolic::start(namespace, early),
         now,
         window: Window { start, end },
         signer: &signer,
@@ -329,7 +287,7 @@ fn finish_dial(trace: &mut Trace, session: usize, syn_ack: usize) {
         Session::Listener { .. } => return,
     };
     trace.finished.push(session);
-    let peer = terms::identity(listener);
+    let peer = symbolic::identity(listener);
     let window = Window { start, end };
     if let Ok((ack, transcript)) =
         rules::dial_end(&Native, secret, transcript, &peer, &window, &msg)

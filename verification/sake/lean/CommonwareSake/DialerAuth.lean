@@ -10,7 +10,7 @@ nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
 /-- An honest identity verifies only its own signature of the transcript. -/
@@ -110,8 +110,11 @@ theorem dial_auth_prun (l : List Action) : DialAuth (prun l).events := by
     rw [heq]
     exact dial_auth_append _ _ ih hnew
 
-theorem dialer_authentication_true (actions : Slice Action) (time : Std.Usize) :
-    formal.claims.dialer_authentication actions time = RustM.ok true := by
+theorem dialer_authentication_true (input : formal.claims.inputs.AtTime) :
+    formal.claims.dialer_authentication input = RustM.ok true := by
+  obtain ⟨schedule, time⟩ := input
+  simp only [formal.claims.dialer_authentication]
+  generalize alloc.vec.Vec.deref schedule = actions
   simp only [formal.claims.dialer_authentication, too_long_ok, bind_ok]
   by_cases hl : Usize.max / 3 < actions.val.length
   · simp [hl]

@@ -10,7 +10,7 @@ is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract formal.claims formal.claims.terms
 @[expose] public section
 
 /-- What a session keeps: a dialer's kept transcript, a listener's secret transcript. -/
@@ -236,8 +236,11 @@ theorem erasure_prun (l : List Action) (hl : l.length ≤ Usize.max) (t1 t2 : Na
       omega
 
 open Classical in
-theorem erasure_true (actions : Slice Action) (dialed answered : Std.Usize) (r : Recipe) :
-    formal.claims.erasure actions dialed answered r = RustM.ok true := by
+theorem erasure_true (input : formal.claims.inputs.Erasure) :
+    formal.claims.erasure input = RustM.ok true := by
+  obtain ⟨schedule, dialed, answered, r⟩ := input
+  simp only [formal.claims.erasure]
+  generalize alloc.vec.Vec.deref schedule = actions
   simp only [formal.claims.erasure, too_long_ok, bind_ok]
   by_cases hl : Usize.max / 3 < actions.val.length
   · simp [hl]

@@ -2,22 +2,25 @@
 
 use super::{
     super::{
-        Context as Ctx, Error, Version, dial_end, dial_start, listen_end, listen_start,
-        rules::{self, Context, Rejection, Syn, SynAck, Terms, Window},
+        Context as Ctx, dial_start, listen_start,
+        rules::{self, Context, Syn, Terms, Window},
     },
-    claims,
-    model::{
-        attacker::{Recipe, derive},
-        hashed::{Hash, Hashed, Keyed},
-        instance::{Draw, Native, Signer},
-        terms::{self, Term},
-        trace::{Action, Event, Trace, execute},
+    attacker::{Action, Recipe, Unbound, derive, man_in_the_middle},
+    claims::{self, inputs},
+    fuzz::{
+        Constant, Outcome, Rendered, Scenario, check_all, copy_syn, copy_syn_ack, honest, key,
+        production, run_production, run_symbolic, symbolic as outcome, version,
+    },
+    environment::model::{
+        instance::{Draw, Hashed, Keyed, Native, Signer},
+        symbolic::{self, Term},
+        trace::{Event, Trace, execute},
     },
 };
-use crate::{Signer as _, ed25519};
+use crate::{Signer as _, ed25519, formal_hash::Hash};
 use commonware_utils::test_rng;
 
-fn dial(dialer: u64, listener: u64) -> Action {
+const fn dial(dialer: u64, listener: u64) -> Action {
     Action::Dial {
         dialer,
         listener,
@@ -29,7 +32,7 @@ fn dial(dialer: u64, listener: u64) -> Action {
     }
 }
 
-fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
+const fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
     Action::Listen {
         listener,
         dialer,
@@ -39,6 +42,22 @@ fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
         start: 0,
         end: 100,
         syn,
+    }
+}
+
+/// An honest dialer 1 and listener 2 in namespace 7, each inside the other's window.
+const fn handshake(early: bool) -> inputs::Handshake {
+    inputs::Handshake {
+        namespace: 7,
+        early,
+        dialer: 1,
+        listener: 2,
+        dialer_now: 10,
+        dialer_window: Window { start: 0, end: 100 },
+        dialer_secret: 0,
+        listener_now: 20,
+        listener_window: Window { start: 0, end: 100 },
+        listener_secret: 1,
     }
 }
 
@@ -111,8 +130,12 @@ fn attacker_learns_transcript_only_through_a_leak() {
     let guess = Recipe::Signed(Box::new(Recipe::Known(3)));
     assert!(derive(&trace.known, &guess).is_some());
     assert!(derive(&trace.known, &guess) != Some(transcript.clone()));
-    for recipe in [&guess, &Recipe::Known(4)] {
-        assert!(claims::dialer_secrecy(&actions, 2, recipe));
+    for recipe in [guess, Recipe::Known(4)] {
+        assert!(claims::dialer_secrecy(&inputs::Secrecy {
+            schedule: actions.clone(),
+            time: 2,
+            recipe,
+        }));
     }
     // A compromise of the listener's session leaks it, as the seventh known term.
     actions.push(Action::CompromiseSession(1));
@@ -178,209 +201,50 @@ fn claims_hold_on_small_runs() {
     );
     for actions in [&honest[..], &leaky[..], &malleable[..]] {
         for time in 0..8 {
-            assert!(claims::dialer_authentication(actions, time));
-            assert!(claims::listener_authentication(actions, time));
-            assert!(claims::listener_key_confirmation(actions, time));
+            let at = inputs::AtTime {
+                schedule: actions.to_vec(),
+                time,
+            };
+            assert!(claims::dialer_authentication(&at));
+            assert!(claims::listener_authentication(&at));
+            assert!(claims::listener_key_confirmation(&at));
             for n in 0..8 {
-                let recipe = Recipe::Known(n);
-                assert!(claims::dialer_secrecy(actions, time, &recipe));
-                assert!(claims::listener_secrecy(actions, time, &recipe));
-                assert!(claims::injective_agreement(actions, time, n));
-                assert!(claims::erasure(actions, time, n, &recipe));
+                let secrecy = inputs::Secrecy {
+                    schedule: actions.to_vec(),
+                    time,
+                    recipe: Recipe::Known(n),
+                };
+                assert!(claims::dialer_secrecy(&secrecy));
+                assert!(claims::listener_secrecy(&secrecy));
+                assert!(claims::injective_agreement(&inputs::InjectiveAgreement {
+                    schedule: actions.to_vec(),
+                    first: time,
+                    second: n,
+                }));
+                assert!(claims::erasure(&inputs::Erasure {
+                    schedule: actions.to_vec(),
+                    dialed: time,
+                    answered: n,
+                    recipe: Recipe::Known(n),
+                }));
             }
         }
     }
     for early in [false, true] {
-        assert!(claims::handshake_reachable(
-            7, early, 1, 2, 10, 0, 100, 20, 0, 100
-        ));
-        assert!(claims::handshake_completes(
-            &Rendered,
-            7,
+        assert!(claims::handshake_reachable(&inputs::HandshakeReachable {
+            namespace: 7,
             early,
-            1,
-            2,
-            10,
-            Window { start: 0, end: 100 },
-            0,
-            20,
-            Window { start: 0, end: 100 },
-            1,
-        ));
+            dialer: 1,
+            listener: 2,
+            dialer_now: 10,
+            dialer_start: 0,
+            dialer_end: 100,
+            listener_now: 20,
+            listener_start: 0,
+            listener_end: 100,
+        }));
+        assert!(claims::handshake_completes(&Rendered, &handshake(early)));
     }
-}
-
-/// What a step did: accepted, or rejected for a reason.
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
-enum Outcome {
-    Accepted,
-    Timestamp,
-    Signature,
-    Ephemeral,
-    Confirmation,
-}
-
-const fn production(error: &Error) -> Outcome {
-    match error {
-        Error::InvalidTimestamp(..) => Outcome::Timestamp,
-        Error::InvalidSignature => Outcome::Signature,
-        Error::InvalidEphemeralKey => Outcome::Ephemeral,
-        Error::InvalidConfirmation => Outcome::Confirmation,
-    }
-}
-
-const fn symbolic(rejection: &Rejection) -> Outcome {
-    match rejection {
-        Rejection::Timestamp => Outcome::Timestamp,
-        Rejection::Signature => Outcome::Signature,
-        Rejection::Ephemeral => Outcome::Ephemeral,
-        Rejection::Confirmation => Outcome::Confirmation,
-    }
-}
-
-/// One handshake attempt between participants `dialer` and `listener`, each expecting a peer.
-struct Scenario {
-    dialer_namespace: u8,
-    listener_namespace: u8,
-    dialer_v1: bool,
-    listener_v1: bool,
-    dialer: u64,
-    listener: u64,
-    dialer_expects: u64,
-    listener_expects: u64,
-    dialer_now: u64,
-    dialer_window: (u64, u64),
-    listener_now: u64,
-    listener_window: (u64, u64),
-}
-
-fn key(participant: u64) -> ed25519::PrivateKey {
-    ed25519::PrivateKey::from_seed(participant)
-}
-
-const fn version(v1: bool) -> Version {
-    if v1 { Version::V1 } else { Version::V0 }
-}
-
-/// The outcome of each step that runs, in production.
-fn run_production(s: &Scenario) -> Vec<Outcome> {
-    let mut rng = test_rng();
-    let mut outcomes = Vec::new();
-    let (state, syn) = dial_start(
-        &mut rng,
-        Ctx::new(
-            &[s.dialer_namespace],
-            s.dialer_now,
-            s.dialer_window.0..s.dialer_window.1,
-            key(s.dialer),
-            key(s.dialer_expects).public_key(),
-            version(s.dialer_v1),
-        ),
-    );
-    let (listen_state, syn_ack) = match listen_start(
-        &mut rng,
-        Ctx::new(
-            &[s.listener_namespace],
-            s.listener_now,
-            s.listener_window.0..s.listener_window.1,
-            key(s.listener),
-            key(s.listener_expects).public_key(),
-            version(s.listener_v1),
-        ),
-        syn,
-    ) {
-        Ok(answer) => answer,
-        Err(e) => {
-            outcomes.push(production(&e));
-            return outcomes;
-        }
-    };
-    outcomes.push(Outcome::Accepted);
-    let ack = match dial_end(state, syn_ack) {
-        Ok((ack, _)) => ack,
-        Err(e) => {
-            outcomes.push(production(&e));
-            return outcomes;
-        }
-    };
-    outcomes.push(Outcome::Accepted);
-    outcomes.push(match listen_end(listen_state, ack) {
-        Ok(_) => Outcome::Accepted,
-        Err(e) => production(&e),
-    });
-    outcomes
-}
-
-/// The outcome of each step that runs, on the hashed instance with a hash without collisions.
-fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
-    let mut outcomes = Vec::new();
-    let hash = &Rendered;
-    let terms = Hashed { hash };
-    let dialer = Signer(s.dialer);
-    let listener = Signer(s.listener);
-    let dialer_peer = Keyed {
-        hash,
-        identity: terms::identity(s.dialer_expects),
-    };
-    let listener_peer = Keyed {
-        hash,
-        identity: terms::identity(s.listener_expects),
-    };
-    let (secret, kept, syn) = rules::dial_start(
-        &terms,
-        Context {
-            early: s.dialer_v1,
-            transcript: terms::start(u64::from(s.dialer_namespace), s.dialer_v1),
-            now: s.dialer_now,
-            window: Window {
-                start: s.dialer_window.0,
-                end: s.dialer_window.1,
-            },
-            signer: &dialer,
-            peer: &dialer_peer,
-        },
-        Draw(0),
-    );
-    let (answered, syn_ack) = match rules::listen_start(
-        &terms,
-        Context {
-            early: s.listener_v1,
-            transcript: terms::start(u64::from(s.listener_namespace), s.listener_v1),
-            now: s.listener_now,
-            window: Window {
-                start: s.listener_window.0,
-                end: s.listener_window.1,
-            },
-            signer: &listener,
-            peer: &listener_peer,
-        },
-        Draw(1),
-        &syn,
-    ) {
-        Ok(answer) => answer,
-        Err(r) => {
-            outcomes.push(symbolic(&r));
-            return outcomes;
-        }
-    };
-    outcomes.push(Outcome::Accepted);
-    let window = Window {
-        start: s.dialer_window.0,
-        end: s.dialer_window.1,
-    };
-    let ack = match rules::dial_end(&terms, secret, kept, &dialer_peer, &window, &syn_ack) {
-        Ok((ack, _)) => ack,
-        Err(r) => {
-            outcomes.push(symbolic(&r));
-            return outcomes;
-        }
-    };
-    outcomes.push(Outcome::Accepted);
-    outcomes.push(match rules::listen_end(&terms, answered, &ack) {
-        Some(_) => Outcome::Accepted,
-        None => Outcome::Confirmation,
-    });
-    outcomes
 }
 
 /// Production's public steps and the hashed instance accept and reject the same messages, for
@@ -431,28 +295,6 @@ fn production_and_model_agree() {
     assert_eq!(completed, 2);
 }
 
-/// A hash whose digest is the term's rendering, so it has no collisions.
-struct Rendered;
-
-impl Hash for Rendered {
-    type Digest = Vec<u8>;
-
-    fn hash(&self, value: &Term) -> Vec<u8> {
-        format!("{value:?}").into_bytes()
-    }
-}
-
-/// A hash that maps every term to one digest, so any two different terms collide.
-struct Constant;
-
-impl Hash for Constant {
-    type Digest = Vec<u8>;
-
-    fn hash(&self, _value: &Term) -> Vec<u8> {
-        vec![0]
-    }
-}
-
 /// The claims about single steps hold on the messages of an honest run, and on those messages
 /// with each field replaced, for a hash without collisions and for one where every comparison
 /// collides.
@@ -462,38 +304,38 @@ fn step_claims_hold() {
     step_claims_hold_for(&Constant);
 }
 
-fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
+fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
     let window = || Window { start: 0, end: 100 };
     let dialer = Signer(1);
     let listener = Signer(2);
-    let terms = Hashed { hash };
+    let hashed = Hashed { hash };
     for early in [false, true] {
         let (secret, kept, syn) = rules::dial_start(
-            &terms,
+            &hashed,
             Context {
                 early,
-                transcript: terms::start(7, early),
+                transcript: symbolic::start(7, early),
                 now: 10,
                 window: window(),
                 signer: &dialer,
                 peer: &Keyed {
                     hash,
-                    identity: terms::identity(2),
+                    identity: symbolic::identity(2),
                 },
             },
             Draw(0),
         );
         let (_, syn_ack) = rules::listen_start(
-            &terms,
+            &hashed,
             Context {
                 early,
-                transcript: terms::start(7, early),
+                transcript: symbolic::start(7, early),
                 now: 20,
                 window: window(),
                 signer: &listener,
                 peer: &Keyed {
                     hash,
-                    identity: terms::identity(1),
+                    identity: symbolic::identity(1),
                 },
             },
             Draw(1),
@@ -543,80 +385,71 @@ fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
                 confirmation: hash.hash(&Term::Time(0)),
             },
         ];
+        let listen = || inputs::ListenStep {
+            early,
+            transcript: symbolic::start(7, early),
+            now: 20,
+            window: window(),
+            signer: Signer(listener.0),
+            fresh: 1,
+        };
+        let listener_run = |dialer: &Term, msg: &Syn<Term, Term>| inputs::ListenerRun {
+            namespace: 7,
+            early,
+            now: 20,
+            window: window(),
+            listener: 2,
+            dialer: dialer.clone(),
+            secret: 1,
+            msg: copy_syn(msg),
+        };
+        let dialer_run = |early| inputs::DialerRun {
+            namespace: 7,
+            early,
+            now: 10,
+            dialer: 1,
+            listener: symbolic::identity(2),
+            secret: 0,
+        };
         for msg in &syns {
             for expects in [1, 3] {
-                let peer = terms::identity(expects);
+                let peer = symbolic::identity(expects);
                 assert!(claims::listen_draws_after_verifying(
                     hash,
-                    early,
-                    terms::start(7, early),
-                    20,
-                    window(),
-                    &listener,
-                    &peer,
-                    1,
-                    msg
+                    &inputs::ListenDrawsAfterVerifying {
+                        listen: listen(),
+                        peer: peer.clone(),
+                        msg: copy_syn(msg),
+                    }
                 ));
                 assert!(claims::listen_accepts_only(
                     hash,
-                    early,
-                    terms::start(7, early),
-                    20,
-                    window(),
-                    &listener,
-                    expects,
-                    1,
-                    msg
+                    &inputs::ListenAcceptsOnly {
+                        listen: listen(),
+                        dialer: expects,
+                        msg: copy_syn(msg),
+                    }
                 ));
                 assert!(claims::listener_signature_binds(
                     hash,
-                    7,
-                    early,
-                    20,
-                    window(),
-                    2,
-                    &peer,
-                    1,
-                    msg,
-                    7,
-                    early,
-                    20,
-                    window(),
-                    2,
-                    &peer,
-                    1,
-                    &syns[0]
+                    &inputs::ListenerSignatureBinds {
+                        a: listener_run(&peer, msg),
+                        b: listener_run(&peer, &syns[0]),
+                    }
                 ));
                 assert!(claims::roles_sign_different_transcripts(
                     hash,
-                    7,
-                    early,
-                    10,
-                    1,
-                    &terms::identity(2),
-                    0,
-                    7,
-                    early,
-                    20,
-                    window(),
-                    2,
-                    &peer,
-                    1,
-                    msg
+                    &inputs::RolesSignDifferentTranscripts {
+                        a: dialer_run(early),
+                        b: listener_run(&peer, msg),
+                    }
                 ));
                 assert!(claims::dialer_rejects_other_version(
                     hash,
-                    7,
-                    early,
-                    1,
-                    2,
-                    10,
-                    window(),
-                    0,
-                    20,
-                    window(),
-                    1,
-                    msg
+                    &inputs::DialerRejectsOtherVersion {
+                        handshake: handshake(early),
+                        msg: copy_syn(msg),
+                    }
                 ));
             }
         }
@@ -624,42 +457,28 @@ fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
             for expects in [2, 3] {
                 assert!(claims::dial_accepts_only(
                     hash,
-                    secret,
-                    kept.clone(),
-                    expects,
-                    &window(),
-                    msg
+                    &inputs::DialAcceptsOnly {
+                        secret,
+                        transcript: kept.clone(),
+                        listener: expects,
+                        window: window(),
+                        msg: copy_syn_ack(msg),
+                    }
                 ));
             }
         }
         for other in [false, true] {
             assert!(claims::dialer_signature_binds(
                 hash,
-                7,
-                early,
-                10,
-                1,
-                &terms::identity(2),
-                0,
-                7,
-                other,
-                10,
-                1,
-                &terms::identity(2),
-                0
+                &inputs::DialerSignatureBinds {
+                    a: dialer_run(early),
+                    b: dialer_run(other),
+                }
             ));
         }
         assert!(claims::listener_rejects_other_version(
             hash,
-            7,
-            early,
-            1,
-            2,
-            10,
-            0,
-            20,
-            window(),
-            1
+            &handshake(early)
         ));
         for epk in [
             Term::Ephemeral(0, 0),
@@ -670,16 +489,10 @@ fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
         ] {
             assert!(claims::listener_rejects_reencoded_key(
                 hash,
-                7,
-                early,
-                1,
-                2,
-                10,
-                0,
-                &epk,
-                20,
-                window(),
-                1
+                &inputs::ListenerRejectsReencodedKey {
+                    handshake: handshake(early),
+                    epk: epk.clone(),
+                }
             ));
             let syn = rules::Syn {
                 time_ms: 10,
@@ -694,17 +507,14 @@ fn step_claims_hold_for<H: Hash<Digest = Vec<u8>>>(hash: &H) {
             };
             assert!(claims::steps_reject_low_order(
                 hash,
-                early,
-                terms::start(7, early),
-                20,
-                window(),
-                &listener,
-                &terms::identity(1),
-                1,
-                &syn,
-                secret,
-                kept.clone(),
-                &syn_ack
+                &inputs::StepsRejectLowOrder {
+                    listen: listen(),
+                    peer: symbolic::identity(1),
+                    syn,
+                    secret,
+                    kept: kept.clone(),
+                    syn_ack,
+                }
             ));
         }
     }
@@ -724,24 +534,24 @@ fn secrets_depend_on_the_class_and_transcripts_on_the_bytes() {
     ];
     for a in &keys {
         for b in &keys {
-            if terms::equivalent(a, b) {
-                assert!(terms::shared(2, a) == terms::shared(2, b));
+            if symbolic::equivalent(a, b) {
+                assert!(symbolic::shared(2, a) == symbolic::shared(2, b));
             }
-            let mut ta = terms::start(7, true);
-            let mut tb = terms::start(7, true);
+            let mut ta = symbolic::start(7, true);
+            let mut tb = symbolic::start(7, true);
             Native.ephemeral(&mut ta, a);
             Native.ephemeral(&mut tb, b);
             assert_eq!(ta == tb, a == b);
         }
     }
-    assert!(terms::equivalent(&keys[0], &keys[1]));
-    assert!(!terms::equivalent(&keys[0], &keys[2]));
-    assert!(terms::equivalent(&keys[3], &keys[4]));
-    assert!(terms::shared(2, &keys[3]).is_none());
-    assert!(terms::shared(2, &keys[0]).is_some());
+    assert!(symbolic::equivalent(&keys[0], &keys[1]));
+    assert!(!symbolic::equivalent(&keys[0], &keys[2]));
+    assert!(symbolic::equivalent(&keys[3], &keys[4]));
+    assert!(symbolic::shared(2, &keys[3]).is_none());
+    assert!(symbolic::shared(2, &keys[0]).is_some());
 }
 
-/// X25519 reads several byte strings as one point, as `terms::equivalent` models: it ignores the
+/// X25519 reads several byte strings as one point, as `symbolic::equivalent` models: it ignores the
 /// top bit and reduces a coordinate modulo the field's prime, so re-encoded keys give the same
 /// secret; and a point of small order gives the all-zero secret, which production rejects as not
 /// contributory.
@@ -795,18 +605,18 @@ fn production_and_model_reject_reencoded_key() {
         .unwrap_or_else(|| panic!("production rejects a re-encoded key"));
 
         let hash = &Rendered;
-        let terms = Hashed { hash };
+        let hashed = Hashed { hash };
         let (_, _, syn) = rules::dial_start(
-            &terms,
+            &hashed,
             Context {
                 early: v1,
-                transcript: terms::start(1, v1),
+                transcript: symbolic::start(1, v1),
                 now: 10,
                 window: Window { start: 0, end: 100 },
                 signer: &Signer(1),
                 peer: &Keyed {
                     hash,
-                    identity: terms::identity(2),
+                    identity: symbolic::identity(2),
                 },
             },
             Draw(0),
@@ -816,18 +626,18 @@ fn production_and_model_reject_reencoded_key() {
             epk: Term::Ephemeral(0, 1),
             sig: syn.sig,
         };
-        assert!(terms::equivalent(&reencoded.epk, &Term::Ephemeral(0, 0)));
+        assert!(symbolic::equivalent(&reencoded.epk, &Term::Ephemeral(0, 0)));
         let model_rejection = match rules::listen_start(
-            &terms,
+            &hashed,
             Context {
                 early: v1,
-                transcript: terms::start(1, v1),
+                transcript: symbolic::start(1, v1),
                 now: 10,
                 window: Window { start: 0, end: 100 },
                 signer: &Signer(2),
                 peer: &Keyed {
                     hash,
-                    identity: terms::identity(1),
+                    identity: symbolic::identity(1),
                 },
             },
             Draw(1),
@@ -837,7 +647,7 @@ fn production_and_model_reject_reencoded_key() {
             Err(rejection) => rejection,
         };
         assert_eq!(production(&production_error), Outcome::Signature);
-        assert_eq!(symbolic(&model_rejection), Outcome::Signature);
+        assert_eq!(outcome(&model_rejection), Outcome::Signature);
     }
 }
 
@@ -847,7 +657,7 @@ fn production_and_model_reject_reencoded_key() {
 fn collisions_are_reported() {
     let hash = &Constant;
     let window = Window { start: 0, end: 100 };
-    let kept = terms::start(7, true);
+    let kept = symbolic::start(7, true);
     let forged = rules::SynAck {
         time_ms: 20,
         epk: Term::Ephemeral(1, 0),
@@ -860,14 +670,21 @@ fn collisions_are_reported() {
         kept.clone(),
         &Keyed {
             hash,
-            identity: terms::identity(2),
+            identity: symbolic::identity(2),
         },
         &window,
         &forged,
     );
     assert!(accepted.is_ok());
     assert!(claims::dial_accepts_only(
-        hash, 0, kept.clone(), 2, &window, &forged
+        hash,
+        &inputs::DialAcceptsOnly {
+            secret: 0,
+            transcript: kept.clone(),
+            listener: 2,
+            window: Window { start: 0, end: 100 },
+            msg: copy_syn_ack(&forged),
+        }
     ));
     // Without collisions, the same `SynAck` is rejected.
     assert!(
@@ -877,7 +694,7 @@ fn collisions_are_reported() {
             kept,
             &Keyed {
                 hash: &Rendered,
-                identity: terms::identity(2),
+                identity: symbolic::identity(2),
             },
             &window,
             &rules::SynAck {
@@ -894,7 +711,7 @@ fn collisions_are_reported() {
 /// The attacker computes every kind of term from what it knows, and replays and forges messages.
 #[test]
 fn attacker_builds_terms_and_messages() {
-    let known = [Term::Fresh(3), Term::Key(9), terms::identity(2)];
+    let known = [Term::Fresh(3), Term::Key(9), symbolic::identity(2)];
     let k = |n| Box::new(Recipe::Known(n));
     let sign = Recipe::Sign(k(1), Box::new(Recipe::Name(4)));
     let cases = [
@@ -902,10 +719,10 @@ fn attacker_builds_terms_and_messages() {
         (Recipe::Version(true), Term::Version(true)),
         (Recipe::Label(8), Term::Label(8)),
         (Recipe::Time(5), Term::Time(5)),
-        (Recipe::Identity(2), terms::identity(2)),
-        (Recipe::Known(2), terms::identity(2)),
+        (Recipe::Identity(2), symbolic::identity(2)),
+        (Recipe::Known(2), symbolic::identity(2)),
         (Recipe::Signed(Box::new(sign)), Term::Name(4)),
-        (Recipe::IdentityOf(k(1)), terms::identity(9)),
+        (Recipe::IdentityOf(k(1)), symbolic::identity(9)),
         (Recipe::Ephemeral(k(0)), Term::Ephemeral(3, 0)),
         (
             Recipe::Encode(Box::new(Recipe::Ephemeral(k(0))), 6),
@@ -983,8 +800,12 @@ fn attacker_builds_terms_and_messages() {
         .count();
     assert_eq!(leaks, 1);
     for time in 0..trace.events.len() {
-        assert!(claims::listener_authentication(&actions, time));
-        assert!(claims::listener_key_confirmation(&actions, time));
+        let at = inputs::AtTime {
+            schedule: actions.to_vec(),
+            time,
+        };
+        assert!(claims::listener_authentication(&at));
+        assert!(claims::listener_key_confirmation(&at));
     }
 }
 
@@ -1023,176 +844,18 @@ fn unbound_keys_admit_man_in_the_middle() {
     }
 }
 
-/// A deliberately insecure instance: like [`Native`], but a transcript does not commit ephemeral
-/// keys, so each key travels beside the message its owner signs rather than inside it. This is
-/// the flaw of Dolev and Yao's example of a public-key protocol that encrypts a message and its
-/// sender's name separately: what is bound together can be taken apart and recombined.
-pub(crate) struct Unbound;
-
-impl Terms for Unbound {
-    type Transcript = Term;
-    type Confirmation = Term;
-    type Ephemeral = Term;
-    type Secret = usize;
-
-    fn time(&self, transcript: &mut Term, time_ms: u64) {
-        Native.time(transcript, time_ms);
+/// Every claim holds on the inputs built from honest handshakes, in both versions, on every hash
+/// of the fuzzer.
+#[test]
+fn claims_hold_on_honest_inputs() {
+    for early in [false, true] {
+        let input = handshake(early);
+        assert!(check_all(&super::fuzz::Claim::Handshake(handshake(early))));
+        for claim in honest(&Rendered, &input) {
+            assert!(super::fuzz::check(&Rendered, &claim));
+        }
+        for claim in honest(&Constant, &input) {
+            assert!(super::fuzz::check(&Constant, &claim));
+        }
     }
-
-    fn ephemeral(&self, _transcript: &mut Term, _key: &Term) {}
-
-    fn public(&self, secret: &usize) -> Term {
-        Native.public(secret)
-    }
-
-    fn exchange(&self, transcript: &mut Term, secret: usize, peer: &Term) -> bool {
-        Native.exchange(transcript, secret, peer)
-    }
-
-    fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> Term {
-        Native.confirmation(transcript, label)
-    }
-
-    fn same(&self, a: &Term, b: &Term) -> bool {
-        Native.same(a, b)
-    }
-}
-
-/// A man in the middle between a dialer and a listener that run the production steps on
-/// `terms`, each expecting the other, with the dialer's ephemeral secret `0` and the listener's
-/// `1`. The attacker draws its own secrets `2` and `3` and knows only what it draws and the fields
-/// of the messages it intercepts. It forwards the dialer's `Syn` with its own ephemeral key `2`
-/// in place of the dialer's, and the listener's `SynAck` with its own key `3` in place of the
-/// listener's; it computes both secret transcripts by recipes, and sends each peer a confirmation
-/// of its own secret transcript.
-///
-/// Returns whether the attack succeeds: both peers finish, each believing it talks to the other,
-/// with different secret transcripts, both of which the attacker computes.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn man_in_the_middle<T>(
-    terms: &T,
-    namespace: u64,
-    early: bool,
-    dialer: u64,
-    listener: u64,
-    dialer_now: u64,
-    dialer_window: Window,
-    listener_now: u64,
-    listener_window: Window,
-) -> bool
-where
-    T: Terms<Transcript = Term, Confirmation = Term, Ephemeral = Term, Secret = usize>,
-{
-    let dialer_signer = Signer(dialer);
-    let listener_signer = Signer(listener);
-    let dialer_identity = terms::identity(dialer);
-    let listener_identity = terms::identity(listener);
-    let (secret, kept, syn) = rules::dial_start(
-        terms,
-        Context {
-            early,
-            transcript: terms::start(namespace, early),
-            now: dialer_now,
-            window: Window {
-                start: dialer_window.start,
-                end: dialer_window.end,
-            },
-            signer: &dialer_signer,
-            peer: &listener_identity,
-        },
-        Draw(0),
-    );
-
-    // The attacker knows the dialer's key and signature and its own two fresh values.
-    let mut known = Vec::new();
-    known.push(syn.epk.clone());
-    known.push(syn.sig.clone());
-    known.push(Term::Fresh(2));
-    known.push(Term::Fresh(3));
-    let forged = Syn {
-        time_ms: syn.time_ms,
-        epk: match derive(&known, &Recipe::Ephemeral(Box::new(Recipe::Known(2)))) {
-            Some(epk) => epk,
-            None => return false,
-        },
-        sig: syn.sig,
-    };
-    let (answered, syn_ack) = match rules::listen_start(
-        terms,
-        Context {
-            early,
-            transcript: terms::start(namespace, early),
-            now: listener_now,
-            window: listener_window,
-            signer: &listener_signer,
-            peer: &dialer_identity,
-        },
-        Draw(1),
-        &forged,
-    ) {
-        Ok(answer) => answer,
-        Err(_) => return false,
-    };
-
-    // It learns the listener's key, signature and confirmation, at positions 4, 5 and 6.
-    known.push(syn_ack.epk.clone());
-    known.push(syn_ack.sig.clone());
-    known.push(syn_ack.confirmation.clone());
-    let k = |n| Box::new(Recipe::Known(n));
-    // The dialer's secret transcript: what it signed, with its identity in V0, the listener's
-    // timestamp, and the secret of the dialer's key with the attacker's fresh value 3.
-    let signed = Recipe::Signed(k(1));
-    let dialer_kept = if early {
-        signed
-    } else {
-        Recipe::Commit(Box::new(signed), Box::new(Recipe::Identity(dialer)))
-    };
-    let dialer_secret = Recipe::Commit(
-        Box::new(Recipe::Commit(
-            Box::new(dialer_kept),
-            Box::new(Recipe::Time(syn_ack.time_ms)),
-        )),
-        Box::new(Recipe::Shared(k(3), k(0))),
-    );
-    // The listener's secret transcript: what it signed, and the secret of the listener's key with
-    // the attacker's fresh value 2.
-    let listener_secret = Recipe::Commit(
-        Box::new(Recipe::Signed(k(5))),
-        Box::new(Recipe::Shared(k(2), k(4))),
-    );
-    let (Some(dialer_knows), Some(listener_knows)) = (
-        derive(&known, &dialer_secret),
-        derive(&known, &listener_secret),
-    ) else {
-        return false;
-    };
-    // It confirms each secret transcript under the last byte of production's label for it,
-    // `confirmation_l2d` and `confirmation_d2l`, as `Recipe::Code` would, and sends the dialer
-    // the ephemeral key of its fresh value 3.
-    let forged = SynAck {
-        time_ms: syn_ack.time_ms,
-        epk: Term::Ephemeral(3, 0),
-        sig: syn_ack.sig,
-        confirmation: Term::Code(Box::new(dialer_knows.clone()), Box::new(Term::Label(b'd'))),
-    };
-    let dialed = match rules::dial_end(
-        terms,
-        secret,
-        kept,
-        &listener_identity,
-        &dialer_window,
-        &forged,
-    ) {
-        Ok((_, dialed)) => dialed,
-        Err(_) => return false,
-    };
-    let to_listener = Term::Code(
-        Box::new(listener_knows.clone()),
-        Box::new(Term::Label(b'l')),
-    );
-    let finished = match rules::listen_end(terms, answered, &to_listener) {
-        Some(finished) => finished,
-        None => return false,
-    };
-    dialed == dialer_knows && finished == listener_knows && dialed != finished
 }

@@ -8,7 +8,7 @@ was made by that participant's honest step, or the key leaked. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
 /-! ## What the attacker reaches -/

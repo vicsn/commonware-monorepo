@@ -11,3 +11,8 @@ description = "Formal statements about the SAKE handshake, proved in Lean."
 [features]
 # Mirrors `commonware-cryptography`'s feature so `formal.rs` compiles here; never enabled.
 std = []
+# Mirrors `commonware-cryptography`'s feature so the `cfg_attr` derives of `formal.rs` and
+# `rules.rs` are known here; never enabled.
+arbitrary = []
+# Mirrors `commonware-cryptography`'s feature that compiles `formal/fuzz.rs`; never enabled.
+fuzz = []

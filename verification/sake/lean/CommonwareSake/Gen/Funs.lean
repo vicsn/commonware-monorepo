@@ -22,8 +22,1061 @@ set_option maxRecDepth 2048
 
 namespace commonware_verification_sake
 
+/-- [commonware_verification_sake::formal_hash::bytes_eq]: loop 0:
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 30:4-37:1
+    Visibility: public -/
+@[rust_loop]
+def formal_hash.bytes_eq_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok false
+    else let i4 ← i + 1#usize
+         formal_hash.bytes_eq_loop a b i4
+  else ok true
+partial_fixpoint
+
+/-- [commonware_verification_sake::formal_hash::bytes_eq]:
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 25:0-37:1
+    Visibility: public -/
+def formal_hash.bytes_eq
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else formal_hash.bytes_eq_loop a b 0#usize
+
+/-- [commonware_verification_sake::formal_hash::same]:
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 40:0-42:1
+    Visibility: public -/
+def formal_hash.same
+  {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
+  Std.U8)) (a : D) (b : D) :
+  RustM Bool
+  := do
+  let s ← coreconvertAsRefDSliceU8Inst.as_ref a
+  let s1 ← coreconvertAsRefDSliceU8Inst.as_ref b
+  formal_hash.bytes_eq s s1
+
+/-- [commonware_verification_sake::formal_hash::collides]:
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 45:0-50:1
+    Visibility: public -/
+def formal_hash.collides
+  {I : Type _} {H : Type _} {Clause0_Digest : Type _} (HashInst :
+  formal_hash.Hash H I Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (hash : H) (a : I) (b : I) :
+  RustM Bool
+  := do
+  let t ← HashInst.hash hash a
+  let t1 ← HashInst.hash hash b
+  formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
+
+/-- [commonware_verification_sake::formal_hash::is_collision]:
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 54:0-59:1
+    Visibility: public -/
+def formal_hash.is_collision
+  {I : Type _} {H : Type _} {Clause1_Digest : Type _} (corecmpPartialEqInst :
+  core.cmp.PartialEq I I) (HashInst : formal_hash.Hash H I Clause1_Digest)
+  (coreconvertAsRefClause1_DigestSliceU8Inst : core.convert.AsRef
+  Clause1_Digest (Slice Std.U8)) (hash : H)
+  (collision : formal_hash.Collision I) :
+  RustM Bool
+  := do
+  let b ← corecmpPartialEqInst.eq collision.a collision.b
+  if b
+  then ok false
+  else
+    formal_hash.collides HashInst coreconvertAsRefClause1_DigestSliceU8Inst
+      hash collision.a collision.b
+
+/-- [commonware_verification_sake::formal::environment::model::symbolic::identity]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 148:0-150:1 -/
+def formal.environment.model.symbolic.identity
+  (participant : Std.U64) : RustM formal.environment.model.symbolic.Term := do
+  ok (formal.environment.model.symbolic.Term.Identity
+    (formal.environment.model.symbolic.Term.Key participant))
+
+/-- [commonware_verification_sake::formal::environment::model::symbolic::{impl core::clone::Clone for commonware_verification_sake::formal::environment::model::symbolic::Term}::clone]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 34:9-34:14
+    Visibility: public -/
+def formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+  (self : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
+  := do
+  match self with
+  | formal.environment.model.symbolic.Term.Name __self_0 =>
+    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
+    ok (formal.environment.model.symbolic.Term.Name i)
+  | formal.environment.model.symbolic.Term.Version __self_0 =>
+    let b ← lift (core.clone.impls.CloneBool.clone __self_0)
+    ok (formal.environment.model.symbolic.Term.Version b)
+  | formal.environment.model.symbolic.Term.Label __self_0 =>
+    let i ← lift (core.clone.impls.CloneU8.clone __self_0)
+    ok (formal.environment.model.symbolic.Term.Label i)
+  | formal.environment.model.symbolic.Term.Time __self_0 =>
+    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
+    ok (formal.environment.model.symbolic.Term.Time i)
+  | formal.environment.model.symbolic.Term.Fresh __self_0 =>
+    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
+    ok (formal.environment.model.symbolic.Term.Fresh i)
+  | formal.environment.model.symbolic.Term.Key __self_0 =>
+    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
+    ok (formal.environment.model.symbolic.Term.Key i)
+  | formal.environment.model.symbolic.Term.Identity __self_0 =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_0
+    ok (formal.environment.model.symbolic.Term.Identity t)
+  | formal.environment.model.symbolic.Term.Signature __self_0 __self_1 =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_0
+    let t1 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_1
+    ok (formal.environment.model.symbolic.Term.Signature t t1)
+  | formal.environment.model.symbolic.Term.Ephemeral __self_0 __self_1 =>
+    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
+    let i1 ← lift (core.clone.impls.CloneU64.clone __self_1)
+    ok (formal.environment.model.symbolic.Term.Ephemeral i i1)
+  | formal.environment.model.symbolic.Term.LowOrder __self_0 =>
+    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
+    ok (formal.environment.model.symbolic.Term.LowOrder i)
+  | formal.environment.model.symbolic.Term.Shared __self_0 __self_1 =>
+    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
+    let i1 ← lift (core.clone.impls.CloneUsize.clone __self_1)
+    ok (formal.environment.model.symbolic.Term.Shared i i1)
+  | formal.environment.model.symbolic.Term.Exchange __self_0 __self_1 =>
+    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_1
+    ok (formal.environment.model.symbolic.Term.Exchange i t)
+  | formal.environment.model.symbolic.Term.Commit __self_0 __self_1 =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_0
+    let t1 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_1
+    ok (formal.environment.model.symbolic.Term.Commit t t1)
+  | formal.environment.model.symbolic.Term.Code __self_0 __self_1 =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_0
+    let t1 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        __self_1
+    ok (formal.environment.model.symbolic.Term.Code t t1)
+partial_fixpoint
+
+/-- [commonware_verification_sake::formal::environment::model::symbolic::class]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 99:0-105:1 -/
+def formal.environment.model.symbolic.class
+  (key : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
+  := do
+  match key with
+  | formal.environment.model.symbolic.Term.Name _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Version _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Label _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Time _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Fresh _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Key _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Identity _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Signature _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Ephemeral n _ =>
+    ok (formal.environment.model.symbolic.Term.Ephemeral n 0#u64)
+  | formal.environment.model.symbolic.Term.LowOrder _ =>
+    ok (formal.environment.model.symbolic.Term.LowOrder 0#u64)
+  | formal.environment.model.symbolic.Term.Shared _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Exchange _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Commit _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  | formal.environment.model.symbolic.Term.Code _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+
+/-- [commonware_verification_sake::formal::environment::model::symbolic::shared]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 116:0-128:1 -/
+def formal.environment.model.symbolic.shared
+  (secret : Std.Usize) (peer : formal.environment.model.symbolic.Term) :
+  RustM (Option formal.environment.model.symbolic.Term)
+  := do
+  let t ← formal.environment.model.symbolic.class peer
+  match t with
+  | formal.environment.model.symbolic.Term.Name _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Version _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Label _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Time _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Fresh _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Key _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Identity _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Signature _ _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Ephemeral other _ =>
+    if secret <= other
+    then ok (some (formal.environment.model.symbolic.Term.Shared secret other))
+    else ok (some (formal.environment.model.symbolic.Term.Shared other secret))
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok none
+  | formal.environment.model.symbolic.Term.Shared _ _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Exchange _ _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Commit _ _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+  | formal.environment.model.symbolic.Term.Code _ _ =>
+    ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
+
+/-- [commonware_verification_sake::formal::attacker::derive]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 65:0-118:1 -/
+def formal.attacker.derive
+  (known : Slice formal.environment.model.symbolic.Term)
+  (recipe : formal.attacker.Recipe) :
+  RustM (Option formal.environment.model.symbolic.Term)
+  := do
+  match recipe with
+  | formal.attacker.Recipe.Name n =>
+    ok (some (formal.environment.model.symbolic.Term.Name n))
+  | formal.attacker.Recipe.Version v =>
+    ok (some (formal.environment.model.symbolic.Term.Version v))
+  | formal.attacker.Recipe.Label l =>
+    ok (some (formal.environment.model.symbolic.Term.Label l))
+  | formal.attacker.Recipe.Time t =>
+    ok (some (formal.environment.model.symbolic.Term.Time t))
+  | formal.attacker.Recipe.Identity p =>
+    let t ← formal.environment.model.symbolic.identity p
+    ok (some t)
+  | formal.attacker.Recipe.Known n =>
+    let i := Slice.len known
+    if n < i
+    then
+      let t ← Slice.index_usize known n
+      let t1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone t
+      ok (some t1)
+    else ok none
+  | formal.attacker.Recipe.Signed r =>
+    let o ← formal.attacker.derive known r
+    match o with
+    | none => ok none
+    | some t =>
+      match t with
+      | formal.environment.model.symbolic.Term.Name _ => ok none
+      | formal.environment.model.symbolic.Term.Version _ => ok none
+      | formal.environment.model.symbolic.Term.Label _ => ok none
+      | formal.environment.model.symbolic.Term.Time _ => ok none
+      | formal.environment.model.symbolic.Term.Fresh _ => ok none
+      | formal.environment.model.symbolic.Term.Key _ => ok none
+      | formal.environment.model.symbolic.Term.Identity _ => ok none
+      | formal.environment.model.symbolic.Term.Signature _ message =>
+        ok (some message)
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok none
+      | formal.environment.model.symbolic.Term.LowOrder _ => ok none
+      | formal.environment.model.symbolic.Term.Shared _ _ => ok none
+      | formal.environment.model.symbolic.Term.Exchange _ _ => ok none
+      | formal.environment.model.symbolic.Term.Commit _ _ => ok none
+      | formal.environment.model.symbolic.Term.Code _ _ => ok none
+  | formal.attacker.Recipe.IdentityOf r =>
+    let o ← formal.attacker.derive known r
+    match o with
+    | none => ok none
+    | some key =>
+      ok (some (formal.environment.model.symbolic.Term.Identity key))
+  | formal.attacker.Recipe.Sign k m =>
+    let o ← formal.attacker.derive known k
+    let o1 ← formal.attacker.derive known m
+    match o with
+    | none => ok none
+    | some key =>
+      match o1 with
+      | none => ok none
+      | some message =>
+        ok (some (formal.environment.model.symbolic.Term.Signature key
+          message))
+  | formal.attacker.Recipe.Ephemeral r =>
+    let o ← formal.attacker.derive known r
+    match o with
+    | none => ok none
+    | some t =>
+      match t with
+      | formal.environment.model.symbolic.Term.Name _ => ok none
+      | formal.environment.model.symbolic.Term.Version _ => ok none
+      | formal.environment.model.symbolic.Term.Label _ => ok none
+      | formal.environment.model.symbolic.Term.Time _ => ok none
+      | formal.environment.model.symbolic.Term.Fresh n =>
+        ok (some (formal.environment.model.symbolic.Term.Ephemeral n 0#u64))
+      | formal.environment.model.symbolic.Term.Key _ => ok none
+      | formal.environment.model.symbolic.Term.Identity _ => ok none
+      | formal.environment.model.symbolic.Term.Signature _ _ => ok none
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok none
+      | formal.environment.model.symbolic.Term.LowOrder _ => ok none
+      | formal.environment.model.symbolic.Term.Shared _ _ => ok none
+      | formal.environment.model.symbolic.Term.Exchange _ _ => ok none
+      | formal.environment.model.symbolic.Term.Commit _ _ => ok none
+      | formal.environment.model.symbolic.Term.Code _ _ => ok none
+  | formal.attacker.Recipe.LowOrder raw =>
+    ok (some (formal.environment.model.symbolic.Term.LowOrder raw))
+  | formal.attacker.Recipe.Encode r raw =>
+    let o ← formal.attacker.derive known r
+    match o with
+    | none => ok none
+    | some t =>
+      match t with
+      | formal.environment.model.symbolic.Term.Name _ => ok none
+      | formal.environment.model.symbolic.Term.Version _ => ok none
+      | formal.environment.model.symbolic.Term.Label _ => ok none
+      | formal.environment.model.symbolic.Term.Time _ => ok none
+      | formal.environment.model.symbolic.Term.Fresh _ => ok none
+      | formal.environment.model.symbolic.Term.Key _ => ok none
+      | formal.environment.model.symbolic.Term.Identity _ => ok none
+      | formal.environment.model.symbolic.Term.Signature _ _ => ok none
+      | formal.environment.model.symbolic.Term.Ephemeral n _ =>
+        ok (some (formal.environment.model.symbolic.Term.Ephemeral n raw))
+      | formal.environment.model.symbolic.Term.LowOrder _ =>
+        ok (some (formal.environment.model.symbolic.Term.LowOrder raw))
+      | formal.environment.model.symbolic.Term.Shared _ _ => ok none
+      | formal.environment.model.symbolic.Term.Exchange _ _ => ok none
+      | formal.environment.model.symbolic.Term.Commit _ _ => ok none
+      | formal.environment.model.symbolic.Term.Code _ _ => ok none
+  | formal.attacker.Recipe.Shared s p =>
+    let o ← formal.attacker.derive known s
+    let o1 ← formal.attacker.derive known p
+    match o with
+    | none => ok none
+    | some t =>
+      match o1 with
+      | none => ok none
+      | some peer =>
+        match t with
+        | formal.environment.model.symbolic.Term.Name _ => ok none
+        | formal.environment.model.symbolic.Term.Version _ => ok none
+        | formal.environment.model.symbolic.Term.Label _ => ok none
+        | formal.environment.model.symbolic.Term.Time _ => ok none
+        | formal.environment.model.symbolic.Term.Fresh n =>
+          formal.environment.model.symbolic.shared n peer
+        | formal.environment.model.symbolic.Term.Key _ => ok none
+        | formal.environment.model.symbolic.Term.Identity _ => ok none
+        | formal.environment.model.symbolic.Term.Signature _ _ => ok none
+        | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok none
+        | formal.environment.model.symbolic.Term.LowOrder _ => ok none
+        | formal.environment.model.symbolic.Term.Shared _ _ => ok none
+        | formal.environment.model.symbolic.Term.Exchange _ _ => ok none
+        | formal.environment.model.symbolic.Term.Commit _ _ => ok none
+        | formal.environment.model.symbolic.Term.Code _ _ => ok none
+  | formal.attacker.Recipe.Commit t p =>
+    let o ← formal.attacker.derive known t
+    let o1 ← formal.attacker.derive known p
+    match o with
+    | none => ok none
+    | some transcript =>
+      match o1 with
+      | none => ok none
+      | some packet =>
+        ok (some (formal.environment.model.symbolic.Term.Commit transcript
+          packet))
+  | formal.attacker.Recipe.Code t l =>
+    let o ← formal.attacker.derive known t
+    let o1 ← formal.attacker.derive known l
+    match o with
+    | none => ok none
+    | some transcript =>
+      match o1 with
+      | none => ok none
+      | some label =>
+        ok (some (formal.environment.model.symbolic.Term.Code transcript
+          label))
+partial_fixpoint
+
+/-- [commonware_verification_sake::formal::claims::terms::too_long]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 17:0-19:1 -/
+def formal.claims.terms.too_long
+  (actions : Slice formal.attacker.Action) : RustM Bool := do
+  let i := Slice.len actions
+  let i1 ← core.num.Usize.MAX / 3#usize
+  ok (i > i1)
+
+/-- [commonware_verification_sake::formal::claims::terms::inside]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 22:0-24:1 -/
+def formal.claims.terms.inside
+  (window : rules.Window) (time_ms : Std.U64) : RustM Bool := do
+  if window.start <= time_ms
+  then ok (time_ms < window.end)
+  else ok false
+
+/-- [commonware_verification_sake::formal::claims::terms::within]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 27:0-29:1 -/
+def formal.claims.terms.within
+  (start : Std.U64) («end» : Std.U64) (time_ms : Std.U64) : RustM Bool := do
+  if start <= time_ms
+  then ok (time_ms < «end»)
+  else ok false
+
+/-- [commonware_verification_sake::formal::claims::terms::copy]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 32:0-37:1 -/
+def formal.claims.terms.copy (window : rules.Window) : RustM rules.Window := do
+  ok window
+
+/-- [commonware_verification_sake::formal::environment::model::symbolic::{impl core::cmp::PartialEq<commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}::eq]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 70:4-88:5
+    Visibility: public -/
+def formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+  (self : formal.environment.model.symbolic.Term)
+  (other : formal.environment.model.symbolic.Term) :
+  RustM Bool
+  := do
+  match self with
+  | formal.environment.model.symbolic.Term.Name a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name b => ok (a = b)
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Version a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version b => ok (a = b)
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Label a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label b => ok (a = b)
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Time a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time b => ok (a = b)
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Fresh a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh b => ok (a = b)
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Key a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key b => ok (a = b)
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Identity a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity b =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Signature a b =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature c d =>
+      let b1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a
+          c
+      if b1
+      then
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
+          d
+      else ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Ephemeral a r =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral b s =>
+      if a = b
+      then ok (r = s)
+      else ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.LowOrder a =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder b => ok (a = b)
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Shared a b =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared c d =>
+      if a = c
+      then ok (b = d)
+      else ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Exchange a b =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange c d =>
+      if a = c
+      then
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
+          d
+      else ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Commit a b =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit c d =>
+      let b1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a
+          c
+      if b1
+      then
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
+          d
+      else ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Code a b =>
+    match other with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code c d =>
+      let b1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a
+          c
+      if b1
+      then
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
+          d
+      else ok false
+partial_fixpoint
+
+/-- [commonware_verification_sake::formal::claims::terms::signed_by]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 40:0-45:1 -/
+def formal.claims.terms.signed_by
+  (signature : formal.environment.model.symbolic.Term) (participant : Std.U64)
+  :
+  RustM Bool
+  := do
+  match signature with
+  | formal.environment.model.symbolic.Term.Name _ => ok false
+  | formal.environment.model.symbolic.Term.Version _ => ok false
+  | formal.environment.model.symbolic.Term.Label _ => ok false
+  | formal.environment.model.symbolic.Term.Time _ => ok false
+  | formal.environment.model.symbolic.Term.Fresh _ => ok false
+  | formal.environment.model.symbolic.Term.Key _ => ok false
+  | formal.environment.model.symbolic.Term.Identity _ => ok false
+  | formal.environment.model.symbolic.Term.Signature key _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq key
+      (formal.environment.model.symbolic.Term.Key participant)
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+  | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+  | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+  | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+  | formal.environment.model.symbolic.Term.Code _ _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::terms::extends]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 81:0-89:1 -/
+def formal.claims.terms.extends
+  (transcript : formal.environment.model.symbolic.Term)
+  («prefix» : formal.environment.model.symbolic.Term) :
+  RustM Bool
+  := do
+  let b ←
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+      transcript «prefix»
+  if b
+  then ok true
+  else
+    match transcript with
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit before _ =>
+      formal.claims.terms.extends before «prefix»
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+partial_fixpoint
+
+/-- [commonware_verification_sake::formal::claims::terms::signed_over]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 49:0-56:1 -/
+def formal.claims.terms.signed_over
+  (signature : formal.environment.model.symbolic.Term) (participant : Std.U64)
+  («prefix» : formal.environment.model.symbolic.Term) :
+  RustM Bool
+  := do
+  match signature with
+  | formal.environment.model.symbolic.Term.Name _ => ok false
+  | formal.environment.model.symbolic.Term.Version _ => ok false
+  | formal.environment.model.symbolic.Term.Label _ => ok false
+  | formal.environment.model.symbolic.Term.Time _ => ok false
+  | formal.environment.model.symbolic.Term.Fresh _ => ok false
+  | formal.environment.model.symbolic.Term.Key _ => ok false
+  | formal.environment.model.symbolic.Term.Identity _ => ok false
+  | formal.environment.model.symbolic.Term.Signature key signed =>
+    let b ←
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq key
+        (formal.environment.model.symbolic.Term.Key participant)
+    if b
+    then formal.claims.terms.extends signed «prefix»
+    else ok false
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+  | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+  | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+  | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+  | formal.environment.model.symbolic.Term.Code _ _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::terms::low_order]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 59:0-64:1 -/
+def formal.claims.terms.low_order
+  (key : formal.environment.model.symbolic.Term) : RustM Bool := do
+  match key with
+  | formal.environment.model.symbolic.Term.Name _ => ok false
+  | formal.environment.model.symbolic.Term.Version _ => ok false
+  | formal.environment.model.symbolic.Term.Label _ => ok false
+  | formal.environment.model.symbolic.Term.Time _ => ok false
+  | formal.environment.model.symbolic.Term.Fresh _ => ok false
+  | formal.environment.model.symbolic.Term.Key _ => ok false
+  | formal.environment.model.symbolic.Term.Identity _ => ok false
+  | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok true
+  | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+  | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+  | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+  | formal.environment.model.symbolic.Term.Code _ _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::terms::alike]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 68:0-78:1 -/
+def formal.claims.terms.alike
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (a : formal.environment.model.symbolic.Term)
+  (b : formal.environment.model.symbolic.Term) :
+  RustM Bool
+  := do
+  match a with
+  | formal.environment.model.symbolic.Term.Name _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Version _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Label _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Time _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Fresh _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Key _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Identity _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Signature k x =>
+    match b with
+    | formal.environment.model.symbolic.Term.Name _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Version _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Label _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Time _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Fresh _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Key _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Identity _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Signature l y =>
+      let b1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq k
+          l
+      if b1
+      then
+        let t ← formal_hashHashHTermClause0_DigestInst.hash hash x
+        let t1 ← formal_hashHashHTermClause0_DigestInst.hash hash y
+        formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
+      else ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.LowOrder _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Shared _ _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Exchange _ _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Commit _ _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Code _ _ =>
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.LowOrder _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Shared _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Exchange _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Commit _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  | formal.environment.model.symbolic.Term.Code _ _ =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
+
+/-- [commonware_verification_sake::formal::claims::terms::both_finished]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 93:0-118:1 -/
+def formal.claims.terms.both_finished
+  (trace : formal.environment.model.trace.Trace) (dialer : Std.U64)
+  (listener : Std.U64) :
+  RustM Bool
+  := do
+  let i := alloc.vec.Vec.len trace.events
+  if i != 4#usize
+  then ok false
+  else
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        formal.environment.model.trace.Event) trace.events 2#usize
+    let e1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        formal.environment.model.trace.Event) trace.events 3#usize
+    match e with
+    | formal.environment.model.trace.Event.DialStarted _ _ _ => ok false
+    | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok false
+    | formal.environment.model.trace.Event.DialFinished d l dialed =>
+      match e1 with
+      | formal.environment.model.trace.Event.DialStarted _ _ _ => ok false
+      | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok false
+      | formal.environment.model.trace.Event.DialFinished _ _ _ => ok false
+      | formal.environment.model.trace.Event.ListenFinished l2 d2 answered =>
+        if d = dialer
+        then
+          if l = listener
+          then
+            if l2 = listener
+            then
+              if d2 = dialer
+              then
+                formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+                  dialed answered
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      | formal.environment.model.trace.Event.KeyCompromised _ => ok false
+      | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
+    | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok false
+    | formal.environment.model.trace.Event.KeyCompromised _ => ok false
+    | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
+
+/-- [commonware_verification_sake::formal::claims::terms::satisfies]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 149:0-199:1 -/
+def formal.claims.terms.satisfies
+  (event : formal.environment.model.trace.Event)
+  (witness : formal.claims.terms.Witness) :
+  RustM Bool
+  := do
+  match event with
+  | formal.environment.model.trace.Event.DialStarted d l kept =>
+    match witness with
+    | formal.claims.terms.Witness.Answered _ _ _ => ok false
+    | formal.claims.terms.Witness.Started dialer listener transcript =>
+      if d = dialer
+      then
+        if l = listener
+        then formal.claims.terms.extends transcript kept
+        else ok false
+      else ok false
+    | formal.claims.terms.Witness.Finished _ _ _ => ok false
+    | formal.claims.terms.Witness.KeyLeaked _ => ok false
+    | formal.claims.terms.Witness.SessionLeaked _ => ok false
+  | formal.environment.model.trace.Event.ListenAnswered l d t =>
+    match witness with
+    | formal.claims.terms.Witness.Answered listener dialer transcript =>
+      if l = listener
+      then
+        if d = dialer
+        then
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            t transcript
+        else ok false
+      else ok false
+    | formal.claims.terms.Witness.Started _ _ _ => ok false
+    | formal.claims.terms.Witness.Finished _ _ _ => ok false
+    | formal.claims.terms.Witness.KeyLeaked _ => ok false
+    | formal.claims.terms.Witness.SessionLeaked _ => ok false
+  | formal.environment.model.trace.Event.DialFinished d l t =>
+    match witness with
+    | formal.claims.terms.Witness.Answered _ _ _ => ok false
+    | formal.claims.terms.Witness.Started _ _ _ => ok false
+    | formal.claims.terms.Witness.Finished dialer listener transcript =>
+      if d = dialer
+      then
+        if l = listener
+        then
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            t transcript
+        else ok false
+      else ok false
+    | formal.claims.terms.Witness.KeyLeaked _ => ok false
+    | formal.claims.terms.Witness.SessionLeaked _ => ok false
+  | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.KeyCompromised p =>
+    match witness with
+    | formal.claims.terms.Witness.Answered listener _ _ => ok (p = listener)
+    | formal.claims.terms.Witness.Started dialer _ _ => ok (p = dialer)
+    | formal.claims.terms.Witness.Finished dialer _ _ => ok (p = dialer)
+    | formal.claims.terms.Witness.KeyLeaked participant => ok (p = participant)
+    | formal.claims.terms.Witness.SessionLeaked _ => ok false
+  | formal.environment.model.trace.Event.SessionCompromised _ kept =>
+    match witness with
+    | formal.claims.terms.Witness.Answered _ _ _ => ok false
+    | formal.claims.terms.Witness.Started _ _ _ => ok false
+    | formal.claims.terms.Witness.Finished _ _ _ => ok false
+    | formal.claims.terms.Witness.KeyLeaked _ => ok false
+    | formal.claims.terms.Witness.SessionLeaked transcript =>
+      formal.claims.terms.extends transcript kept
+
+/-- [commonware_verification_sake::formal::claims::terms::witnessed]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 202:0-210:1 -/
+def formal.claims.terms.witnessed
+  (events : Slice formal.environment.model.trace.Event) («from» : Std.Usize)
+  («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
+  RustM Bool
+  := do
+  if «from» >= «end»
+  then ok false
+  else
+    let i := Slice.len events
+    if «from» >= i
+    then ok false
+    else
+      let e ← Slice.index_usize events «from»
+      let b ← formal.claims.terms.satisfies e witness
+      if b
+      then ok true
+      else
+        let i1 ← «from» + 1#usize
+        formal.claims.terms.witnessed events i1 «end» witness
+partial_fixpoint
+
+/-- [commonware_verification_sake::formal::claims::terms::computes]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 213:0-218:1 -/
+def formal.claims.terms.computes
+  (known : Slice formal.environment.model.symbolic.Term)
+  (recipe : formal.attacker.Recipe)
+  (transcript : formal.environment.model.symbolic.Term) :
+  RustM Bool
+  := do
+  let o ← formal.attacker.derive known recipe
+  match o with
+  | none => ok false
+  | some t =>
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq t
+      transcript
+
+/-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 223:0-243:1 -/
+def formal.claims.terms.kept_secret
+  (trace : formal.environment.model.trace.Trace) (time : Std.Usize)
+  (peer : Std.U64) (transcript : formal.environment.model.symbolic.Term)
+  (recipe : formal.attacker.Recipe) :
+  RustM Bool
+  := do
+  let s := alloc.vec.Vec.deref trace.events
+  let b ←
+    formal.claims.terms.witnessed s 0#usize time
+      (formal.claims.terms.Witness.KeyLeaked peer)
+  if b
+  then ok true
+  else
+    let s1 := alloc.vec.Vec.deref trace.events
+    let i := alloc.vec.Vec.len trace.events
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        transcript
+    let b1 ←
+      formal.claims.terms.witnessed s1 0#usize i
+        (formal.claims.terms.Witness.SessionLeaked t)
+    if b1
+    then ok true
+    else
+      let s2 := alloc.vec.Vec.deref trace.known
+      let b2 ← formal.claims.terms.computes s2 recipe transcript
+      ok (¬ b2)
+
 /-- [commonware_verification_sake::rules::{commonware_verification_sake::rules::Window}::contains]:
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 98:4-100:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 99:4-101:5 -/
 def rules.Window.contains
   (self : rules.Window) (time_ms : Std.U64) : RustM Bool := do
   if self.start <= time_ms
@@ -41,7 +1094,7 @@ def rules.LABEL_CONFIRMATION_L2D : Slice Std.U8 :=
       ])
 
 /-- [commonware_verification_sake::rules::listen_start]:
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 201:0-260:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 204:0-263:1 -/
 def rules.listen_start
   {T : Type _} {I : Type _} {P : Type _} {F : Type _} {Clause0_Transcript :
   Type _} {Clause0_Confirmation : Type _} {Clause0_Ephemeral : Type _}
@@ -89,782 +1142,408 @@ def rules.listen_start
     else ok (core.result.Result.Err rules.Rejection.Signature)
   else ok (core.result.Result.Err rules.Rejection.Timestamp)
 
-/-- [commonware_verification_sake::formal::model::terms::{impl core::clone::Clone for commonware_verification_sake::formal::model::terms::Term}::clone]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 34:9-34:14
-    Visibility: public -/
-def formal.model.terms.Term.Insts.CoreCloneClone.clone
-  (self : formal.model.terms.Term) : RustM formal.model.terms.Term := do
-  match self with
-  | formal.model.terms.Term.Name __self_0 =>
-    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
-    ok (formal.model.terms.Term.Name i)
-  | formal.model.terms.Term.Version __self_0 =>
-    let b ← lift (core.clone.impls.CloneBool.clone __self_0)
-    ok (formal.model.terms.Term.Version b)
-  | formal.model.terms.Term.Label __self_0 =>
-    let i ← lift (core.clone.impls.CloneU8.clone __self_0)
-    ok (formal.model.terms.Term.Label i)
-  | formal.model.terms.Term.Time __self_0 =>
-    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
-    ok (formal.model.terms.Term.Time i)
-  | formal.model.terms.Term.Fresh __self_0 =>
-    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
-    ok (formal.model.terms.Term.Fresh i)
-  | formal.model.terms.Term.Key __self_0 =>
-    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
-    ok (formal.model.terms.Term.Key i)
-  | formal.model.terms.Term.Identity __self_0 =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_0
-    ok (formal.model.terms.Term.Identity t)
-  | formal.model.terms.Term.Signature __self_0 __self_1 =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_0
-    let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_1
-    ok (formal.model.terms.Term.Signature t t1)
-  | formal.model.terms.Term.Ephemeral __self_0 __self_1 =>
-    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
-    let i1 ← lift (core.clone.impls.CloneU64.clone __self_1)
-    ok (formal.model.terms.Term.Ephemeral i i1)
-  | formal.model.terms.Term.LowOrder __self_0 =>
-    let i ← lift (core.clone.impls.CloneU64.clone __self_0)
-    ok (formal.model.terms.Term.LowOrder i)
-  | formal.model.terms.Term.Shared __self_0 __self_1 =>
-    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
-    let i1 ← lift (core.clone.impls.CloneUsize.clone __self_1)
-    ok (formal.model.terms.Term.Shared i i1)
-  | formal.model.terms.Term.Exchange __self_0 __self_1 =>
-    let i ← lift (core.clone.impls.CloneUsize.clone __self_0)
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_1
-    ok (formal.model.terms.Term.Exchange i t)
-  | formal.model.terms.Term.Commit __self_0 __self_1 =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_0
-    let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_1
-    ok (formal.model.terms.Term.Commit t t1)
-  | formal.model.terms.Term.Code __self_0 __self_1 =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_0
-    let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone __self_1
-    ok (formal.model.terms.Term.Code t t1)
-partial_fixpoint
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 95:4-97:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::instance::Keyed<'_0, H>}::verify]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 178:4-186:5 -/
 def
-  formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
-  (self : formal.model.instance.Unavailable) : RustM Std.Usize := do
-  fail panic
-
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Unavailable}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 94:0-98:1 -/
-@[reducible]
-def
-  formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
-  : rules.Fresh formal.model.instance.Unavailable Std.Usize := {
-  draw :=
-    formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
-}
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::instance::Signer}::sign]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 59:4-61:5 -/
-def
-  formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.sign
-  (self : formal.model.instance.Signer) (transcript : formal.model.terms.Term)
-  :
-  RustM formal.model.terms.Term
-  := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
-  ok (formal.model.terms.Term.Signature (formal.model.terms.Term.Key self) t)
-
-/-- [commonware_verification_sake::formal::model::terms::identity]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 147:0-149:1 -/
-def formal.model.terms.identity
-  (participant : Std.U64) : RustM formal.model.terms.Term := do
-  ok (formal.model.terms.Term.Identity (formal.model.terms.Term.Key
-    participant))
-
-/-- [commonware_verification_sake::formal::model::terms::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 91:0-94:1 -/
-def formal.model.terms.commit
-  (transcript : formal.model.terms.Term) (packet : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
-  := do
-  let (prev, _) :=
-    core.mem.replace transcript (formal.model.terms.Term.Time 0#u64)
-  ok (formal.model.terms.Term.Commit prev packet)
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::instance::Signer}::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 55:4-57:5 -/
-def
-  formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit
-  (self : formal.model.instance.Signer) (transcript : formal.model.terms.Term)
-  :
-  RustM formal.model.terms.Term
-  := do
-  let t ← formal.model.terms.identity self
-  formal.model.terms.commit transcript t
-
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::instance::Signer}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 52:0-62:1 -/
-@[reducible]
-def
-  formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-  : rules.Identity formal.model.instance.Signer formal.model.terms.Term
-  formal.model.terms.Term := {
-  commit :=
-    formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit
-  sign :=
-    formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.sign
-}
-
-/-- [commonware_verification_sake::formal::model::terms::{impl core::cmp::PartialEq<commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}::eq]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 69:4-87:5
-    Visibility: public -/
-def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
-  (self : formal.model.terms.Term) (other : formal.model.terms.Term) :
-  RustM Bool
-  := do
-  match self with
-  | formal.model.terms.Term.Name a =>
-    match other with
-    | formal.model.terms.Term.Name b => ok (a = b)
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Version a =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version b => ok (a = b)
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Label a =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label b => ok (a = b)
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Time a =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time b => ok (a = b)
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Fresh a =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh b => ok (a = b)
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Key a =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key b => ok (a = b)
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Identity a =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity b =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Signature a b =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature c d =>
-      let b1 ← formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a c
-      if b1
-      then formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq b d
-      else ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Ephemeral a r =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral b s =>
-      if a = b
-      then ok (r = s)
-      else ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.LowOrder a =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder b => ok (a = b)
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Shared a b =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared c d =>
-      if a = c
-      then ok (b = d)
-      else ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Exchange a b =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange c d =>
-      if a = c
-      then formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq b d
-      else ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Commit a b =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit c d =>
-      let b1 ← formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a c
-      if b1
-      then formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq b d
-      else ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Code a b =>
-    match other with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code c d =>
-      let b1 ← formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a c
-      if b1
-      then formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq b d
-      else ok false
-partial_fixpoint
-
-/-- [commonware_verification_sake::formal::model::hashed::bytes_eq]: loop 0:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 39:4-46:1 -/
-@[rust_loop]
-def formal.model.hashed.bytes_eq_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok false
-    else let i4 ← i + 1#usize
-         formal.model.hashed.bytes_eq_loop a b i4
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_sake::formal::model::hashed::bytes_eq]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 34:0-46:1 -/
-def formal.model.hashed.bytes_eq
-  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i != i1
-  then ok false
-  else formal.model.hashed.bytes_eq_loop a b 0#usize
-
-/-- [commonware_verification_sake::formal::model::hashed::same]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 49:0-51:1 -/
-def formal.model.hashed.same
-  {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
-  Std.U8)) (a : D) (b : D) :
-  RustM Bool
-  := do
-  let s ← coreconvertAsRefDSliceU8Inst.as_ref a
-  let s1 ← coreconvertAsRefDSliceU8Inst.as_ref b
-  formal.model.hashed.bytes_eq s s1
-
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::hashed::Keyed<'_0, H>}::verify]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 112:4-120:5 -/
-def
-  formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Keyed H) (transcript : formal.model.terms.Term)
-  (signature : formal.model.terms.Term) :
+  formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Keyed H)
+  (transcript : formal.environment.model.symbolic.Term)
+  (signature : formal.environment.model.symbolic.Term) :
   RustM Bool
   := do
   match self.identity with
-  | formal.model.terms.Term.Name _ => ok false
-  | formal.model.terms.Term.Version _ => ok false
-  | formal.model.terms.Term.Label _ => ok false
-  | formal.model.terms.Term.Time _ => ok false
-  | formal.model.terms.Term.Fresh _ => ok false
-  | formal.model.terms.Term.Key _ => ok false
-  | formal.model.terms.Term.Identity «public» =>
+  | formal.environment.model.symbolic.Term.Name _ => ok false
+  | formal.environment.model.symbolic.Term.Version _ => ok false
+  | formal.environment.model.symbolic.Term.Label _ => ok false
+  | formal.environment.model.symbolic.Term.Time _ => ok false
+  | formal.environment.model.symbolic.Term.Fresh _ => ok false
+  | formal.environment.model.symbolic.Term.Key _ => ok false
+  | formal.environment.model.symbolic.Term.Identity «public» =>
     match signature with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature key message =>
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature key message =>
       let b ←
-        formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq «public» key
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+          «public» key
       if b
       then
-        let t ← HashInst.hash self.hash message
-        let t1 ← HashInst.hash self.hash transcript
-        formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
+        let t ← formal_hashHashHTermClause0_DigestInst.hash self.hash message
+        let t1 ←
+          formal_hashHashHTermClause0_DigestInst.hash self.hash transcript
+        formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
       else ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Signature _ _ => ok false
-  | formal.model.terms.Term.Ephemeral _ _ => ok false
-  | formal.model.terms.Term.LowOrder _ => ok false
-  | formal.model.terms.Term.Shared _ _ => ok false
-  | formal.model.terms.Term.Exchange _ _ => ok false
-  | formal.model.terms.Term.Commit _ _ => ok false
-  | formal.model.terms.Term.Code _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+  | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+  | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+  | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+  | formal.environment.model.symbolic.Term.Code _ _ => ok false
 
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::hashed::Keyed<'_0, H>}::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 108:4-110:5 -/
-def
-  formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Keyed H) (transcript : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
+/-- [commonware_verification_sake::formal::environment::model::symbolic::commit]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 92:0-95:1 -/
+def formal.environment.model.symbolic.commit
+  (transcript : formal.environment.model.symbolic.Term)
+  (packet : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone self.identity
-  formal.model.terms.commit transcript t
+  let (prev, _) :=
+    core.mem.replace transcript (formal.environment.model.symbolic.Term.Time
+      0#u64)
+  ok (formal.environment.model.symbolic.Term.Commit prev packet)
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::hashed::Keyed<'_0, H>}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 102:0-121:1 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::instance::Keyed<'_0, H>}::commit]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 174:4-176:5 -/
+def
+  formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Keyed H)
+  (transcript : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
+  := do
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      self.identity
+  formal.environment.model.symbolic.commit transcript t
+
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::instance::Keyed<'_0, H>}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 168:0-187:1 -/
 @[reducible]
 def
-  formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8)) : rules.Peer
-  (formal.model.hashed.Keyed H) formal.model.terms.Term formal.model.terms.Term
+  formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) : rules.Peer
+  (formal.environment.model.instance.Keyed H)
+  formal.environment.model.symbolic.Term formal.environment.model.symbolic.Term
   := {
   commit :=
-    formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
   verify :=
-    formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
 }
 
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::same]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 89:4-91:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, Clause0_Digest, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Hashed<'_0, H>}::same]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 155:4-157:5 -/
 def
-  formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.same
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Hashed H) (a : Clause0_Digest)
+  formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.same
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Hashed H) (a : Clause0_Digest)
   (b : Clause0_Digest) :
   RustM Bool
   := do
-  formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst a b
+  formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst a b
 
-/-- [commonware_verification_sake::formal::model::terms::label]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 138:0-144:1 -/
-def formal.model.terms.label
-  (label : Slice Std.U8) : RustM formal.model.terms.Term := do
+/-- [commonware_verification_sake::formal::environment::model::symbolic::label]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 139:0-145:1 -/
+def formal.environment.model.symbolic.label
+  (label : Slice Std.U8) : RustM formal.environment.model.symbolic.Term := do
   let i := Slice.len label
   if i = 0#usize
-  then ok (formal.model.terms.Term.Label 0#u8)
+  then ok (formal.environment.model.symbolic.Term.Label 0#u8)
   else
     let i1 := Slice.len label
     let i2 ← i1 - 1#usize
     let i3 ← Slice.index_usize label i2
-    ok (formal.model.terms.Term.Label i3)
+    ok (formal.environment.model.symbolic.Term.Label i3)
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 40:4-42:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Native}::confirmation]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 58:4-60:5 -/
 def
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
-  (self : formal.model.instance.Native) (transcript : formal.model.terms.Term)
-  (label : Slice Std.U8) :
-  RustM formal.model.terms.Term
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
+  (self : formal.environment.model.instance.Native)
+  (transcript : formal.environment.model.symbolic.Term) (label : Slice Std.U8)
+  :
+  RustM formal.environment.model.symbolic.Term
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
-  let t1 ← formal.model.terms.label label
-  ok (formal.model.terms.Term.Code t t1)
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      transcript
+  let t1 ← formal.environment.model.symbolic.label label
+  ok (formal.environment.model.symbolic.Term.Code t t1)
 
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 85:4-87:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, Clause0_Digest, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Hashed<'_0, H>}::confirmation]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 151:4-153:5 -/
 def
-  formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.confirmation
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Hashed H) (transcript : formal.model.terms.Term)
-  (label : Slice Std.U8) :
+  formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.confirmation
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Hashed H)
+  (transcript : formal.environment.model.symbolic.Term) (label : Slice Std.U8)
+  :
   RustM Clause0_Digest
   := do
   let t ←
-    formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
+    formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
       () transcript label
-  HashInst.hash self.hash t
+  formal_hashHashHTermClause0_DigestInst.hash self.hash t
 
-/-- [commonware_verification_sake::formal::model::terms::class]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 98:0-104:1 -/
-def formal.model.terms.class
-  (key : formal.model.terms.Term) : RustM formal.model.terms.Term := do
-  match key with
-  | formal.model.terms.Term.Name _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Version _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Label _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Time _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Fresh _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Key _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Identity _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Signature _ _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Ephemeral n _ =>
-    ok (formal.model.terms.Term.Ephemeral n 0#u64)
-  | formal.model.terms.Term.LowOrder _ =>
-    ok (formal.model.terms.Term.LowOrder 0#u64)
-  | formal.model.terms.Term.Shared _ _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Exchange _ _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Commit _ _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  | formal.model.terms.Term.Code _ _ =>
-    formal.model.terms.Term.Insts.CoreCloneClone.clone key
-
-/-- [commonware_verification_sake::formal::model::terms::shared]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 115:0-127:1 -/
-def formal.model.terms.shared
-  (secret : Std.Usize) (peer : formal.model.terms.Term) :
-  RustM (Option formal.model.terms.Term)
-  := do
-  let t ← formal.model.terms.class peer
-  match t with
-  | formal.model.terms.Term.Name _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Version _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Label _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Time _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Fresh _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Key _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Identity _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Signature _ _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Ephemeral other _ =>
-    if secret <= other
-    then ok (some (formal.model.terms.Term.Shared secret other))
-    else ok (some (formal.model.terms.Term.Shared other secret))
-  | formal.model.terms.Term.LowOrder _ => ok none
-  | formal.model.terms.Term.Shared _ _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Exchange _ _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Commit _ _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-  | formal.model.terms.Term.Code _ _ =>
-    ok (some (formal.model.terms.Term.Exchange secret t))
-
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::exchange]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 30:4-38:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Native}::exchange]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 48:4-56:5 -/
 def
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
-  (self : formal.model.instance.Native) (transcript : formal.model.terms.Term)
-  (secret : Std.Usize) (peer : formal.model.terms.Term) :
-  RustM (Bool × formal.model.terms.Term)
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
+  (self : formal.environment.model.instance.Native)
+  (transcript : formal.environment.model.symbolic.Term) (secret : Std.Usize)
+  (peer : formal.environment.model.symbolic.Term) :
+  RustM (Bool × formal.environment.model.symbolic.Term)
   := do
-  let o ← formal.model.terms.shared secret peer
+  let o ← formal.environment.model.symbolic.shared secret peer
   match o with
   | none => ok (false, transcript)
   | some shared =>
-    let transcript1 ← formal.model.terms.commit transcript shared
+    let transcript1 ←
+      formal.environment.model.symbolic.commit transcript shared
     ok (true, transcript1)
 
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::exchange]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 81:4-83:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, Clause0_Digest, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Hashed<'_0, H>}::exchange]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 147:4-149:5 -/
 def
-  formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.exchange
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Hashed H) (transcript : formal.model.terms.Term)
-  (secret : Std.Usize) (peer : formal.model.terms.Term) :
-  RustM (Bool × formal.model.terms.Term)
+  formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.exchange
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Hashed H)
+  (transcript : formal.environment.model.symbolic.Term) (secret : Std.Usize)
+  (peer : formal.environment.model.symbolic.Term) :
+  RustM (Bool × formal.environment.model.symbolic.Term)
   := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
     () transcript secret peer
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::public]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 26:4-28:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Native}::public]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 44:4-46:5 -/
 def
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
-  (self : formal.model.instance.Native) (secret : Std.Usize) :
-  RustM formal.model.terms.Term
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
+  (self : formal.environment.model.instance.Native) (secret : Std.Usize) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  ok (formal.model.terms.Term.Ephemeral secret 0#u64)
+  ok (formal.environment.model.symbolic.Term.Ephemeral secret 0#u64)
 
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::public]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 77:4-79:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, Clause0_Digest, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Hashed<'_0, H>}::public]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 143:4-145:5 -/
 def
-  formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.public
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Hashed H) (secret : Std.Usize) :
-  RustM formal.model.terms.Term
+  formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.public
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Hashed H) (secret : Std.Usize) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
     () secret
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::ephemeral]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 22:4-24:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Native}::ephemeral]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 40:4-42:5 -/
 def
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
-  (self : formal.model.instance.Native) (transcript : formal.model.terms.Term)
-  (key : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
+  (self : formal.environment.model.instance.Native)
+  (transcript : formal.environment.model.symbolic.Term)
+  (key : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone key
-  formal.model.terms.commit transcript t
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
+  formal.environment.model.symbolic.commit transcript t
 
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::ephemeral]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 73:4-75:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, Clause0_Digest, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Hashed<'_0, H>}::ephemeral]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 139:4-141:5 -/
 def
-  formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.ephemeral
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Hashed H) (transcript : formal.model.terms.Term)
-  (key : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
+  formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.ephemeral
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Hashed H)
+  (transcript : formal.environment.model.symbolic.Term)
+  (key : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
     () transcript key
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::time]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 18:4-20:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Native}::time]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 36:4-38:5 -/
 def
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
-  (self : formal.model.instance.Native) (transcript : formal.model.terms.Term)
-  (time_ms : Std.U64) :
-  RustM formal.model.terms.Term
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
+  (self : formal.environment.model.instance.Native)
+  (transcript : formal.environment.model.symbolic.Term) (time_ms : Std.U64) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  formal.model.terms.commit transcript (formal.model.terms.Term.Time time_ms)
+  formal.environment.model.symbolic.commit transcript
+    (formal.environment.model.symbolic.Term.Time time_ms)
 
-/-- [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}::time]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 69:4-71:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, Clause0_Digest, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Hashed<'_0, H>}::time]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 135:4-137:5 -/
 def
-  formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.time
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8))
-  (self : formal.model.hashed.Hashed H) (transcript : formal.model.terms.Term)
-  (time_ms : Std.U64) :
-  RustM formal.model.terms.Term
+  formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.time
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8))
+  (self : formal.environment.model.instance.Hashed H)
+  (transcript : formal.environment.model.symbolic.Term) (time_ms : Std.U64) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
     () transcript time_ms
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::hashed::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, Clause0_Digest, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::hashed::Hashed<'_0, H>}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/hashed.rs', lines 60:0-92:1 -/
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, Clause0_Digest, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Hashed<'_0, H>}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 126:0-158:1 -/
 @[reducible]
 def
-  formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-  {H : Type _} {Clause0_Digest : Type _} (HashInst : formal.model.hashed.Hash H
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8)) : rules.Terms
-  (formal.model.hashed.Hashed H) formal.model.terms.Term Clause0_Digest
-  formal.model.terms.Term Std.Usize := {
+  formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) : rules.Terms
+  (formal.environment.model.instance.Hashed H)
+  formal.environment.model.symbolic.Term Clause0_Digest
+  formal.environment.model.symbolic.Term Std.Usize := {
   time :=
-    formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.time
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.time
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
   ephemeral :=
-    formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.ephemeral
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.ephemeral
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
   «public» :=
-    formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.public
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.public
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
   exchange :=
-    formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.exchange
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.exchange
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
   confirmation :=
-    formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.confirmation
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.confirmation
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
   same :=
-    formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.same
-    HashInst coreconvertAsRefClause0_DigestSliceU8Inst
+    formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.same
+    formal_hashHashHTermClause0_DigestInst
+    coreconvertAsRefClause0_DigestSliceU8Inst
 }
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 86:4-88:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Unavailable}::draw]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 114:4-116:5 -/
 def
-  formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
-  (self : formal.model.instance.Draw) : RustM Std.Usize := do
+  formal.environment.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+  (self : formal.environment.model.instance.Unavailable) :
+  RustM Std.Usize
+  := do
+  fail panic
+
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Unavailable}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 113:0-117:1 -/
+@[reducible]
+def
+  formal.environment.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
+  : rules.Fresh formal.environment.model.instance.Unavailable Std.Usize := {
+  draw :=
+    formal.environment.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+}
+
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::instance::Signer}::sign]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 78:4-80:5 -/
+def
+  formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.sign
+  (self : formal.environment.model.instance.Signer)
+  (transcript : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
+  := do
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      transcript
+  ok (formal.environment.model.symbolic.Term.Signature
+    (formal.environment.model.symbolic.Term.Key self) t)
+
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::instance::Signer}::commit]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 74:4-76:5 -/
+def
+  formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit
+  (self : formal.environment.model.instance.Signer)
+  (transcript : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
+  := do
+  let t ← formal.environment.model.symbolic.identity self
+  formal.environment.model.symbolic.commit transcript t
+
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::instance::Signer}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 71:0-81:1 -/
+@[reducible]
+def
+  formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+  : rules.Identity formal.environment.model.instance.Signer
+  formal.environment.model.symbolic.Term formal.environment.model.symbolic.Term
+  := {
+  commit :=
+    formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.commit
+  sign :=
+    formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.sign
+}
+
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Draw}::draw]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 105:4-107:5 -/
+def
+  formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+  (self : formal.environment.model.instance.Draw) : RustM Std.Usize := do
   ok self
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::model::instance::Draw}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 85:0-89:1 -/
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Draw}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 104:0-108:1 -/
 @[reducible]
 def
-  formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-  : rules.Fresh formal.model.instance.Draw Std.Usize := {
+  formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+  : rules.Fresh formal.environment.model.instance.Draw Std.Usize := {
   draw :=
-    formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+    formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
 }
 
-/-- [commonware_verification_sake::formal::harness::rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 90:0-95:1 -/
-def formal.harness.rejects_syn
+/-- [commonware_verification_sake::formal::environment::harness::rejects_syn]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 88:0-93:1 -/
+def formal.environment.harness.rejects_syn
   {A : Type _} (result : core.result.Result A rules.Rejection) :
   RustM Bool
   := do
@@ -877,29 +1556,36 @@ def formal.harness.rejects_syn
     | rules.Rejection.Ephemeral => ok false
     | rules.Rejection.Confirmation => ok false
 
-/-- [commonware_verification_sake::formal::harness::listen_rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 99:0-134:1 -/
-def formal.harness.listen_rejects_syn
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+/-- [commonware_verification_sake::formal::environment::harness::listen_rejects_syn]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 97:0-132:1 -/
+def formal.environment.harness.listen_rejects_syn
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
   Clause0_Digest (Slice Std.U8)) (hash : H) (early : Bool)
-  (transcript : formal.model.terms.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.model.instance.Signer)
-  (peer : formal.model.terms.Term) (fresh : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
+  (transcript : formal.environment.model.symbolic.Term) (now : Std.U64)
+  (window : rules.Window) (signer : formal.environment.model.instance.Signer)
+  (peer : formal.environment.model.symbolic.Term) (fresh : Std.Usize)
+  (msg : rules.Syn formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term) :
   RustM Bool
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-  let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone peer
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      transcript
   let r ←
     rules.listen_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
         early,
@@ -909,46 +1595,54 @@ def formal.harness.listen_rejects_syn
         signer,
         peer := { hash, identity := t }
       } fresh msg
-  formal.harness.rejects_syn r
+  formal.environment.harness.rejects_syn r
 
 /-- [commonware_verification_sake::formal::claims::listen_draws_after_verifying]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 37:0-77:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 39:0-73:1 -/
 def formal.claims.listen_draws_after_verifying
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) (early : Bool)
-  (transcript : formal.model.terms.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.model.instance.Signer)
-  (peer : formal.model.terms.Term) (fresh : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.ListenDrawsAfterVerifying) :
   RustM Bool
   := do
   let b ←
-    formal.harness.listen_rejects_syn modelhashedHashInst
-      coreconvertAsRefClause0_DigestSliceU8Inst hash early transcript now
-      window signer peer fresh msg
+    formal.environment.harness.listen_rejects_syn
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst hash input.listen.early
+      input.listen.transcript input.listen.now input.listen.window
+      input.listen.signer input.peer input.listen.fresh input.msg
   if b
   then
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        input.peer
+    let t1 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        input.listen.transcript
+    let w ← formal.claims.terms.copy input.listen.window
     let r ←
       rules.listen_start
-        (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-        formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-        (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-        formal.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
+        (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+        formal_hashHashHTermClause0_DigestInst
+        coreconvertAsRefClause0_DigestSliceU8Inst)
+        formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+        (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+        formal_hashHashHTermClause0_DigestInst
+        coreconvertAsRefClause0_DigestSliceU8Inst)
+        formal.environment.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
         { hash }
         {
-          early,
-          transcript,
-          now,
-          window,
-          signer,
+          early := input.listen.early,
+          transcript := t1,
+          now := input.listen.now,
+          window := w,
+          signer := input.listen.signer,
           peer := { hash, identity := t }
-        } () msg
-    formal.harness.rejects_syn r
+        } () input.msg
+    formal.environment.harness.rejects_syn r
   else ok true
 
 /-- [commonware_verification_sake::rules::LABEL_CONFIRMATION_D2L]
@@ -962,7 +1656,7 @@ def rules.LABEL_CONFIRMATION_D2L : Slice Std.U8 :=
       ])
 
 /-- [commonware_verification_sake::rules::listen_end]:
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 298:0-308:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 301:0-311:1 -/
 def rules.listen_end
   {T : Type _} {Clause0_Transcript : Type _} {Clause0_Confirmation : Type _}
   {Clause0_Ephemeral : Type _} {Clause0_Secret : Type _} (TermsInst :
@@ -979,7 +1673,7 @@ def rules.listen_end
   else ok none
 
 /-- [commonware_verification_sake::rules::dial_end]:
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 264:0-293:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 267:0-296:1 -/
 def rules.dial_end
   {T : Type _} {P : Type _} {Clause0_Transcript : Type _} {Clause0_Confirmation
   : Type _} {Clause0_Ephemeral : Type _} {Clause0_Secret : Type _}
@@ -1017,7 +1711,7 @@ def rules.dial_end
   else ok (core.result.Result.Err rules.Rejection.Timestamp)
 
 /-- [commonware_verification_sake::rules::dial_start]:
-    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 156:0-196:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 159:0-199:1 -/
 def rules.dial_start
   {T : Type _} {I : Type _} {P : Type _} {F : Type _} {Clause0_Transcript :
   Type _} {Clause0_Confirmation : Type _} {Clause0_Ephemeral : Type _}
@@ -1047,394 +1741,286 @@ def rules.dial_start
     let transcript4 ← IdentityInst.commit context.signer transcript3
     ok (secret, transcript4, { time_ms := context.now, epk, sig })
 
-/-- [commonware_verification_sake::formal::model::terms::start]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 130:0-135:1 -/
-def formal.model.terms.start
+/-- [commonware_verification_sake::formal::environment::model::symbolic::start]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 131:0-136:1 -/
+def formal.environment.model.symbolic.start
   («namespace» : Std.U64) (early : Bool) :
-  RustM formal.model.terms.Term
+  RustM formal.environment.model.symbolic.Term
   := do
-  ok (formal.model.terms.Term.Commit (formal.model.terms.Term.Name
-    «namespace») (formal.model.terms.Term.Version early))
-
-/-- [commonware_verification_sake::formal::claims::terms::copy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1008:4-1013:5 -/
-def formal.claims.terms.copy (window : rules.Window) : RustM rules.Window := do
-  ok window
-
-/-- [commonware_verification_sake::formal::claims::terms::inside]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 998:4-1000:5 -/
-def formal.claims.terms.inside
-  (window : rules.Window) (time_ms : Std.U64) : RustM Bool := do
-  if window.start <= time_ms
-  then ok (time_ms < window.end)
-  else ok false
+  ok (formal.environment.model.symbolic.Term.Commit
+    (formal.environment.model.symbolic.Term.Name «namespace»)
+    (formal.environment.model.symbolic.Term.Version early))
 
 /-- [commonware_verification_sake::formal::claims::handshake_completes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 85:0-158:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 80:0-143:1 -/
 def formal.claims.handshake_completes
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
-  (early : Bool) (dialer : Std.U64) (listener : Std.U64) (dialer_now : Std.U64)
-  (dialer_window : rules.Window) (dialer_secret : Std.Usize)
-  (listener_now : Std.U64) (listener_window : rules.Window)
-  (listener_secret : Std.Usize) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.Handshake) :
   RustM Bool
   := do
-  let b ← formal.claims.terms.inside listener_window dialer_now
+  let b ← formal.claims.terms.inside input.listener_window input.dialer_now
   if b
   then
-    let b1 ← formal.claims.terms.inside dialer_window listener_now
+    let b1 ←
+      formal.claims.terms.inside input.dialer_window input.listener_now
     if b1
     then
-      let t ← formal.model.terms.identity dialer
-      let t1 ← formal.model.terms.identity listener
-      let t2 ← formal.model.terms.start «namespace» early
-      let w ← formal.claims.terms.copy dialer_window
+      let t ← formal.environment.model.symbolic.identity input.dialer
+      let t1 ← formal.environment.model.symbolic.identity input.listener
+      let t2 ←
+        formal.environment.model.symbolic.start input.namespace input.early
+      let w ← formal.claims.terms.copy input.dialer_window
       let (secret, kept, syn) ←
         rules.dial_start
-          (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-          (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+          (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+          (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
           { hash }
           {
-            early,
+            early := input.early,
             transcript := t2,
-            now := dialer_now,
+            now := input.dialer_now,
             window := w,
-            signer := dialer,
+            signer := input.dialer,
             peer := { hash, identity := t1 }
-          } dialer_secret
+          } input.dialer_secret
+      let w1 ← formal.claims.terms.copy input.listener_window
       let r ←
         rules.listen_start
-          (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-          (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+          (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+          (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
           { hash }
           {
-            early,
+            early := input.early,
             transcript := t2,
-            now := listener_now,
-            window := listener_window,
-            signer := listener,
+            now := input.listener_now,
+            window := w1,
+            signer := input.listener,
             peer := { hash, identity := t }
-          } listener_secret syn
+          } input.listener_secret syn
       match r with
       | core.result.Result.Ok answer =>
         let (answered, syn_ack) := answer
         let r1 ←
           rules.dial_end
-            (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-            modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-            (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-            modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-            { hash } secret kept { hash, identity := t1 } dialer_window syn_ack
+            (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+            formal_hashHashHTermClause0_DigestInst
+            coreconvertAsRefClause0_DigestSliceU8Inst)
+            (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+            formal_hashHashHTermClause0_DigestInst
+            coreconvertAsRefClause0_DigestSliceU8Inst) { hash } secret kept
+            { hash, identity := t1 } input.dialer_window syn_ack
         match r1 with
         | core.result.Result.Ok finish =>
           let (ack, dialed) := finish
           let o ←
             rules.listen_end
-              (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-              modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-              { hash } answered ack
+              (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+              formal_hashHashHTermClause0_DigestInst
+              coreconvertAsRefClause0_DigestSliceU8Inst) { hash } answered ack
           match o with
           | none => ok false
           | some finished =>
-            formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq finished
-              dialed
+            formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+              finished dialed
         | core.result.Result.Err _ => ok false
       | core.result.Result.Err _ => ok false
     else ok true
   else ok true
 
-/-- [commonware_verification_sake::formal::harness::dial_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 160:0-165:1 -/
-def formal.harness.dial_checks
-  (transcript : formal.model.terms.Term) (time_ms : Std.U64)
-  (epk : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::symbolic::{impl core::cmp::PartialEq<commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 69:0-89:1 -/
+@[reducible]
+impl_def formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm :
+  core.cmp.PartialEq formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term := {
+  eq := formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+}
+
+/-- [commonware_verification_sake::formal::environment::harness::dial_checks]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 136:0-141:1 -/
+def formal.environment.harness.dial_checks
+  (transcript : formal.environment.model.symbolic.Term) (time_ms : Std.U64)
+  (epk : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  let checked ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+  let checked ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      transcript
   let checked1 ←
-    formal.model.terms.commit checked (formal.model.terms.Term.Time time_ms)
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone epk
-  formal.model.terms.commit checked1 t
+    formal.environment.model.symbolic.commit checked
+      (formal.environment.model.symbolic.Term.Time time_ms)
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone epk
+  formal.environment.model.symbolic.commit checked1 t
 
-/-- [commonware_verification_sake::formal::harness::signed_against]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 137:0-145:1 -/
-def formal.harness.signed_against
-  (signature : formal.model.terms.Term) (transcript : formal.model.terms.Term)
-  :
-  RustM (Option formal.claims.terms.Collision)
+/-- [commonware_verification_sake::formal::environment::extract::signed_against]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/extract.rs', lines 8:0-16:1 -/
+def formal.environment.extract.signed_against
+  (signature : formal.environment.model.symbolic.Term)
+  (transcript : formal.environment.model.symbolic.Term) :
+  RustM (Option (formal_hash.Collision formal.environment.model.symbolic.Term))
   := do
   match signature with
-  | formal.model.terms.Term.Name _ => ok none
-  | formal.model.terms.Term.Version _ => ok none
-  | formal.model.terms.Term.Label _ => ok none
-  | formal.model.terms.Term.Time _ => ok none
-  | formal.model.terms.Term.Fresh _ => ok none
-  | formal.model.terms.Term.Key _ => ok none
-  | formal.model.terms.Term.Identity _ => ok none
-  | formal.model.terms.Term.Signature _ message =>
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone message
+  | formal.environment.model.symbolic.Term.Name _ => ok none
+  | formal.environment.model.symbolic.Term.Version _ => ok none
+  | formal.environment.model.symbolic.Term.Label _ => ok none
+  | formal.environment.model.symbolic.Term.Time _ => ok none
+  | formal.environment.model.symbolic.Term.Fresh _ => ok none
+  | formal.environment.model.symbolic.Term.Key _ => ok none
+  | formal.environment.model.symbolic.Term.Identity _ => ok none
+  | formal.environment.model.symbolic.Term.Signature _ message =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone message
     ok (some { a := t, b := transcript })
-  | formal.model.terms.Term.Ephemeral _ _ => ok none
-  | formal.model.terms.Term.LowOrder _ => ok none
-  | formal.model.terms.Term.Shared _ _ => ok none
-  | formal.model.terms.Term.Exchange _ _ => ok none
-  | formal.model.terms.Term.Commit _ _ => ok none
-  | formal.model.terms.Term.Code _ _ => ok none
-
-/-- [commonware_verification_sake::formal::claims::terms::is_collision]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1066:4-1071:5 -/
-def formal.claims.terms.is_collision
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
-  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H)
-  (collision : formal.claims.terms.Collision) :
-  RustM Bool
-  := do
-  let b ←
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq collision.a
-      collision.b
-  if b
-  then ok false
-  else
-    let t ← modelhashedHashInst.hash hash collision.a
-    let t1 ← modelhashedHashInst.hash hash collision.b
-    formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
-
-/-- [commonware_verification_sake::formal::claims::terms::extends]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1074:4-1082:5 -/
-def formal.claims.terms.extends
-  (transcript : formal.model.terms.Term) («prefix» : formal.model.terms.Term)
-  :
-  RustM Bool
-  := do
-  let b ←
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq transcript «prefix»
-  if b
-  then ok true
-  else
-    match transcript with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature _ _ => ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit before _ =>
-      formal.claims.terms.extends before «prefix»
-    | formal.model.terms.Term.Code _ _ => ok false
-partial_fixpoint
-
-/-- [commonware_verification_sake::formal::claims::terms::signed_over]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1025:4-1032:5 -/
-def formal.claims.terms.signed_over
-  (signature : formal.model.terms.Term) (participant : Std.U64)
-  («prefix» : formal.model.terms.Term) :
-  RustM Bool
-  := do
-  match signature with
-  | formal.model.terms.Term.Name _ => ok false
-  | formal.model.terms.Term.Version _ => ok false
-  | formal.model.terms.Term.Label _ => ok false
-  | formal.model.terms.Term.Time _ => ok false
-  | formal.model.terms.Term.Fresh _ => ok false
-  | formal.model.terms.Term.Key _ => ok false
-  | formal.model.terms.Term.Identity _ => ok false
-  | formal.model.terms.Term.Signature key signed =>
-    let b ←
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq key
-        (formal.model.terms.Term.Key participant)
-    if b
-    then formal.claims.terms.extends signed «prefix»
-    else ok false
-  | formal.model.terms.Term.Ephemeral _ _ => ok false
-  | formal.model.terms.Term.LowOrder _ => ok false
-  | formal.model.terms.Term.Shared _ _ => ok false
-  | formal.model.terms.Term.Exchange _ _ => ok false
-  | formal.model.terms.Term.Commit _ _ => ok false
-  | formal.model.terms.Term.Code _ _ => ok false
-
-/-- [commonware_verification_sake::formal::claims::terms::signed_by]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1016:4-1021:5 -/
-def formal.claims.terms.signed_by
-  (signature : formal.model.terms.Term) (participant : Std.U64) :
-  RustM Bool
-  := do
-  match signature with
-  | formal.model.terms.Term.Name _ => ok false
-  | formal.model.terms.Term.Version _ => ok false
-  | formal.model.terms.Term.Label _ => ok false
-  | formal.model.terms.Term.Time _ => ok false
-  | formal.model.terms.Term.Fresh _ => ok false
-  | formal.model.terms.Term.Key _ => ok false
-  | formal.model.terms.Term.Identity _ => ok false
-  | formal.model.terms.Term.Signature key _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq key
-      (formal.model.terms.Term.Key participant)
-  | formal.model.terms.Term.Ephemeral _ _ => ok false
-  | formal.model.terms.Term.LowOrder _ => ok false
-  | formal.model.terms.Term.Shared _ _ => ok false
-  | formal.model.terms.Term.Exchange _ _ => ok false
-  | formal.model.terms.Term.Commit _ _ => ok false
-  | formal.model.terms.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok none
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok none
+  | formal.environment.model.symbolic.Term.Shared _ _ => ok none
+  | formal.environment.model.symbolic.Term.Exchange _ _ => ok none
+  | formal.environment.model.symbolic.Term.Commit _ _ => ok none
+  | formal.environment.model.symbolic.Term.Code _ _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::dial_accepts_only]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 168:0-197:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 153:0-186:1 -/
 def formal.claims.dial_accepts_only
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) (secret : Std.Usize)
-  (transcript : formal.model.terms.Term) (listener : Std.U64)
-  (window : rules.Window)
-  (msg : rules.SynAck formal.model.terms.Term formal.model.terms.Term
-  Clause0_Digest) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.DialAcceptsOnly Clause0_Digest) :
   RustM Bool
   := do
-  let t ← formal.model.terms.identity listener
-  let b ← formal.claims.terms.inside window msg.time_ms
+  let t ← formal.environment.model.symbolic.identity input.listener
+  let b ← formal.claims.terms.inside input.window input.msg.time_ms
   let bound ←
     if b
     then
       do
-      let b1 ← formal.claims.terms.signed_by msg.sig listener
+      let b1 ← formal.claims.terms.signed_by input.msg.sig input.listener
       if b1
       then
-        let b2 ← formal.claims.terms.signed_over msg.sig listener transcript
+        let b2 ←
+          formal.claims.terms.signed_over input.msg.sig input.listener
+            input.transcript
         if b2
         then ok true
         else
-          let t1 ← formal.harness.dial_checks transcript msg.time_ms msg.epk
-          let o ← formal.harness.signed_against msg.sig t1
+          let t1 ←
+            formal.environment.harness.dial_checks input.transcript
+              input.msg.time_ms input.msg.epk
+          let o ← formal.environment.extract.signed_against input.msg.sig t1
           match o with
           | none => ok false
           | some collision =>
-            formal.claims.terms.is_collision modelhashedHashInst
+            formal_hash.is_collision
+              formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+              formal_hashHashHTermClause0_DigestInst
               coreconvertAsRefClause0_DigestSliceU8Inst hash collision
       else ok false
     else ok false
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      input.transcript
   let r ←
     rules.dial_end
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst) 
-      { hash } secret transcript { hash, identity := t } window msg
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst) { hash } input.secret t1
+      { hash, identity := t } input.window input.msg
   match r with
   | core.result.Result.Ok _ => ok bound
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listen_accepts_only]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 205:0-236:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 193:0-215:1 -/
 def formal.claims.listen_accepts_only
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) (early : Bool)
-  (transcript : formal.model.terms.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.model.instance.Signer)
-  (dialer : Std.U64) (fresh : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.ListenAcceptsOnly) :
   RustM Bool
   := do
-  let timely ← formal.claims.terms.inside window msg.time_ms
-  let t ← formal.model.terms.identity dialer
+  let timely ←
+    formal.claims.terms.inside input.listen.window input.msg.time_ms
+  let t ← formal.environment.model.symbolic.identity input.dialer
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      input.listen.transcript
+  let w ← formal.claims.terms.copy input.listen.window
   let r ←
     rules.listen_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
-      { early, transcript, now, window, signer, peer := { hash, identity := t }
-      } fresh msg
+      {
+        early := input.listen.early,
+        transcript := t1,
+        now := input.listen.now,
+        window := w,
+        signer := input.listen.signer,
+        peer := { hash, identity := t }
+      } input.listen.fresh input.msg
   match r with
   | core.result.Result.Ok _ =>
     if timely
-    then formal.claims.terms.signed_by msg.sig dialer
+    then formal.claims.terms.signed_by input.msg.sig input.dialer
     else ok false
   | core.result.Result.Err _ => ok true
 
-/-- [commonware_verification_sake::formal::harness::signed_both]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 148:0-156:1 -/
-def formal.harness.signed_both
-  (a : formal.model.terms.Term) (b : formal.model.terms.Term) :
-  RustM (Option formal.claims.terms.Collision)
-  := do
-  match a with
-  | formal.model.terms.Term.Name _ => ok none
-  | formal.model.terms.Term.Version _ => ok none
-  | formal.model.terms.Term.Label _ => ok none
-  | formal.model.terms.Term.Time _ => ok none
-  | formal.model.terms.Term.Fresh _ => ok none
-  | formal.model.terms.Term.Key _ => ok none
-  | formal.model.terms.Term.Identity _ => ok none
-  | formal.model.terms.Term.Signature _ x =>
-    match b with
-    | formal.model.terms.Term.Name _ => ok none
-    | formal.model.terms.Term.Version _ => ok none
-    | formal.model.terms.Term.Label _ => ok none
-    | formal.model.terms.Term.Time _ => ok none
-    | formal.model.terms.Term.Fresh _ => ok none
-    | formal.model.terms.Term.Key _ => ok none
-    | formal.model.terms.Term.Identity _ => ok none
-    | formal.model.terms.Term.Signature _ y =>
-      let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone x
-      let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone y
-      ok (some { a := t, b := t1 })
-    | formal.model.terms.Term.Ephemeral _ _ => ok none
-    | formal.model.terms.Term.LowOrder _ => ok none
-    | formal.model.terms.Term.Shared _ _ => ok none
-    | formal.model.terms.Term.Exchange _ _ => ok none
-    | formal.model.terms.Term.Commit _ _ => ok none
-    | formal.model.terms.Term.Code _ _ => ok none
-  | formal.model.terms.Term.Ephemeral _ _ => ok none
-  | formal.model.terms.Term.LowOrder _ => ok none
-  | formal.model.terms.Term.Shared _ _ => ok none
-  | formal.model.terms.Term.Exchange _ _ => ok none
-  | formal.model.terms.Term.Commit _ _ => ok none
-  | formal.model.terms.Term.Code _ _ => ok none
-
-/-- [commonware_verification_sake::formal::harness::dialer_signature]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 17:0-44:1 -/
-def formal.harness.dialer_signature
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+/-- [commonware_verification_sake::formal::environment::harness::dialer_signature]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 15:0-42:1 -/
+def formal.environment.harness.dialer_signature
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
   Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
   (early : Bool) (now : Std.U64) (dialer : Std.U64)
-  (listener : formal.model.terms.Term) (secret : Std.Usize) :
-  RustM formal.model.terms.Term
+  (listener : formal.environment.model.symbolic.Term) (secret : Std.Usize) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone listener
-  let t1 ← formal.model.terms.start «namespace» early
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone listener
+  let t1 ← formal.environment.model.symbolic.start «namespace» early
   let (_, _, syn) ←
     rules.dial_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
         early,
@@ -1446,188 +2032,174 @@ def formal.harness.dialer_signature
       } secret
   ok syn.sig
 
-/-- [commonware_verification_sake::formal::claims::terms::alike]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1044:4-1054:5 -/
-def formal.claims.terms.alike
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
-  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) (a : formal.model.terms.Term)
-  (b : formal.model.terms.Term) :
-  RustM Bool
+/-- [commonware_verification_sake::formal::environment::extract::signed_both]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/extract.rs', lines 19:0-27:1 -/
+def formal.environment.extract.signed_both
+  (a : formal.environment.model.symbolic.Term)
+  (b : formal.environment.model.symbolic.Term) :
+  RustM (Option (formal_hash.Collision formal.environment.model.symbolic.Term))
   := do
   match a with
-  | formal.model.terms.Term.Name _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Version _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Label _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Time _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Fresh _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Key _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Identity _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Signature k x =>
+  | formal.environment.model.symbolic.Term.Name _ => ok none
+  | formal.environment.model.symbolic.Term.Version _ => ok none
+  | formal.environment.model.symbolic.Term.Label _ => ok none
+  | formal.environment.model.symbolic.Term.Time _ => ok none
+  | formal.environment.model.symbolic.Term.Fresh _ => ok none
+  | formal.environment.model.symbolic.Term.Key _ => ok none
+  | formal.environment.model.symbolic.Term.Identity _ => ok none
+  | formal.environment.model.symbolic.Term.Signature _ x =>
     match b with
-    | formal.model.terms.Term.Name _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Version _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Label _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Time _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Fresh _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Key _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Identity _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Signature l y =>
-      let b1 ← formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq k l
-      if b1
-      then
-        let t ← modelhashedHashInst.hash hash x
-        let t1 ← modelhashedHashInst.hash hash y
-        formal.model.hashed.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
-      else ok false
-    | formal.model.terms.Term.Ephemeral _ _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.LowOrder _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Shared _ _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Exchange _ _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Commit _ _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.model.terms.Term.Code _ _ =>
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Ephemeral _ _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.LowOrder _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Shared _ _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Exchange _ _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Commit _ _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
-  | formal.model.terms.Term.Code _ _ =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
+    | formal.environment.model.symbolic.Term.Name _ => ok none
+    | formal.environment.model.symbolic.Term.Version _ => ok none
+    | formal.environment.model.symbolic.Term.Label _ => ok none
+    | formal.environment.model.symbolic.Term.Time _ => ok none
+    | formal.environment.model.symbolic.Term.Fresh _ => ok none
+    | formal.environment.model.symbolic.Term.Key _ => ok none
+    | formal.environment.model.symbolic.Term.Identity _ => ok none
+    | formal.environment.model.symbolic.Term.Signature _ y =>
+      let t ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone x
+      let t1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone y
+      ok (some { a := t, b := t1 })
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok none
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok none
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok none
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok none
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok none
+    | formal.environment.model.symbolic.Term.Code _ _ => ok none
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok none
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok none
+  | formal.environment.model.symbolic.Term.Shared _ _ => ok none
+  | formal.environment.model.symbolic.Term.Exchange _ _ => ok none
+  | formal.environment.model.symbolic.Term.Commit _ _ => ok none
+  | formal.environment.model.symbolic.Term.Code _ _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::dialer_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 246:0-288:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 224:0-265:1 -/
 def formal.claims.dialer_signature_binds
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
-  (early : Bool) (now : Std.U64) (dialer : Std.U64)
-  (listener : formal.model.terms.Term) (secret : Std.Usize)
-  (other_namespace : Std.U64) (other_early : Bool) (other_now : Std.U64)
-  (other_dialer : Std.U64) (other_listener : formal.model.terms.Term)
-  (other_secret : Std.Usize) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.DialerSignatureBinds) :
   RustM Bool
   := do
   let signature ←
-    formal.harness.dialer_signature modelhashedHashInst
-      coreconvertAsRefClause0_DigestSliceU8Inst hash «namespace» early now
-      dialer listener secret
+    formal.environment.harness.dialer_signature
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst hash input.a.namespace
+      input.a.early input.a.now input.a.dialer input.a.listener input.a.secret
   let other ←
-    formal.harness.dialer_signature modelhashedHashInst
-      coreconvertAsRefClause0_DigestSliceU8Inst hash other_namespace
-      other_early other_now other_dialer other_listener other_secret
+    formal.environment.harness.dialer_signature
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst hash input.b.namespace
+      input.b.early input.b.now input.b.dialer input.b.listener input.b.secret
   let b ←
-    formal.claims.terms.alike modelhashedHashInst
+    formal.claims.terms.alike formal_hashHashHTermClause0_DigestInst
       coreconvertAsRefClause0_DigestSliceU8Inst hash signature other
   if b
   then
-    if «namespace» = other_namespace
+    if input.a.namespace = input.b.namespace
     then
-      if early = other_early
+      if input.a.early = input.b.early
       then
-        if now = other_now
+        if input.a.now = input.b.now
         then
-          if dialer = other_dialer
+          if input.a.dialer = input.b.dialer
           then
             let b1 ←
-              formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq listener
-                other_listener
+              formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+                input.a.listener input.b.listener
             if b1
             then
-              if secret = other_secret
+              if input.a.secret = input.b.secret
               then ok true
               else
-                let o ← formal.harness.signed_both signature other
+                let o ←
+                  formal.environment.extract.signed_both signature other
                 match o with
                 | none => ok false
                 | some collision =>
-                  formal.claims.terms.is_collision modelhashedHashInst
+                  formal_hash.is_collision
+                    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                    formal_hashHashHTermClause0_DigestInst
                     coreconvertAsRefClause0_DigestSliceU8Inst hash collision
             else
-              let o ← formal.harness.signed_both signature other
+              let o ← formal.environment.extract.signed_both signature other
               match o with
               | none => ok false
               | some collision =>
-                formal.claims.terms.is_collision modelhashedHashInst
+                formal_hash.is_collision
+                  formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                  formal_hashHashHTermClause0_DigestInst
                   coreconvertAsRefClause0_DigestSliceU8Inst hash collision
           else
-            let o ← formal.harness.signed_both signature other
+            let o ← formal.environment.extract.signed_both signature other
             match o with
             | none => ok false
             | some collision =>
-              formal.claims.terms.is_collision modelhashedHashInst
+              formal_hash.is_collision
+                formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                formal_hashHashHTermClause0_DigestInst
                 coreconvertAsRefClause0_DigestSliceU8Inst hash collision
         else
-          let o ← formal.harness.signed_both signature other
+          let o ← formal.environment.extract.signed_both signature other
           match o with
           | none => ok false
           | some collision =>
-            formal.claims.terms.is_collision modelhashedHashInst
+            formal_hash.is_collision
+              formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+              formal_hashHashHTermClause0_DigestInst
               coreconvertAsRefClause0_DigestSliceU8Inst hash collision
       else
-        let o ← formal.harness.signed_both signature other
+        let o ← formal.environment.extract.signed_both signature other
         match o with
         | none => ok false
         | some collision =>
-          formal.claims.terms.is_collision modelhashedHashInst
+          formal_hash.is_collision
+            formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+            formal_hashHashHTermClause0_DigestInst
             coreconvertAsRefClause0_DigestSliceU8Inst hash collision
     else
-      let o ← formal.harness.signed_both signature other
+      let o ← formal.environment.extract.signed_both signature other
       match o with
       | none => ok false
       | some collision =>
-        formal.claims.terms.is_collision modelhashedHashInst
+        formal_hash.is_collision
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+          formal_hashHashHTermClause0_DigestInst
           coreconvertAsRefClause0_DigestSliceU8Inst hash collision
   else ok true
 
-/-- [commonware_verification_sake::formal::harness::listener_signature]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 48:0-79:1 -/
-def formal.harness.listener_signature
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+/-- [commonware_verification_sake::formal::environment::harness::listener_signature]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 46:0-77:1 -/
+def formal.environment.harness.listener_signature
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
   Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
   (early : Bool) (now : Std.U64) (window : rules.Window) (listener : Std.U64)
-  (dialer : formal.model.terms.Term) (secret : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
-  RustM (Option formal.model.terms.Term)
+  (dialer : formal.environment.model.symbolic.Term) (secret : Std.Usize)
+  (msg : rules.Syn formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term) :
+  RustM (Option formal.environment.model.symbolic.Term)
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone dialer
-  let t1 ← formal.model.terms.start «namespace» early
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone dialer
+  let t1 ← formal.environment.model.symbolic.start «namespace» early
   let r ←
     rules.listen_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
         early,
@@ -1643,30 +2215,30 @@ def formal.harness.listener_signature
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::listener_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 298:0-355:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 274:0-326:1 -/
 def formal.claims.listener_signature_binds
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
-  (early : Bool) (now : Std.U64) (window : rules.Window) (listener : Std.U64)
-  (dialer : formal.model.terms.Term) (secret : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term)
-  (other_namespace : Std.U64) (other_early : Bool) (other_now : Std.U64)
-  (other_window : rules.Window) (other_listener : Std.U64)
-  (other_dialer : formal.model.terms.Term) (other_secret : Std.Usize)
-  (other_msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.ListenerSignatureBinds) :
   RustM Bool
   := do
+  let w ← formal.claims.terms.copy input.a.window
   let signature ←
-    formal.harness.listener_signature modelhashedHashInst
-      coreconvertAsRefClause0_DigestSliceU8Inst hash «namespace» early now
-      window listener dialer secret msg
+    formal.environment.harness.listener_signature
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst hash input.a.namespace
+      input.a.early input.a.now w input.a.listener input.a.dialer
+      input.a.secret input.a.msg
+  let w1 ← formal.claims.terms.copy input.b.window
   let other ←
-    formal.harness.listener_signature modelhashedHashInst
-      coreconvertAsRefClause0_DigestSliceU8Inst hash other_namespace
-      other_early other_now other_window other_listener other_dialer
-      other_secret other_msg
+    formal.environment.harness.listener_signature
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst hash input.b.namespace
+      input.b.early input.b.now w1 input.b.listener input.b.dialer
+      input.b.secret input.b.msg
   match signature with
   | none => ok true
   | some signature1 =>
@@ -1674,135 +2246,162 @@ def formal.claims.listener_signature_binds
     | none => ok true
     | some other1 =>
       let b ←
-        formal.claims.terms.alike modelhashedHashInst
+        formal.claims.terms.alike formal_hashHashHTermClause0_DigestInst
           coreconvertAsRefClause0_DigestSliceU8Inst hash signature1 other1
       if b
       then
-        if «namespace» = other_namespace
+        if input.a.namespace = input.b.namespace
         then
-          if early = other_early
+          if input.a.early = input.b.early
           then
-            if now = other_now
+            if input.a.now = input.b.now
             then
-              if listener = other_listener
+              if input.a.listener = input.b.listener
               then
                 let b1 ←
-                  formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq dialer
-                    other_dialer
+                  formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+                    input.a.dialer input.b.dialer
                 if b1
                 then
-                  if secret = other_secret
+                  if input.a.secret = input.b.secret
                   then
-                    if msg.time_ms = other_msg.time_ms
+                    if input.a.msg.time_ms = input.b.msg.time_ms
                     then
                       let b2 ←
-                        formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
-                          msg.epk other_msg.epk
+                        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+                          input.a.msg.epk input.b.msg.epk
                       if b2
                       then ok true
                       else
-                        let o ← formal.harness.signed_both signature1 other1
+                        let o ←
+                          formal.environment.extract.signed_both signature1
+                            other1
                         match o with
                         | none => ok false
                         | some collision =>
-                          formal.claims.terms.is_collision modelhashedHashInst
+                          formal_hash.is_collision
+                            formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                            formal_hashHashHTermClause0_DigestInst
                             coreconvertAsRefClause0_DigestSliceU8Inst hash
                             collision
                     else
-                      let o ← formal.harness.signed_both signature1 other1
+                      let o ←
+                        formal.environment.extract.signed_both signature1
+                          other1
                       match o with
                       | none => ok false
                       | some collision =>
-                        formal.claims.terms.is_collision modelhashedHashInst
+                        formal_hash.is_collision
+                          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                          formal_hashHashHTermClause0_DigestInst
                           coreconvertAsRefClause0_DigestSliceU8Inst hash
                           collision
                   else
-                    let o ← formal.harness.signed_both signature1 other1
+                    let o ←
+                      formal.environment.extract.signed_both signature1 other1
                     match o with
                     | none => ok false
                     | some collision =>
-                      formal.claims.terms.is_collision modelhashedHashInst
+                      formal_hash.is_collision
+                        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                        formal_hashHashHTermClause0_DigestInst
                         coreconvertAsRefClause0_DigestSliceU8Inst hash
                         collision
                 else
-                  let o ← formal.harness.signed_both signature1 other1
+                  let o ←
+                    formal.environment.extract.signed_both signature1 other1
                   match o with
                   | none => ok false
                   | some collision =>
-                    formal.claims.terms.is_collision modelhashedHashInst
+                    formal_hash.is_collision
+                      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                      formal_hashHashHTermClause0_DigestInst
                       coreconvertAsRefClause0_DigestSliceU8Inst hash collision
               else
-                let o ← formal.harness.signed_both signature1 other1
+                let o ←
+                  formal.environment.extract.signed_both signature1 other1
                 match o with
                 | none => ok false
                 | some collision =>
-                  formal.claims.terms.is_collision modelhashedHashInst
+                  formal_hash.is_collision
+                    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                    formal_hashHashHTermClause0_DigestInst
                     coreconvertAsRefClause0_DigestSliceU8Inst hash collision
             else
-              let o ← formal.harness.signed_both signature1 other1
+              let o ←
+                formal.environment.extract.signed_both signature1 other1
               match o with
               | none => ok false
               | some collision =>
-                formal.claims.terms.is_collision modelhashedHashInst
+                formal_hash.is_collision
+                  formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                  formal_hashHashHTermClause0_DigestInst
                   coreconvertAsRefClause0_DigestSliceU8Inst hash collision
           else
-            let o ← formal.harness.signed_both signature1 other1
+            let o ← formal.environment.extract.signed_both signature1 other1
             match o with
             | none => ok false
             | some collision =>
-              formal.claims.terms.is_collision modelhashedHashInst
+              formal_hash.is_collision
+                formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                formal_hashHashHTermClause0_DigestInst
                 coreconvertAsRefClause0_DigestSliceU8Inst hash collision
         else
-          let o ← formal.harness.signed_both signature1 other1
+          let o ← formal.environment.extract.signed_both signature1 other1
           match o with
           | none => ok false
           | some collision =>
-            formal.claims.terms.is_collision modelhashedHashInst
+            formal_hash.is_collision
+              formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+              formal_hashHashHTermClause0_DigestInst
               coreconvertAsRefClause0_DigestSliceU8Inst hash collision
       else ok true
 
 /-- [commonware_verification_sake::formal::claims::roles_sign_different_transcripts]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 364:0-407:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 334:0-374:1 -/
 def formal.claims.roles_sign_different_transcripts
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
-  (early : Bool) (now : Std.U64) (dialer : Std.U64)
-  (listener : formal.model.terms.Term) (secret : Std.Usize)
-  (other_namespace : Std.U64) (other_early : Bool) (other_now : Std.U64)
-  (window : rules.Window) (other_listener : Std.U64)
-  (other_dialer : formal.model.terms.Term) (other_secret : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.RolesSignDifferentTranscripts) :
   RustM Bool
   := do
+  let w ← formal.claims.terms.copy input.b.window
   let o ←
-    formal.harness.listener_signature modelhashedHashInst
-      coreconvertAsRefClause0_DigestSliceU8Inst hash other_namespace
-      other_early other_now window other_listener other_dialer other_secret msg
+    formal.environment.harness.listener_signature
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst hash input.b.namespace
+      input.b.early input.b.now w input.b.listener input.b.dialer
+      input.b.secret input.b.msg
   match o with
   | none => ok true
   | some answer =>
     let signature ←
-      formal.harness.dialer_signature modelhashedHashInst
-        coreconvertAsRefClause0_DigestSliceU8Inst hash «namespace» early now
-        dialer listener secret
+      formal.environment.harness.dialer_signature
+        formal_hashHashHTermClause0_DigestInst
+        coreconvertAsRefClause0_DigestSliceU8Inst hash input.a.namespace
+        input.a.early input.a.now input.a.dialer input.a.listener
+        input.a.secret
     let b ←
-      formal.claims.terms.alike modelhashedHashInst
+      formal.claims.terms.alike formal_hashHashHTermClause0_DigestInst
         coreconvertAsRefClause0_DigestSliceU8Inst hash signature answer
     if b
     then
-      let o1 ← formal.harness.signed_both signature answer
+      let o1 ← formal.environment.extract.signed_both signature answer
       match o1 with
       | none => ok false
       | some collision =>
-        formal.claims.terms.is_collision modelhashedHashInst
+        formal_hash.is_collision
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+          formal_hashHashHTermClause0_DigestInst
           coreconvertAsRefClause0_DigestSliceU8Inst hash collision
     else ok true
 
-/-- [commonware_verification_sake::formal::model::trace::taken]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 290:0-298:1 -/
-def formal.model.trace.taken
+/-- [commonware_verification_sake::formal::environment::model::trace::taken]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 248:0-256:1 -/
+def formal.environment.model.trace.taken
   (finished : Slice Std.Usize) (session : Std.Usize) (i : Std.Usize) :
   RustM Bool
   := do
@@ -1813,82 +2412,91 @@ def formal.model.trace.taken
     let i2 ← Slice.index_usize finished i
     if i2 = session
     then ok true
-    else let i3 ← i + 1#usize
-         formal.model.trace.taken finished session i3
+    else
+      let i3 ← i + 1#usize
+      formal.environment.model.trace.taken finished session i3
 partial_fixpoint
 
-/-- [commonware_verification_sake::formal::model::trace::compromise_session]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 378:0-399:1 -/
-def formal.model.trace.compromise_session
-  (trace : formal.model.trace.Trace) (session : Std.Usize) :
-  RustM formal.model.trace.Trace
+/-- [commonware_verification_sake::formal::environment::model::trace::compromise_session]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 336:0-357:1 -/
+def formal.environment.model.trace.compromise_session
+  (trace : formal.environment.model.trace.Trace) (session : Std.Usize) :
+  RustM formal.environment.model.trace.Trace
   := do
   let i := alloc.vec.Vec.len trace.sessions
   if session >= i
   then ok trace
   else
     let s := alloc.vec.Vec.deref trace.finished
-    let b ← formal.model.trace.taken s session 0#usize
+    let b ← formal.environment.model.trace.taken s session 0#usize
     if b
     then ok trace
     else
       let s1 ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.trace.Session) trace.sessions session
+          formal.environment.model.trace.Session) trace.sessions session
       let (owner, transcript, leak) ←
         match s1 with
-        | formal.model.trace.Session.Dialer dialer _ secret transcript1 _ _ =>
+        | formal.environment.model.trace.Session.Dialer dialer _ secret
+          transcript1 _ _ =>
           do
           let t ←
-            formal.model.terms.Term.Insts.CoreCloneClone.clone transcript1
-          ok (dialer, t, formal.model.terms.Term.Fresh secret)
-        | formal.model.trace.Session.Listener listener _ transcript1 =>
+            formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+              transcript1
+          ok (dialer, t, formal.environment.model.symbolic.Term.Fresh secret)
+        | formal.environment.model.trace.Session.Listener listener _
+          transcript1 =>
           do
           let t ←
-            formal.model.terms.Term.Insts.CoreCloneClone.clone transcript1
+            formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+              transcript1
           ok (listener, t, t)
       let v ←
         alloc.vec.Vec.push trace.events
-          (formal.model.trace.Event.SessionCompromised owner transcript)
+          (formal.environment.model.trace.Event.SessionCompromised owner
+          transcript)
       let v1 ← alloc.vec.Vec.push trace.known leak
       ok { trace with known := v1, events := v }
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}::same]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 44:4-46:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Native}::same]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 62:4-64:5 -/
 def
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
-  (self : formal.model.instance.Native) (a : formal.model.terms.Term)
-  (b : formal.model.terms.Term) :
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
+  (self : formal.environment.model.instance.Native)
+  (a : formal.environment.model.symbolic.Term)
+  (b : formal.environment.model.symbolic.Term) :
   RustM Bool
   := do
-  formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq a b
+  formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term, usize> for commonware_verification_sake::formal::model::instance::Native}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 12:0-47:1 -/
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Terms<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term, usize> for commonware_verification_sake::formal::environment::model::instance::Native}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 30:0-65:1 -/
 @[reducible]
 def
-  formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-  : rules.Terms formal.model.instance.Native formal.model.terms.Term
-  formal.model.terms.Term formal.model.terms.Term Std.Usize := {
+  formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+  : rules.Terms formal.environment.model.instance.Native
+  formal.environment.model.symbolic.Term formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term Std.Usize := {
   time :=
-    formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
+    formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.time
   ephemeral :=
-    formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
+    formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.ephemeral
   «public» :=
-    formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
+    formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.public
   exchange :=
-    formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
+    formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.exchange
   confirmation :=
-    formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
+    formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.confirmation
   same :=
-    formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
+    formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize.same
 }
 
-/-- [commonware_verification_sake::formal::model::trace::finish_listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 348:0-375:1 -/
-def formal.model.trace.finish_listen
-  (trace : formal.model.trace.Trace) (session : Std.Usize) (ack : Std.Usize) :
-  RustM formal.model.trace.Trace
+/-- [commonware_verification_sake::formal::environment::model::trace::finish_listen]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 306:0-333:1 -/
+def formal.environment.model.trace.finish_listen
+  (trace : formal.environment.model.trace.Trace) (session : Std.Usize)
+  (ack : Std.Usize) :
+  RustM formal.environment.model.trace.Trace
   := do
   let i := alloc.vec.Vec.len trace.network
   if ack >= i
@@ -1899,162 +2507,189 @@ def formal.model.trace.finish_listen
     then ok trace
     else
       let s := alloc.vec.Vec.deref trace.finished
-      let b ← formal.model.trace.taken s session 0#usize
+      let b ← formal.environment.model.trace.taken s session 0#usize
       if b
       then ok trace
       else
         let m ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.trace.Message) trace.network ack
+            formal.environment.model.trace.Message) trace.network ack
         match m with
-        | formal.model.trace.Message.Syn _ => ok trace
-        | formal.model.trace.Message.SynAck _ => ok trace
-        | formal.model.trace.Message.Ack confirmation =>
+        | formal.environment.model.trace.Message.Syn _ => ok trace
+        | formal.environment.model.trace.Message.SynAck _ => ok trace
+        | formal.environment.model.trace.Message.Ack confirmation =>
           let confirmation1 ←
-            formal.model.terms.Term.Insts.CoreCloneClone.clone confirmation
+            formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+              confirmation
           let s1 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.trace.Session) trace.sessions session
+              formal.environment.model.trace.Session) trace.sessions session
           match s1 with
-          | formal.model.trace.Session.Dialer _ _ _ _ _ _ => ok trace
-          | formal.model.trace.Session.Listener listener dialer transcript =>
+          | formal.environment.model.trace.Session.Dialer _ _ _ _ _ _ =>
+            ok trace
+          | formal.environment.model.trace.Session.Listener listener dialer
+            transcript =>
             let transcript1 ←
-              formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+              formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+                transcript
             let v ← alloc.vec.Vec.push trace.finished session
             let o ←
               rules.listen_end
-                formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+                formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
                 () transcript1 confirmation1
             match o with
             | none => ok { trace with finished := v }
             | some transcript2 =>
               let v1 ←
                 alloc.vec.Vec.push trace.events
-                  (formal.model.trace.Event.ListenFinished listener dialer
-                  transcript2)
+                  (formal.environment.model.trace.Event.ListenFinished listener
+                  dialer transcript2)
               ok { trace with events := v1, finished := v }
 
-/-- [commonware_verification_sake::formal::model::trace::send]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 179:0-193:1 -/
-def formal.model.trace.send
-  (trace : formal.model.trace.Trace) (message : formal.model.trace.Message) :
-  RustM formal.model.trace.Trace
+/-- [commonware_verification_sake::formal::environment::model::trace::send]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 137:0-151:1 -/
+def formal.environment.model.trace.send
+  (trace : formal.environment.model.trace.Trace)
+  (message : formal.environment.model.trace.Message) :
+  RustM formal.environment.model.trace.Trace
   := do
   let (v, message1) ←
     match message with
-    | formal.model.trace.Message.Syn msg =>
+    | formal.environment.model.trace.Message.Syn msg =>
       do
-      let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.epk
+      let t ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          msg.epk
       let v1 ← alloc.vec.Vec.push trace.known t
-      let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.sig
+      let t1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          msg.sig
       let v2 ← alloc.vec.Vec.push v1 t1
       ok (v2, message)
-    | formal.model.trace.Message.SynAck msg =>
+    | formal.environment.model.trace.Message.SynAck msg =>
       do
-      let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.epk
+      let t ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          msg.epk
       let v1 ← alloc.vec.Vec.push trace.known t
-      let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.sig
+      let t1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          msg.sig
       let v2 ← alloc.vec.Vec.push v1 t1
       let t2 ←
-        formal.model.terms.Term.Insts.CoreCloneClone.clone msg.confirmation
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          msg.confirmation
       let v3 ← alloc.vec.Vec.push v2 t2
       ok (v3, message)
-    | formal.model.trace.Message.Ack confirmation =>
+    | formal.environment.model.trace.Message.Ack confirmation =>
       do
-      let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone confirmation
+      let t ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          confirmation
       let v1 ← alloc.vec.Vec.push trace.known t
       ok (v1, message)
   let v1 ← alloc.vec.Vec.push trace.network message1
   ok { trace with known := v, network := v1 }
 
-/-- [commonware_verification_sake::formal::model::trace::copy_syn_ack]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 169:0-176:1 -/
-def formal.model.trace.copy_syn_ack
-  (msg : rules.SynAck formal.model.terms.Term formal.model.terms.Term
-  formal.model.terms.Term) :
-  RustM (rules.SynAck formal.model.terms.Term formal.model.terms.Term
-    formal.model.terms.Term)
+/-- [commonware_verification_sake::formal::environment::model::trace::copy_syn_ack]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 127:0-134:1 -/
+def formal.environment.model.trace.copy_syn_ack
+  (msg : rules.SynAck formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term) :
+  RustM (rules.SynAck formal.environment.model.symbolic.Term
+    formal.environment.model.symbolic.Term
+    formal.environment.model.symbolic.Term)
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.epk
-  let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.sig
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.epk
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.sig
   let t2 ←
-    formal.model.terms.Term.Insts.CoreCloneClone.clone msg.confirmation
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      msg.confirmation
   ok { msg with epk := t, sig := t1, confirmation := t2 }
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}::verify]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 72:4-79:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}::verify]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 91:4-98:5 -/
 def
-  formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
-  (self : formal.model.terms.Term) (transcript : formal.model.terms.Term)
-  (signature : formal.model.terms.Term) :
+  formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
+  (self : formal.environment.model.symbolic.Term)
+  (transcript : formal.environment.model.symbolic.Term)
+  (signature : formal.environment.model.symbolic.Term) :
   RustM Bool
   := do
   match self with
-  | formal.model.terms.Term.Name _ => ok false
-  | formal.model.terms.Term.Version _ => ok false
-  | formal.model.terms.Term.Label _ => ok false
-  | formal.model.terms.Term.Time _ => ok false
-  | formal.model.terms.Term.Fresh _ => ok false
-  | formal.model.terms.Term.Key _ => ok false
-  | formal.model.terms.Term.Identity «public» =>
+  | formal.environment.model.symbolic.Term.Name _ => ok false
+  | formal.environment.model.symbolic.Term.Version _ => ok false
+  | formal.environment.model.symbolic.Term.Label _ => ok false
+  | formal.environment.model.symbolic.Term.Time _ => ok false
+  | formal.environment.model.symbolic.Term.Fresh _ => ok false
+  | formal.environment.model.symbolic.Term.Key _ => ok false
+  | formal.environment.model.symbolic.Term.Identity «public» =>
     match signature with
-    | formal.model.terms.Term.Name _ => ok false
-    | formal.model.terms.Term.Version _ => ok false
-    | formal.model.terms.Term.Label _ => ok false
-    | formal.model.terms.Term.Time _ => ok false
-    | formal.model.terms.Term.Fresh _ => ok false
-    | formal.model.terms.Term.Key _ => ok false
-    | formal.model.terms.Term.Identity _ => ok false
-    | formal.model.terms.Term.Signature key message =>
+    | formal.environment.model.symbolic.Term.Name _ => ok false
+    | formal.environment.model.symbolic.Term.Version _ => ok false
+    | formal.environment.model.symbolic.Term.Label _ => ok false
+    | formal.environment.model.symbolic.Term.Time _ => ok false
+    | formal.environment.model.symbolic.Term.Fresh _ => ok false
+    | formal.environment.model.symbolic.Term.Key _ => ok false
+    | formal.environment.model.symbolic.Term.Identity _ => ok false
+    | formal.environment.model.symbolic.Term.Signature key message =>
       let b ←
-        formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq «public» key
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+          «public» key
       if b
       then
-        formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq message
-          transcript
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+          message transcript
       else ok false
-    | formal.model.terms.Term.Ephemeral _ _ => ok false
-    | formal.model.terms.Term.LowOrder _ => ok false
-    | formal.model.terms.Term.Shared _ _ => ok false
-    | formal.model.terms.Term.Exchange _ _ => ok false
-    | formal.model.terms.Term.Commit _ _ => ok false
-    | formal.model.terms.Term.Code _ _ => ok false
-  | formal.model.terms.Term.Signature _ _ => ok false
-  | formal.model.terms.Term.Ephemeral _ _ => ok false
-  | formal.model.terms.Term.LowOrder _ => ok false
-  | formal.model.terms.Term.Shared _ _ => ok false
-  | formal.model.terms.Term.Exchange _ _ => ok false
-  | formal.model.terms.Term.Commit _ _ => ok false
-  | formal.model.terms.Term.Code _ _ => ok false
+    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+    | formal.environment.model.symbolic.Term.Code _ _ => ok false
+  | formal.environment.model.symbolic.Term.Signature _ _ => ok false
+  | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
+  | formal.environment.model.symbolic.Term.LowOrder _ => ok false
+  | formal.environment.model.symbolic.Term.Shared _ _ => ok false
+  | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
+  | formal.environment.model.symbolic.Term.Commit _ _ => ok false
+  | formal.environment.model.symbolic.Term.Code _ _ => ok false
 
-/-- [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 68:4-70:5 -/
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}::commit]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 87:4-89:5 -/
 def
-  formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
-  (self : formal.model.terms.Term) (transcript : formal.model.terms.Term) :
-  RustM formal.model.terms.Term
+  formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
+  (self : formal.environment.model.symbolic.Term)
+  (transcript : formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone self
-  formal.model.terms.commit transcript t
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone self
+  formal.environment.model.symbolic.commit transcript t
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::model::terms::Term, commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/instance.rs', lines 65:0-80:1 -/
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 84:0-99:1 -/
 @[reducible]
-def formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-  : rules.Peer formal.model.terms.Term formal.model.terms.Term
-  formal.model.terms.Term := {
+def
+  formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+  : rules.Peer formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term formal.environment.model.symbolic.Term
+  := {
   commit :=
-    formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
+    formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.commit
   verify :=
-    formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
+    formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm.verify
 }
 
-/-- [commonware_verification_sake::formal::model::trace::finish_dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 302:0-344:1 -/
-def formal.model.trace.finish_dial
-  (trace : formal.model.trace.Trace) (session : Std.Usize)
+/-- [commonware_verification_sake::formal::environment::model::trace::finish_dial]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 260:0-302:1 -/
+def formal.environment.model.trace.finish_dial
+  (trace : formal.environment.model.trace.Trace) (session : Std.Usize)
   (syn_ack : Std.Usize) :
-  RustM formal.model.trace.Trace
+  RustM formal.environment.model.trace.Trace
   := do
   let i := alloc.vec.Vec.len trace.network
   if syn_ack >= i
@@ -2065,72 +2700,77 @@ def formal.model.trace.finish_dial
     then ok trace
     else
       let s := alloc.vec.Vec.deref trace.finished
-      let b ← formal.model.trace.taken s session 0#usize
+      let b ← formal.environment.model.trace.taken s session 0#usize
       if b
       then ok trace
       else
         let m ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.trace.Message) trace.network syn_ack
+            formal.environment.model.trace.Message) trace.network syn_ack
         match m with
-        | formal.model.trace.Message.Syn _ => ok trace
-        | formal.model.trace.Message.SynAck msg =>
-          let msg1 ← formal.model.trace.copy_syn_ack msg
+        | formal.environment.model.trace.Message.Syn _ => ok trace
+        | formal.environment.model.trace.Message.SynAck msg =>
+          let msg1 ← formal.environment.model.trace.copy_syn_ack msg
           let s1 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.trace.Session) trace.sessions session
+              formal.environment.model.trace.Session) trace.sessions session
           match s1 with
-          | formal.model.trace.Session.Dialer dialer listener secret transcript
-            start «end» =>
+          | formal.environment.model.trace.Session.Dialer dialer listener
+            secret transcript start «end» =>
             let transcript1 ←
-              formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+              formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+                transcript
             let v ← alloc.vec.Vec.push trace.finished session
-            let peer ← formal.model.terms.identity listener
+            let peer ← formal.environment.model.symbolic.identity listener
             let r ←
               rules.dial_end
-                formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-                formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+                formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+                formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
                 () secret transcript1 peer { start, «end» } msg1
             match r with
             | core.result.Result.Ok p =>
               let (ack, transcript2) := p
               let v1 ←
                 alloc.vec.Vec.push trace.events
-                  (formal.model.trace.Event.DialFinished dialer listener
-                  transcript2)
-              formal.model.trace.send
+                  (formal.environment.model.trace.Event.DialFinished dialer
+                  listener transcript2)
+              formal.environment.model.trace.send
                 { trace with events := v1, finished := v }
-                (formal.model.trace.Message.Ack ack)
+                (formal.environment.model.trace.Message.Ack ack)
             | core.result.Result.Err _ => ok { trace with finished := v }
-          | formal.model.trace.Session.Listener _ _ _ => ok trace
-        | formal.model.trace.Message.Ack _ => ok trace
+          | formal.environment.model.trace.Session.Listener _ _ _ => ok trace
+        | formal.environment.model.trace.Message.Ack _ => ok trace
 
-/-- [commonware_verification_sake::formal::model::trace::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 196:0-200:1 -/
-def formal.model.trace.draw
-  (trace : formal.model.trace.Trace) :
-  RustM (Std.Usize × formal.model.trace.Trace)
+/-- [commonware_verification_sake::formal::environment::model::trace::draw]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 154:0-158:1 -/
+def formal.environment.model.trace.draw
+  (trace : formal.environment.model.trace.Trace) :
+  RustM (Std.Usize × formal.environment.model.trace.Trace)
   := do
   let i ← trace.fresh + 1#usize
   ok (trace.fresh, { trace with fresh := i })
 
-/-- [commonware_verification_sake::formal::model::trace::copy_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 160:0-166:1 -/
-def formal.model.trace.copy_syn
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
-  RustM (rules.Syn formal.model.terms.Term formal.model.terms.Term)
+/-- [commonware_verification_sake::formal::environment::model::trace::copy_syn]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 118:0-124:1 -/
+def formal.environment.model.trace.copy_syn
+  (msg : rules.Syn formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term) :
+  RustM (rules.Syn formal.environment.model.symbolic.Term
+    formal.environment.model.symbolic.Term)
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.epk
-  let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.sig
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.epk
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.sig
   ok { msg with epk := t, sig := t1 }
 
-/-- [commonware_verification_sake::formal::model::trace::listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 245:0-287:1 -/
-def formal.model.trace.listen
-  (trace : formal.model.trace.Trace) (listener : Std.U64) (dialer : Std.U64)
-  («namespace» : Std.U64) (early : Bool) (now : Std.U64) (start : Std.U64)
-  («end» : Std.U64) (syn : Std.Usize) :
-  RustM formal.model.trace.Trace
+/-- [commonware_verification_sake::formal::environment::model::trace::listen]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 203:0-245:1 -/
+def formal.environment.model.trace.listen
+  (trace : formal.environment.model.trace.Trace) (listener : Std.U64)
+  (dialer : Std.U64) («namespace» : Std.U64) (early : Bool) (now : Std.U64)
+  (start : Std.U64) («end» : Std.U64) (syn : Std.Usize) :
+  RustM formal.environment.model.trace.Trace
   := do
   let i := alloc.vec.Vec.len trace.network
   if syn >= i
@@ -2138,19 +2778,19 @@ def formal.model.trace.listen
   else
     let m ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.model.trace.Message) trace.network syn
+        formal.environment.model.trace.Message) trace.network syn
     match m with
-    | formal.model.trace.Message.Syn msg =>
-      let msg1 ← formal.model.trace.copy_syn msg
-      let peer ← formal.model.terms.identity dialer
-      let (fresh, trace1) ← formal.model.trace.draw trace
-      let t ← formal.model.terms.start «namespace» early
+    | formal.environment.model.trace.Message.Syn msg =>
+      let msg1 ← formal.environment.model.trace.copy_syn msg
+      let peer ← formal.environment.model.symbolic.identity dialer
+      let (fresh, trace1) ← formal.environment.model.trace.draw trace
+      let t ← formal.environment.model.symbolic.start «namespace» early
       let r ←
         rules.listen_start
-          formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-          formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-          formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-          formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+          formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+          formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+          formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+          formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
           ()
           {
             early,
@@ -2164,36 +2804,40 @@ def formal.model.trace.listen
       | core.result.Result.Ok p =>
         let (transcript, syn_ack) := p
         let t1 ←
-          formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+          formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+            transcript
         let v ←
           alloc.vec.Vec.push trace1.events
-            (formal.model.trace.Event.ListenAnswered listener dialer t1)
+            (formal.environment.model.trace.Event.ListenAnswered listener
+            dialer t1)
         let v1 ←
           alloc.vec.Vec.push trace1.sessions
-            (formal.model.trace.Session.Listener listener dialer transcript)
-        formal.model.trace.send { trace1 with events := v, sessions := v1 }
-          (formal.model.trace.Message.SynAck syn_ack)
+            (formal.environment.model.trace.Session.Listener listener dialer
+            transcript)
+        formal.environment.model.trace.send
+          { trace1 with events := v, sessions := v1 }
+          (formal.environment.model.trace.Message.SynAck syn_ack)
       | core.result.Result.Err _ => ok trace1
-    | formal.model.trace.Message.SynAck _ => ok trace
-    | formal.model.trace.Message.Ack _ => ok trace
+    | formal.environment.model.trace.Message.SynAck _ => ok trace
+    | formal.environment.model.trace.Message.Ack _ => ok trace
 
-/-- [commonware_verification_sake::formal::model::trace::dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 204:0-240:1 -/
-def formal.model.trace.dial
-  (trace : formal.model.trace.Trace) (dialer : Std.U64) (listener : Std.U64)
-  («namespace» : Std.U64) (early : Bool) (now : Std.U64) (start : Std.U64)
-  («end» : Std.U64) :
-  RustM formal.model.trace.Trace
+/-- [commonware_verification_sake::formal::environment::model::trace::dial]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 162:0-198:1 -/
+def formal.environment.model.trace.dial
+  (trace : formal.environment.model.trace.Trace) (dialer : Std.U64)
+  (listener : Std.U64) («namespace» : Std.U64) (early : Bool) (now : Std.U64)
+  (start : Std.U64) («end» : Std.U64) :
+  RustM formal.environment.model.trace.Trace
   := do
-  let peer ← formal.model.terms.identity listener
-  let (fresh, trace1) ← formal.model.trace.draw trace
-  let t ← formal.model.terms.start «namespace» early
+  let peer ← formal.environment.model.symbolic.identity listener
+  let (fresh, trace1) ← formal.environment.model.trace.draw trace
+  let t ← formal.environment.model.symbolic.start «namespace» early
   let (secret, transcript, syn) ←
     rules.dial_start
-      formal.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      formal.model.terms.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       ()
       {
         early,
@@ -2203,207 +2847,65 @@ def formal.model.trace.dial
         signer := dialer,
         peer
       } fresh
-  let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      transcript
   let v ←
-    alloc.vec.Vec.push trace1.events (formal.model.trace.Event.DialStarted
-      dialer listener t1)
+    alloc.vec.Vec.push trace1.events
+      (formal.environment.model.trace.Event.DialStarted dialer listener t1)
   let v1 ←
-    alloc.vec.Vec.push trace1.sessions (formal.model.trace.Session.Dialer
-      dialer listener secret transcript start «end»)
-  formal.model.trace.send { trace1 with events := v, sessions := v1 }
-    (formal.model.trace.Message.Syn syn)
+    alloc.vec.Vec.push trace1.sessions
+      (formal.environment.model.trace.Session.Dialer dialer listener secret
+      transcript start «end»)
+  formal.environment.model.trace.send
+    { trace1 with events := v, sessions := v1 }
+    (formal.environment.model.trace.Message.Syn syn)
 
-/-- [commonware_verification_sake::formal::model::attacker::derive]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/attacker.rs', lines 60:0-113:1 -/
-def formal.model.attacker.derive
-  (known : Slice formal.model.terms.Term)
-  (recipe : formal.model.attacker.Recipe) :
-  RustM (Option formal.model.terms.Term)
-  := do
-  match recipe with
-  | formal.model.attacker.Recipe.Name n =>
-    ok (some (formal.model.terms.Term.Name n))
-  | formal.model.attacker.Recipe.Version v =>
-    ok (some (formal.model.terms.Term.Version v))
-  | formal.model.attacker.Recipe.Label l =>
-    ok (some (formal.model.terms.Term.Label l))
-  | formal.model.attacker.Recipe.Time t =>
-    ok (some (formal.model.terms.Term.Time t))
-  | formal.model.attacker.Recipe.Identity p =>
-    let t ← formal.model.terms.identity p
-    ok (some t)
-  | formal.model.attacker.Recipe.Known n =>
-    let i := Slice.len known
-    if n < i
-    then
-      let t ← Slice.index_usize known n
-      let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone t
-      ok (some t1)
-    else ok none
-  | formal.model.attacker.Recipe.Signed r =>
-    let o ← formal.model.attacker.derive known r
-    match o with
-    | none => ok none
-    | some t =>
-      match t with
-      | formal.model.terms.Term.Name _ => ok none
-      | formal.model.terms.Term.Version _ => ok none
-      | formal.model.terms.Term.Label _ => ok none
-      | formal.model.terms.Term.Time _ => ok none
-      | formal.model.terms.Term.Fresh _ => ok none
-      | formal.model.terms.Term.Key _ => ok none
-      | formal.model.terms.Term.Identity _ => ok none
-      | formal.model.terms.Term.Signature _ message => ok (some message)
-      | formal.model.terms.Term.Ephemeral _ _ => ok none
-      | formal.model.terms.Term.LowOrder _ => ok none
-      | formal.model.terms.Term.Shared _ _ => ok none
-      | formal.model.terms.Term.Exchange _ _ => ok none
-      | formal.model.terms.Term.Commit _ _ => ok none
-      | formal.model.terms.Term.Code _ _ => ok none
-  | formal.model.attacker.Recipe.IdentityOf r =>
-    let o ← formal.model.attacker.derive known r
-    match o with
-    | none => ok none
-    | some key => ok (some (formal.model.terms.Term.Identity key))
-  | formal.model.attacker.Recipe.Sign k m =>
-    let o ← formal.model.attacker.derive known k
-    let o1 ← formal.model.attacker.derive known m
-    match o with
-    | none => ok none
-    | some key =>
-      match o1 with
-      | none => ok none
-      | some message =>
-        ok (some (formal.model.terms.Term.Signature key message))
-  | formal.model.attacker.Recipe.Ephemeral r =>
-    let o ← formal.model.attacker.derive known r
-    match o with
-    | none => ok none
-    | some t =>
-      match t with
-      | formal.model.terms.Term.Name _ => ok none
-      | formal.model.terms.Term.Version _ => ok none
-      | formal.model.terms.Term.Label _ => ok none
-      | formal.model.terms.Term.Time _ => ok none
-      | formal.model.terms.Term.Fresh n =>
-        ok (some (formal.model.terms.Term.Ephemeral n 0#u64))
-      | formal.model.terms.Term.Key _ => ok none
-      | formal.model.terms.Term.Identity _ => ok none
-      | formal.model.terms.Term.Signature _ _ => ok none
-      | formal.model.terms.Term.Ephemeral _ _ => ok none
-      | formal.model.terms.Term.LowOrder _ => ok none
-      | formal.model.terms.Term.Shared _ _ => ok none
-      | formal.model.terms.Term.Exchange _ _ => ok none
-      | formal.model.terms.Term.Commit _ _ => ok none
-      | formal.model.terms.Term.Code _ _ => ok none
-  | formal.model.attacker.Recipe.LowOrder raw =>
-    ok (some (formal.model.terms.Term.LowOrder raw))
-  | formal.model.attacker.Recipe.Encode r raw =>
-    let o ← formal.model.attacker.derive known r
-    match o with
-    | none => ok none
-    | some t =>
-      match t with
-      | formal.model.terms.Term.Name _ => ok none
-      | formal.model.terms.Term.Version _ => ok none
-      | formal.model.terms.Term.Label _ => ok none
-      | formal.model.terms.Term.Time _ => ok none
-      | formal.model.terms.Term.Fresh _ => ok none
-      | formal.model.terms.Term.Key _ => ok none
-      | formal.model.terms.Term.Identity _ => ok none
-      | formal.model.terms.Term.Signature _ _ => ok none
-      | formal.model.terms.Term.Ephemeral n _ =>
-        ok (some (formal.model.terms.Term.Ephemeral n raw))
-      | formal.model.terms.Term.LowOrder _ =>
-        ok (some (formal.model.terms.Term.LowOrder raw))
-      | formal.model.terms.Term.Shared _ _ => ok none
-      | formal.model.terms.Term.Exchange _ _ => ok none
-      | formal.model.terms.Term.Commit _ _ => ok none
-      | formal.model.terms.Term.Code _ _ => ok none
-  | formal.model.attacker.Recipe.Shared s p =>
-    let o ← formal.model.attacker.derive known s
-    let o1 ← formal.model.attacker.derive known p
-    match o with
-    | none => ok none
-    | some t =>
-      match o1 with
-      | none => ok none
-      | some peer =>
-        match t with
-        | formal.model.terms.Term.Name _ => ok none
-        | formal.model.terms.Term.Version _ => ok none
-        | formal.model.terms.Term.Label _ => ok none
-        | formal.model.terms.Term.Time _ => ok none
-        | formal.model.terms.Term.Fresh n => formal.model.terms.shared n peer
-        | formal.model.terms.Term.Key _ => ok none
-        | formal.model.terms.Term.Identity _ => ok none
-        | formal.model.terms.Term.Signature _ _ => ok none
-        | formal.model.terms.Term.Ephemeral _ _ => ok none
-        | formal.model.terms.Term.LowOrder _ => ok none
-        | formal.model.terms.Term.Shared _ _ => ok none
-        | formal.model.terms.Term.Exchange _ _ => ok none
-        | formal.model.terms.Term.Commit _ _ => ok none
-        | formal.model.terms.Term.Code _ _ => ok none
-  | formal.model.attacker.Recipe.Commit t p =>
-    let o ← formal.model.attacker.derive known t
-    let o1 ← formal.model.attacker.derive known p
-    match o with
-    | none => ok none
-    | some transcript =>
-      match o1 with
-      | none => ok none
-      | some packet =>
-        ok (some (formal.model.terms.Term.Commit transcript packet))
-  | formal.model.attacker.Recipe.Code t l =>
-    let o ← formal.model.attacker.derive known t
-    let o1 ← formal.model.attacker.derive known l
-    match o with
-    | none => ok none
-    | some transcript =>
-      match o1 with
-      | none => ok none
-      | some label => ok (some (formal.model.terms.Term.Code transcript label))
-partial_fixpoint
-
-/-- [commonware_verification_sake::formal::model::trace::step]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 402:0-479:1 -/
-def formal.model.trace.step
-  (trace : formal.model.trace.Trace) (action : formal.model.trace.Action) :
-  RustM formal.model.trace.Trace
+/-- [commonware_verification_sake::formal::environment::model::trace::step]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 360:0-437:1 -/
+def formal.environment.model.trace.step
+  (trace : formal.environment.model.trace.Trace)
+  (action : formal.attacker.Action) :
+  RustM formal.environment.model.trace.Trace
   := do
   match action with
-  | formal.model.trace.Action.Fresh =>
-    let (n, trace1) ← formal.model.trace.draw trace
-    let v ← alloc.vec.Vec.push trace1.known (formal.model.terms.Term.Fresh n)
-    ok { trace1 with known := v }
-  | formal.model.trace.Action.CompromiseKey p =>
+  | formal.attacker.Action.Fresh =>
+    let (n, trace1) ← formal.environment.model.trace.draw trace
     let v ←
-      alloc.vec.Vec.push trace.events (formal.model.trace.Event.KeyCompromised
-        p)
-    let v1 ← alloc.vec.Vec.push trace.known (formal.model.terms.Term.Key p)
+      alloc.vec.Vec.push trace1.known
+        (formal.environment.model.symbolic.Term.Fresh n)
+    ok { trace1 with known := v }
+  | formal.attacker.Action.CompromiseKey p =>
+    let v ←
+      alloc.vec.Vec.push trace.events
+        (formal.environment.model.trace.Event.KeyCompromised p)
+    let v1 ←
+      alloc.vec.Vec.push trace.known
+        (formal.environment.model.symbolic.Term.Key p)
     ok { trace with known := v1, events := v }
-  | formal.model.trace.Action.CompromiseSession s =>
-    formal.model.trace.compromise_session trace s
-  | formal.model.trace.Action.SendSyn time_ms epk sig =>
+  | formal.attacker.Action.CompromiseSession s =>
+    formal.environment.model.trace.compromise_session trace s
+  | formal.attacker.Action.SendSyn time_ms epk sig =>
     let s := alloc.vec.Vec.deref trace.known
-    let o ← formal.model.attacker.derive s epk
+    let o ← formal.attacker.derive s epk
     let s1 := alloc.vec.Vec.deref trace.known
-    let o1 ← formal.model.attacker.derive s1 sig
+    let o1 ← formal.attacker.derive s1 sig
     match o with
     | none => ok trace
     | some epk1 =>
       match o1 with
       | none => ok trace
       | some sig1 =>
-        formal.model.trace.send trace (formal.model.trace.Message.Syn
+        formal.environment.model.trace.send trace
+          (formal.environment.model.trace.Message.Syn
           { time_ms, epk := epk1, sig := sig1 })
-  | formal.model.trace.Action.SendSynAck time_ms epk sig confirmation =>
+  | formal.attacker.Action.SendSynAck time_ms epk sig confirmation =>
     let s := alloc.vec.Vec.deref trace.known
-    let o ← formal.model.attacker.derive s epk
+    let o ← formal.attacker.derive s epk
     let s1 := alloc.vec.Vec.deref trace.known
-    let o1 ← formal.model.attacker.derive s1 sig
+    let o1 ← formal.attacker.derive s1 sig
     let s2 := alloc.vec.Vec.deref trace.known
-    let o2 ← formal.model.attacker.derive s2 confirmation
+    let o2 ← formal.attacker.derive s2 confirmation
     match o with
     | none => ok trace
     | some epk1 =>
@@ -2413,537 +2915,360 @@ def formal.model.trace.step
         match o2 with
         | none => ok trace
         | some confirmation1 =>
-          formal.model.trace.send trace (formal.model.trace.Message.SynAck
+          formal.environment.model.trace.send trace
+            (formal.environment.model.trace.Message.SynAck
             { time_ms, epk := epk1, sig := sig1, confirmation := confirmation1
             })
-  | formal.model.trace.Action.SendAck confirmation =>
+  | formal.attacker.Action.SendAck confirmation =>
     let s := alloc.vec.Vec.deref trace.known
-    let o ← formal.model.attacker.derive s confirmation
+    let o ← formal.attacker.derive s confirmation
     match o with
     | none => ok trace
     | some confirmation1 =>
-      formal.model.trace.send trace (formal.model.trace.Message.Ack
-        confirmation1)
-  | formal.model.trace.Action.Dial dialer listener «namespace» early now
-    start «end» =>
-    formal.model.trace.dial trace dialer listener «namespace» early now start
-      «end»
-  | formal.model.trace.Action.Listen listener dialer «namespace» early now
-    start «end» syn =>
-    formal.model.trace.listen trace listener dialer «namespace» early now
-      start «end» syn
-  | formal.model.trace.Action.FinishDial session syn_ack =>
-    formal.model.trace.finish_dial trace session syn_ack
-  | formal.model.trace.Action.FinishListen session ack =>
-    formal.model.trace.finish_listen trace session ack
+      formal.environment.model.trace.send trace
+        (formal.environment.model.trace.Message.Ack confirmation1)
+  | formal.attacker.Action.Dial dialer listener «namespace» early now start
+    «end» =>
+    formal.environment.model.trace.dial trace dialer listener «namespace»
+      early now start «end»
+  | formal.attacker.Action.Listen listener dialer «namespace» early now start
+    «end» syn =>
+    formal.environment.model.trace.listen trace listener dialer «namespace»
+      early now start «end» syn
+  | formal.attacker.Action.FinishDial session syn_ack =>
+    formal.environment.model.trace.finish_dial trace session syn_ack
+  | formal.attacker.Action.FinishListen session ack =>
+    formal.environment.model.trace.finish_listen trace session ack
 
-/-- [commonware_verification_sake::formal::model::trace::execute]: loop 0:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 492:4-495:5 -/
+/-- [commonware_verification_sake::formal::environment::model::trace::execute]: loop 0:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 450:4-453:5 -/
 @[rust_loop]
-def formal.model.trace.execute_loop
-  (actions : Slice formal.model.trace.Action)
-  (trace : formal.model.trace.Trace) (i : Std.Usize) :
-  RustM formal.model.trace.Trace
+def formal.environment.model.trace.execute_loop
+  (actions : Slice formal.attacker.Action)
+  (trace : formal.environment.model.trace.Trace) (i : Std.Usize) :
+  RustM formal.environment.model.trace.Trace
   := do
   let i1 := Slice.len actions
   if i < i1
   then
     let a ← Slice.index_usize actions i
-    let trace1 ← formal.model.trace.step trace a
+    let trace1 ← formal.environment.model.trace.step trace a
     let i2 ← i + 1#usize
-    formal.model.trace.execute_loop actions trace1 i2
+    formal.environment.model.trace.execute_loop actions trace1 i2
   else ok trace
 partial_fixpoint
 
-/-- [commonware_verification_sake::formal::model::trace::execute]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/trace.rs', lines 482:0-497:1 -/
+/-- [commonware_verification_sake::formal::environment::model::trace::execute]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 440:0-455:1 -/
 @[reducible]
-def formal.model.trace.execute
-  (actions : Slice formal.model.trace.Action) :
-  RustM formal.model.trace.Trace
+def formal.environment.model.trace.execute
+  (actions : Slice formal.attacker.Action) :
+  RustM formal.environment.model.trace.Trace
   := do
-  formal.model.trace.execute_loop actions
+  formal.environment.model.trace.execute_loop actions
     {
-      known := (alloc.vec.Vec.new formal.model.terms.Term),
-      network := (alloc.vec.Vec.new formal.model.trace.Message),
-      events := (alloc.vec.Vec.new formal.model.trace.Event),
-      sessions := (alloc.vec.Vec.new formal.model.trace.Session),
+      known := (alloc.vec.Vec.new formal.environment.model.symbolic.Term),
+      network := (alloc.vec.Vec.new formal.environment.model.trace.Message),
+      events := (alloc.vec.Vec.new formal.environment.model.trace.Event),
+      sessions := (alloc.vec.Vec.new formal.environment.model.trace.Session),
       finished := (alloc.vec.Vec.new Std.Usize),
       fresh := 0#usize
     } 0#usize
 
-/-- [commonware_verification_sake::formal::claims::terms::both_finished]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1086:4-1111:5 -/
-def formal.claims.terms.both_finished
-  (trace : formal.model.trace.Trace) (dialer : Std.U64) (listener : Std.U64) :
-  RustM Bool
-  := do
-  let i := alloc.vec.Vec.len trace.events
-  if i != 4#usize
-  then ok false
-  else
-    let e ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.model.trace.Event) trace.events 2#usize
-    let e1 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.model.trace.Event) trace.events 3#usize
-    match e with
-    | formal.model.trace.Event.DialStarted _ _ _ => ok false
-    | formal.model.trace.Event.ListenAnswered _ _ _ => ok false
-    | formal.model.trace.Event.DialFinished d l dialed =>
-      match e1 with
-      | formal.model.trace.Event.DialStarted _ _ _ => ok false
-      | formal.model.trace.Event.ListenAnswered _ _ _ => ok false
-      | formal.model.trace.Event.DialFinished _ _ _ => ok false
-      | formal.model.trace.Event.ListenFinished l2 d2 answered =>
-        if d = dialer
-        then
-          if l = listener
-          then
-            if l2 = listener
-            then
-              if d2 = dialer
-              then
-                formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq dialed
-                  answered
-              else ok false
-            else ok false
-          else ok false
-        else ok false
-      | formal.model.trace.Event.KeyCompromised _ => ok false
-      | formal.model.trace.Event.SessionCompromised _ _ => ok false
-    | formal.model.trace.Event.ListenFinished _ _ _ => ok false
-    | formal.model.trace.Event.KeyCompromised _ => ok false
-    | formal.model.trace.Event.SessionCompromised _ _ => ok false
-
-/-- [commonware_verification_sake::formal::claims::terms::within]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1003:4-1005:5 -/
-def formal.claims.terms.within
-  (start : Std.U64) («end» : Std.U64) (time_ms : Std.U64) : RustM Bool := do
-  if start <= time_ms
-  then ok (time_ms < «end»)
-  else ok false
-
 /-- [commonware_verification_sake::formal::claims::handshake_reachable]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 416:0-460:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 382:0-415:1 -/
 def formal.claims.handshake_reachable
-  («namespace» : Std.U64) (early : Bool) (dialer : Std.U64)
-  (listener : Std.U64) (dialer_now : Std.U64) (dialer_start : Std.U64)
-  (dialer_end : Std.U64) (listener_now : Std.U64) (listener_start : Std.U64)
-  (listener_end : Std.U64) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.within listener_start listener_end dialer_now
+  (input : formal.claims.inputs.HandshakeReachable) : RustM Bool := do
+  let b ←
+    formal.claims.terms.within input.listener_start input.listener_end
+      input.dialer_now
   if b
   then
-    let b1 ← formal.claims.terms.within dialer_start dialer_end listener_now
+    let b1 ←
+      formal.claims.terms.within input.dialer_start input.dialer_end
+        input.listener_now
     if b1
     then
       let s ←
         lift (Array.to_slice
           (Array.make 4#usize [
-            formal.model.trace.Action.Dial dialer listener «namespace» early
-            dialer_now dialer_start dialer_end,
-            formal.model.trace.Action.Listen listener dialer «namespace»
-            early listener_now listener_start listener_end 0#usize,
-            formal.model.trace.Action.FinishDial 0#usize 1#usize,
-            formal.model.trace.Action.FinishListen 1#usize 2#usize
+            formal.attacker.Action.Dial input.dialer input.listener
+            input.namespace input.early input.dialer_now input.dialer_start
+            input.dialer_end, formal.attacker.Action.Listen input.listener
+            input.dialer input.namespace input.early input.listener_now
+            input.listener_start input.listener_end 0#usize,
+            formal.attacker.Action.FinishDial 0#usize 1#usize,
+            formal.attacker.Action.FinishListen 1#usize 2#usize
             ]))
-      let t ← formal.model.trace.execute s
-      formal.claims.terms.both_finished t dialer listener
+      let t ← formal.environment.model.trace.execute s
+      formal.claims.terms.both_finished t input.dialer input.listener
     else ok true
   else ok true
 
-/-- [commonware_verification_sake::formal::claims::terms::satisfies]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1142:4-1192:5 -/
-def formal.claims.terms.satisfies
-  (event : formal.model.trace.Event) (witness : formal.claims.terms.Witness) :
-  RustM Bool
-  := do
-  match event with
-  | formal.model.trace.Event.DialStarted d l kept =>
-    match witness with
-    | formal.claims.terms.Witness.Answered _ _ _ => ok false
-    | formal.claims.terms.Witness.Started dialer listener transcript =>
-      if d = dialer
-      then
-        if l = listener
-        then formal.claims.terms.extends transcript kept
-        else ok false
-      else ok false
-    | formal.claims.terms.Witness.Finished _ _ _ => ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.trace.Event.ListenAnswered l d t =>
-    match witness with
-    | formal.claims.terms.Witness.Answered listener dialer transcript =>
-      if l = listener
-      then
-        if d = dialer
-        then formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t transcript
-        else ok false
-      else ok false
-    | formal.claims.terms.Witness.Started _ _ _ => ok false
-    | formal.claims.terms.Witness.Finished _ _ _ => ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.trace.Event.DialFinished d l t =>
-    match witness with
-    | formal.claims.terms.Witness.Answered _ _ _ => ok false
-    | formal.claims.terms.Witness.Started _ _ _ => ok false
-    | formal.claims.terms.Witness.Finished dialer listener transcript =>
-      if d = dialer
-      then
-        if l = listener
-        then formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t transcript
-        else ok false
-      else ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.trace.Event.ListenFinished _ _ _ => ok false
-  | formal.model.trace.Event.KeyCompromised p =>
-    match witness with
-    | formal.claims.terms.Witness.Answered listener _ _ => ok (p = listener)
-    | formal.claims.terms.Witness.Started dialer _ _ => ok (p = dialer)
-    | formal.claims.terms.Witness.Finished dialer _ _ => ok (p = dialer)
-    | formal.claims.terms.Witness.KeyLeaked participant => ok (p = participant)
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.model.trace.Event.SessionCompromised _ kept =>
-    match witness with
-    | formal.claims.terms.Witness.Answered _ _ _ => ok false
-    | formal.claims.terms.Witness.Started _ _ _ => ok false
-    | formal.claims.terms.Witness.Finished _ _ _ => ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked transcript =>
-      formal.claims.terms.extends transcript kept
-
-/-- [commonware_verification_sake::formal::claims::terms::witnessed]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1195:4-1203:5 -/
-def formal.claims.terms.witnessed
-  (events : Slice formal.model.trace.Event) («from» : Std.Usize)
-  («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
-  RustM Bool
-  := do
-  if «from» >= «end»
-  then ok false
-  else
-    let i := Slice.len events
-    if «from» >= i
-    then ok false
-    else
-      let e ← Slice.index_usize events «from»
-      let b ← formal.claims.terms.satisfies e witness
-      if b
-      then ok true
-      else
-        let i1 ← «from» + 1#usize
-        formal.claims.terms.witnessed events i1 «end» witness
-partial_fixpoint
-
-/-- [commonware_verification_sake::formal::claims::terms::too_long]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 993:4-995:5 -/
-def formal.claims.terms.too_long
-  (actions : Slice formal.model.trace.Action) : RustM Bool := do
-  let i := Slice.len actions
-  let i1 ← core.num.Usize.MAX / 3#usize
-  ok (i > i1)
-
 /-- [commonware_verification_sake::formal::claims::dialer_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 471:0-496:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 426:0-451:1 -/
 def formal.claims.dialer_authentication
-  (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.too_long actions
+  (input : formal.claims.inputs.AtTime) : RustM Bool := do
+  let s := alloc.vec.Vec.deref input.schedule
+  let b ← formal.claims.terms.too_long s
   if b
   then ok true
   else
-    let trace ← formal.model.trace.execute actions
+    let s1 := alloc.vec.Vec.deref input.schedule
+    let trace ← formal.environment.model.trace.execute s1
     let i := alloc.vec.Vec.len trace.events
-    if time >= i
+    if input.time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.trace.Event) trace.events time
+          formal.environment.model.trace.Event) trace.events input.time
       match e with
-      | formal.model.trace.Event.DialStarted _ _ _ => ok true
-      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.trace.Event.DialFinished dialer listener transcript =>
-        let s := alloc.vec.Vec.deref trace.events
-        let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
-        formal.claims.terms.witnessed s 0#usize time
+      | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.environment.model.trace.Event.DialFinished dialer listener
+        transcript =>
+        let s2 := alloc.vec.Vec.deref trace.events
+        let t ←
+          formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+            transcript
+        formal.claims.terms.witnessed s2 0#usize input.time
           (formal.claims.terms.Witness.Answered listener dialer t)
-      | formal.model.trace.Event.ListenFinished _ _ _ => ok true
-      | formal.model.trace.Event.KeyCompromised _ => ok true
-      | formal.model.trace.Event.SessionCompromised _ _ => ok true
+      | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok true
+      | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+      | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 505:0-530:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 460:0-485:1 -/
 def formal.claims.listener_authentication
-  (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.too_long actions
+  (input : formal.claims.inputs.AtTime) : RustM Bool := do
+  let s := alloc.vec.Vec.deref input.schedule
+  let b ← formal.claims.terms.too_long s
   if b
   then ok true
   else
-    let trace ← formal.model.trace.execute actions
+    let s1 := alloc.vec.Vec.deref input.schedule
+    let trace ← formal.environment.model.trace.execute s1
     let i := alloc.vec.Vec.len trace.events
-    if time >= i
+    if input.time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.trace.Event) trace.events time
+          formal.environment.model.trace.Event) trace.events input.time
       match e with
-      | formal.model.trace.Event.DialStarted _ _ _ => ok true
-      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.trace.Event.DialFinished _ _ _ => ok true
-      | formal.model.trace.Event.ListenFinished listener dialer transcript =>
-        let s := alloc.vec.Vec.deref trace.events
-        let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
-        formal.claims.terms.witnessed s 0#usize time
+      | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.environment.model.trace.Event.DialFinished _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenFinished listener dialer
+        transcript =>
+        let s2 := alloc.vec.Vec.deref trace.events
+        let t ←
+          formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+            transcript
+        formal.claims.terms.witnessed s2 0#usize input.time
           (formal.claims.terms.Witness.Started dialer listener t)
-      | formal.model.trace.Event.KeyCompromised _ => ok true
-      | formal.model.trace.Event.SessionCompromised _ _ => ok true
-
-/-- [commonware_verification_sake::formal::claims::terms::computes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1206:4-1211:5 -/
-def formal.claims.terms.computes
-  (known : Slice formal.model.terms.Term)
-  (recipe : formal.model.attacker.Recipe)
-  (transcript : formal.model.terms.Term) :
-  RustM Bool
-  := do
-  let o ← formal.model.attacker.derive known recipe
-  match o with
-  | none => ok false
-  | some t =>
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t transcript
-
-/-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1216:4-1236:5 -/
-def formal.claims.terms.kept_secret
-  (trace : formal.model.trace.Trace) (time : Std.Usize) (peer : Std.U64)
-  (transcript : formal.model.terms.Term)
-  (recipe : formal.model.attacker.Recipe) :
-  RustM Bool
-  := do
-  let s := alloc.vec.Vec.deref trace.events
-  let b ←
-    formal.claims.terms.witnessed s 0#usize time
-      (formal.claims.terms.Witness.KeyLeaked peer)
-  if b
-  then ok true
-  else
-    let s1 := alloc.vec.Vec.deref trace.events
-    let i := alloc.vec.Vec.len trace.events
-    let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
-    let b1 ←
-      formal.claims.terms.witnessed s1 0#usize i
-        (formal.claims.terms.Witness.SessionLeaked t)
-    if b1
-    then ok true
-    else
-      let s2 := alloc.vec.Vec.deref trace.known
-      let b2 ← formal.claims.terms.computes s2 recipe transcript
-      ok (¬ b2)
+      | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+      | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 540:0-556:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 495:0-511:1 -/
 def formal.claims.dialer_secrecy
-  (actions : Slice formal.model.trace.Action) (time : Std.Usize)
-  (recipe : formal.model.attacker.Recipe) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.too_long actions
+  (input : formal.claims.inputs.Secrecy) : RustM Bool := do
+  let s := alloc.vec.Vec.deref input.schedule
+  let b ← formal.claims.terms.too_long s
   if b
   then ok true
   else
-    let trace ← formal.model.trace.execute actions
+    let s1 := alloc.vec.Vec.deref input.schedule
+    let trace ← formal.environment.model.trace.execute s1
     let i := alloc.vec.Vec.len trace.events
-    if time >= i
+    if input.time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.trace.Event) trace.events time
+          formal.environment.model.trace.Event) trace.events input.time
       match e with
-      | formal.model.trace.Event.DialStarted _ _ _ => ok true
-      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.trace.Event.DialFinished _ listener transcript =>
-        formal.claims.terms.kept_secret trace time listener transcript recipe
-      | formal.model.trace.Event.ListenFinished _ _ _ => ok true
-      | formal.model.trace.Event.KeyCompromised _ => ok true
-      | formal.model.trace.Event.SessionCompromised _ _ => ok true
+      | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.environment.model.trace.Event.DialFinished _ listener transcript
+        =>
+        formal.claims.terms.kept_secret trace input.time listener transcript
+          input.recipe
+      | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok true
+      | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+      | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 564:0-578:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 519:0-533:1 -/
 def formal.claims.listener_secrecy
-  (actions : Slice formal.model.trace.Action) (time : Std.Usize)
-  (recipe : formal.model.attacker.Recipe) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.too_long actions
+  (input : formal.claims.inputs.Secrecy) : RustM Bool := do
+  let s := alloc.vec.Vec.deref input.schedule
+  let b ← formal.claims.terms.too_long s
   if b
   then ok true
   else
-    let trace ← formal.model.trace.execute actions
+    let s1 := alloc.vec.Vec.deref input.schedule
+    let trace ← formal.environment.model.trace.execute s1
     let i := alloc.vec.Vec.len trace.events
-    if time >= i
+    if input.time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.trace.Event) trace.events time
+          formal.environment.model.trace.Event) trace.events input.time
       match e with
-      | formal.model.trace.Event.DialStarted _ _ _ => ok true
-      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.trace.Event.DialFinished _ _ _ => ok true
-      | formal.model.trace.Event.ListenFinished _ dialer transcript =>
-        formal.claims.terms.kept_secret trace time dialer transcript recipe
-      | formal.model.trace.Event.KeyCompromised _ => ok true
-      | formal.model.trace.Event.SessionCompromised _ _ => ok true
+      | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.environment.model.trace.Event.DialFinished _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenFinished _ dialer transcript
+        =>
+        formal.claims.terms.kept_secret trace input.time dialer transcript
+          input.recipe
+      | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+      | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_key_confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 589:0-623:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 544:0-578:1 -/
 def formal.claims.listener_key_confirmation
-  (actions : Slice formal.model.trace.Action) (time : Std.Usize) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.too_long actions
+  (input : formal.claims.inputs.AtTime) : RustM Bool := do
+  let s := alloc.vec.Vec.deref input.schedule
+  let b ← formal.claims.terms.too_long s
   if b
   then ok true
   else
-    let trace ← formal.model.trace.execute actions
+    let s1 := alloc.vec.Vec.deref input.schedule
+    let trace ← formal.environment.model.trace.execute s1
     let i := alloc.vec.Vec.len trace.events
-    if time >= i
+    if input.time >= i
     then ok true
     else
       let e ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          formal.model.trace.Event) trace.events time
+          formal.environment.model.trace.Event) trace.events input.time
       match e with
-      | formal.model.trace.Event.DialStarted _ _ _ => ok true
-      | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-      | formal.model.trace.Event.DialFinished _ _ _ => ok true
-      | formal.model.trace.Event.ListenFinished listener dialer transcript =>
-        let s := alloc.vec.Vec.deref trace.events
-        let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+      | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok true
+      | formal.environment.model.trace.Event.DialFinished _ _ _ => ok true
+      | formal.environment.model.trace.Event.ListenFinished listener dialer
+        transcript =>
+        let s2 := alloc.vec.Vec.deref trace.events
+        let t ←
+          formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+            transcript
         let b1 ←
-          formal.claims.terms.witnessed s 0#usize time
+          formal.claims.terms.witnessed s2 0#usize input.time
             (formal.claims.terms.Witness.Finished dialer listener t)
         if b1
         then ok true
         else
-          let s1 := alloc.vec.Vec.deref trace.events
-          formal.claims.terms.witnessed s1 0#usize time
+          let s3 := alloc.vec.Vec.deref trace.events
+          formal.claims.terms.witnessed s3 0#usize input.time
             (formal.claims.terms.Witness.SessionLeaked t)
-      | formal.model.trace.Event.KeyCompromised _ => ok true
-      | formal.model.trace.Event.SessionCompromised _ _ => ok true
-
-/-- Trait implementation: [commonware_verification_sake::formal::model::terms::{impl core::cmp::PartialEq<commonware_verification_sake::formal::model::terms::Term> for commonware_verification_sake::formal::model::terms::Term}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 68:0-88:1 -/
-@[reducible]
-impl_def formal.model.terms.Term.Insts.CoreCmpPartialEqTerm :
-  core.cmp.PartialEq formal.model.terms.Term formal.model.terms.Term := {
-  eq := formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq
-  ne := core.cmp.PartialEq.ne.trait_default
-    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm
-}
+      | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+      | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::injective_agreement]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 632:0-650:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 587:0-607:1 -/
 def formal.claims.injective_agreement
-  (actions : Slice formal.model.trace.Action) (first : Std.Usize)
-  (second : Std.Usize) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.too_long actions
+  (input : formal.claims.inputs.InjectiveAgreement) : RustM Bool := do
+  let s := alloc.vec.Vec.deref input.schedule
+  let b ← formal.claims.terms.too_long s
   if b
   then ok true
   else
-    let trace ← formal.model.trace.execute actions
+    let s1 := alloc.vec.Vec.deref input.schedule
+    let trace ← formal.environment.model.trace.execute s1
     let i := alloc.vec.Vec.len trace.events
-    if first >= i
+    if input.first >= i
     then ok true
     else
       let i1 := alloc.vec.Vec.len trace.events
-      if second >= i1
+      if input.second >= i1
       then ok true
       else
-        if first = second
+        if input.first = input.second
         then ok true
         else
           let e ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.trace.Event) trace.events first
+              formal.environment.model.trace.Event) trace.events input.first
           let e1 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.model.trace.Event) trace.events second
+              formal.environment.model.trace.Event) trace.events input.second
           match e with
-          | formal.model.trace.Event.DialStarted _ _ _ => ok true
-          | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-          | formal.model.trace.Event.DialFinished _ _ a =>
+          | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+          | formal.environment.model.trace.Event.ListenAnswered _ _ _ =>
+            ok true
+          | formal.environment.model.trace.Event.DialFinished _ _ a =>
             match e1 with
-            | formal.model.trace.Event.DialStarted _ _ _ => ok true
-            | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-            | formal.model.trace.Event.DialFinished _ _ b1 =>
+            | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+            | formal.environment.model.trace.Event.ListenAnswered _ _ _ =>
+              ok true
+            | formal.environment.model.trace.Event.DialFinished _ _ b1 =>
               core.cmp.PartialEq.ne.trait_default
-                formal.model.terms.Term.Insts.CoreCmpPartialEqTerm a b1
-            | formal.model.trace.Event.ListenFinished _ _ _ => ok true
-            | formal.model.trace.Event.KeyCompromised _ => ok true
-            | formal.model.trace.Event.SessionCompromised _ _ => ok true
-          | formal.model.trace.Event.ListenFinished _ _ a =>
+                formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                a b1
+            | formal.environment.model.trace.Event.ListenFinished _ _ _ =>
+              ok true
+            | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+            | formal.environment.model.trace.Event.SessionCompromised _ _ =>
+              ok true
+          | formal.environment.model.trace.Event.ListenFinished _ _ a =>
             match e1 with
-            | formal.model.trace.Event.DialStarted _ _ _ => ok true
-            | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-            | formal.model.trace.Event.DialFinished _ _ _ => ok true
-            | formal.model.trace.Event.ListenFinished _ _ b1 =>
+            | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+            | formal.environment.model.trace.Event.ListenAnswered _ _ _ =>
+              ok true
+            | formal.environment.model.trace.Event.DialFinished _ _ _ =>
+              ok true
+            | formal.environment.model.trace.Event.ListenFinished _ _ b1 =>
               core.cmp.PartialEq.ne.trait_default
-                formal.model.terms.Term.Insts.CoreCmpPartialEqTerm a b1
-            | formal.model.trace.Event.KeyCompromised _ => ok true
-            | formal.model.trace.Event.SessionCompromised _ _ => ok true
-          | formal.model.trace.Event.KeyCompromised _ => ok true
-          | formal.model.trace.Event.SessionCompromised _ _ => ok true
+                formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                a b1
+            | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+            | formal.environment.model.trace.Event.SessionCompromised _ _ =>
+              ok true
+          | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+          | formal.environment.model.trace.Event.SessionCompromised _ _ =>
+            ok true
 
 /-- [commonware_verification_sake::formal::claims::erasure]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 660:0-702:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 617:0-661:1 -/
 def formal.claims.erasure
-  (actions : Slice formal.model.trace.Action) (dialed : Std.Usize)
-  (answered : Std.Usize) (recipe : formal.model.attacker.Recipe) :
-  RustM Bool
-  := do
-  let b ← formal.claims.terms.too_long actions
+  (input : formal.claims.inputs.Erasure) : RustM Bool := do
+  let s := alloc.vec.Vec.deref input.schedule
+  let b ← formal.claims.terms.too_long s
   if b
   then ok true
   else
-    let trace ← formal.model.trace.execute actions
+    let s1 := alloc.vec.Vec.deref input.schedule
+    let trace ← formal.environment.model.trace.execute s1
     let i := alloc.vec.Vec.len trace.events
-    if dialed >= i
+    if input.dialed >= i
     then ok true
     else
       let i1 := alloc.vec.Vec.len trace.events
-      if answered >= i1
+      if input.answered >= i1
       then ok true
       else
         let e ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.trace.Event) trace.events dialed
+            formal.environment.model.trace.Event) trace.events input.dialed
         let e1 ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.model.trace.Event) trace.events answered
+            formal.environment.model.trace.Event) trace.events input.answered
         match e with
-        | formal.model.trace.Event.DialStarted _ _ _ => ok true
-        | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-        | formal.model.trace.Event.DialFinished dialer listener transcript =>
+        | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+        | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok true
+        | formal.environment.model.trace.Event.DialFinished dialer listener
+          transcript =>
           match e1 with
-          | formal.model.trace.Event.DialStarted _ _ _ => ok true
-          | formal.model.trace.Event.ListenAnswered _ _ _ => ok true
-          | formal.model.trace.Event.DialFinished _ _ _ => ok true
-          | formal.model.trace.Event.ListenFinished l d t =>
+          | formal.environment.model.trace.Event.DialStarted _ _ _ => ok true
+          | formal.environment.model.trace.Event.ListenAnswered _ _ _ =>
+            ok true
+          | formal.environment.model.trace.Event.DialFinished _ _ _ => ok true
+          | formal.environment.model.trace.Event.ListenFinished l d t =>
             if l != listener
             then ok true
             else
@@ -2952,205 +3277,236 @@ def formal.claims.erasure
               else
                 let b1 ←
                   core.cmp.PartialEq.ne.trait_default
-                    formal.model.terms.Term.Insts.CoreCmpPartialEqTerm t
-                    transcript
+                    formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+                    t transcript
                 if b1
                 then ok true
                 else
                   let both ←
-                    if dialed < answered
-                    then ok answered
-                    else ok dialed
-                  let s := alloc.vec.Vec.deref trace.events
+                    if input.dialed < input.answered
+                    then ok input.answered
+                    else ok input.dialed
+                  let s2 := alloc.vec.Vec.deref trace.events
                   let b2 ←
-                    formal.claims.terms.witnessed s 0#usize dialed
+                    formal.claims.terms.witnessed s2 0#usize input.dialed
                       (formal.claims.terms.Witness.KeyLeaked listener)
                   if b2
                   then ok true
                   else
-                    let s1 := alloc.vec.Vec.deref trace.events
+                    let s3 := alloc.vec.Vec.deref trace.events
                     let t1 ←
-                      formal.model.terms.Term.Insts.CoreCloneClone.clone
+                      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
                         transcript
                     let b3 ←
-                      formal.claims.terms.witnessed s1 0#usize both
+                      formal.claims.terms.witnessed s3 0#usize both
                         (formal.claims.terms.Witness.SessionLeaked t1)
                     if b3
                     then ok true
                     else
-                      let s2 := alloc.vec.Vec.deref trace.known
+                      let s4 := alloc.vec.Vec.deref trace.known
                       let b4 ←
-                        formal.claims.terms.computes s2 recipe transcript
+                        formal.claims.terms.computes s4 input.recipe transcript
                       ok (¬ b4)
-          | formal.model.trace.Event.KeyCompromised _ => ok true
-          | formal.model.trace.Event.SessionCompromised _ _ => ok true
-        | formal.model.trace.Event.ListenFinished _ _ _ => ok true
-        | formal.model.trace.Event.KeyCompromised _ => ok true
-        | formal.model.trace.Event.SessionCompromised _ _ => ok true
+          | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+          | formal.environment.model.trace.Event.SessionCompromised _ _ =>
+            ok true
+        | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok true
+        | formal.environment.model.trace.Event.KeyCompromised _ => ok true
+        | formal.environment.model.trace.Event.SessionCompromised _ _ =>
+          ok true
 
-/-- [commonware_verification_sake::formal::harness::listen_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 169:0-184:1 -/
-def formal.harness.listen_checks
-  (early : Bool) (transcript : formal.model.terms.Term)
-  (listener : formal.model.instance.Signer) (dialer : formal.model.terms.Term)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
-  RustM formal.model.terms.Term
+/-- [commonware_verification_sake::formal::environment::harness::listen_checks]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 145:0-160:1 -/
+def formal.environment.harness.listen_checks
+  (early : Bool) (transcript : formal.environment.model.symbolic.Term)
+  (listener : formal.environment.model.instance.Signer)
+  (dialer : formal.environment.model.symbolic.Term)
+  (msg : rules.Syn formal.environment.model.symbolic.Term
+  formal.environment.model.symbolic.Term) :
+  RustM formal.environment.model.symbolic.Term
   := do
-  let checked ← formal.model.terms.Term.Insts.CoreCloneClone.clone transcript
+  let checked ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      transcript
   let checked1 ←
-    formal.model.terms.commit checked (formal.model.terms.Term.Time
-      msg.time_ms)
-  let t ← formal.model.terms.identity listener
-  let checked2 ← formal.model.terms.commit checked1 t
+    formal.environment.model.symbolic.commit checked
+      (formal.environment.model.symbolic.Term.Time msg.time_ms)
+  let t ← formal.environment.model.symbolic.identity listener
+  let checked2 ← formal.environment.model.symbolic.commit checked1 t
   let checked3 ←
     if early
     then
       do
-      let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone dialer
-      formal.model.terms.commit checked2 t1
+      let t1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          dialer
+      formal.environment.model.symbolic.commit checked2 t1
     else ok checked2
-  let t1 ← formal.model.terms.Term.Insts.CoreCloneClone.clone msg.epk
-  formal.model.terms.commit checked3 t1
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.epk
+  formal.environment.model.symbolic.commit checked3 t1
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 712:0-772:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 670:0-722:1 -/
 def formal.claims.listener_rejects_other_version
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
-  (early : Bool) (dialer : Std.U64) (listener : Std.U64) (dialer_now : Std.U64)
-  (dialer_secret : Std.Usize) (listener_now : Std.U64)
-  (listener_window : rules.Window) (listener_secret : Std.Usize) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.Handshake) :
   RustM Bool
   := do
-  let t ← formal.model.terms.identity dialer
-  let t1 ← formal.model.terms.identity listener
-  let t2 ← formal.model.terms.start «namespace» early
+  let t ← formal.environment.model.symbolic.identity input.dialer
+  let t1 ← formal.environment.model.symbolic.identity input.listener
+  let t2 ←
+    formal.environment.model.symbolic.start input.namespace input.early
   let (_, _, syn) ←
     rules.dial_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
-        early,
+        early := input.early,
         transcript := t2,
-        now := dialer_now,
+        now := input.dialer_now,
         window := { start := 0#u64, «end» := 0#u64 },
-        signer := dialer,
+        signer := input.dialer,
         peer := { hash, identity := t1 }
-      } dialer_secret
-  let t3 ← formal.model.terms.start «namespace» (¬ early)
-  let checked ← formal.harness.listen_checks (¬ early) t3 listener t syn
+      } input.dialer_secret
+  let t3 ←
+    formal.environment.model.symbolic.start input.namespace (¬ input.early)
+  let checked ←
+    formal.environment.harness.listen_checks (¬ input.early) t3 input.listener
+      t syn
+  let w ← formal.claims.terms.copy input.listener_window
   let r ←
     rules.listen_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
-        early := (¬ early),
+        early := (¬ input.early),
         transcript := t3,
-        now := listener_now,
-        window := listener_window,
-        signer := listener,
+        now := input.listener_now,
+        window := w,
+        signer := input.listener,
         peer := { hash, identity := t }
-      } listener_secret syn
+      } input.listener_secret syn
   match r with
   | core.result.Result.Ok _ =>
-    let o ← formal.harness.signed_against syn.sig checked
+    let o ← formal.environment.extract.signed_against syn.sig checked
     match o with
     | none => ok false
     | some collision =>
-      formal.claims.terms.is_collision modelhashedHashInst
+      formal_hash.is_collision
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+        formal_hashHashHTermClause0_DigestInst
         coreconvertAsRefClause0_DigestSliceU8Inst hash collision
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 781:0-849:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 730:0-789:1 -/
 def formal.claims.dialer_rejects_other_version
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
-  (early : Bool) (dialer : Std.U64) (listener : Std.U64) (dialer_now : Std.U64)
-  (dialer_window : rules.Window) (dialer_secret : Std.Usize)
-  (listener_now : Std.U64) (listener_window : rules.Window)
-  (listener_secret : Std.Usize)
-  (msg : rules.Syn formal.model.terms.Term formal.model.terms.Term) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.DialerRejectsOtherVersion) :
   RustM Bool
   := do
-  let t ← formal.model.terms.identity dialer
-  let t1 ← formal.model.terms.identity listener
-  let t2 ← formal.model.terms.start «namespace» early
-  let w ← formal.claims.terms.copy dialer_window
+  let t ← formal.environment.model.symbolic.identity input.handshake.dialer
+  let t1 ←
+    formal.environment.model.symbolic.identity input.handshake.listener
+  let t2 ←
+    formal.environment.model.symbolic.start input.handshake.namespace
+      input.handshake.early
+  let w ← formal.claims.terms.copy input.handshake.dialer_window
   let (secret, kept, _) ←
     rules.dial_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
-        early,
+        early := input.handshake.early,
         transcript := t2,
-        now := dialer_now,
+        now := input.handshake.dialer_now,
         window := w,
-        signer := dialer,
+        signer := input.handshake.dialer,
         peer := { hash, identity := t1 }
-      } dialer_secret
-  let t3 ← formal.model.terms.start «namespace» (¬ early)
+      } input.handshake.dialer_secret
+  let t3 ←
+    formal.environment.model.symbolic.start input.handshake.namespace (¬
+      input.handshake.early)
+  let w1 ← formal.claims.terms.copy input.handshake.listener_window
   let r ←
     rules.listen_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
-        early := (¬ early),
+        early := (¬ input.handshake.early),
         transcript := t3,
-        now := listener_now,
-        window := listener_window,
-        signer := listener,
+        now := input.handshake.listener_now,
+        window := w1,
+        signer := input.handshake.listener,
         peer := { hash, identity := t }
-      } listener_secret msg
+      } input.handshake.listener_secret input.msg
   match r with
   | core.result.Result.Ok p =>
     let (_, syn_ack) := p
-    let checked ← formal.harness.dial_checks kept syn_ack.time_ms syn_ack.epk
+    let checked ←
+      formal.environment.harness.dial_checks kept syn_ack.time_ms syn_ack.epk
     let r1 ←
       rules.dial_end
-        (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-        (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst) 
-        { hash } secret kept { hash, identity := t1 } dialer_window syn_ack
+        (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+        formal_hashHashHTermClause0_DigestInst
+        coreconvertAsRefClause0_DigestSliceU8Inst)
+        (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+        formal_hashHashHTermClause0_DigestInst
+        coreconvertAsRefClause0_DigestSliceU8Inst) { hash } secret kept
+        { hash, identity := t1 } input.handshake.dialer_window syn_ack
     match r1 with
     | core.result.Result.Ok _ =>
-      let o ← formal.harness.signed_against syn_ack.sig checked
+      let o ← formal.environment.extract.signed_against syn_ack.sig checked
       match o with
       | none => ok false
       | some collision =>
-        formal.claims.terms.is_collision modelhashedHashInst
+        formal_hash.is_collision
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+          formal_hashHashHTermClause0_DigestInst
           coreconvertAsRefClause0_DigestSliceU8Inst hash collision
     | core.result.Result.Err _ => ok true
   | core.result.Result.Err _ => ok true
 
-/-- [commonware_verification_sake::formal::harness::accepts]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/harness.rs', lines 82:0-87:1 -/
-def formal.harness.accepts
+/-- [commonware_verification_sake::formal::environment::harness::accepts]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 80:0-85:1 -/
+def formal.environment.harness.accepts
   {A : Type _} (result : core.result.Result A rules.Rejection) :
   RustM Bool
   := do
@@ -3158,176 +3514,187 @@ def formal.harness.accepts
   | core.result.Result.Ok _ => ok true
   | core.result.Result.Err _ => ok false
 
-/-- [commonware_verification_sake::formal::claims::terms::low_order]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 1035:4-1040:5 -/
-def formal.claims.terms.low_order
-  (key : formal.model.terms.Term) : RustM Bool := do
-  match key with
-  | formal.model.terms.Term.Name _ => ok false
-  | formal.model.terms.Term.Version _ => ok false
-  | formal.model.terms.Term.Label _ => ok false
-  | formal.model.terms.Term.Time _ => ok false
-  | formal.model.terms.Term.Fresh _ => ok false
-  | formal.model.terms.Term.Key _ => ok false
-  | formal.model.terms.Term.Identity _ => ok false
-  | formal.model.terms.Term.Signature _ _ => ok false
-  | formal.model.terms.Term.Ephemeral _ _ => ok false
-  | formal.model.terms.Term.LowOrder _ => ok true
-  | formal.model.terms.Term.Shared _ _ => ok false
-  | formal.model.terms.Term.Exchange _ _ => ok false
-  | formal.model.terms.Term.Commit _ _ => ok false
-  | formal.model.terms.Term.Code _ _ => ok false
-
 /-- [commonware_verification_sake::formal::claims::steps_reject_low_order]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 858:0-896:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 797:0-834:1 -/
 def formal.claims.steps_reject_low_order
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) (early : Bool)
-  (transcript : formal.model.terms.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.model.instance.Signer)
-  (peer : formal.model.terms.Term) (fresh : Std.Usize)
-  (syn : rules.Syn formal.model.terms.Term formal.model.terms.Term)
-  (secret : Std.Usize) (kept : formal.model.terms.Term)
-  (syn_ack : rules.SynAck formal.model.terms.Term formal.model.terms.Term
-  Clause0_Digest) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.StepsRejectLowOrder Clause0_Digest) :
   RustM Bool
   := do
-  let t ← formal.model.terms.Term.Insts.CoreCloneClone.clone peer
-  let dial_window ← formal.claims.terms.copy window
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      input.peer
+  let t1 ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      input.listen.transcript
+  let w ← formal.claims.terms.copy input.listen.window
   let r ←
     rules.listen_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
-      { early, transcript, now, window, signer, peer := { hash, identity := t }
-      } fresh syn
-  let b ← formal.harness.accepts r
+      {
+        early := input.listen.early,
+        transcript := t1,
+        now := input.listen.now,
+        window := w,
+        signer := input.listen.signer,
+        peer := { hash, identity := t }
+      } input.listen.fresh input.syn
+  let b ← formal.environment.harness.accepts r
   if b
   then
-    let b1 ← formal.claims.terms.low_order syn.epk
+    let b1 ← formal.claims.terms.low_order input.syn.epk
     if b1
     then ok false
     else
+      let t2 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          input.kept
       let r1 ←
         rules.dial_end
-          (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          { hash } secret kept { hash, identity := t } dial_window syn_ack
+          (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst)
+          (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst) { hash } input.secret t2
+          { hash, identity := t } input.listen.window input.syn_ack
       match r1 with
       | core.result.Result.Ok _ =>
-        let b2 ← formal.claims.terms.low_order syn_ack.epk
+        let b2 ← formal.claims.terms.low_order input.syn_ack.epk
         ok (¬ b2)
       | core.result.Result.Err _ => ok true
   else
+    let t2 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        input.kept
     let r1 ←
       rules.dial_end
-        (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-        (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-        modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst) 
-        { hash } secret kept { hash, identity := t } dial_window syn_ack
+        (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+        formal_hashHashHTermClause0_DigestInst
+        coreconvertAsRefClause0_DigestSliceU8Inst)
+        (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+        formal_hashHashHTermClause0_DigestInst
+        coreconvertAsRefClause0_DigestSliceU8Inst) { hash } input.secret t2
+        { hash, identity := t } input.listen.window input.syn_ack
     match r1 with
     | core.result.Result.Ok _ =>
-      let b1 ← formal.claims.terms.low_order syn_ack.epk
+      let b1 ← formal.claims.terms.low_order input.syn_ack.epk
       ok (¬ b1)
     | core.result.Result.Err _ => ok true
 
-/-- [commonware_verification_sake::formal::model::terms::equivalent]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 108:0-110:1 -/
-def formal.model.terms.equivalent
-  (a : formal.model.terms.Term) (b : formal.model.terms.Term) :
+/-- [commonware_verification_sake::formal::environment::model::symbolic::equivalent]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 109:0-111:1 -/
+def formal.environment.model.symbolic.equivalent
+  (a : formal.environment.model.symbolic.Term)
+  (b : formal.environment.model.symbolic.Term) :
   RustM Bool
   := do
-  let t ← formal.model.terms.class a
-  let t1 ← formal.model.terms.class b
-  formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq t t1
+  let t ← formal.environment.model.symbolic.class a
+  let t1 ← formal.environment.model.symbolic.class b
+  formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq t t1
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_reencoded_key]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 906:0-975:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 843:0-904:1 -/
 def formal.claims.listener_rejects_reencoded_key
-  {H : Type _} {Clause0_Digest : Type _} (modelhashedHashInst :
-  formal.model.hashed.Hash H Clause0_Digest)
+  {H : Type _} {Clause0_Digest : Type _}
+  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
+  formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) («namespace» : Std.U64)
-  (early : Bool) (dialer : Std.U64) (listener : Std.U64) (dialer_now : Std.U64)
-  (dialer_secret : Std.Usize) (epk : formal.model.terms.Term)
-  (listener_now : Std.U64) (listener_window : rules.Window)
-  (listener_secret : Std.Usize) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.ListenerRejectsReencodedKey) :
   RustM Bool
   := do
-  let t ← formal.model.terms.identity dialer
-  let t1 ← formal.model.terms.identity listener
-  let t2 ← formal.model.terms.start «namespace» early
+  let t ← formal.environment.model.symbolic.identity input.handshake.dialer
+  let t1 ←
+    formal.environment.model.symbolic.identity input.handshake.listener
+  let t2 ←
+    formal.environment.model.symbolic.start input.handshake.namespace
+      input.handshake.early
   let (_, _, syn) ←
     rules.dial_start
-      (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-      (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-      formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+      (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+      (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+      formal_hashHashHTermClause0_DigestInst
+      coreconvertAsRefClause0_DigestSliceU8Inst)
+      formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       { hash }
       {
-        early,
+        early := input.handshake.early,
         transcript := t2,
-        now := dialer_now,
+        now := input.handshake.dialer_now,
         window := { start := 0#u64, «end» := 0#u64 },
-        signer := dialer,
+        signer := input.handshake.dialer,
         peer := { hash, identity := t1 }
-      } dialer_secret
-  let b ← formal.model.terms.equivalent epk syn.epk
+      } input.handshake.dialer_secret
+  let b ← formal.environment.model.symbolic.equivalent input.epk syn.epk
   if b
   then
     let b1 ←
-      formal.model.terms.Term.Insts.CoreCmpPartialEqTerm.eq epk syn.epk
+      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+        input.epk syn.epk
     if b1
     then ok true
     else
-      let t3 ← formal.model.terms.Term.Insts.CoreCloneClone.clone epk
+      let t3 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          input.epk
       let checked ←
-        formal.harness.listen_checks early t2 listener t { syn with epk := t3 }
+        formal.environment.harness.listen_checks input.handshake.early t2
+          input.handshake.listener t { syn with epk := t3 }
+      let w ← formal.claims.terms.copy input.handshake.listener_window
       let r ←
         rules.listen_start
-          (formal.model.hashed.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          formal.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-          (formal.model.hashed.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
-          modelhashedHashInst coreconvertAsRefClause0_DigestSliceU8Inst)
-          formal.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+          (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+          (formal.environment.model.instance.Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm
+          formal_hashHashHTermClause0_DigestInst
+          coreconvertAsRefClause0_DigestSliceU8Inst)
+          formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
           { hash }
           {
-            early,
+            early := input.handshake.early,
             transcript := t2,
-            now := listener_now,
-            window := listener_window,
-            signer := listener,
+            now := input.handshake.listener_now,
+            window := w,
+            signer := input.handshake.listener,
             peer := { hash, identity := t }
-          } listener_secret { syn with epk := t3 }
+          } input.handshake.listener_secret { syn with epk := t3 }
       match r with
       | core.result.Result.Ok _ =>
-        let o ← formal.harness.signed_against syn.sig checked
+        let o ← formal.environment.extract.signed_against syn.sig checked
         match o with
         | none => ok false
         | some collision =>
-          formal.claims.terms.is_collision modelhashedHashInst
+          formal_hash.is_collision
+            formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm
+            formal_hashHashHTermClause0_DigestInst
             coreconvertAsRefClause0_DigestSliceU8Inst hash collision
       | core.result.Result.Err _ => ok true
   else ok true
 
-/-- Trait implementation: [commonware_verification_sake::formal::model::terms::{impl core::clone::Clone for commonware_verification_sake::formal::model::terms::Term}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/model/terms.rs', lines 34:9-34:14 -/
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::symbolic::{impl core::clone::Clone for commonware_verification_sake::formal::environment::model::symbolic::Term}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 34:9-34:14 -/
 @[reducible]
-def formal.model.terms.Term.Insts.CoreCloneClone : core.clone.Clone
-  formal.model.terms.Term := {
-  clone := formal.model.terms.Term.Insts.CoreCloneClone.clone
+def formal.environment.model.symbolic.Term.Insts.CoreCloneClone :
+  core.clone.Clone formal.environment.model.symbolic.Term := {
+  clone := formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
 }
 
 end commonware_verification_sake

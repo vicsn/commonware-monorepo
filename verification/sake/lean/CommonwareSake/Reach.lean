@@ -10,7 +10,7 @@ finishes that agree on the transcript. Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
 /-- Whether the third and fourth of exactly four events are the two finishes of `dialer` and
@@ -41,10 +41,9 @@ theorem both_finished_ok (w : Trace) (dialer listener : Std.U64) :
   all_goals
     simp [bothFinished, hl]
 
-theorem handshake_reachable_true (ns : Std.U64) (early : Bool) (dialer listener : Std.U64)
-    (dialerNow dialerStart dialerEnd listenerNow listenerStart listenerEnd : Std.U64) :
-    formal.claims.handshake_reachable ns early dialer listener dialerNow dialerStart dialerEnd
-      listenerNow listenerStart listenerEnd = RustM.ok true := by
+theorem handshake_reachable_true (input : formal.claims.inputs.HandshakeReachable) :
+    formal.claims.handshake_reachable input = RustM.ok true := by
+  obtain ⟨ns, early, dialer, listener, dialerNow, dialerStart, dialerEnd, listenerNow, listenerStart, listenerEnd⟩ := input
   simp only [formal.claims.handshake_reachable, formal.claims.terms.within]
   by_cases hl : listenerStart.val ≤ dialerNow.val ∧ dialerNow.val < listenerEnd.val
   · by_cases hd : dialerStart.val ≤ listenerNow.val ∧ listenerNow.val < dialerEnd.val

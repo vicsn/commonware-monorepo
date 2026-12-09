@@ -86,6 +86,7 @@ pub(crate) trait Fresh<S> {
 }
 
 /// The peer timestamps that a step accepts: `start..end`, in milliseconds.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) struct Window {
     /// The first accepted timestamp.
     pub(crate) start: u64,
@@ -117,6 +118,7 @@ pub(crate) struct Context<'a, X, S, P> {
 }
 
 /// The first message, from the dialer.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) struct Syn<E, G> {
     /// The dialer's time in milliseconds.
     pub(crate) time_ms: u64,
@@ -127,6 +129,7 @@ pub(crate) struct Syn<E, G> {
 }
 
 /// The second message, from the listener.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) struct SynAck<E, G, C> {
     /// The listener's time in milliseconds.
     pub(crate) time_ms: u64,

@@ -10,7 +10,7 @@ nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract formal.claims formal.claims.terms
 @[expose] public section
 
 /-- What a listener's session rests on: its dialer started with it and kept a transcript that
@@ -156,8 +156,11 @@ theorem listen_auth_prun (l : List Action) : ListenAuth (prun l).events := by
       · obtain ⟨i, hi, hie⟩ := List.mem_iff_getElem.mp hm
         exact ⟨i, by omega, by rw [List.getElem_append_left hi, hie]; simp [satisfiesB, hk]⟩
 
-theorem listener_authentication_true (actions : Slice Action) (time : Std.Usize) :
-    formal.claims.listener_authentication actions time = RustM.ok true := by
+theorem listener_authentication_true (input : formal.claims.inputs.AtTime) :
+    formal.claims.listener_authentication input = RustM.ok true := by
+  obtain ⟨schedule, time⟩ := input
+  simp only [formal.claims.listener_authentication]
+  generalize alloc.vec.Vec.deref schedule = actions
   simp only [formal.claims.listener_authentication, too_long_ok, bind_ok]
   by_cases hl : Usize.max / 3 < actions.val.length
   · simp [hl]

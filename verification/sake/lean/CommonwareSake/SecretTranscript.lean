@@ -11,7 +11,7 @@ nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness formal.claims formal.claims.terms
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract formal.claims formal.claims.terms
 @[expose] public section
 
 /-- `computes` says whether the recipe computes the transcript from the known terms. -/
@@ -66,8 +66,11 @@ theorem kept_secret_of (w : Trace) (actions : Slice Action) (hrep : rep w = prun
         by simp [hev, hje, satisfiesB, hx]⟩)
   · exact .inr (.inr hd)
 
-theorem dialer_secrecy_true (actions : Slice Action) (time : Std.Usize) (r : Recipe) :
-    formal.claims.dialer_secrecy actions time r = RustM.ok true := by
+theorem dialer_secrecy_true (input : formal.claims.inputs.Secrecy) :
+    formal.claims.dialer_secrecy input = RustM.ok true := by
+  obtain ⟨schedule, time, r⟩ := input
+  simp only [formal.claims.dialer_secrecy]
+  generalize alloc.vec.Vec.deref schedule = actions
   simp only [formal.claims.dialer_secrecy, too_long_ok, bind_ok]
   by_cases hl : Usize.max / 3 < actions.val.length
   · simp [hl]
@@ -89,8 +92,11 @@ theorem dialer_secrecy_true (actions : Slice Action) (time : Std.Usize) (r : Rec
   · have hge : time ≥ alloc.vec.Vec.len w.events := by scalar_tac
     simp [hge]
 
-theorem listener_secrecy_true (actions : Slice Action) (time : Std.Usize) (r : Recipe) :
-    formal.claims.listener_secrecy actions time r = RustM.ok true := by
+theorem listener_secrecy_true (input : formal.claims.inputs.Secrecy) :
+    formal.claims.listener_secrecy input = RustM.ok true := by
+  obtain ⟨schedule, time, r⟩ := input
+  simp only [formal.claims.listener_secrecy]
+  generalize alloc.vec.Vec.deref schedule = actions
   simp only [formal.claims.listener_secrecy, too_long_ok, bind_ok]
   by_cases hl : Usize.max / 3 < actions.val.length
   · simp [hl]

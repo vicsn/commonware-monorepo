@@ -8,10 +8,10 @@ Proves `handshake_completes` of
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.hashed formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
-variable {H D : Type _} {HI : formal.model.hashed.Hash H D}
+variable {H D : Type _} {HI : formal_hash.Hash H Term D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
 
 /-- Two fresh values share one secret, whichever computes it. -/
@@ -31,16 +31,13 @@ theorem claims_inside_ok (window : rules.Window) (time : Std.U64) :
   by_cases h1 : window.start.val ≤ time.val <;> by_cases h2 : time.val < window.end.val <;>
     simp [h1, h2]
 
-theorem handshake_completes_true (law : Lawful HI A h) (ns : Std.U64) (early : Bool)
-    (dialer listener : Std.U64) (dialerNow : Std.U64) (dialerWindow : rules.Window)
-    (dialerSecret : Std.Usize) (listenerNow : Std.U64) (listenerWindow : rules.Window)
-    (listenerSecret : Std.Usize) :
-    formal.claims.handshake_completes HI A h ns early dialer listener dialerNow dialerWindow
-      dialerSecret listenerNow listenerWindow listenerSecret = RustM.ok true := by
+theorem handshake_completes_true (law : Lawful HI A h) (input : formal.claims.inputs.Handshake) :
+    formal.claims.handshake_completes HI A h input = RustM.ok true := by
+  obtain ⟨ns, early, dialer, listener, dialerNow, dialerWindow, dialerSecret, listenerNow, listenerWindow, listenerSecret⟩ := input
   by_cases hl : inside listenerWindow dialerNow
   · by_cases hd : inside dialerWindow listenerNow
     · simp [formal.claims.handshake_completes, claims_inside_ok, hl, hd, formal.claims.terms.copy,
-        formal.model.terms.start, formal.model.terms.identity, hdial_start_eq,
+        formal.environment.model.symbolic.start, formal.environment.model.symbolic.identity, hdial_start_eq,
         hlisten_start_eq law, hListenStart, hdial_end_eq law, hDialEnd, hlisten_end_eq law,
         hListenEnd]
       cases early <;>

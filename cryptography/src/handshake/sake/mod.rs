@@ -87,8 +87,12 @@ mod exchange;
 
 mod rules;
 
-#[cfg(test)]
-mod formal;
+// The formal module is fuzz glue like crate::fuzz, so it is as unstable.
+commonware_macros::stability_scope!(ALPHA, cfg(any(test, feature = "fuzz")) {
+    mod formal;
+    #[cfg(feature = "fuzz")]
+    pub use formal::fuzz as fuzz_formal;
+});
 
 mod protocol;
 pub use protocol::{

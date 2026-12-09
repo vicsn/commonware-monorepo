@@ -8,10 +8,10 @@ Proves `dial_accepts_only` and `listen_accepts_only` of
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.hashed formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
-variable {H D : Type _} {HI : formal.model.hashed.Hash H D}
+variable {H D : Type _} {HI : formal_hash.Hash H Term D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
 
 /-- An honest identity verifies only a signature of its key, over a term whose digest has the
@@ -44,7 +44,7 @@ theorem signed_over_eq (s : Term) (p : Std.U64) (t : Term) :
   cases s <;> simp [formal.claims.terms.signed_over, signedOverB, eq_ok, extends_ok]
 
 /-- `signed_against` as a function on terms. -/
-def signedAgainst (s t : Term) : Option formal.claims.terms.Collision :=
+def signedAgainst (s t : Term) : Option (formal_hash.Collision Term) :=
   match s with
   | .Signature _ m => some { a := m, b := t }
   | _ => none
@@ -53,11 +53,10 @@ theorem signed_against_eq (s t : Term) :
     signed_against s t = RustM.ok (signedAgainst s t) := by
   cases s <;> simp [signed_against, signedAgainst]
 
-theorem dial_accepts_only_true (law : Lawful HI A h) (secret : Std.Usize) (transcript : Term)
-    (listener : Std.U64) (window : rules.Window) (msg : rules.SynAck Term Term D) :
-    formal.claims.dial_accepts_only HI A h secret transcript listener window msg =
-      RustM.ok true := by
-  simp only [formal.claims.dial_accepts_only, formal.model.terms.identity, bind_ok,
+theorem dial_accepts_only_true (law : Lawful HI A h) (input : (formal.claims.inputs.DialAcceptsOnly D)) :
+    formal.claims.dial_accepts_only HI A h input = RustM.ok true := by
+  obtain ⟨secret, transcript, listener, window, msg⟩ := input
+  simp only [formal.claims.dial_accepts_only, formal.environment.model.symbolic.identity, bind_ok, clone_ok,
     hdial_end_eq law, claims_inside_ok, signed_by_eq, signed_over_eq, dial_checks_eq,
     signed_against_eq]
   unfold hDialEnd
@@ -79,12 +78,10 @@ theorem dial_accepts_only_true (law : Lawful HI A h) (secret : Std.Usize) (trans
         split_ifs <;> simp_all [is_collision_eq law]
   · simp [hw]
 
-theorem listen_accepts_only_true (law : Lawful HI A h) (early : Bool) (transcript : Term)
-    (now : Std.U64) (window : rules.Window) (signer : Signer) (dialer : Std.U64)
-    (fresh : Std.Usize) (msg : rules.Syn Term Term) :
-    formal.claims.listen_accepts_only HI A h early transcript now window signer dialer fresh msg =
-      RustM.ok true := by
-  simp only [formal.claims.listen_accepts_only, claims_inside_ok, formal.model.terms.identity,
+theorem listen_accepts_only_true (law : Lawful HI A h) (input : formal.claims.inputs.ListenAcceptsOnly) :
+    formal.claims.listen_accepts_only HI A h input = RustM.ok true := by
+  obtain ⟨⟨early, transcript, now, window, signer, fresh⟩, dialer, msg⟩ := input
+  simp only [formal.claims.listen_accepts_only, clone_ok, terms_copy_ok, claims_inside_ok, formal.environment.model.symbolic.identity,
     bind_ok, hlisten_start_eq law, signed_by_eq]
   unfold hListenStart
   by_cases hw : inside window msg.time_ms

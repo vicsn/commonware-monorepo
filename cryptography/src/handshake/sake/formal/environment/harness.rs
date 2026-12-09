@@ -1,20 +1,18 @@
 //! Plumbing for the claims: single steps of a peer on the hashed instance, packaged so that a
-//! claim can compare what they return, and the searches that find the collisions the claims
-//! report. It adds no assumption of its own, and the searches need no review: a claim returns
-//! `true` on a collision only if `is_collision` accepts what they find.
+//! claim can compare what they return, and the transcripts a step checks a signature against. It
+//! adds no assumption of its own.
 
 use super::{
-    super::rules::{self, Context, Rejection, Syn, Window},
-    claims::terms::Collision,
+    super::super::rules::{self, Context, Rejection, Syn, Window},
     model::{
-        hashed::{Hash, Hashed, Keyed},
-        instance::{Draw, Signer},
-        terms::{self, Term},
+        instance::{Draw, Hashed, Keyed, Signer},
+        symbolic::{self, Term},
     },
 };
+use crate::formal_hash::Hash;
 
 /// The signature in the `Syn` of a dialer that starts from `namespace`.
-pub(crate) fn dialer_signature<H: Hash>(
+pub(crate) fn dialer_signature<H: Hash<Term>>(
     hash: &H,
     namespace: u64,
     early: bool,
@@ -33,7 +31,7 @@ where
     };
     let context = Context {
         early,
-        transcript: terms::start(namespace, early),
+        transcript: symbolic::start(namespace, early),
         now,
         window: Window { start: 0, end: 0 },
         signer: &signer,
@@ -45,7 +43,7 @@ where
 
 /// The signature in the `SynAck` of a listener that starts from `namespace`, if it answers.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn listener_signature<H: Hash>(
+pub(crate) fn listener_signature<H: Hash<Term>>(
     hash: &H,
     namespace: u64,
     early: bool,
@@ -66,7 +64,7 @@ where
     };
     let context = Context {
         early,
-        transcript: terms::start(namespace, early),
+        transcript: symbolic::start(namespace, early),
         now,
         window,
         signer: &signer,
@@ -96,7 +94,7 @@ pub(crate) const fn rejects_syn<A>(result: &Result<A, Rejection>) -> bool {
 
 /// Whether a listener that draws `fresh` rejects `msg` for its timestamp or signature.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn listen_rejects_syn<H: Hash>(
+pub(crate) fn listen_rejects_syn<H: Hash<Term>>(
     hash: &H,
     early: bool,
     transcript: &Term,
@@ -133,34 +131,12 @@ where
     ))
 }
 
-/// What `signature` signs, beside `transcript`, if `signature` is a signature.
-pub(crate) fn signed_against(signature: &Term, transcript: Term) -> Option<Collision> {
-    match signature {
-        Term::Signature(_, message) => Some(Collision {
-            a: (**message).clone(),
-            b: transcript,
-        }),
-        _ => None,
-    }
-}
-
-/// What two signatures sign, if both are signatures.
-pub(crate) fn signed_both(a: &Term, b: &Term) -> Option<Collision> {
-    match (a, b) {
-        (Term::Signature(_, x), Term::Signature(_, y)) => Some(Collision {
-            a: (**x).clone(),
-            b: (**y).clone(),
-        }),
-        _ => None,
-    }
-}
-
 /// The transcript against which a dialer that kept `transcript` checks the signature of a
 /// `SynAck` with `time_ms` and `epk`.
 pub(crate) fn dial_checks(transcript: &Term, time_ms: u64, epk: &Term) -> Term {
     let mut checked = transcript.clone();
-    terms::commit(&mut checked, Term::Time(time_ms));
-    terms::commit(&mut checked, epk.clone());
+    symbolic::commit(&mut checked, Term::Time(time_ms));
+    symbolic::commit(&mut checked, epk.clone());
     checked
 }
 
@@ -174,11 +150,11 @@ pub(crate) fn listen_checks(
     msg: &Syn<Term, Term>,
 ) -> Term {
     let mut checked = transcript.clone();
-    terms::commit(&mut checked, Term::Time(msg.time_ms));
-    terms::commit(&mut checked, terms::identity(listener.0));
+    symbolic::commit(&mut checked, Term::Time(msg.time_ms));
+    symbolic::commit(&mut checked, symbolic::identity(listener.0));
     if early {
-        terms::commit(&mut checked, dialer.clone());
+        symbolic::commit(&mut checked, dialer.clone());
     }
-    terms::commit(&mut checked, msg.epk.clone());
+    symbolic::commit(&mut checked, msg.epk.clone());
     checked
 }

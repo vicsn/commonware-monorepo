@@ -7,7 +7,7 @@ the extracted step, so later proofs read terms instead of monadic code. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
 /-- Whether `time` lies in `window`. -/
@@ -16,6 +16,11 @@ def inside (window : rules.Window) (time : Std.U64) : Prop :=
 
 instance (window : rules.Window) (time : Std.U64) : Decidable (inside window time) := by
   unfold inside; infer_instance
+
+/-- A copy of a window is the window. -/
+@[simp] theorem terms_copy_ok (window : rules.Window) :
+    formal.claims.terms.copy window = RustM.ok window := by
+  cases window; rfl
 
 theorem contains_ok (window : rules.Window) (time : Std.U64) :
     rules.Window.contains window time = RustM.ok (decide (inside window time)) := by
@@ -26,7 +31,7 @@ theorem contains_ok (window : rules.Window) (time : Std.U64) :
 def start (ns : Std.U64) (early : Bool) : Term := .Commit (.Name ns) (.Version early)
 
 theorem start_ok (ns : Std.U64) (early : Bool) :
-    formal.model.terms.start ns early = RustM.ok (start ns early) := rfl
+    formal.environment.model.symbolic.start ns early = RustM.ok (start ns early) := rfl
 
 /-- Whether `transcript` is `p` with zero or more packets committed after it. -/
 def extendsB (transcript p : Term) : Bool :=

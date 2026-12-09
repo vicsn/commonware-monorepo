@@ -13,17 +13,18 @@
 //!
 //! - [`claims`]: the claims, and in [`claims::terms`] what they are stated in, such as which
 //!   earlier event a claim asks for. An auditor reads all of it.
-//! - [`model`]: the threat model, split by role: in [`model::terms`] the terms that stand for
-//!   the values of a handshake, in [`model::instance`] the symbolic instance of production's
-//!   traits that honest peers run on, in [`model::hashed`] the same instance comparing
-//!   transcripts and confirmations by their digests under any hash, in [`model::attacker`] what
-//!   the attacker computes from the terms it knows, and in [`model::trace`] runs of production's
-//!   steps against it and what a run records. These are the assumptions the claims rest on, so an
-//!   auditor reads all of it.
-//! - [`harness`]: plumbing that packages single steps for the claims, and the searches for the
-//!   collisions they report. It adds no assumption.
+//! - [`attacker`]: what the attacker controls: what it computes from the terms it knows, and the
+//!   actions of a run. An auditor reads all of it: it bounds what the claims about runs quantify
+//!   over.
+//! - [`environment`]: what the claims run on. In [`environment::model`] the assumptions: the
+//!   terms that stand for the values of a handshake, the symbolic instances of production's traits
+//!   that honest peers run on, and runs of production's steps against the attacker. An auditor
+//!   reads all of it. [`environment::harness`] is plumbing that packages single steps for the
+//!   claims, and [`environment::extract`] holds the searches for the collisions the claims report;
+//!   neither adds an assumption.
 //!
-//! The tests run the claims on small runs, and run production's public steps (BLAKE3, X25519 and
+//! The tests and the \`fuzz\` module, which the \`sake_formal\` fuzz target drives, run the claims on
+//! production's BLAKE3 and on small runs, and run production's public steps (BLAKE3, X25519 and
 //! Ed25519) beside the hashed instance to check that both accept and reject the same messages
 //! for the same reason.
 
@@ -37,13 +38,19 @@
     clippy::vec_init_then_push
 )]
 
+#[path = "formal/attacker.rs"]
+pub(crate) mod attacker;
 #[path = "formal/claims.rs"]
 pub(crate) mod claims;
-#[path = "formal/harness.rs"]
-pub(crate) mod harness;
-#[path = "formal/model.rs"]
-pub(crate) mod model;
+#[path = "formal/environment.rs"]
+pub(crate) mod environment;
 
+#[cfg(any(test, feature = "fuzz"))]
+#[path = "formal/fuzz.rs"]
+mod fuzz;
 #[cfg(all(test, feature = "std"))]
 #[path = "formal/tests.rs"]
 mod tests;
+
+#[cfg(feature = "fuzz")]
+pub use fuzz::fuzz;

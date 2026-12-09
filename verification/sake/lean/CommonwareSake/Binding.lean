@@ -10,18 +10,18 @@ collision of the hash. Checked; nothing here is trusted. -/
 
 namespace commonware_verification_sake.formal
 open Aeneas Aeneas.Std
-open formal.model.terms formal.model.attacker formal.model.instance formal.model.hashed formal.model.trace formal.harness
+open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract
 @[expose] public section
 
-variable {H D : Type _} {HI : formal.model.hashed.Hash H D}
+variable {H D : Type _} {HI : formal_hash.Hash H Term D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
 
 theorem dialer_signature_eq (ns : Std.U64) (early : Bool) (now : Std.U64) (dialer : Std.U64)
     (listener : Term) (secret : Std.Usize) :
-    formal.harness.dialer_signature HI A h ns early now dialer listener secret =
+    formal.environment.harness.dialer_signature HI A h ns early now dialer listener secret =
       RustM.ok (.Signature (.Key dialer) (dialSigned early (start ns early) now dialer listener
         secret)) := by
-  simp [formal.harness.dialer_signature, start_ok, hdial_start_eq]
+  simp [formal.environment.harness.dialer_signature, start_ok, hdial_start_eq]
 
 theorem dialSigned_inj {ns ns' now now' : Std.U64} {early early' : Bool} {dialer : Std.U64}
     {listener listener' : Term} {secret secret' : Std.Usize}
@@ -30,12 +30,9 @@ theorem dialSigned_inj {ns ns' now now' : Std.U64} {early early' : Bool} {dialer
     ns = ns' ∧ early = early' ∧ now = now' ∧ listener = listener' ∧ secret = secret' := by
   cases early <;> cases early' <;> simp [dialSigned, start] at e <;> simp [e]
 
-theorem dialer_signature_binds_true (law : Lawful HI A h) (ns : Std.U64) (early : Bool)
-    (now : Std.U64) (dialer : Std.U64) (listener : Term) (secret : Std.Usize) (ns' : Std.U64)
-    (early' : Bool) (now' : Std.U64) (dialer' : Std.U64) (listener' : Term)
-    (secret' : Std.Usize) :
-    formal.claims.dialer_signature_binds HI A h ns early now dialer listener secret ns' early'
-      now' dialer' listener' secret' = RustM.ok true := by
+theorem dialer_signature_binds_true (law : Lawful HI A h) (input : formal.claims.inputs.DialerSignatureBinds) :
+    formal.claims.dialer_signature_binds HI A h input = RustM.ok true := by
+  obtain ⟨⟨ns, early, now, dialer, listener, secret⟩, ⟨ns', early', now', dialer', listener', secret'⟩⟩ := input
   simp only [formal.claims.dialer_signature_binds, dialer_signature_eq, bind_ok, alike_eq law]
   by_cases hal : dialer = dialer' ∧
       viewF law (dialSigned early (start ns early) now dialer listener secret) =
@@ -55,7 +52,7 @@ theorem dialer_signature_binds_true (law : Lawful HI A h) (ns : Std.U64) (early 
 theorem listener_signature_eq (law : Lawful HI A h) (ns : Std.U64) (early : Bool)
     (now : Std.U64) (window : rules.Window) (listener : Std.U64) (dialer : Term)
     (secret : Std.Usize) (msg : rules.Syn Term Term) :
-    formal.harness.listener_signature HI A h ns early now window listener dialer secret msg =
+    formal.environment.harness.listener_signature HI A h ns early now window listener dialer secret msg =
       RustM.ok (if inside window msg.time_ms ∧
           hverifies law dialer (listenOpening early (start ns early) listener dialer msg) msg.sig ∧
           lowOrder msg.epk = false
@@ -63,7 +60,7 @@ theorem listener_signature_eq (law : Lawful HI A h) (ns : Std.U64) (early : Bool
         .some (.Signature (.Key listener)
           (listenSigned early (start ns early) now listener dialer secret msg))
         else .none) := by
-  simp only [formal.harness.listener_signature, start_ok, clone_ok, hlisten_start_eq law, bind_ok,
+  simp only [formal.environment.harness.listener_signature, start_ok, clone_ok, hlisten_start_eq law, bind_ok,
     hListenStart]
   by_cases hw : inside window msg.time_ms <;>
     by_cases hv : hverifies law dialer (listenOpening early (start ns early) listener dialer msg)
@@ -77,14 +74,10 @@ theorem listenSigned_inj {ns ns' now now' : Std.U64} {early early' : Bool} {list
       msg.time_ms = msg'.time_ms ∧ msg.epk = msg'.epk := by
   cases early <;> cases early' <;> simp [listenSigned, listenOpening, start] at e <;> simp [e]
 
-theorem listener_signature_binds_true (law : Lawful HI A h) (ns : Std.U64) (early : Bool)
-    (now : Std.U64) (window : rules.Window) (listener : Std.U64) (dialer : Term)
-    (secret : Std.Usize) (msg : rules.Syn Term Term) (ns' : Std.U64) (early' : Bool)
-    (now' : Std.U64) (window' : rules.Window) (listener' : Std.U64) (dialer' : Term)
-    (secret' : Std.Usize) (msg' : rules.Syn Term Term) :
-    formal.claims.listener_signature_binds HI A h ns early now window listener dialer secret msg
-      ns' early' now' window' listener' dialer' secret' msg' = RustM.ok true := by
-  simp only [formal.claims.listener_signature_binds, listener_signature_eq law, bind_ok]
+theorem listener_signature_binds_true (law : Lawful HI A h) (input : formal.claims.inputs.ListenerSignatureBinds) :
+    formal.claims.listener_signature_binds HI A h input = RustM.ok true := by
+  obtain ⟨⟨ns, early, now, window, listener, dialer, secret, msg⟩, ⟨ns', early', now', window', listener', dialer', secret', msg'⟩⟩ := input
+  simp only [formal.claims.listener_signature_binds, terms_copy_ok, listener_signature_eq law, bind_ok]
   by_cases c1 : inside window msg.time_ms ∧
       hverifies law dialer (listenOpening early (start ns early) listener dialer msg) msg.sig
         = true ∧ lowOrder msg.epk = false
@@ -109,13 +102,10 @@ theorem listener_signature_binds_true (law : Lawful HI A h) (ns : Std.U64) (earl
     · simp only [c1, c2, and_self, ↓reduceIte]
   · simp only [c1, ↓reduceIte]
 
-theorem roles_sign_different_transcripts_true (law : Lawful HI A h) (ns : Std.U64)
-    (early : Bool) (now : Std.U64) (dialer : Std.U64) (listener : Term) (secret : Std.Usize)
-    (ns' : Std.U64) (early' : Bool) (now' : Std.U64) (window : rules.Window)
-    (listener' : Std.U64) (dialer' : Term) (secret' : Std.Usize) (msg : rules.Syn Term Term) :
-    formal.claims.roles_sign_different_transcripts HI A h ns early now dialer listener secret ns'
-      early' now' window listener' dialer' secret' msg = RustM.ok true := by
-  simp only [formal.claims.roles_sign_different_transcripts, listener_signature_eq law,
+theorem roles_sign_different_transcripts_true (law : Lawful HI A h) (input : formal.claims.inputs.RolesSignDifferentTranscripts) :
+    formal.claims.roles_sign_different_transcripts HI A h input = RustM.ok true := by
+  obtain ⟨⟨ns, early, now, dialer, listener, secret⟩, ⟨ns', early', now', window, listener', dialer', secret', msg⟩⟩ := input
+  simp only [formal.claims.roles_sign_different_transcripts, terms_copy_ok, listener_signature_eq law,
     dialer_signature_eq, bind_ok]
   split_ifs
   · have hne : dialSigned early (start ns early) now dialer listener secret ≠
