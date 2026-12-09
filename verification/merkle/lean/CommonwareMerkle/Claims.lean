@@ -18,17 +18,20 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result CommonwareVerification
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
-open harness.extract claims
+open environment.extract claims
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
 
-theorem completeness_true (law : Lawful H A nodes) (p : Std.U64) (height : Std.U32)
-    (start : Std.U64) (elements : Slice (alloc.vec.Vec Std.U8)) (index : Std.U64) :
-    completeness H A nodes p height start elements index ⦃ r => r = true ⦄ := by
+theorem completeness_true (law : Lawful H A nodes) (input : claims.inputs.Completeness) :
+    completeness H A nodes input ⦃ r => r = true ⦄ := by
+  obtain ⟨⟨p, height, start⟩, elementsV, index⟩ := input
   unfold completeness
+  dsimp only
+  generalize alloc.vec.Vec.deref elementsV = elements
   simp only [same_eq law]
   step*
   all_goals
@@ -60,11 +63,15 @@ theorem completeness_true (law : Lawful H A nodes) (p : Std.U64) (height : Std.U
   · rename_i hr
     rw [hr] at accept; simp at accept
 
-theorem binding_true (law : Lawful H A nodes) (p : Std.U64) (height : Std.U32)
-    (start location : Std.U64) (a : Slice Std.U8) (pa : Slice D) (b : Slice Std.U8)
-    (pb : Slice D) :
-    binding H A nodes p height start location a pa b pb ⦃ r => r = true ⦄ := by
+theorem binding_true (law : Lawful H A nodes) (input : claims.inputs.Binding D) :
+    binding H A nodes input ⦃ r => r = true ⦄ := by
+  obtain ⟨⟨p, height, start⟩, location, ⟨aV, paV⟩, ⟨bV, pbV⟩⟩ := input
   unfold binding
+  dsimp only
+  generalize alloc.vec.Vec.deref aV = a
+  generalize alloc.vec.Vec.deref paV = pa
+  generalize alloc.vec.Vec.deref bV = b
+  generalize alloc.vec.Vec.deref pbV = pb
   step*
 
 /-- `root_digest` accepts only a location below the leaf count. -/
@@ -89,11 +96,15 @@ theorem root_digest_inside {n : Std.U64} {i : Std.Usize} {location : Std.U64}
   | Ok root => simpa using ⟨root_digest_inside hr, hp root rfl⟩
   | Err _ => simp
 
-theorem root_binding_true (law : Lawful H A nodes) (location : Std.U64) (a : Slice Std.U8)
-    (na : Std.U64) (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64)
-    (ib : Std.Usize) (db : Slice D) :
-    root_binding H A nodes location a na ia da b nb ib db ⦃ r => r = true ⦄ := by
+theorem root_binding_true (law : Lawful H A nodes) (input : claims.inputs.RootBinding D) :
+    root_binding H A nodes input ⦃ r => r = true ⦄ := by
+  obtain ⟨location, ⟨aV, ⟨na, ia, daV⟩⟩, ⟨bV, ⟨nb, ib, dbV⟩⟩⟩ := input
   unfold root_binding
+  dsimp only
+  generalize alloc.vec.Vec.deref aV = a
+  generalize alloc.vec.Vec.deref daV = da
+  generalize alloc.vec.Vec.deref bV = b
+  generalize alloc.vec.Vec.deref dbV = db
   step*
   all_goals
     have hn : na = nb := ‹_›

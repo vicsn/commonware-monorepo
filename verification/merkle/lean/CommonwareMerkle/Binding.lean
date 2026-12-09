@@ -4,8 +4,9 @@ public import CommonwareMerkle.Peak
 
 /-! # Two accepted openings of different elements give a collision
 
-Specs of `bytes_eq` and `is_collision` from `storage/src/merkle/formal/claims.rs`, and of
-`lowest`, `walk` and `extract` from `storage/src/merkle/formal/harness/extract.rs`. Checked; nothing here is trusted.
+Specs of `bytes_eq` from `cryptography/src/formal/environment.rs` and `is_collision` from
+`storage/src/merkle/formal/claims/terms.rs`, and of
+`lowest`, `walk` and `extract` from `storage/src/merkle/formal/environment/extract.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -15,9 +16,10 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
-open harness.extract
+open environment.extract
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -214,7 +216,7 @@ decreasing_by all_goals scalar_decr_tac
 
 /-- `extract` returns only real collisions, and finds one when two different elements give the
 same digest of a peak through openings that `reconN` accepts in full. -/
-@[step] theorem harness.extract.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
+@[step] theorem environment.extract.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
     (a : Slice Std.U8) (pa : Slice D) (b : Slice Std.U8) (pb : Slice D) :
     extract H A nodes p height start location a pa b pb ⦃ r =>
       (∀ c, r = some c → Collides law a b c) ∧

@@ -11,9 +11,10 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
-open harness.extract
+open environment.extract
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -48,11 +49,15 @@ include law ae in
 
 set_option maxHeartbeats 4000000 in
 include law ae in
-theorem range_binding_true (location na : Std.U64) (ia : Std.Usize) (sa : Std.U64)
-    (ea : Slice E) (da : Slice D) (nb : Std.U64) (ib : Std.Usize) (sb : Std.U64)
-    (eb : Slice E) (db : Slice D) :
-    claims.range_binding H AE A nodes location na ia sa ea da nb ib sb eb db ⦃ r => r = true ⦄ := by
+theorem range_binding_true (input : claims.inputs.RangeBinding D E) :
+    claims.range_binding H AE A nodes input ⦃ r => r = true ⦄ := by
+  obtain ⟨location, ⟨sa, eaV, ⟨na, ia, daV⟩⟩, ⟨sb, ebV, ⟨nb, ib, dbV⟩⟩⟩ := input
   unfold claims.range_binding
+  dsimp only
+  generalize alloc.vec.Vec.deref eaV = ea
+  generalize alloc.vec.Vec.deref daV = da
+  generalize alloc.vec.Vec.deref ebV = eb
+  generalize alloc.vec.Vec.deref dbV = db
   step*
   all_goals try (have := cast_len_u64 ea; have := cast_usize_val ea i4 (by scalar_tac); scalar_tac)
   all_goals try (have := cast_len_u64 eb; have := cast_usize_val eb i7 (by scalar_tac); scalar_tac)

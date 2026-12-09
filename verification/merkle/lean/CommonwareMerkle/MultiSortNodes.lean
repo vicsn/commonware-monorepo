@@ -4,7 +4,7 @@ public import CommonwareMerkle.MultiSort
 
 /-! # `sort_nodes`
 
-The extracted `sort_nodes` in `storage/src/merkle/formal/model.rs` places each pair of a list of nodes
+The extracted `sort_nodes` in `storage/src/merkle/formal/environment/model.rs` places each pair of a list of nodes
 into a second list. Whatever place it picks, no pair is lost and the pairs stay together; the
 claim checks at run time that the result ascends. Checked; nothing here is trusted.
 -/
@@ -16,7 +16,8 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
 variable {D : Type _}
 
@@ -69,12 +70,12 @@ theorem mem_zip_push {α β : Type _} (ps : List α) (ds : List β) (p : α) (d 
     (digests : Slice D) (i : Std.Usize) (out_positions : alloc.vec.Vec Std.U64)
     (out_digests : alloc.vec.Vec D) (hlen : out_positions.length = out_digests.length)
     (room : out_positions.length + (positions.length - i.val) ≤ Usize.max) :
-    formal.model.sort_nodes C positions digests i out_positions out_digests ⦃ r =>
+    formal.environment.model.sort_nodes C positions digests i out_positions out_digests ⦃ r =>
       r.1.length = r.2.length ∧
       (∀ e ∈ out_positions.val.zip out_digests.val, e ∈ r.1.val.zip r.2.val) ∧
       (∀ e ∈ (positions.val.drop i.val).zip (digests.val.drop i.val),
         e ∈ r.1.val.zip r.2.val) ⦄ := by
-  unfold formal.model.sort_nodes
+  unfold formal.environment.model.sort_nodes
   step*
   · refine ⟨hlen, fun e he => he, ?_⟩
     intro e he
@@ -156,7 +157,7 @@ decreasing_by all_goals scalar_decr_tac
     (digests : Slice D) (i : Std.Usize) (out_positions : alloc.vec.Vec Std.U64)
     (out_digests : alloc.vec.Vec D) (hlen : out_positions.length = out_digests.length)
     (room : out_positions.length + positions.length ≤ Usize.max) :
-    formal.model.sort_nodes C positions digests i out_positions out_digests ⦃ r =>
+    formal.environment.model.sort_nodes C positions digests i out_positions out_digests ⦃ r =>
       r.1.length = r.2.length ∧
       (∀ e ∈ out_positions.val.zip out_digests.val, e ∈ r.1.val.zip r.2.val) ∧
       (∀ e ∈ (positions.val.drop i.val).zip (digests.val.drop i.val),

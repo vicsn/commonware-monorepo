@@ -449,7 +449,10 @@ fn fuzz_family<F: Family, S: Strategy>(
                     // The formally verified binding claims, on a single-operation proof and an
                     // operation that differs from the proved one.
                     if let Ok((proof, ops)) = db.proof(start_loc, NZU64!(1)).await {
-                        use commonware_storage::qmdb::{keyless::Operation as Op, formal::check_keyless_proof};
+                        use commonware_storage::qmdb::{
+                            formal::{check, keyless_proof_claims},
+                            keyless::Operation as Op,
+                        };
                         let op = &ops[0];
                         let other = match op {
                             Op::Append(value) => {
@@ -461,10 +464,12 @@ fn fuzz_family<F: Family, S: Strategy>(
                                 Op::Commit(metadata.clone(), Location::new(floor.as_u64() + 1))
                             }
                         };
-                        assert!(
-                            check_keyless_proof::<F, Sha256, Vec<u8>>(start_loc, op, &proof, &other),
-                            "binding claim failed at {start_loc}",
-                        );
+                        for claim in keyless_proof_claims(start_loc, op, &proof, &other) {
+                            assert!(
+                                check::<F, Sha256>(&claim),
+                                "binding claim failed at {start_loc}",
+                            );
+                        }
                     }
                     db
                 }
@@ -577,7 +582,9 @@ fn fuzz_family<F: Family, S: Strategy>(
 /// in the variable and the fixed encoding.
 fn check_encodings(input: &FuzzInput) {
     use commonware_storage::qmdb::{
-        formal::{check_keyless_encoding, check_keyless_fixed_encoding},
+        formal::{
+            check, encodes_fixed, encodes_variable, fixed_injective_claim, variable_injective_claim,
+        },
         keyless::Operation as Op,
         value::{FixedEncoding, VariableEncoding},
     };
@@ -609,17 +616,19 @@ fn check_encodings(input: &FuzzInput) {
         })
         .collect();
     for a in &variable {
+        assert!(encodes_variable(a), "encoding differs: {a:?}");
         for b in &variable {
             assert!(
-                check_keyless_encoding(a, b),
+                check::<mmr::Family, Sha256>(&variable_injective_claim(a, b)),
                 "encoding claim failed: {a:?} {b:?}"
             );
         }
     }
     for a in &fixed {
+        assert!(encodes_fixed(a), "encoding differs: {a:?}");
         for b in &fixed {
             assert!(
-                check_keyless_fixed_encoding(a, b),
+                check::<mmr::Family, Sha256>(&fixed_injective_claim(a, b)),
                 "encoding claim failed: {a:?} {b:?}"
             );
         }

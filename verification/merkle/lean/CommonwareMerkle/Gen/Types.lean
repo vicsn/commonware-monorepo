@@ -21,16 +21,140 @@ set_option maxRecDepth 2048
 
 namespace commonware_verification_merkle
 
-/-- [commonware_verification_merkle::element::Error]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 89:0-102:1 -/
+/-- Trait declaration: [commonware_verification_merkle::formal_hash::Hash]
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 8:0-14:1
+    Visibility: public -/
+structure formal_hash.Hash (Self : Type _) (I : Type _) (Self_Digest : Type _)
+  where
+  hash : Self → I → RustM Self_Digest
+
+/-- [commonware_verification_merkle::formal_hash::Collision]
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 17:0-22:1
+    Visibility: public -/
+structure formal_hash.Collision (I : Type _) where
+  a : I
+  b : I
+
+/-- [commonware_verification_merkle::formal::attacker::PeakOpening]
+    Source: 'src/../../../storage/src/merkle/formal/attacker.rs', lines 10:0-15:1
+    Visibility: public -/
+structure formal.attacker.PeakOpening (D : Type _) where
+  element : alloc.vec.Vec Std.U8
+  siblings : alloc.vec.Vec D
+
+/-- [commonware_verification_merkle::formal::attacker::Proof]
+    Source: 'src/../../../storage/src/merkle/formal/attacker.rs', lines 19:0-26:1
+    Visibility: public -/
+structure formal.attacker.Proof (D : Type _) where
+  leaves : Std.U64
+  inactive : Std.Usize
+  digests : alloc.vec.Vec D
+
+/-- [commonware_verification_merkle::formal::attacker::Opening]
+    Source: 'src/../../../storage/src/merkle/formal/attacker.rs', lines 30:0-35:1
+    Visibility: public -/
+structure formal.attacker.Opening (D : Type _) where
+  element : alloc.vec.Vec Std.U8
+  proof : formal.attacker.Proof D
+
+/-- [commonware_verification_merkle::formal::attacker::RangeProof]
+    Source: 'src/../../../storage/src/merkle/formal/attacker.rs', lines 39:0-46:1
+    Visibility: public -/
+structure formal.attacker.RangeProof (D : Type _) (E : Type _) where
+  start : Std.U64
+  elements : alloc.vec.Vec E
+  proof : formal.attacker.Proof D
+
+/-- [commonware_verification_merkle::formal::attacker::MultiProof]
+    Source: 'src/../../../storage/src/merkle/formal/attacker.rs', lines 51:0-60:1
+    Visibility: public -/
+structure formal.attacker.MultiProof (D : Type _) (E : Type _) where
+  locations : alloc.vec.Vec Std.U64
+  elements : alloc.vec.Vec E
+  positions : alloc.vec.Vec Std.U64
+  proof : formal.attacker.Proof D
+
+/-- [commonware_verification_merkle::formal::environment::model::Peak]
+    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 17:0-24:1
+    Visibility: public -/
+structure formal.environment.model.Peak where
+  position : Std.U64
+  height : Std.U32
+  start : Std.U64
+
+/-- [commonware_verification_merkle::formal::claims::inputs::Completeness]
+    Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 17:0-24:1
+    Visibility: public -/
+structure formal.claims.inputs.Completeness where
+  peak : formal.environment.model.Peak
+  elements : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  index : Std.U64
+
+/-- [commonware_verification_merkle::formal::claims::inputs::Binding]
+    Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 28:0-37:1
+    Visibility: public -/
+structure formal.claims.inputs.Binding (D : Type _) where
+  peak : formal.environment.model.Peak
+  location : Std.U64
+  a : formal.attacker.PeakOpening D
+  b : formal.attacker.PeakOpening D
+
+/-- [commonware_verification_merkle::formal::claims::inputs::RootBinding]
+    Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 41:0-48:1
+    Visibility: public -/
+structure formal.claims.inputs.RootBinding (D : Type _) where
+  location : Std.U64
+  a : formal.attacker.Opening D
+  b : formal.attacker.Opening D
+
+/-- [commonware_verification_merkle::formal::claims::inputs::SingleRange]
+    Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 53:0-56:1
+    Visibility: public -/
+structure formal.claims.inputs.SingleRange (D : Type _) (E : Type _) where
+  proof : formal.attacker.RangeProof D E
+
+/-- [commonware_verification_merkle::formal::claims::inputs::RangeBinding]
+    Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 60:0-67:1
+    Visibility: public -/
+structure formal.claims.inputs.RangeBinding (D : Type _) (E : Type _) where
+  location : Std.U64
+  a : formal.attacker.RangeProof D E
+  b : formal.attacker.RangeProof D E
+
+/-- [commonware_verification_merkle::formal::claims::inputs::MultiBinding]
+    Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 72:0-83:1
+    Visibility: public -/
+structure formal.claims.inputs.MultiBinding (D : Type _) (E : Type _) where
+  location : Std.U64
+  a : formal.attacker.MultiProof D E
+  index_a : Std.Usize
+  b : formal.attacker.MultiProof D E
+  index_b : Std.Usize
+
+/-- [commonware_verification_merkle::formal::claims::inputs::MultiCompleteness]
+    Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 89:0-98:1
+    Visibility: public -/
+structure formal.claims.inputs.MultiCompleteness (E : Type _) where
+  inactive : Std.Usize
+  elements : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  locations : alloc.vec.Vec Std.U64
+  chosen : alloc.vec.Vec E
+
+/-- [commonware_verification_merkle::formal::claims::terms::Collision]
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 23:0-35:1 -/
 @[discriminant isize]
-inductive element.Error where
-| Outside : element.Error
-| MissingDigests : element.Error
-| ExtraDigests : element.Error
-| InvalidSize : element.Error
-| InvalidProof : element.Error
-| MissingElements : element.Error
+inductive formal.claims.terms.Collision (D : Type _) where
+| Leaf : Std.U64 → formal.claims.terms.Collision D
+| Node : Std.U64 → D → D → D → D → formal.claims.terms.Collision D
+| Fold : D → D → D → D → formal.claims.terms.Collision D
+| Commit :
+  Std.U64 →
+  Std.Usize →
+  D →
+  Std.U64 →
+  Std.Usize →
+  D →
+  formal.claims.terms.Collision D
 
 /-- [commonware_verification_merkle::element::Layout]
     Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 72:0-85:1 -/
@@ -64,33 +188,28 @@ structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
   backward : Self → RustM Bool
   peaks : Self → Std.U64 → RustM (Option (alloc.vec.Vec element.Peak))
 
-/-- [commonware_verification_merkle::formal::harness::extract::walk::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 126:73-128:9 -/
-def formal.harness.extract.walk.closure_1 (N : Type _) (Clause0_Digest :
+/-- [commonware_verification_merkle::element::Error]
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 89:0-102:1 -/
+@[discriminant isize]
+inductive element.Error where
+| Outside : element.Error
+| MissingDigests : element.Error
+| ExtraDigests : element.Error
+| InvalidSize : element.Error
+| InvalidProof : element.Error
+| MissingElements : element.Error
+
+/-- [commonware_verification_merkle::formal::environment::extract::walk::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 128:73-130:9 -/
+def formal.environment.extract.walk.closure_1 (N : Type _) (Clause0_Digest :
   Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
-/-- [commonware_verification_merkle::formal::claims::terms::Collision]
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 506:4-518:5 -/
-@[discriminant isize]
-inductive formal.claims.terms.Collision (D : Type _) where
-| Leaf : Std.U64 → formal.claims.terms.Collision D
-| Node : Std.U64 → D → D → D → D → formal.claims.terms.Collision D
-| Fold : D → D → D → D → formal.claims.terms.Collision D
-| Commit :
-  Std.U64 →
-  Std.Usize →
-  D →
-  Std.U64 →
-  Std.Usize →
-  D →
-  formal.claims.terms.Collision D
-
-/-- [commonware_verification_merkle::formal::harness::extract::walk::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 99:73-101:9 -/
-def formal.harness.extract.walk.closure (N : Type _) (Clause0_Digest : Type _)
-  :=
+/-- [commonware_verification_merkle::formal::environment::extract::walk::{closure}]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 101:73-103:9 -/
+def formal.environment.extract.walk.closure (N : Type _) (Clause0_Digest :
+  Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
@@ -120,21 +239,21 @@ structure range.RangeLayout where
   folded : Std.Usize
   listed_after : Std.Usize
 
-/-- [commonware_verification_merkle::formal::harness::Ranged]
-    Source: 'src/../../../storage/src/merkle/formal/harness.rs', lines 21:0-24:1 -/
-structure formal.harness.Ranged (N : Type _) where
+/-- [commonware_verification_merkle::formal::environment::harness::Ranged]
+    Source: 'src/../../../storage/src/merkle/formal/environment/harness.rs', lines 17:0-20:1 -/
+structure formal.environment.harness.Ranged (N : Type _) where
   nodes : N
 
-/-- [commonware_verification_merkle::formal::harness::extract::walk_range::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 540:73-542:9 -/
-def formal.harness.extract.walk_range.closure_1 (N : Type _) (E : Type _)
+/-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 542:73-544:9 -/
+def formal.environment.extract.walk_range.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
-/-- [commonware_verification_merkle::formal::harness::extract::walk_range::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 493:73-495:9 -/
-def formal.harness.extract.walk_range.closure (N : Type _) (E : Type _)
+/-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure}]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 495:73-497:9 -/
+def formal.environment.extract.walk_range.closure (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
@@ -147,19 +266,75 @@ structure multi.Multi (E : Type _) (D : Type _) where
   positions : Slice Std.U64
   digests : Slice D
 
-/-- [commonware_verification_merkle::formal::harness::extract::walk_multi::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 925:73-927:9 -/
-def formal.harness.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
+/-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure#1}]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 927:73-929:9 -/
+def formal.environment.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
-/-- [commonware_verification_merkle::formal::harness::extract::walk_multi::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/harness/extract.rs', lines 891:73-893:9 -/
-def formal.harness.extract.walk_multi.closure (N : Type _) (E : Type _)
+/-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure}]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 893:73-895:9 -/
+def formal.environment.extract.walk_multi.closure (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::inputs::Parts]
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 15:0-24:1
+    Visibility: public -/
+structure qmdb_formal.claims.inputs.Parts where
+  append : Bool
+  value : alloc.vec.Vec Std.U8
+  present : Bool
+  floor : alloc.vec.Vec Std.U8
+
+/-- [commonware_verification_merkle::qmdb_formal::attacker::OperationProof]
+    Source: 'src/../../../storage/src/qmdb/formal/attacker.rs', lines 11:0-16:1
+    Visibility: public -/
+structure qmdb_formal.attacker.OperationProof (D : Type _) where
+  parts : qmdb_formal.claims.inputs.Parts
+  proof : formal.attacker.Proof D
+
+/-- [commonware_verification_merkle::qmdb_formal::attacker::CommitProof]
+    Source: 'src/../../../storage/src/qmdb/formal/attacker.rs', lines 20:0-31:1
+    Visibility: public -/
+structure qmdb_formal.attacker.CommitProof (D : Type _) where
+  location : Std.U64
+  metadata : alloc.vec.Vec Std.U8
+  present : Bool
+  floor : alloc.vec.Vec Std.U8
+  proof : formal.attacker.Proof D
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::inputs::VariableInjective]
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 28:0-33:1
+    Visibility: public -/
+structure qmdb_formal.claims.inputs.VariableInjective where
+  a : qmdb_formal.claims.inputs.Parts
+  b : qmdb_formal.claims.inputs.Parts
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::inputs::FixedInjective]
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 37:0-44:1
+    Visibility: public -/
+structure qmdb_formal.claims.inputs.FixedInjective where
+  value_size : Std.Usize
+  a : qmdb_formal.claims.inputs.Parts
+  b : qmdb_formal.claims.inputs.Parts
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::inputs::ValueBinding]
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 48:0-55:1
+    Visibility: public -/
+structure qmdb_formal.claims.inputs.ValueBinding (D : Type _) where
+  location : Std.U64
+  a : qmdb_formal.attacker.OperationProof D
+  b : qmdb_formal.attacker.OperationProof D
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::inputs::CommitBinding]
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 59:0-64:1
+    Visibility: public -/
+structure qmdb_formal.claims.inputs.CommitBinding (D : Type _) where
+  a : qmdb_formal.attacker.CommitProof D
+  b : qmdb_formal.attacker.CommitProof D
 
 /-- Trait declaration: [commonware_verification_merkle::frame::Sink]
     Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 36:0-42:1 -/
@@ -173,14 +348,14 @@ structure frame.Part (Self : Type _) (S : Type _) where
   SinkInst : frame.Sink S
   write_to : Self → S → RustM S
 
-/-- [commonware_verification_merkle::qmdb_formal::harness::Raw]
-    Source: 'src/../../../storage/src/qmdb/formal/harness.rs', lines 29:0-29:47 -/
+/-- [commonware_verification_merkle::qmdb_formal::environment::harness::Raw]
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 29:0-29:47 -/
 @[reducible]
-def qmdb_formal.harness.Raw := Slice Std.U8
+def qmdb_formal.environment.harness.Raw := Slice Std.U8
 
-/-- [commonware_verification_merkle::qmdb_formal::harness::Bytes]
-    Source: 'src/../../../storage/src/qmdb/formal/harness.rs', lines 9:0-12:1 -/
-structure qmdb_formal.harness.Bytes where
+/-- [commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink]
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 9:0-12:1 -/
+structure qmdb_formal.environment.harness.ByteSink where
   bytes : alloc.vec.Vec Std.U8
 
 end commonware_verification_merkle

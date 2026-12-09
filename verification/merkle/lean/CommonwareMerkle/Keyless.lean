@@ -17,20 +17,26 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.qmdb_formal
-open claims.terms harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.harness
 
-open formal formal.harness.extract
+open formal formal.environment.extract
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
 
-theorem value_binding_true (law : Lawful H A nodes) (location : Std.U64) (aa : Bool)
-    (va : Slice Std.U8) (pa : Bool) (fa : Slice Std.U8) (na : Std.U64) (ia : Std.Usize)
-    (da : Slice D) (ab : Bool) (vb : Slice Std.U8) (pb : Bool) (fb : Slice Std.U8)
-    (nb : Std.U64) (ib : Std.Usize) (db : Slice D) :
-    claims.value_binding H A nodes location aa va pa fa na ia da ab vb pb fb nb ib db ⦃ r =>
+theorem value_binding_true (law : Lawful H A nodes) (input : claims.inputs.ValueBinding D) :
+    claims.value_binding H A nodes input ⦃ r =>
       r = true ⦄ := by
+  obtain ⟨location, ⟨⟨aa, vaV, pa, faV⟩, ⟨na, ia, daV⟩⟩, ⟨⟨ab, vbV, pb, fbV⟩, ⟨nb, ib, dbV⟩⟩⟩ := input
   unfold claims.value_binding
+  dsimp only
+  generalize alloc.vec.Vec.deref vaV = va
+  generalize alloc.vec.Vec.deref faV = fa
+  generalize alloc.vec.Vec.deref daV = da
+  generalize alloc.vec.Vec.deref vbV = vb
+  generalize alloc.vec.Vec.deref fbV = fb
+  generalize alloc.vec.Vec.deref dbV = db
   step*
   have h : encV aa pa va.val fa.val = encV ab pb vb.val fb.val := by
     have := congrArg Slice.val (b5_post.mp ‹b5 = true›)
@@ -39,13 +45,18 @@ theorem value_binding_true (law : Lawful H A nodes) (location : Std.U64) (aa : B
   · exact absurd (b2_post.mpr same) ‹¬b2 = true›
   · exact r_post.mpr conflict
 
-theorem commit_binding_true (law : Lawful H A nodes) (la : Std.U64) (ma : Slice Std.U8)
-    (pa : Bool) (fa : Slice Std.U8) (na : Std.U64) (ia : Std.Usize) (da : Slice D)
-    (lb : Std.U64) (mb : Slice Std.U8) (pb : Bool) (fb : Slice Std.U8) (nb : Std.U64)
-    (ib : Std.Usize) (db : Slice D) :
-    claims.commit_binding H A nodes la ma pa fa na ia da lb mb pb fb nb ib db ⦃ r =>
+theorem commit_binding_true (law : Lawful H A nodes) (input : claims.inputs.CommitBinding D) :
+    claims.commit_binding H A nodes input ⦃ r =>
       r = true ⦄ := by
+  obtain ⟨⟨la, maV, pa, faV, ⟨na, ia, daV⟩⟩, ⟨lb, mbV, pb, fbV, ⟨nb, ib, dbV⟩⟩⟩ := input
   unfold claims.commit_binding
+  dsimp only
+  generalize alloc.vec.Vec.deref maV = ma
+  generalize alloc.vec.Vec.deref faV = fa
+  generalize alloc.vec.Vec.deref daV = da
+  generalize alloc.vec.Vec.deref mbV = mb
+  generalize alloc.vec.Vec.deref fbV = fb
+  generalize alloc.vec.Vec.deref dbV = db
   by_cases sizes : na = nb ∧ ia = ib
   · obtain ⟨rfl, rfl⟩ := sizes
     step*

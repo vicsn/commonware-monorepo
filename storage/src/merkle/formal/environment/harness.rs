@@ -1,13 +1,8 @@
-//! Runs production's code for the claims in [`super::claims`]: an implementation of [`Nodes`]
-//! with production's single-element layout, and production's `reconstruct` on one peak. The
-//! claims hold for every implementation of [`Nodes`], so these need little review.
-//!
-//! [`extract`] holds the searches that find the collisions the claims report.
+//! Runs production's code for the claims in [`super::super::claims`]: an implementation of
+//! [`Nodes`] with production's single-element layout, and production's `reconstruct` on one
+//! peak. The claims hold for every implementation of [`Nodes`], so these need little review.
 
-#[path = "harness/extract.rs"]
-pub(crate) mod extract;
-
-use super::super::proof::{
+use super::super::super::proof::{
     element::{Error, Layout, Nodes, Peak, reconstruct},
     range::single_layout,
 };
@@ -15,7 +10,8 @@ use alloc::vec::Vec;
 
 /// `nodes` with the single-element layout that range verification reads: every operation but
 /// `layout` is `nodes`' own, and `layout` is production's [`single_layout`]. Production's
-/// `root_digest` over `Ranged` reads a one-element range proof as [`claims::single_range`]
+/// `root_digest` over `Ranged` reads a one-element range proof as
+/// [`super::super::claims::single_range`]
 /// relates, so every claim about `root_digest`, which holds for every [`Nodes`], holds for
 /// single-element verification by `range_root`.
 pub(crate) struct Ranged<'a, N> {

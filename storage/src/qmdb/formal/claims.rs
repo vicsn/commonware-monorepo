@@ -1,35 +1,43 @@
 //! The claims about keyless operations: their encoding, and what a proof of one binds. Every
 //! function here returns `true` on every input, for every `Nodes` whose operations return; Lean
-//! proves it for each function of this module, and fails if one is missing.
+//! proves it for each function of this module, and fails if one is missing. Each claim takes one
+//! input of [`inputs`], after the `Nodes` it runs on if it runs on one.
 
-use super::harness::{fixed, variable};
-use crate::merkle::{
-    formal::{
-        claims::terms::{is_collision, same},
-        harness::extract::{extract_commit, extract_root},
+#[path = "claims/inputs.rs"]
+pub(crate) mod inputs;
+#[path = "claims/terms.rs"]
+pub(crate) mod terms;
+
+use super::environment::harness::{fixed, variable};
+use crate::{
+    formal_hash::{bytes_eq, same},
+    merkle::{
+        formal::{
+            claims::terms::is_collision,
+            environment::extract::{extract_commit, extract_root},
+        },
+        proof::element::{Nodes, root_digest},
     },
-    proof::element::{Nodes, root_digest},
 };
-use terms::{bytes_eq, fits, prefix_conflict, same_operation};
+use terms::{fits, prefix_conflict, same_operation};
 
 /// **Different keyless operations have different variable encodings.** (Safety.) Two different
-/// keyless operations, given by the encodings of their parts, have different variable encodings,
-/// unless the metadata of two commits are encodings of which one is a proper prefix of the other: a
-/// value codec that is not prefix-free. Nothing is assumed about the codecs of values or floors.
-/// The database's root commits to these bytes, so two operations with one encoding would share
-/// every proof; `value_binding` relies on it. A frame that left out the tag or the metadata's
-/// presence would break it, as an append's value could then read as a commit.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn variable_injective(
-    append_a: bool,
-    value_a: &[u8],
-    present_a: bool,
-    floor_a: &[u8],
-    append_b: bool,
-    value_b: &[u8],
-    present_b: bool,
-    floor_b: &[u8],
-) -> bool {
+/// keyless operations `input.a` and `input.b`, given by the encodings of their parts, have
+/// different variable encodings, unless the metadata of two commits are encodings of which one is
+/// a proper prefix of the other: a value codec that is not prefix-free. Nothing is assumed about
+/// the codecs of values or floors. The database's root commits to these bytes, so two operations
+/// with one encoding would share every proof; `value_binding` relies on it. A frame that left out
+/// the tag or the metadata's presence would break it, as an append's value could then read as a
+/// commit.
+pub(crate) fn variable_injective(input: &inputs::VariableInjective) -> bool {
+    let append_a = input.a.append;
+    let value_a: &[u8] = &input.a.value;
+    let present_a = input.a.present;
+    let floor_a: &[u8] = &input.a.floor;
+    let append_b = input.b.append;
+    let value_b: &[u8] = &input.b.value;
+    let present_b = input.b.present;
+    let floor_b: &[u8] = &input.b.floor;
     if !fits(value_a, floor_a) || !fits(value_b, floor_b) {
         return true;
     }
@@ -47,23 +55,21 @@ pub(crate) fn variable_injective(
 }
 
 /// **Different keyless operations have different fixed encodings.** (Safety.) Two different keyless
-/// operations whose values have `value_size` bytes and whose floors have 8 bytes, as the fixed
-/// codecs write them, have different fixed encodings. A fixed-size database's root commits to these
-/// bytes, so two operations with one encoding would share every proof. A commit without metadata is
-/// padded with zeros, so a frame without a presence marker would give it the encoding of a commit
-/// with all-zero metadata.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn fixed_injective(
-    value_size: usize,
-    append_a: bool,
-    value_a: &[u8],
-    present_a: bool,
-    floor_a: &[u8],
-    append_b: bool,
-    value_b: &[u8],
-    present_b: bool,
-    floor_b: &[u8],
-) -> bool {
+/// operations `input.a` and `input.b` whose values have `input.value_size` bytes and whose floors
+/// have 8 bytes, as the fixed codecs write them, have different fixed encodings. A fixed-size
+/// database's root commits to these bytes, so two operations with one encoding would share every
+/// proof. A commit without metadata is padded with zeros, so a frame without a presence marker
+/// would give it the encoding of a commit with all-zero metadata.
+pub(crate) fn fixed_injective(input: &inputs::FixedInjective) -> bool {
+    let value_size = input.value_size;
+    let append_a = input.a.append;
+    let value_a: &[u8] = &input.a.value;
+    let present_a = input.a.present;
+    let floor_a: &[u8] = &input.a.floor;
+    let append_b = input.b.append;
+    let value_b: &[u8] = &input.b.value;
+    let present_b = input.b.present;
+    let floor_b: &[u8] = &input.b.floor;
     if !fits(value_a, floor_a)
         || !fits(value_b, floor_b)
         || value_a.len() != value_size
@@ -84,36 +90,33 @@ pub(crate) fn fixed_injective(
 }
 
 /// **A proof under a root fixes the operation at its location.** (Safety.) Two keyless operations
-/// at the same `location`, given by the encodings of their parts, whose single-operation proofs
-/// production's `root_digest` accepts with the same root, are the same operation: if a proof
-/// verifies `Append(v)` at a location, the operation there is `Append(v)`. Otherwise the proofs
-/// give a hash collision, or the metadata of two commits show that the value codec is not
-/// prefix-free. Both proofs are the adversary's, including the sizes they claim. It rules out a
-/// server substituting another operation at a location, or passing one variant off as the other,
-/// which `root_binding` alone does not: it binds bytes, and this claim needs `variable_injective`
-/// to bind the operation.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn value_binding<N: Nodes>(
-    nodes: &N,
-    location: u64,
-    append_a: bool,
-    value_a: &[u8],
-    present_a: bool,
-    floor_a: &[u8],
-    na: u64,
-    ia: usize,
-    da: &[N::Digest],
-    append_b: bool,
-    value_b: &[u8],
-    present_b: bool,
-    floor_b: &[u8],
-    nb: u64,
-    ib: usize,
-    db: &[N::Digest],
-) -> bool
+/// at the same `input.location`, given by the encodings of their parts, whose single-operation
+/// proofs `input.a` and `input.b` production's `root_digest` accepts with the same root, are the
+/// same operation: if a proof verifies `Append(v)` at a location, the operation there is
+/// `Append(v)`. Otherwise the proofs give a hash collision, or the metadata of two commits show
+/// that the value codec is not prefix-free. Both proofs are the adversary's, including the sizes
+/// they claim. It rules out a server substituting another operation at a location, or passing one
+/// variant off as the other, which `root_binding` alone does not: it binds bytes, and this claim
+/// needs `variable_injective` to bind the operation.
+pub(crate) fn value_binding<N: Nodes>(nodes: &N, input: &inputs::ValueBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
 {
+    let location = input.location;
+    let append_a = input.a.parts.append;
+    let value_a: &[u8] = &input.a.parts.value;
+    let present_a = input.a.parts.present;
+    let floor_a: &[u8] = &input.a.parts.floor;
+    let na = input.a.proof.leaves;
+    let ia = input.a.proof.inactive;
+    let da: &[N::Digest] = &input.a.proof.digests;
+    let append_b = input.b.parts.append;
+    let value_b: &[u8] = &input.b.parts.value;
+    let present_b = input.b.parts.present;
+    let floor_b: &[u8] = &input.b.parts.floor;
+    let nb = input.b.proof.leaves;
+    let ib = input.b.proof.inactive;
+    let db: &[N::Digest] = &input.b.proof.digests;
     // Parts this long and slices of `usize::MAX` digests cannot exist.
     if !fits(value_a, floor_a)
         || !fits(value_b, floor_b)
@@ -150,34 +153,32 @@ where
 }
 
 /// **Proofs of the last commit under a root agree on its metadata and floor.** (Safety.) Two
-/// single-operation proofs, each of a commit as the last operation (its location is one less than
-/// the leaf count the proof claims), that production's `root_digest` accepts with the same root,
-/// carry the same metadata and floor. Otherwise the proofs give a hash collision, or the metadata
-/// show that the value codec is not prefix-free. The proofs may claim different sizes, and so
-/// different locations. It rules out a server showing a client two different last commits, and so
-/// two inactivity floors or metadata, under one root. `root_binding` does not cover it, as the two
-/// locations differ: it needs the root's commitment to the size.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn commit_binding<N: Nodes>(
-    nodes: &N,
-    la: u64,
-    metadata_a: &[u8],
-    present_a: bool,
-    floor_a: &[u8],
-    na: u64,
-    ia: usize,
-    da: &[N::Digest],
-    lb: u64,
-    metadata_b: &[u8],
-    present_b: bool,
-    floor_b: &[u8],
-    nb: u64,
-    ib: usize,
-    db: &[N::Digest],
-) -> bool
+/// single-operation proofs `input.a` and `input.b`, each of a commit as the last operation (its
+/// location is one less than the leaf count the proof claims), that production's `root_digest`
+/// accepts with the same root, carry the same metadata and floor. Otherwise the proofs give a hash
+/// collision, or the metadata show that the value codec is not prefix-free. The proofs may claim
+/// different sizes, and so different locations. It rules out a server showing a client two
+/// different last commits, and so two inactivity floors or metadata, under one root.
+/// `root_binding` does not cover it, as the two locations differ: it needs the root's commitment
+/// to the size.
+pub(crate) fn commit_binding<N: Nodes>(nodes: &N, input: &inputs::CommitBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
 {
+    let la = input.a.location;
+    let metadata_a: &[u8] = &input.a.metadata;
+    let present_a = input.a.present;
+    let floor_a: &[u8] = &input.a.floor;
+    let na = input.a.proof.leaves;
+    let ia = input.a.proof.inactive;
+    let da: &[N::Digest] = &input.a.proof.digests;
+    let lb = input.b.location;
+    let metadata_b: &[u8] = &input.b.metadata;
+    let present_b = input.b.present;
+    let floor_b: &[u8] = &input.b.floor;
+    let nb = input.b.proof.leaves;
+    let ib = input.b.proof.inactive;
+    let db: &[N::Digest] = &input.b.proof.digests;
     if na == 0 || nb == 0 || la != na - 1 || lb != nb - 1 {
         return true;
     }
@@ -218,85 +219,5 @@ where
             }
         }
         _ => true,
-    }
-}
-
-/// The terms the claims are stated in: byte equality, prefixes and when two operations are the
-/// same. Lean checks every function of [`super`] as a claim, so these live in a module of their
-/// own.
-pub(crate) mod terms {
-    /// Whether an operation with these parts can be in memory. Longer parts cannot exist; excluding
-    /// them keeps the encoding's length representable.
-    pub(crate) const fn fits(value: &[u8], floor: &[u8]) -> bool {
-        value.len() <= usize::MAX / 4 && floor.len() <= usize::MAX / 4
-    }
-
-    /// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
-    pub(crate) const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
-        if a.len() != b.len() {
-            return false;
-        }
-        let mut i = 0;
-        while i < a.len() {
-            if a[i] != b[i] {
-                return false;
-            }
-            i += 1;
-        }
-        true
-    }
-
-    /// Whether `a` is a prefix of `b`.
-    pub(crate) const fn is_prefix(a: &[u8], b: &[u8]) -> bool {
-        if a.len() > b.len() {
-            return false;
-        }
-        let mut i = 0;
-        while i < a.len() {
-            if a[i] != b[i] {
-                return false;
-            }
-            i += 1;
-        }
-        true
-    }
-
-    /// Whether two operations, given as for [`variable`], are the same: the same variant and the
-    /// same parts. The parts a variant does not carry are ignored.
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) const fn same_operation(
-        append_a: bool,
-        value_a: &[u8],
-        present_a: bool,
-        floor_a: &[u8],
-        append_b: bool,
-        value_b: &[u8],
-        present_b: bool,
-        floor_b: &[u8],
-    ) -> bool {
-        if append_a || append_b {
-            return append_a && append_b && bytes_eq(value_a, value_b);
-        }
-        present_a == present_b
-            && (!present_a || bytes_eq(value_a, value_b))
-            && bytes_eq(floor_a, floor_b)
-    }
-
-    /// Whether two commits carry metadata encodings of which one is a proper prefix of the other: a
-    /// value codec that is not prefix-free.
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) const fn prefix_conflict(
-        append_a: bool,
-        value_a: &[u8],
-        present_a: bool,
-        append_b: bool,
-        value_b: &[u8],
-        present_b: bool,
-    ) -> bool {
-        !append_a
-            && !append_b
-            && present_a
-            && present_b
-            && (is_prefix(value_a, value_b) || is_prefix(value_b, value_a))
     }
 }

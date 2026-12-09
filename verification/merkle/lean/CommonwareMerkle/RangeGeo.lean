@@ -14,9 +14,10 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
-open harness.extract
+open environment.extract
 
 /-- The peak holds location `l`. -/
 def HoldsLoc (p : element.Peak) (l : Nat) : Prop :=

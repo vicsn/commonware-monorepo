@@ -6,7 +6,7 @@ public import CommonwareMerkle.RangeClaim
 
 Pure models of the binary searches, the ascending check and the witness lookup of
 `storage/src/merkle/proof/multi.rs`, the comparison of digests by bytes, and the search for the
-peak that holds a location in `formal/harness/extract.rs`. Checked; nothing here is trusted.
+peak that holds a location in `formal/environment/extract.rs`. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -16,9 +16,10 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
-open harness.extract
+open environment.extract
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}

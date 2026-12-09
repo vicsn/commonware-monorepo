@@ -20,79 +20,79 @@ open Aeneas Aeneas.Std Result CommonwareVerification
 namespace commonware_verification_merkle.formal.claims
 
 theorem completeness.holds : claim% completeness := by
-  intro N D H A nodes p height start elements index
+  intro N D H A nodes input
     children leaf node layout fold commit backward peaks as_ref
   exact ok_true (completeness_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ p height start elements index)
+      backward nodes, peaks nodes, as_ref⟩ input)
 
 theorem binding.holds : claim% binding := by
-  intro N D H A nodes p height start location a pa b pb
+  intro N D H A nodes input
     children leaf node layout fold commit backward peaks as_ref
   exact ok_true (binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ p height start location a pa b pb)
+      backward nodes, peaks nodes, as_ref⟩ input)
 
 theorem root_binding.holds : claim% root_binding := by
-  intro N D H A nodes location a na ia da b nb ib db
+  intro N D H A nodes input
     children leaf node layout fold commit backward peaks as_ref
   exact ok_true (root_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ location a na ia da b nb ib db)
+      backward nodes, peaks nodes, as_ref⟩ input)
 
 
 theorem range_binding.holds : claim% range_binding := by
-  intro N E D H AE A nodes location na ia sa ea da nb ib sb eb db
+  intro N E D H AE A nodes input
     children leaf node layout fold commit backward peaks ae as_ref
   exact ok_true (range_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ ae location na ia sa ea da nb ib sb eb db)
+      backward nodes, peaks nodes, as_ref⟩ ae input)
 
 theorem single_range.holds : claim% single_range := by
-  intro N E D H AE A nodes leaves inactive location elements digests
+  intro N E D H AE A nodes input
     children leaf node layout fold commit backward peaks ae as_ref
   exact ok_true (single_range_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ ae leaves inactive location elements digests)
+      backward nodes, peaks nodes, as_ref⟩ ae input)
 
 theorem multi_binding.holds : claim% multi_binding := by
-  intro N E D H AE A nodes location na ia ka la ea pa da nb ib kb lb eb pb db
+  intro N E D H AE A nodes input
     children leaf node layout fold commit backward peaks ae as_ref
   exact ok_true (multi_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ ae location na ia ka la ea pa da nb ib kb lb eb pb db)
+      backward nodes, peaks nodes, as_ref⟩ ae input)
 
 theorem multi_completeness.holds : claim% multi_completeness := by
-  intro N E D H AE A nodes inactive elements locations chosen
+  intro N E D H AE A nodes input
     children leaf node layout fold commit backward peaks ae as_ref
   exact ok_true (multi_completeness_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ ae inactive elements locations chosen)
+      backward nodes, peaks nodes, as_ref⟩ ae input)
 
 end commonware_verification_merkle.formal.claims
 
 namespace commonware_verification_merkle.qmdb_formal.claims
 
 theorem variable_injective.holds : claim% variable_injective := by
-  intro aa va pa fa ab vb pb fb
-  exact ok_true (variable_injective_true aa va pa fa ab vb pb fb)
+  intro input
+  exact ok_true (variable_injective_true input)
 
 theorem fixed_injective.holds : claim% fixed_injective := by
-  intro n aa va pa fa ab vb pb fb
-  exact ok_true (fixed_injective_true n aa va pa fa ab vb pb fb)
+  intro input
+  exact ok_true (fixed_injective_true input)
 
 theorem value_binding.holds : claim% value_binding := by
-  intro N D H A nodes location aa va pa fa na ia da ab vb pb fb nb ib db
+  intro N D H A nodes input
     children leaf node layout fold commit backward peaks as_ref
   exact ok_true (value_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ location aa va pa fa na ia da ab vb pb fb nb ib db)
+      backward nodes, peaks nodes, as_ref⟩ input)
 
 theorem commit_binding.holds : claim% commit_binding := by
-  intro N D H A nodes la ma pa fa na ia da lb mb pb fb nb ib db
+  intro N D H A nodes input
     children leaf node layout fold commit backward peaks as_ref
   exact ok_true (commit_binding_true
     ⟨children nodes, leaf nodes, node nodes, layout nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ la ma pa fa na ia da lb mb pb fb nb ib db)
+      backward nodes, peaks nodes, as_ref⟩ input)
 
 end commonware_verification_merkle.qmdb_formal.claims

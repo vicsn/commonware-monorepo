@@ -1,13 +1,27 @@
-//! The honest structure, which production computes in code that is not extracted: the digests
-//! and openings a structure whose leaf at each location holds a given element has, by the same
-//! geometry as production. The completeness claims in [`super::claims`] say production accepts
-//! them, so these definitions are part of what the claims mean and need review.
+//! The trusted shape of a peak, [`Peak`], and the honest structure, which production computes in
+//! code that is not extracted: the digests and openings a structure whose leaf at each location
+//! holds a given element has, by the same geometry as production. The completeness claims in
+//! [`super::super::claims`] say production accepts them, so these definitions are part of what
+//! the claims mean and need review.
 
-use super::super::proof::{
-    element::{Nodes, Peak},
+use super::super::super::proof::{
+    element::{self, Nodes},
     multi::split,
 };
 use alloc::vec::Vec;
+
+/// The shape of a peak that a claim trusts: the subtree at `position` with `2^height` leaves,
+/// the first at location `start`. Nothing checks that a structure has such a peak; the claims
+/// stated over one say what holds if it does.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub struct Peak {
+    /// The position of the peak.
+    pub position: u64,
+    /// The height of the peak.
+    pub height: u32,
+    /// The location of the peak's first leaf.
+    pub start: u64,
+}
 
 /// The digest of the honest subtree at `position` with `2^height` leaves, whose elements are
 /// `elements[first..first + 2^height]`.
@@ -127,7 +141,7 @@ pub(crate) fn sort_nodes<D: Copy>(
 /// [`nodes_of`] gives them, and to `list` the digests of the peaks.
 pub(crate) fn peak_nodes<N: Nodes>(
     nodes: &N,
-    peaks: &[Peak],
+    peaks: &[element::Peak],
     k: usize,
     elements: &[Vec<u8>],
     positions: &mut Vec<u64>,

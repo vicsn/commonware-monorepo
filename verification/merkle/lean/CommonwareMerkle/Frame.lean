@@ -4,7 +4,7 @@ public import CommonwareMerkle.Gen.Funs
 
 /-! # The encoding of keyless operations
 
-Specs of `storage/src/qmdb/operation/frame.rs` and `storage/src/qmdb/formal/harness.rs`, and
+Specs of `storage/src/qmdb/operation/frame.rs` and `storage/src/qmdb/formal/environment/harness.rs`, and
 proofs of the claims in `storage/src/qmdb/formal/claims.rs`. Checked; nothing here is trusted.
 -/
 
@@ -15,7 +15,8 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.qmdb_formal
-open claims.terms harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.harness
 
 /-! ## The encodings as lists -/
 
@@ -48,17 +49,17 @@ def encF (append present : Bool) (n : Nat) (v f : List Std.U8) : List Std.U8 :=
 termination_by part.length - i.val
 decreasing_by scalar_decr_tac
 
-@[step] theorem put_u8.spec (s : Bytes) (b : Std.U8) (room : s.bytes.length < Usize.max) :
-    Bytes.Insts.Commonware_verification_merkleFrameSink.put_u8 s b ⦃ r =>
+@[step] theorem put_u8.spec (s : ByteSink) (b : Std.U8) (room : s.bytes.length < Usize.max) :
+    ByteSink.Insts.Commonware_verification_merkleFrameSink.put_u8 s b ⦃ r =>
       r.bytes.val = s.bytes.val ++ [b] ⦄ := by
-  unfold Bytes.Insts.Commonware_verification_merkleFrameSink.put_u8
+  unfold ByteSink.Insts.Commonware_verification_merkleFrameSink.put_u8
   step*
 
-@[step] theorem put_zeros_loop.spec (s : Bytes) (count i : Std.Usize) (le : i.val ≤ count.val)
+@[step] theorem put_zeros_loop.spec (s : ByteSink) (count i : Std.Usize) (le : i.val ≤ count.val)
     (room : s.bytes.length + (count.val - i.val) < Usize.max) :
-    Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop s count i ⦃ r =>
+    ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop s count i ⦃ r =>
       r.bytes.val = s.bytes.val ++ List.replicate (count.val - i.val) 0#u8 ⦄ := by
-  unfold Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
+  unfold ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
   step*
   · simp_all; scalar_tac
   · have : count.val - i.val = (count.val - (i.val + 1)) + 1 := by scalar_tac
@@ -69,18 +70,18 @@ decreasing_by scalar_decr_tac
 termination_by count.val - i.val
 decreasing_by scalar_decr_tac
 
-@[step] theorem put_zeros.spec (s : Bytes) (count : Std.Usize)
+@[step] theorem put_zeros.spec (s : ByteSink) (count : Std.Usize)
     (room : s.bytes.length + count.val < Usize.max) :
-    Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros s count ⦃ r =>
+    ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros s count ⦃ r =>
       r.bytes.val = s.bytes.val ++ List.replicate count.val 0#u8 ⦄ := by
-  unfold Bytes.Insts.Commonware_verification_merkleFrameSink.put_zeros
+  unfold ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros
   simpa using put_zeros_loop.spec s count 0#usize (by simp) (by simpa using room)
 
-@[step] theorem write_to.spec (part : Raw) (s : Bytes)
+@[step] theorem write_to.spec (part : Raw) (s : ByteSink)
     (room : s.bytes.length + Slice.length part < Usize.max) :
-    Raw.Insts.Commonware_verification_merkleFramePartBytes.write_to part s ⦃ r =>
+    Raw.Insts.Commonware_verification_merkleFramePartByteSink.write_to part s ⦃ r =>
       r.bytes.val = s.bytes.val ++ part.val ⦄ := by
-  unfold Raw.Insts.Commonware_verification_merkleFramePartBytes.write_to push_all
+  unfold Raw.Insts.Commonware_verification_merkleFramePartByteSink.write_to push_all
   step*
   simp_all
 
@@ -238,10 +239,15 @@ the other. -/
 
 /-! ## The claims -/
 
-theorem variable_injective_true (aa : Bool) (va : Slice Std.U8) (pa : Bool) (fa : Slice Std.U8)
-    (ab : Bool) (vb : Slice Std.U8) (pb : Bool) (fb : Slice Std.U8) :
-    claims.variable_injective aa va pa fa ab vb pb fb ⦃ r => r = true ⦄ := by
+theorem variable_injective_true (input : claims.inputs.VariableInjective) :
+    claims.variable_injective input ⦃ r => r = true ⦄ := by
+  obtain ⟨⟨aa, vaV, pa, faV⟩, ⟨ab, vbV, pb, fbV⟩⟩ := input
   unfold claims.variable_injective
+  dsimp only
+  generalize alloc.vec.Vec.deref vaV = va
+  generalize alloc.vec.Vec.deref faV = fa
+  generalize alloc.vec.Vec.deref vbV = vb
+  generalize alloc.vec.Vec.deref fbV = fb
   step*
   all_goals
     have h : encV aa pa va.val fa.val = encV ab pb vb.val fb.val := by
@@ -250,10 +256,15 @@ theorem variable_injective_true (aa : Bool) (va : Slice Std.U8) (pa : Bool) (fa 
     rcases encV_inj aa pa ab pb _ _ _ _ h with same | ⟨ha, hb, hpa, hpb, pre⟩
   all_goals simp_all
 
-theorem fixed_injective_true (n : Std.Usize) (aa : Bool) (va : Slice Std.U8) (pa : Bool)
-    (fa : Slice Std.U8) (ab : Bool) (vb : Slice Std.U8) (pb : Bool) (fb : Slice Std.U8) :
-    claims.fixed_injective n aa va pa fa ab vb pb fb ⦃ r => r = true ⦄ := by
+theorem fixed_injective_true (input : claims.inputs.FixedInjective) :
+    claims.fixed_injective input ⦃ r => r = true ⦄ := by
+  obtain ⟨n, ⟨aa, vaV, pa, faV⟩, ⟨ab, vbV, pb, fbV⟩⟩ := input
   unfold claims.fixed_injective
+  dsimp only
+  generalize alloc.vec.Vec.deref vaV = va
+  generalize alloc.vec.Vec.deref faV = fa
+  generalize alloc.vec.Vec.deref vbV = vb
+  generalize alloc.vec.Vec.deref fbV = fb
   step*
   by_cases hb4 : b4 = true
   · exfalso

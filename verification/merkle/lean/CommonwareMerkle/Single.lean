@@ -17,7 +17,8 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -476,12 +477,14 @@ variable (law : Lawful H A nodes) {AE : core.convert.AsRef E (Slice Std.U8)}
   (ae : ∀ e, ∃ s, AE.as_ref e = ok s)
 
 include law ae in
-theorem single_range_true (leaves : Std.U64) (inactive : Std.Usize) (location : Std.U64)
-    (elements : Slice E) (digests : Slice D) :
-    claims.single_range H AE A nodes leaves inactive location elements digests ⦃ r =>
+theorem single_range_true (input : claims.inputs.SingleRange D E) :
+    claims.single_range H AE A nodes input ⦃ r =>
       r = true ⦄ := by
+  obtain ⟨⟨location, elementsV, ⟨leaves, inactive, digestsV⟩⟩⟩ := input
   unfold claims.single_range
   dsimp only
+  generalize alloc.vec.Vec.deref elementsV = elements
+  generalize alloc.vec.Vec.deref digestsV = digests
   split
   · simp
   split

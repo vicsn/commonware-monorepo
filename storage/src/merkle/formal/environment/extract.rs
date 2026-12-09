@@ -1,9 +1,10 @@
-//! Searches for the collisions that the claims in [`super::claims`] report.
+//! Searches for the collisions that the claims in [`super::super::claims`] report.
 //!
 //! [`extract`] walks two openings of one peak, [`extract_root`] two single-element proofs,
-//! [`extract_range`] two range proofs and [`extract_multi`] two multi-proofs, and each returns where their computations first agree on different inputs. No review is
-//! needed: a claim returns `true` only if `is_collision` accepts what they return, and Lean
-//! proves that the claims return `true`.
+//! [`extract_range`] two range proofs and [`extract_multi`] two multi-proofs, and each returns
+//! where their computations first agree on different inputs. No review is needed: a claim returns
+//! `true` only if `is_collision` accepts what they return, and Lean proves that the claims return
+//! `true`.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
 #![allow(
@@ -19,8 +20,9 @@ use super::super::{
         multi::{Multi, child, digests_equal, multi_list, split, witness},
         range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
     },
-    claims::terms::{Collision, bytes_eq, same},
+    claims::terms::Collision,
 };
+use crate::formal_hash::{bytes_eq, same};
 use alloc::vec::Vec;
 
 /// One step of [`walk`]: the digests both openings give for a subtree, the indices of their

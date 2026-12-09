@@ -15,7 +15,8 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
 /-- The list is strictly ascending. -/
 def Sorted (l : List Std.U64) : Prop :=

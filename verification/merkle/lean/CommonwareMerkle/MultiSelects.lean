@@ -4,7 +4,7 @@ public import CommonwareMerkle.MultiRebuild
 
 /-! # `selects`
 
-The extracted `selects` in `storage/src/merkle/formal/claims.rs` checks that the chosen elements are the
+The extracted `selects` in `storage/src/merkle/formal/claims/terms.rs` checks that the chosen elements are the
 elements of the structure at the selected locations. Checked; nothing here is trusted.
 -/
 
@@ -15,7 +15,8 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
 variable {N D E : Type _}
 

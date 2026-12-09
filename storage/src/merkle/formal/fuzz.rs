@@ -1,6 +1,14 @@
-//! Runs the claims of [`super`] on production's structures, for the `proofs_malleability`
-//! fuzz target. This glue is not extracted or proved.
+//! Runs the claims of `super` on production's structures, for the `proofs_malleability` fuzz
+//! target. `Claim` and `check` run any claim on production's nodes; the builders turn
+//! production's proofs and honest structures into the claims' inputs; `check_range_verifier` and
+//! `check_multi_verifier` compare production's verifiers with the reconstructions the claims are
+//! about. This glue is not extracted or proved.
 
+use super::{
+    attacker,
+    claims::{self, inputs},
+    environment::model,
+};
 use crate::merkle::{
     Family, Location, Position,
     hasher::Hasher,
@@ -8,243 +16,303 @@ use crate::merkle::{
         FamilyNodes, Proof,
         element::Nodes,
         multi::{Multi, multi_root},
-        range::range_root,
+        range::{range_root, valid_peaks},
     },
 };
 use alloc::vec::Vec;
+use commonware_cryptography::Digest;
 
-/// Run the formally verified claims about range verification, a single element included, on the
-/// structure of family `F` whose leaf at each location `i` holds `elements[i]` and whose root
-/// under `hasher` and the proofs' inactive peaks is `root`, and compare production's
-/// `verify_range_inclusion` with the `range_root` that Lean proves the claims about.
-///
-/// `honest` is the structure's proof of the `count` elements from location `start`, and
-/// `other_elements` from `other_start` with `other` is the adversary's proof. Checks that:
-///
-/// - production accepts `honest`, and accepts each proof exactly when `range_root` gives `root`
-///   for it, compared by bytes;
-/// - `super::claims::range_binding` holds at every location both ranges hold;
-/// - `super::claims::single_range` and `super::claims::root_binding` (of the proof with itself,
-///   for its location) hold for each proof of one element;
-/// - when `honest` proves one element, `super::claims::completeness` holds for it on the peak
-///   that `F::peaks` says holds it, and when `other` proves one element at the same location,
-///   `super::claims::root_binding` and `super::claims::binding` (on that peak) hold for the two
-///   proofs.
-///
-/// Lean proves every claim true. Returns whether production accepts `other`, or `None` if a
-/// check fails: with SHA-256, a failed binding claim would show a hash collision, and a failed
-/// comparison a divergence between the proved reconstruction and the rest of the verifier.
+/// A claim of `super::claims` with its input, for elements of bytes and digests `D`.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub enum Claim<D> {
+    /// `claims::completeness`.
+    Completeness(inputs::Completeness),
+    /// `claims::binding`.
+    Binding(inputs::Binding<D>),
+    /// `claims::root_binding`.
+    RootBinding(inputs::RootBinding<D>),
+    /// `claims::single_range`.
+    SingleRange(inputs::SingleRange<D, Vec<u8>>),
+    /// `claims::range_binding`.
+    RangeBinding(inputs::RangeBinding<D, Vec<u8>>),
+    /// `claims::multi_binding`.
+    MultiBinding(inputs::MultiBinding<D, Vec<u8>>),
+    /// `claims::multi_completeness`.
+    MultiCompleteness(inputs::MultiCompleteness<Vec<u8>>),
+}
+
+/// Whether `claim` holds on production's nodes of family `F` under `hasher`. Lean proves every
+/// claim true: with SHA-256, a binding claim that fails would show a hash collision, and a
+/// completeness claim that fails would mean the extracted code is not the code that runs.
+pub fn check<F: Family, H: Hasher<F>>(hasher: &H, claim: &Claim<H::Digest>) -> bool {
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    match claim {
+        Claim::Completeness(input) => claims::completeness(&nodes, input),
+        Claim::Binding(input) => claims::binding(&nodes, input),
+        Claim::RootBinding(input) => claims::root_binding(&nodes, input),
+        Claim::SingleRange(input) => claims::single_range(&nodes, input),
+        Claim::RangeBinding(input) => claims::range_binding(&nodes, input),
+        Claim::MultiBinding(input) => claims::multi_binding(&nodes, input),
+        Claim::MultiCompleteness(input) => claims::multi_completeness(&nodes, input),
+    }
+}
+
+impl<F: Family, D: Digest> From<&Proof<F, D>> for attacker::Proof<D> {
+    fn from(proof: &Proof<F, D>) -> Self {
+        Self {
+            leaves: *proof.leaves,
+            inactive: proof.inactive_peaks,
+            digests: proof.digests.clone(),
+        }
+    }
+}
+
+/// `proof` of `elements` from location `start`, as the claims take a range proof.
+pub fn range_proof<F: Family, D: Digest>(
+    proof: &Proof<F, D>,
+    start: u64,
+    elements: &[Vec<u8>],
+) -> attacker::RangeProof<D, Vec<u8>> {
+    attacker::RangeProof {
+        start,
+        elements: elements.to_vec(),
+        proof: proof.into(),
+    }
+}
+
+/// `proof` of `element`, as the claims take a single-element proof.
+pub fn opening<F: Family, D: Digest>(proof: &Proof<F, D>, element: &[u8]) -> attacker::Opening<D> {
+    attacker::Opening {
+        element: element.to_vec(),
+        proof: proof.into(),
+    }
+}
+
+/// The digest positions that `super::super::multi_proof_positions` reads for `locations` in a
+/// proof of `leaves` leaves, or `None` if it rejects them.
+fn positions<F: Family>(leaves: Location<F>, locations: &[u64]) -> Option<Vec<u64>> {
+    let typed: Vec<Location<F>> = locations.iter().map(|l| Location::new(*l)).collect();
+    super::super::multi_proof_positions(leaves, &typed)
+        .ok()
+        .map(|positions| positions.iter().map(|p| **p).collect())
+}
+
+/// `proof` of `elements` at `locations`, as the claims take a multi-proof: its digests sit at the
+/// positions that `super::super::multi_proof_positions` gives for `locations`, or at none if it
+/// rejects them.
+pub fn multi_proof<F: Family, D: Digest>(
+    proof: &Proof<F, D>,
+    locations: &[u64],
+    elements: &[Vec<u8>],
+) -> attacker::MultiProof<D, Vec<u8>> {
+    attacker::MultiProof {
+        locations: locations.to_vec(),
+        elements: elements.to_vec(),
+        positions: positions(proof.leaves, locations).unwrap_or_default(),
+        proof: proof.into(),
+    }
+}
+
+/// The peak that `F::peaks` says holds `location` in a structure of `leaves` leaves.
 ///
 /// # Panics
 ///
-/// Panics if `count` is zero, if the range is not within `elements`, or if the peaks of `F` do
-/// not tile the leaves.
-#[allow(clippy::too_many_arguments)]
-pub fn check_range_claims<F: Family, H: Hasher<F>>(
-    hasher: &H,
-    elements: &[Vec<u8>],
-    root: &H::Digest,
-    start: u64,
-    count: u64,
-    honest: &Proof<F, H::Digest>,
-    other_start: u64,
-    other_elements: &[Vec<u8>],
-    other: &Proof<F, H::Digest>,
-) -> Option<bool> {
-    let leaves = elements.len() as u64;
-    assert!(
-        count > 0 && start < leaves && count <= leaves - start,
-        "{count} elements from {start} are not leaves of {leaves}"
-    );
-    let honest_elements = &elements[start as usize..(start + count) as usize];
-    let nodes = FamilyNodes::<F, H>::new(hasher);
-
-    // Production's verdict, which must be whether the proved reconstruction gives `root`.
-    let verdict = |proof: &Proof<F, H::Digest>, start: u64, elements: &[Vec<u8>]| {
-        let accepted = proof.verify_range_inclusion(hasher, Location::new(start), elements, root);
-        let mut unused = Vec::new();
-        let reconstructed = range_root(
-            &nodes,
-            *proof.leaves,
-            proof.inactive_peaks,
-            start,
-            elements.len() as u64,
-            elements,
-            &proof.digests,
-            false,
-            &mut unused,
-        );
-        (accepted == reconstructed.is_ok_and(|r| super::claims::terms::same(&r, root)))
-            .then_some(accepted)
-    };
-    if verdict(honest, start, honest_elements) != Some(true) {
-        return None;
-    }
-    let accepted = verdict(other, other_start, other_elements)?;
-
-    // Range binding at every location both ranges hold.
-    let other_end = other_start.saturating_add(other_elements.len() as u64);
-    for location in start.max(other_start)..(start + count).min(other_end) {
-        if !super::claims::range_binding(
-            &nodes,
-            location,
-            *honest.leaves,
-            honest.inactive_peaks,
-            start,
-            honest_elements,
-            &honest.digests,
-            *other.leaves,
-            other.inactive_peaks,
-            other_start,
-            other_elements,
-            &other.digests,
-        ) {
-            return None;
-        }
-    }
-
-    // The claims about single-element verification, for each proof of one element.
-    let single = |proof: &Proof<F, H::Digest>, location: u64, elements: &[Vec<u8>]| {
-        elements.len() != 1
-            || (super::claims::single_range(
-                &nodes,
-                *proof.leaves,
-                proof.inactive_peaks,
-                location,
-                elements,
-                &proof.digests,
-            ) && super::claims::root_binding(
-                &nodes,
-                location,
-                &elements[0],
-                *proof.leaves,
-                proof.inactive_peaks,
-                &proof.digests,
-                &elements[0],
-                *proof.leaves,
-                proof.inactive_peaks,
-                &proof.digests,
-            ))
-    };
-    if !single(honest, start, honest_elements) || !single(other, other_start, other_elements) {
-        return None;
-    }
-    if count != 1 {
-        return Some(accepted);
-    }
-    let location = start;
-    let stored = &elements[location as usize];
+/// Panics if `leaves` is not a valid leaf count, or if the peaks of `F` end before `location`.
+pub fn honest_peak<F: Family>(leaves: u64, location: u64) -> model::Peak {
     let size = Position::<F>::try_from(Location::<F>::new(leaves)).expect("invalid leaf count");
     let mut first = 0u64;
     for (position, height) in F::peaks(size) {
         let width = 1u64 << height;
         if location < first + width {
-            if !super::claims::completeness(
-                &nodes,
-                *position,
+            return model::Peak {
+                position: *position,
                 height,
-                first,
-                elements,
-                location - first,
-            ) {
-                return None;
-            }
-            if other_start != location || other_elements.len() != 1 {
-                return Some(accepted);
-            }
-            let element = &other_elements[0];
-            let mut path = Vec::new();
-            super::model::siblings(
-                &nodes,
-                *position,
-                height,
-                elements,
-                first,
-                location - first,
-                &mut path,
-            );
-            let holds = super::claims::root_binding(
-                &nodes,
-                location,
-                stored,
-                *honest.leaves,
-                honest.inactive_peaks,
-                &honest.digests,
-                element,
-                *other.leaves,
-                other.inactive_peaks,
-                &other.digests,
-            ) && super::claims::binding(
-                &nodes,
-                *position,
-                height,
-                first,
-                location,
-                stored,
-                &path,
-                element,
-                &other.digests,
-            );
-            return holds.then_some(accepted);
+                start: first,
+            };
         }
         first += width;
     }
     panic!("the peaks of {leaves} leaves end at {first}");
 }
 
-/// Run the formally verified multi-proof binding claim on two multi-proofs of the structure of
-/// family `F`: `honest` of `honest_elements` at `honest_locations`, and `other` of
-/// `other_elements` at `other_locations`, at `location`, which both must select. The digest
-/// positions are those [`super::super::multi_proof_positions`] gives each proof, or none if it
-/// rejects the locations. Returns `false` if the claim fails, which with SHA-256 would show a
-/// hash collision.
-#[allow(clippy::too_many_arguments)]
-pub fn check_multi_claims<F: Family, H: Hasher<F>>(
+/// The honest opening of the leaf at `location` of `peak`, in the structure of family `F` whose
+/// leaf at each location `i` holds `elements[i]`.
+pub fn honest_opening<F: Family, H: Hasher<F>>(
     hasher: &H,
+    elements: &[Vec<u8>],
+    peak: &model::Peak,
+    location: u64,
+) -> attacker::PeakOpening<H::Digest> {
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    let mut siblings = Vec::new();
+    model::siblings(
+        &nodes,
+        peak.position,
+        peak.height,
+        elements,
+        peak.start,
+        location - peak.start,
+        &mut siblings,
+    );
+    attacker::PeakOpening {
+        element: elements[location as usize].clone(),
+        siblings,
+    }
+}
+
+/// The claims about range verification, a single element included, on two range proofs of the
+/// structure of family `F` whose leaf at each location `i` holds `elements[i]`: `honest`, the
+/// structure's proof of the `count` elements from location `start`, and `other`, the adversary's
+/// proof of `other_elements` from `other_start`. They are:
+///
+/// - `claims::range_binding` at every location both ranges hold;
+/// - `claims::single_range` and `claims::root_binding` (of the proof with itself, at its
+///   location) for each proof of one element;
+/// - when `honest` proves one element, `claims::completeness` for it on the peak that
+///   `honest_peak` gives, and when `other` proves one element at the same location,
+///   `claims::root_binding` and `claims::binding` (on that peak, with the digests of `other`
+///   as its path) for the two proofs.
+///
+/// # Panics
+///
+/// Panics if `count` is zero, if the range is not within `elements`, or if the peaks of `F` do
+/// not tile the leaves.
+#[allow(clippy::too_many_arguments)]
+pub fn range_claims<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    elements: &[Vec<u8>],
+    start: u64,
+    count: u64,
+    honest: &Proof<F, H::Digest>,
+    other_start: u64,
+    other_elements: &[Vec<u8>],
+    other: &Proof<F, H::Digest>,
+) -> Vec<Claim<H::Digest>> {
+    let leaves = elements.len() as u64;
+    assert!(
+        count > 0 && start < leaves && count <= leaves - start,
+        "{count} elements from {start} are not leaves of {leaves}"
+    );
+    let honest_elements = &elements[start as usize..(start + count) as usize];
+    let mut claims = Vec::new();
+
+    // Range binding at every location both ranges hold.
+    let other_end = other_start.saturating_add(other_elements.len() as u64);
+    for location in start.max(other_start)..(start + count).min(other_end) {
+        claims.push(Claim::RangeBinding(inputs::RangeBinding {
+            location,
+            a: range_proof(honest, start, honest_elements),
+            b: range_proof(other, other_start, other_elements),
+        }));
+    }
+
+    // The claims about single-element verification, for each proof of one element.
+    for (proof, location, elements) in [
+        (honest, start, honest_elements),
+        (other, other_start, other_elements),
+    ] {
+        if elements.len() == 1 {
+            claims.push(Claim::SingleRange(inputs::SingleRange {
+                proof: range_proof(proof, location, elements),
+            }));
+            claims.push(Claim::RootBinding(inputs::RootBinding {
+                location,
+                a: opening(proof, &elements[0]),
+                b: opening(proof, &elements[0]),
+            }));
+        }
+    }
+    if count != 1 {
+        return claims;
+    }
+
+    // Completeness on the peak that holds the location, and binding against the other proof.
+    let location = start;
+    claims.push(Claim::Completeness(inputs::Completeness {
+        peak: honest_peak::<F>(leaves, location),
+        elements: elements.to_vec(),
+        index: location - honest_peak::<F>(leaves, location).start,
+    }));
+    if other_start != location || other_elements.len() != 1 {
+        return claims;
+    }
+    let stored = &elements[location as usize];
+    let element = &other_elements[0];
+    claims.push(Claim::RootBinding(inputs::RootBinding {
+        location,
+        a: opening(honest, stored),
+        b: opening(other, element),
+    }));
+    let peak = honest_peak::<F>(leaves, location);
+    claims.push(Claim::Binding(inputs::Binding {
+        a: honest_opening::<F, H>(hasher, elements, &peak, location),
+        peak,
+        location,
+        b: attacker::PeakOpening {
+            element: element.clone(),
+            siblings: other.digests.clone(),
+        },
+    }));
+    claims
+}
+
+/// Compare production's `verify_range_inclusion` with the `range_root` that Lean proves the
+/// claims about: it accepts `elements` from location `start` with `proof` under `root` exactly
+/// when `range_root` gives `root` for them, compared by bytes. Returns production's verdict, or
+/// `None` if the two disagree.
+pub fn check_range_verifier<F: Family, H: Hasher<F>>(
+    hasher: &H,
+    root: &H::Digest,
+    proof: &Proof<F, H::Digest>,
+    start: u64,
+    elements: &[Vec<u8>],
+) -> Option<bool> {
+    let nodes = FamilyNodes::<F, H>::new(hasher);
+    let accepted = proof.verify_range_inclusion(hasher, Location::new(start), elements, root);
+    let mut unused = Vec::new();
+    let reconstructed = range_root(
+        &nodes,
+        *proof.leaves,
+        proof.inactive_peaks,
+        start,
+        elements.len() as u64,
+        elements,
+        &proof.digests,
+        false,
+        &mut unused,
+    );
+    (accepted == reconstructed.is_ok_and(|r| crate::formal_hash::same(&r, root)))
+        .then_some(accepted)
+}
+
+/// The multi-proof binding claim on two multi-proofs of the structure of family `F`, at
+/// `location`: `honest` of `honest_elements` at `honest_locations`, and `other` of
+/// `other_elements` at `other_locations`, as `multi_proof` reads them, each at the first index
+/// that lists `location`. Returns `None` if a proof does not select `location`.
+#[allow(clippy::too_many_arguments)]
+pub fn multi_binding_claim<F: Family, D: Digest>(
     location: u64,
     honest_locations: &[u64],
     honest_elements: &[Vec<u8>],
-    honest: &Proof<F, H::Digest>,
+    honest: &Proof<F, D>,
     other_locations: &[u64],
     other_elements: &[Vec<u8>],
-    other: &Proof<F, H::Digest>,
-) -> bool {
-    let positions = |proof: &Proof<F, H::Digest>, locations: &[u64]| -> Vec<u64> {
-        let locations: Vec<Location<F>> = locations.iter().map(|l| Location::new(*l)).collect();
-        super::super::multi_proof_positions(proof.leaves, &locations)
-            .map(|positions| positions.iter().map(|p| **p).collect())
-            .unwrap_or_default()
-    };
-    let nodes = FamilyNodes::<F, H>::new(hasher);
+    other: &Proof<F, D>,
+) -> Option<Claim<D>> {
     let index = |locations: &[u64]| locations.iter().position(|l| *l == location);
-    let (Some(honest_index), Some(other_index)) = (index(honest_locations), index(other_locations))
-    else {
-        return true;
-    };
-    super::claims::multi_binding(
-        &nodes,
+    Some(Claim::MultiBinding(inputs::MultiBinding {
         location,
-        *honest.leaves,
-        honest.inactive_peaks,
-        honest_index,
-        honest_locations,
-        honest_elements,
-        &positions(honest, honest_locations),
-        &honest.digests,
-        *other.leaves,
-        other.inactive_peaks,
-        other_index,
-        other_locations,
-        other_elements,
-        &positions(other, other_locations),
-        &other.digests,
-    )
+        index_a: index(honest_locations)?,
+        a: multi_proof(honest, honest_locations, honest_elements),
+        index_b: index(other_locations)?,
+        b: multi_proof(other, other_locations, other_elements),
+    }))
 }
 
-/// Compare production's `verify_multi_inclusion` with the `multi_root` that Lean
-/// proves the claims about: it accepts `elements` at `locations` with `proof` under `root` exactly
-/// when `multi_root` gives `root` over the digest positions that
-/// [`super::super::multi_proof_positions`] reads for `locations`. `locations` and `elements` are
+/// Compare production's `verify_multi_inclusion` with the `multi_root` that Lean proves the
+/// claims about: it accepts `elements` at `locations` with `proof` under `root` exactly when
+/// `multi_root` gives `root` over the digest positions that
+/// `super::super::multi_proof_positions` reads for `locations`. `locations` and `elements` are
 /// the adversary's, so they may repeat, descend or differ in length; the proof's digests are not
 /// checked against the positions here. Returns `false` if the two disagree.
 pub fn check_multi_verifier<F: Family, H: Hasher<F>>(
@@ -254,16 +322,17 @@ pub fn check_multi_verifier<F: Family, H: Hasher<F>>(
     proof: &Proof<F, H::Digest>,
     root: &H::Digest,
 ) -> bool {
-    let typed: Vec<Location<F>> = locations.iter().map(|l| Location::new(*l)).collect();
-    let positions: Option<Vec<u64>> = super::super::multi_proof_positions(proof.leaves, &typed)
-        .ok()
-        .map(|positions| positions.iter().map(|p| **p).collect());
+    let positions = positions(proof.leaves, locations);
     let nodes = FamilyNodes::<F, H>::new(hasher);
     // Production reads the elements as a list of pairs, so it needs one for each location.
     if locations.len() != elements.len() || locations.is_empty() {
         return true;
     }
-    let pairs: Vec<(Location<F>, &Vec<u8>)> = typed.iter().copied().zip(elements).collect();
+    let pairs: Vec<(Location<F>, &Vec<u8>)> = locations
+        .iter()
+        .map(|l| Location::new(*l))
+        .zip(elements)
+        .collect();
     let accepted = proof.verify_multi_inclusion(hasher, &pairs, root);
     let expected = positions.is_some_and(|positions| {
         positions.len() == proof.digests.len()
@@ -283,10 +352,25 @@ pub fn check_multi_verifier<F: Family, H: Hasher<F>>(
     accepted == expected
 }
 
-/// Whether [`check_multi_completeness`] says something about the structure of family `F` whose
+/// The multi-proof completeness claim on the structure whose leaf at each location `i` holds
+/// `elements[i]`, with no inactive peaks, for `locations` and the elements there. The claim
+/// runs on no digest of the input, so it fits a `Claim` of any digest type.
+pub fn multi_completeness_claim<D>(elements: &[Vec<u8>], locations: &[u64]) -> Claim<D> {
+    Claim::MultiCompleteness(inputs::MultiCompleteness {
+        inactive: 0,
+        elements: elements.to_vec(),
+        locations: locations.to_vec(),
+        chosen: locations
+            .iter()
+            .filter_map(|l| elements.get(*l as usize).cloned())
+            .collect(),
+    })
+}
+
+/// Whether `claims::multi_completeness` says something about the structure of family `F` whose
 /// leaf at each location `i` holds `elements[i]`: its peaks tile the leaves and its nodes, sorted
-/// by position, have distinct positions. The claim returns `true` without a check
-/// otherwise, so the fuzzer asserts this to keep it from passing vacuously.
+/// by position, have distinct positions. The claim returns `true` without a check otherwise, so
+/// the fuzzer asserts this to keep it from passing vacuously.
 pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(
     hasher: &H,
     elements: &[Vec<u8>],
@@ -296,11 +380,11 @@ pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(
     let Some(peaks) = nodes.peaks(leaves) else {
         return false;
     };
-    if peaks.len() > 64 || !crate::merkle::proof::range::valid_peaks(&peaks, 0, 0, leaves) {
+    if peaks.len() > 64 || !valid_peaks(&peaks, 0, 0, leaves) {
         return false;
     }
     let (mut positions, mut digests, mut list) = (Vec::new(), Vec::new(), Vec::new());
-    super::model::peak_nodes(
+    model::peak_nodes(
         &nodes,
         &peaks,
         0,
@@ -310,61 +394,12 @@ pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(
         &mut list,
     );
     let (mut sorted_positions, mut sorted_digests) = (Vec::new(), Vec::new());
-    super::model::sort_nodes(
+    model::sort_nodes(
         &positions,
         &digests,
         0,
         &mut sorted_positions,
         &mut sorted_digests,
     );
-    !super::claims::terms::descends(&sorted_positions, 0)
-}
-
-/// Run the formally verified multi-proof completeness claim on the structure of family `F` whose
-/// leaf at each location `i` holds `elements[i]`, with no inactive peaks, for the strictly
-/// ascending `locations`: the proof that lists every node is accepted with the honest root.
-/// Returns `false` if the claim fails. Lean proves it true; a `false` would mean the
-/// extracted `multi.rs` is not the code that runs.
-pub fn check_multi_completeness<F: Family, H: Hasher<F>>(
-    hasher: &H,
-    elements: &[Vec<u8>],
-    locations: &[u64],
-) -> bool {
-    let chosen: Vec<&Vec<u8>> = locations
-        .iter()
-        .filter_map(|l| elements.get(*l as usize))
-        .collect();
-    let nodes = FamilyNodes::<F, H>::new(hasher);
-    super::claims::multi_completeness(&nodes, 0, elements, locations, &chosen)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{check_multi_completeness, multi_completeness_applies};
-    use crate::merkle::{Bagging::ForwardFold, Family, hasher::Standard, mmb, mmr};
-    use commonware_cryptography::Sha256;
-
-    fn check<F: Family>() {
-        let hasher = Standard::<Sha256>::new(ForwardFold);
-        for leaves in 1..70u8 {
-            let elements: Vec<Vec<u8>> = (0..leaves).map(|i| vec![i, i ^ 0x5a]).collect();
-            assert!(multi_completeness_applies::<F, _>(&hasher, &elements));
-            let n = u64::from(leaves);
-            for locations in [vec![0], vec![n - 1], vec![0, n - 1], (0..n).collect()] {
-                assert!(check_multi_completeness::<F, _>(
-                    &hasher, &elements, &locations
-                ));
-            }
-        }
-    }
-
-    #[test]
-    fn multi_completeness_applies_to_mmr() {
-        check::<mmr::Family>();
-    }
-
-    #[test]
-    fn multi_completeness_applies_to_mmb() {
-        check::<mmb::Family>();
-    }
+    !claims::terms::descends(&sorted_positions, 0)
 }

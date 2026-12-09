@@ -10,8 +10,8 @@ use commonware_storage::{
         Bagging::ForwardFold,
         Family as MerkleFamily, Location, Proof,
         formal::{
-            check_multi_claims, check_multi_completeness, check_multi_verifier, check_range_claims,
-            multi_completeness_applies,
+            check, check_multi_verifier, check_range_verifier, multi_binding_claim,
+            multi_completeness_applies, multi_completeness_claim, range_claims,
         },
         hasher::Standard,
         mem::Mem,
@@ -133,6 +133,70 @@ where
     }
 }
 
+/// Whether the formally verified multi-proof binding claim holds at `location` for the two
+/// multi-proofs, or `true` if one of them does not select it.
+#[allow(clippy::too_many_arguments)]
+fn multi_claim_holds<F: MerkleFamily>(
+    hasher: &Standard<Sha256>,
+    location: u64,
+    honest_locations: &[u64],
+    honest_elements: &[Vec<u8>],
+    honest: &Proof<F, Digest>,
+    other_locations: &[u64],
+    other_elements: &[Vec<u8>],
+    other: &Proof<F, Digest>,
+) -> bool {
+    multi_binding_claim(
+        location,
+        honest_locations,
+        honest_elements,
+        honest,
+        other_locations,
+        other_elements,
+        other,
+    )
+    .is_none_or(|claim| check::<F, _>(hasher, &claim))
+}
+
+/// Production's verdict on `other`, the adversary's proof of `other_elements` from
+/// `other_start`, against `root` of the structure whose leaf at each location `i` holds
+/// `elements[i]`, after checking that production accepts `honest`, the structure's proof of the
+/// `count` elements from `start`, that production agrees with the proved reconstruction on
+/// both proofs, and that every claim [`range_claims`] gives for the two holds. Returns `None`
+/// if a check fails: with SHA-256, a failed binding claim would show a hash collision, and a failed
+/// comparison a divergence between the proved reconstruction and the rest of the verifier.
+#[allow(clippy::too_many_arguments)]
+fn range_verdict<F: MerkleFamily>(
+    hasher: &Standard<Sha256>,
+    elements: &[Vec<u8>],
+    root: &Digest,
+    start: u64,
+    count: u64,
+    honest: &Proof<F, Digest>,
+    other_start: u64,
+    other_elements: &[Vec<u8>],
+    other: &Proof<F, Digest>,
+) -> Option<bool> {
+    let honest_elements = &elements[start as usize..(start + count) as usize];
+    if check_range_verifier::<F, _>(hasher, root, honest, start, honest_elements) != Some(true) {
+        return None;
+    }
+    let accepted = check_range_verifier::<F, _>(hasher, root, other, other_start, other_elements)?;
+    range_claims::<F, _>(
+        hasher,
+        elements,
+        start,
+        count,
+        honest,
+        other_start,
+        other_elements,
+        other,
+    )
+    .iter()
+    .all(|claim| check::<F, _>(hasher, claim))
+    .then_some(accepted)
+}
+
 fn supported_root_specs<F: MerkleFamily>(merkle: &Mem<F, Digest>) -> Vec<(Bagging, usize)> {
     let peak_count = F::peaks(merkle.size()).count();
     let mut specs = Vec::with_capacity(2 * (peak_count + 1));
@@ -195,10 +259,9 @@ fn fuzz_multi_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
     // the fuzzer checks that it applies to production's.
     let leaf_bytes: Vec<Vec<u8>> = digests.iter().map(|d| d.as_ref().to_vec()).collect();
     assert!(multi_completeness_applies::<F, _>(&hasher, &leaf_bytes));
-    assert!(check_multi_completeness::<F, _>(
+    assert!(check::<F, _>(
         &hasher,
-        &leaf_bytes,
-        &selected
+        &multi_completeness_claim(&leaf_bytes, &selected)
     ));
 
     // Completeness: the honest multi-proof is accepted, as the proved reconstruction reads it.
@@ -261,11 +324,11 @@ fn fuzz_multi_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
     for (index, location) in selected.iter().enumerate() {
         let mut changed = bytes.clone();
         changed[index][0] ^= 1;
-        assert!(check_multi_claims::<F, _>(
+        assert!(multi_claim_holds::<F>(
             &hasher, *location, &selected, &bytes, &proof, &selected, &changed, &proof,
         ));
         let single = prove(&[*location]);
-        assert!(check_multi_claims::<F, _>(
+        assert!(multi_claim_holds::<F>(
             &hasher,
             *location,
             &selected,
@@ -278,7 +341,7 @@ fn fuzz_multi_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
         for mutation in &input.mutations {
             let mut mutated = proof.clone();
             mutate_proof_bytes(&mut mutated, mutation, &256);
-            assert!(check_multi_claims::<F, _>(
+            assert!(multi_claim_holds::<F>(
                 &hasher, *location, &selected, &bytes, &proof, &selected, &changed, &mutated,
             ));
         }
@@ -288,7 +351,7 @@ fn fuzz_multi_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
 /// Range proofs of every single element and of the input's range, under every bagging and
 /// inactive-peak count the structure supports: production's verdict on the honest proof, the
 /// honest proof with an element changed, the proof with its inactive peaks changed and each mutated
-/// proof, and the formally verified claims about each, all through `check_range_claims`.
+/// proof, and the formally verified claims about each, all through `range_verdict`.
 fn fuzz_range_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
     if digests.is_empty() {
         return;
@@ -336,7 +399,7 @@ fn fuzz_range_proof<F: MerkleFamily>(input: &FuzzInput, digests: &[Digest]) {
 
             // Production's verdict on `other` for `other_elements` from `start`, after the claims.
             let check = |other_elements: &[Vec<u8>], other: &Proof<F, Digest>| {
-                check_range_claims::<F, _>(
+                range_verdict::<F>(
                     &hasher,
                     &elements,
                     &root,

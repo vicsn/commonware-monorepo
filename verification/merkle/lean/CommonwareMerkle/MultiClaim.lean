@@ -11,21 +11,30 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open claims.terms model harness
+open formal_hash (bytes_eq bytes_eq_loop same)
+open claims.terms environment.model environment.harness
 
-open harness.extract
+open environment.extract
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
 
 set_option maxHeartbeats 4000000 in
 theorem multi_binding_true (law : Lawful H A nodes) {AE : core.convert.AsRef E (Slice Std.U8)}
-    (ae : ∀ e, ∃ s, AE.as_ref e = ok s) (location na : Std.U64) (ia : Std.Usize)
-    (ka : Std.Usize) (la : Slice Std.U64) (ea : Slice E) (pa : Slice Std.U64) (da : Slice D) (nb : Std.U64)
-    (ib : Std.Usize) (kb : Std.Usize) (lb : Slice Std.U64) (eb : Slice E) (pb : Slice Std.U64) (db : Slice D) :
-    claims.multi_binding H AE A nodes location na ia ka la ea pa da nb ib kb lb eb pb db ⦃ r =>
+    (ae : ∀ e, ∃ s, AE.as_ref e = ok s) (input : claims.inputs.MultiBinding D E) :
+    claims.multi_binding H AE A nodes input ⦃ r =>
       r = true ⦄ := by
+  obtain ⟨location, ⟨laV, eaV, paV, ⟨na, ia, daV⟩⟩, ka, ⟨lbV, ebV, pbV, ⟨nb, ib, dbV⟩⟩, kb⟩ := input
   unfold claims.multi_binding
+  dsimp only
+  generalize alloc.vec.Vec.deref laV = la
+  generalize alloc.vec.Vec.deref eaV = ea
+  generalize alloc.vec.Vec.deref paV = pa
+  generalize alloc.vec.Vec.deref daV = da
+  generalize alloc.vec.Vec.deref lbV = lb
+  generalize alloc.vec.Vec.deref ebV = eb
+  generalize alloc.vec.Vec.deref pbV = pb
+  generalize alloc.vec.Vec.deref dbV = db
   step*
   -- The roots fold and commit the listed peaks.
   rw [‹o = some ra›] at o_post

@@ -14,18 +14,26 @@ are proved is in [`verification/README.md`](../README.md).
 
 The Merkle claims live in [`storage/src/merkle/formal`](../../storage/src/merkle/formal), the
 keyless claims in [`storage/src/qmdb/formal`](../../storage/src/qmdb/formal). Both are compiled
-only with the `fuzzing` feature.
+only with the `fuzzing` feature. Each follows the layout of
+[`verification/README.md`](../README.md#layout-of-a-formal-module).
 
 | File | Holds | Review |
 | --- | --- | --- |
-| [`merkle/formal/claims.rs`](../../storage/src/merkle/formal/claims.rs) | The Merkle claims, and in `terms` byte equality (`same`), strict order (`descends`), what a collision is (`Collision`, `is_collision`) and which leaves a claim selects (`fills`, `selects`). | All of it. |
-| [`merkle/formal/model.rs`](../../storage/src/merkle/formal/model.rs) | The honest structure, by the same geometry as production: the honest peak digest and opening (`subtree`, `siblings`), and the honest list of nodes (`nodes_of`, `peak_nodes`) ordered by position (`sort_nodes`). `completeness` and `multi_completeness` are stated over it. | All of it. |
-| [`merkle/formal/harness.rs`](../../storage/src/merkle/formal/harness.rs) | `Ranged`, a `Nodes` with production's `single_layout`, and `peak_digest`, which runs production's `reconstruct` on one peak. | Little. |
-| [`merkle/formal/harness/extract.rs`](../../storage/src/merkle/formal/harness/extract.rs) | The searches that find the collisions the claims report. | None: a claim returns `true` only if `is_collision` accepts what they find. |
-| [`merkle/formal/fuzz.rs`](../../storage/src/merkle/formal/fuzz.rs) | `check_range_claims`, `check_multi_claims`, `check_multi_verifier`, `check_multi_completeness` and `multi_completeness_applies`, which run the claims on production's structures. Not extracted. | As tests. |
-| [`qmdb/formal/claims.rs`](../../storage/src/qmdb/formal/claims.rs) | The keyless claims, and in `terms` when two operations are the same (`same_operation`) and when two commits show a value codec that is not prefix-free (`prefix_conflict`). | All of it. |
-| [`qmdb/formal/harness.rs`](../../storage/src/qmdb/formal/harness.rs) | `variable` and `fixed`, which render an operation from the encodings of its parts through `frame.rs`. | Little. |
-| [`qmdb/formal/fuzz.rs`](../../storage/src/qmdb/formal/fuzz.rs) | `check_keyless_encoding`, `check_keyless_fixed_encoding` and `check_keyless_proof`. Not extracted. | As tests. |
+| [`merkle/formal/claims.rs`](../../storage/src/merkle/formal/claims.rs) | The Merkle claims, each over a `Nodes` and one input. | All of it. |
+| [`merkle/formal/claims/inputs.rs`](../../storage/src/merkle/formal/claims/inputs.rs) | One input struct per Merkle claim: the trusted peak, structure or location, and the adversary's openings and proofs. | All of it. |
+| [`merkle/formal/claims/terms.rs`](../../storage/src/merkle/formal/claims/terms.rs) | Strict order (`descends`), what a collision is (`Collision`, `is_collision`) and which leaves a claim selects (`fills`, `selects`). Byte equality (`bytes_eq`, `same`) is the shared [`formal_hash`](../../cryptography/src/formal/environment.rs). | All of it. |
+| [`merkle/formal/attacker.rs`](../../storage/src/merkle/formal/attacker.rs) | What the adversary sends: a peak opening (`PeakOpening`), the size and digests of a proof (`Proof`), and single-element, range and multi-proofs (`Opening`, `RangeProof`, `MultiProof`). | All of it. |
+| [`merkle/formal/environment/model.rs`](../../storage/src/merkle/formal/environment/model.rs) | The trusted shape of a peak (`Peak`) and the honest structure, by the same geometry as production: the honest peak digest and opening (`subtree`, `siblings`), and the honest list of nodes (`nodes_of`, `peak_nodes`) ordered by position (`sort_nodes`). `completeness` and `multi_completeness` are stated over it. | All of it. |
+| [`merkle/formal/environment/harness.rs`](../../storage/src/merkle/formal/environment/harness.rs) | `Ranged`, a `Nodes` with production's `single_layout`, and `peak_digest`, which runs production's `reconstruct` on one peak. | Little. |
+| [`merkle/formal/environment/extract.rs`](../../storage/src/merkle/formal/environment/extract.rs) | The searches that find the collisions the claims report. | None: a claim returns `true` only if `is_collision` accepts what they find. |
+| [`merkle/formal/fuzz.rs`](../../storage/src/merkle/formal/fuzz.rs) | `Claim` and `check`, which run any Merkle claim on production's structures; builders of claim inputs from production's proofs and honest structures (`range_proof`, `opening`, `multi_proof`, `honest_peak`, `honest_opening`, `range_claims`, `multi_binding_claim`, `multi_completeness_claim`); `multi_completeness_applies`; and the comparisons `check_range_verifier` and `check_multi_verifier`. Not extracted. | As tests. |
+| [`merkle/formal/tests.rs`](../../storage/src/merkle/formal/tests.rs) | Tests that run `multi_completeness` on production's MMR and MMB. | As tests. |
+| [`qmdb/formal/claims.rs`](../../storage/src/qmdb/formal/claims.rs) | The keyless claims, each over one input, after a `Nodes` for the binding claims. | All of it. |
+| [`qmdb/formal/claims/inputs.rs`](../../storage/src/qmdb/formal/claims/inputs.rs) | An operation given by the encodings of its parts (`Parts`), and one input struct per keyless claim. | All of it. |
+| [`qmdb/formal/claims/terms.rs`](../../storage/src/qmdb/formal/claims/terms.rs) | When two operations are the same (`same_operation`) and when two commits show a value codec that is not prefix-free (`prefix_conflict`). | All of it. |
+| [`qmdb/formal/attacker.rs`](../../storage/src/qmdb/formal/attacker.rs) | The proofs of operations the adversary sends (`OperationProof`, `CommitProof`), over the Merkle `Proof`. | All of it. |
+| [`qmdb/formal/environment/harness.rs`](../../storage/src/qmdb/formal/environment/harness.rs) | `variable` and `fixed`, which render an operation from the encodings of its parts through `frame.rs` into a `ByteSink`. | Little. |
+| [`qmdb/formal/fuzz.rs`](../../storage/src/qmdb/formal/fuzz.rs) | `Claim` and `check`; `Parts` from production's operations and the builders `variable_injective_claim`, `fixed_injective_claim` and `keyless_proof_claims`; and the comparisons `encodes_variable` and `encodes_fixed`. Not extracted. | As tests. |
 
 ## What is proved
 
@@ -96,38 +104,43 @@ collision in the root's commitment to the size.
   `children`, the layout of the proof's digests from `Blueprint`, and the hasher's
   `leaf_digest`, `node_digest`, `fold` and `root_with_folded_peaks` (for `commit`, with one
   folded peak).
-- `check_range_claims` checks that production's `verify_range_inclusion` accepts a proof exactly
-  when `range_root` gives the root, for the honest and the adversarial proof.
+- `check_range_verifier` checks that production's `verify_range_inclusion` accepts a proof
+  exactly when `range_root` gives the root.
 - `check_multi_verifier` checks that production's `verify_multi_inclusion` accepts exactly when
   `multi_root` gives the root over the digest positions `multi_proof_positions` reads.
-- `check_keyless_encoding` and `check_keyless_fixed_encoding` check that production's `encode`
-  writes the bytes the harness renders.
+- `encodes_variable` and `encodes_fixed` check that production's `encode` writes the bytes
+  the harness renders.
 
 ## Fuzzing
 
-`check_range_claims` takes the leaves and root of an MMR or MMB, the honest range proof of some
-of its elements and an adversarial range proof. It checks that production accepts the honest
-proof, and accepts each proof exactly when `range_root` gives the root, and returns production's
-verdict on the adversarial proof. It runs `range_binding` at every location both ranges hold,
-and `single_range` and `root_binding` (of the proof with itself) on each proof of one element.
-When the honest proof is of one element, it finds the peak that holds it with `Family::peaks`
-and runs `completeness` on it, and when the adversarial proof is of one element at the same
-location, `binding` on that peak and `root_binding` on the two proofs.
+Each formal module's `fuzz.rs` has a `Claim` enum with one variant per input struct, and
+`check`, which runs the claim on production's nodes. The fuzz targets build the inputs from
+production's structures and proofs and from the adversary's changes to them.
 
-The fuzz target `proofs_malleability` calls `check_range_claims` for every single element and
-for one longer range of every structure it builds, under every bagging and inactive-peak count it
-supports. The adversary's proof is the honest proof, the honest proof with an element changed,
-the proof with its inactive peaks changed, or a byte-mutated proof, and the target asserts that
-production accepts only the honest one. For multi-proofs it runs `check_multi_completeness`
-where `multi_completeness_applies`; `check_multi_verifier` on the honest proof, which production
-must accept, on locations that repeat or descend, which production must reject, and on mutated
-proofs; and `multi_binding` through `check_multi_claims` at every selected location, against the
-proof with that element changed, a proof of that location alone and each mutated proof.
+`range_claims` takes the leaves of an MMR or MMB, the honest range proof of some of its
+elements and an adversarial range proof. It gives `range_binding` at every location both ranges
+hold, and `single_range` and `root_binding` (of the proof with itself) for each proof of one
+element. When the honest proof is of one element, it finds the peak that holds it with
+`Family::peaks` (`honest_peak`) and gives `completeness` on it, and when the adversarial
+proof is of one element at the same location, `binding` on that peak and `root_binding` on the
+two proofs.
 
-The fuzz target `qmdb_keyless_operations` runs `check_keyless_encoding`,
-`check_keyless_fixed_encoding` and `check_keyless_proof`, which runs `value_binding` and
-`commit_binding` on single-operation proofs from the database against an operation that differs
-from the proved one.
+The fuzz target `proofs_malleability` checks, for every single element and for one longer range
+of every structure it builds, under every bagging and inactive-peak count it supports, that
+production accepts the honest proof, that `check_range_verifier` agrees on both proofs, and that
+every claim of `range_claims` holds. The adversary's proof is the honest proof, the honest proof
+with an element changed, the proof with its inactive peaks changed, or a byte-mutated proof, and
+the target asserts that production accepts only the honest one. For multi-proofs it checks
+`multi_completeness` (`multi_completeness_claim`) where `multi_completeness_applies`;
+`check_multi_verifier` on the honest proof, which production must accept, on locations that
+repeat or descend, which production must reject, and on mutated proofs; and `multi_binding`
+(`multi_binding_claim`) at every selected location, against the proof with that element
+changed, a proof of that location alone and each mutated proof.
+
+The fuzz target `qmdb_keyless_operations` checks `encodes_variable`, `encodes_fixed`,
+`variable_injective` and `fixed_injective` on every pair of its operations, and
+`value_binding` and `commit_binding` (`keyless_proof_claims`) on single-operation proofs from
+the database against an operation that differs from the proved one.
 
 With SHA-256, a failed claim would exhibit a SHA-256 collision; a failed comparison would be a
 divergence between the proved reconstruction and the rest of the verifier.
@@ -142,10 +155,10 @@ divergence between the proved reconstruction and the rest of the verifier.
 | That production accepts the honest single-element or range proof under the honest root. | No claim states completeness at the root for range proofs. The fuzzer checks it for every element and a longer range. |
 | That the witnesses `multi_proof_positions` selects suffice, and that the proof `verify_multi_inclusion` builds from them is accepted. | `multi_completeness` lists every node. The fuzzer checks it on production's structures. |
 | Range verification that collects the proof's nodes. | The claims run `range_root` with `collect` false. |
-| The glue in `proof.rs` around `range_root` and `multi_root`. | It is not extracted; `check_range_claims` and `check_multi_verifier` compare it with the proved reconstruction. |
-| The peak lookup in `check_range_claims`. | The claims hold for every peak, so a wrong lookup only makes the check weaker. |
+| The glue in `proof.rs` around `range_root` and `multi_root`. | It is not extracted; `check_range_verifier` and `check_multi_verifier` compare it with the proved reconstruction. |
+| The peak lookup in `honest_peak`. | The claims hold for every peak, so a wrong lookup only makes the check weaker. |
 | The codecs of values and floors, and `Operation::encode`. | The keyless claims assume nothing about the codecs; the fuzzer checks that `encode` writes the bytes the harness renders. |
-| That a keyless database's root and proofs are built over its operations' variable encodings. | The database is not extracted; `check_keyless_proof` runs the binding claims on its proofs. |
+| That a keyless database's root and proofs are built over its operations' variable encodings. | The database is not extracted; the fuzzer runs the binding claims on its proofs. |
 
 ## Running it
 
