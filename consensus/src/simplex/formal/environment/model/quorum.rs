@@ -10,18 +10,17 @@
 //! A finalize receipt additionally needs the subject bound by its notarization.
 //! A proposal ID identifies the complete proposal within this epoch and view.
 
-use super::{
-    replay::model::{Crash, exposes_pair},
-    statement::Statement,
-};
-use crate::{signing::Signing, slot_core::Slot};
+use super::replay::{Crash, exposes_pair};
+use crate::{formal::claims::terms::Statement, signing::Signing, slot_core::Slot};
 
 /// An authenticated notarize share of this committee member in the current round.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct NotarizeReceipt {
     pub subject: u64,
     pub issued_at: u64,
 }
 
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Member {
     pub faulty: bool,
     pub left: bool,
@@ -44,8 +43,17 @@ pub struct Member {
 pub enum Query {
     Exclusion(Statement, Statement),
     MatchingNotarization(u64, u32, u32),
-    StableTerm { nullify: u64, finalize: u64, frontier: u64 },
-    Handoff { parent: u64, payload: u64, size: u32, quorum: u32 },
+    StableTerm {
+        nullify: u64,
+        finalize: u64,
+        frontier: u64,
+    },
+    Handoff {
+        parent: u64,
+        payload: u64,
+        size: u32,
+        quorum: u32,
+    },
 }
 
 fn reserve(state: &mut Signing<(), ()>, request: Statement) -> bool {
@@ -67,7 +75,9 @@ fn second_issued(member: &Member, first: Statement, second: Statement) -> bool {
 /// Checks the separately supplied notarization before using it to issue a
 /// finalize share. The transcript orders issuance, admission and local signing.
 pub fn admitted_before(member: &Member, subject: u64, size: u32, quorum: u32) -> bool {
-    if member.notarize_receipts.len() != size as usize || member.notarization_at >= member.finalize_at {
+    if member.notarize_receipts.len() != size as usize
+        || member.notarization_at >= member.finalize_at
+    {
         return false;
     }
     let mut count = 0u32;
@@ -95,23 +105,34 @@ fn supports(member: &Member, query: Query) -> (bool, bool) {
                 (true, second_issued(member, left, right))
             }
         }
-        Query::Handoff { parent, payload, size, quorum } => {
+        Query::Handoff {
+            parent,
+            payload,
+            size,
+            quorum,
+        } => {
             if member.faulty || !member.left || !member.right {
                 return (member.left, member.right);
             }
             // An honest signer in both quorums either verified the term-start
             // proposal on explicit ancestry, or voted early as the proposer.
             // In the latter case its finalize reservation waits for that parent.
-            let explicit = member.certified && member.received_parent_view == parent
+            let explicit = member.certified
+                && member.received_parent_view == parent
                 && admitted_before(member, payload, size, quorum);
-            let required = crate::finality::handoff_parent(parent, parent, member.local_early_leader, true);
+            let required =
+                crate::finality::handoff_parent(parent, parent, member.local_early_leader, true);
             if required.is_some() {
                 (true, crate::finality::explicit_parent_ready(true, explicit))
             } else {
                 (explicit, true)
             }
         }
-        Query::StableTerm { nullify, finalize, frontier } => {
+        Query::StableTerm {
+            nullify,
+            finalize,
+            frontier,
+        } => {
             if member.faulty || !member.left || !member.right {
                 return (member.left, member.right);
             }
@@ -131,12 +152,17 @@ fn supports(member: &Member, query: Query) -> (bool, bool) {
             if !member.left || member.faulty {
                 return (member.left, true);
             }
-            let Some(observed) = member.observed else { return (false, true) };
-            if !admitted_before(member, observed, size, quorum) { return (false, true); }
+            let Some(observed) = member.observed else {
+                return (false, true);
+            };
+            if !admitted_before(member, observed, size, quorum) {
+                return (false, true);
+            }
             let mut slot = Slot::new();
             slot.update_certificate(&observed);
             let mut signing = Signing::<(), ()>::new();
-            let candidate = slot.finalize_candidate(&mut signing, Some(&observed), member.certified);
+            let candidate =
+                slot.finalize_candidate(&mut signing, Some(&observed), member.certified);
             (matches!(candidate, Some(id) if *id == subject), true)
         }
     }
@@ -148,8 +174,14 @@ fn has_witness(member: &Member, query: Query) -> bool {
             matches!(member.observed, Some(id) if id == subject)
                 && admitted_before(member, subject, size, quorum)
         }
-        Query::Handoff { parent, payload, size, quorum } => {
-            member.received_parent_view == parent && member.certified
+        Query::Handoff {
+            parent,
+            payload,
+            size,
+            quorum,
+        } => {
+            member.received_parent_view == parent
+                && member.certified
                 && admitted_before(member, payload, size, quorum)
         }
         _ => false,
@@ -177,7 +209,6 @@ pub fn counts(members: &[Member], query: Query) -> Option<(u64, u64, u64)> {
     }
     Some((l, r, f))
 }
-
 
 /// Whether both independently supplied candidate certificates have a quorum of
 /// attributable shares under the committee fault bound.

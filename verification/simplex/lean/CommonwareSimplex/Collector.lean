@@ -1,10 +1,17 @@
 import CommonwareSimplex.Gen.Funs
 import CommonwareVerification.Check
 
-open Aeneas Aeneas.Std
-open commonware_verification_simplex
+/-! # Scheduled certificate collection
 
-namespace commonware_verification_simplex.formal.collector
+Proves `conditional_collector_progress` of
+`consensus/src/simplex/formal/claims.rs`.
+Checked; nothing here is trusted.
+-/
+
+open Aeneas Aeneas.Std
+open commonware_verification_simplex formal formal.claims formal.environment formal.environment.model
+
+namespace commonware_verification_simplex.formal.claims.proofs
 
 private theorem sat_add_val (a b : Usize) :
     (core.num.Usize.saturating_add a b).val = min (UScalar.max .Usize) (a.val + b.val) := by
@@ -40,10 +47,10 @@ private theorem inc (x : Usize) (h : x.val < Usize.max) :
   have hs := Usize.add_spec (x := x) (y := 1#usize) (by scalar_tac)
   cases he : x + 1#usize <;> simp_all
 
-private theorem count_deliveries (rows : Slice model.Delivery) (v p valid i : Usize)
+private theorem count_deliveries (rows : Slice collector.Delivery) (v p valid i : Usize)
     (hv : v.val + p.val ≤ i.val) (hp : valid.val ≤ p.val) :
-    ∃ a b c, model.collect_loop rows v p valid i = .ok (a,b,c) ∧ c.val ≤ b.val := by
-  rw [model.collect_loop]
+    ∃ a b c, collector.collect_loop rows v p valid i = .ok (a,b,c) ∧ c.val ≤ b.val := by
+  rw [collector.collect_loop]
   split
   next guard =>
     have hi : i.val < rows.val.length := guard
@@ -61,19 +68,17 @@ private theorem count_deliveries (rows : Slice model.Delivery) (v p valid i : Us
 termination_by rows.val.length - i.val
 decreasing_by all_goals omega
 
-theorem conditional_collector_progress.holds : claim% conditional_collector_progress := by
-  intro quorum rows known batchable optimistic
-  obtain ⟨v,p,c,he,hc⟩ := count_deliveries rows 0#usize 0#usize 0#usize 0#usize (by simp) (by simp)
+theorem conditional_collector_progress_true : claim% conditional_collector_progress := by
+  rintro ⟨quorum, rows, known, batchable, optimistic⟩
+  obtain ⟨v,p,c,he,hc⟩ := count_deliveries rows.deref 0#usize 0#usize 0#usize 0#usize (by simp) (by simp)
   cases known <;> cases batchable <;> cases optimistic <;>
-    simp [conditional_collector_progress, model.collect, he, model.produces_certificate,
+    simp [conditional_collector_progress, collector.collect, he, collector.produces_certificate,
       collector_rules.ready_to_construct, collector_rules.skip_pending, lift, has_quorum_eq,
       sat_sub_val, collector_rules.assemble_verified_quorum, core.result.Result.is_ok,
-      model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once,
-      model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once] <;>
+      collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once,
+      collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once] <;>
     (repeat' intro) <;> (try split_ifs) <;> simp_all (config := {maxSteps := 100000}) <;>
     try (split_ifs <;> simp_all) <;> omega
   all_goals omega
 
-end commonware_verification_simplex.formal.collector
-
-#check_claims commonware_verification_simplex.formal.collector
+end commonware_verification_simplex.formal.claims.proofs

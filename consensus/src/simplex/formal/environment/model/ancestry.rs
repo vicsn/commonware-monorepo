@@ -11,12 +11,10 @@
 //! to characterize a conflict, so their evidence can be omitted. Cryptographic
 //! attribution binds shares to the indicated epoch, view, subject and identity.
 
-use super::super::{
-    quorum_model::{Member, certified_pair},
-    statement::Statement,
-};
-use crate::parent_span::skips_view;
+use super::quorum::{Member, certified_pair};
+use crate::{formal::claims::terms::Statement, parent_span::skips_view};
 
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Row {
     pub left: Option<u64>,
     pub right: Option<u64>,
@@ -36,19 +34,33 @@ pub fn compare(n: u32, state: Comparison, row: &Row) -> Comparison {
         (Some(left), Some(right)) => {
             let same = state.same_parent && left == right;
             let admitted = state.admitted
-                && (same || certified_pair(n, &row.receipts, Statement::Notarize(0), Statement::Notarize(1)));
+                && (same
+                    || certified_pair(
+                        n,
+                        &row.receipts,
+                        Statement::Notarize(0),
+                        Statement::Notarize(1),
+                    ));
             Comparison {
                 equal_prefix: state.equal_prefix && same,
                 same_parent: true,
                 admitted,
             }
         }
-        _ => Comparison { equal_prefix: false, same_parent: false, admitted: state.admitted },
+        _ => Comparison {
+            equal_prefix: false,
+            same_parent: false,
+            admitted: state.admitted,
+        },
     }
 }
 
 pub fn scan(n: u32, rows: &[Row]) -> Comparison {
-    let mut state = Comparison { equal_prefix: true, same_parent: true, admitted: true };
+    let mut state = Comparison {
+        equal_prefix: true,
+        same_parent: true,
+        admitted: true,
+    };
     let mut i = 0;
     while i < rows.len() {
         state = compare(n, state, &rows[i]);
@@ -59,6 +71,7 @@ pub fn scan(n: u32, rows: &[Row]) -> Comparison {
 
 /// The right-hand suffix crossing the left tip when its view is omitted.
 /// Its parent and child are the signed edge endpoints on that history.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Edge {
     pub parent: u64,
     pub child: u64,

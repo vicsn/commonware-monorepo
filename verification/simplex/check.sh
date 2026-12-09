@@ -2,7 +2,7 @@
 # Test the Rust claims, reproduce the extraction, and build the Lean proofs.
 set -eu
 cd "$(dirname "$0")"
-cargo test --locked
+cargo test --locked --features arbitrary
 
 extracted=$(mktemp -d)
 trap 'rm -rf "$extracted"' EXIT

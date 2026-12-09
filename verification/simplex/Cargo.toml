@@ -9,7 +9,13 @@ description = "Formal statements about Simplex voting and committee quorums, pro
 [workspace]
 
 [lib]
-path = "../../consensus/src/simplex/formal/extraction.rs"
+path = "../../consensus/src/simplex/formal_extraction.rs"
+
+[dependencies]
+arbitrary = { version = "1.4.2", features = ["derive"], optional = true }
+
+[features]
+arbitrary = ["dep:arbitrary"]
 
 [package.metadata.charon]
-start_from = ["crate::formal::signer", "crate::formal::replay", "crate::formal::quorum", "crate::formal::ancestry", "crate::formal::stable_term", "crate::formal::collector"]
+start_from = ["crate::formal::claims"]

@@ -8,6 +8,8 @@
 
 use crate::signing::Signing;
 
+#[derive(Clone, Copy)]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub enum Entry {
     Notarize,
     Nullify,
@@ -15,7 +17,7 @@ pub enum Entry {
     Other,
 }
 
-pub fn replay(signing: &mut Signing<(), ()>, entry: Entry) {
+pub(crate) fn replay(signing: &mut Signing<(), ()>, entry: Entry) {
     match entry {
         Entry::Notarize => signing.replay_notarize(),
         Entry::Nullify => signing.replay_nullify(),
@@ -25,7 +27,7 @@ pub fn replay(signing: &mut Signing<(), ()>, entry: Entry) {
 }
 
 use crate::{
-    formal::statement::Statement,
+    formal::claims::terms::Statement,
     recovery::{JournalWrites, above_finalized, retention_floor},
 };
 
@@ -33,6 +35,7 @@ use crate::{
 /// finalization before pruning (zero at genesis). `floor` is the configured
 /// authenticated restart floor. `synced` selects the crash point relative
 /// to the successful journal sync for the first vote.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Crash {
     pub view: u64,
     pub anchor: u64,

@@ -3,6 +3,7 @@
 //! IDs identify full proposals, including their parent views and payloads.
 
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub enum Statement {
     Notarize(u64),
     Finalize(u64),

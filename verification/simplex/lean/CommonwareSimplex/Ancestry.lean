@@ -1,31 +1,38 @@
 import CommonwareSimplex.Quorum
 
-open Aeneas Aeneas.Std commonware_verification_simplex formal
+/-! # Finalized rotating paths
 
-namespace commonware_verification_simplex.formal.ancestry
+Proves `finalized_rotating_prefix` of
+`consensus/src/simplex/formal/claims.rs`.
+Checked; nothing here is trusted.
+-/
 
-private theorem notarizations (n : U32) (members : Slice quorum_model.Member) :
-    quorum_model.certified_pair n members (.Notarize 0#u64) (.Notarize 1#u64) = .ok false :=
-  quorum.certified_quorum_exclusion.incompatible_pair _ _ _ _ (by rfl)
+open Aeneas Aeneas.Std commonware_verification_simplex formal formal.claims formal.environment.model
 
-private theorem finalize_null (n : U32) (members : Slice quorum_model.Member) :
-    quorum_model.certified_pair n members (.Finalize 0#u64) .Nullify = .ok false :=
-  quorum.certified_quorum_exclusion.incompatible_pair _ _ _ _ (by rfl)
+namespace commonware_verification_simplex.formal.claims.proofs
 
-private theorem compare_step (n : U32) (s : model.Comparison) (r : model.Row)
+private theorem notarizations (n : U32) (members : Slice quorum.Member) :
+    quorum.certified_pair n members (.Notarize 0#u64) (.Notarize 1#u64) = .ok false :=
+  claims.proofs.certified_quorum_exclusion.incompatible_pair _ _ _ _ (by rfl)
+
+private theorem finalize_null (n : U32) (members : Slice quorum.Member) :
+    quorum.certified_pair n members (.Finalize 0#u64) .Nullify = .ok false :=
+  claims.proofs.certified_quorum_exclusion.incompatible_pair _ _ _ _ (by rfl)
+
+private theorem compare_step (n : U32) (s : ancestry.Comparison) (r : ancestry.Row)
     (inv : s.admitted = true → s.same_parent = true → s.equal_prefix = true) :
-    ∃ out, model.compare n s r = .ok out ∧
+    ∃ out, ancestry.compare n s r = .ok out ∧
       (out.admitted = true → out.same_parent = true → out.equal_prefix = true) ∧
       (r.left.isSome → r.right.isSome → out.same_parent = true) := by
   obtain ⟨eqp, par, adm⟩ := s
   cases hl : r.left <;> cases hr : r.right <;> cases eqp <;> cases par <;> cases adm <;>
-    simp_all [model.compare, notarizations] <;> split_ifs <;> simp_all
+    simp_all [ancestry.compare, notarizations] <;> split_ifs <;> simp_all
 
-private theorem scan_step (n : U32) (rows : Slice model.Row) (s : model.Comparison) (i : Usize)
+private theorem scan_step (n : U32) (rows : Slice ancestry.Row) (s : ancestry.Comparison) (i : Usize)
     (inv : s.admitted = true → s.same_parent = true → s.equal_prefix = true) :
-    ∃ out, model.scan_loop n rows s i = .ok out ∧
+    ∃ out, ancestry.scan_loop n rows s i = .ok out ∧
       (out.admitted = true → out.same_parent = true → out.equal_prefix = true) := by
-  rw [model.scan_loop]
+  rw [ancestry.scan_loop]
   split
   next guard =>
     have hi : i.val < rows.val.length := guard
@@ -41,23 +48,21 @@ private theorem scan_step (n : U32) (rows : Slice model.Row) (s : model.Comparis
 termination_by rows.val.length - i.val
 decreasing_by omega
 
-private theorem skips (n : U32) (v : U64) (e : model.Edge) (r : model.Row) :
-    model.admits_skipped_tip n v e r = .ok false := by
-  simp [model.admits_skipped_tip, parent_span.skips_view, parent_span.parent_precedes, finalize_null]
+private theorem skips (n : U32) (v : U64) (e : ancestry.Edge) (r : ancestry.Row) :
+    ancestry.admits_skipped_tip n v e r = .ok false := by
+  simp [ancestry.admits_skipped_tip, parent_span.skips_view, parent_span.parent_precedes, finalize_null]
   split_ifs <;> simp
 
-theorem finalized_rotating_prefix.holds : claim% finalized_rotating_prefix := by
-  intro n before tip edge
-  obtain ⟨s, eqn, inv⟩ := scan_step n before ⟨true,true,true⟩ 0#usize (by simp)
+theorem finalized_rotating_prefix_true : claim% finalized_rotating_prefix := by
+  rintro ⟨n, before, tip, edge⟩
+  obtain ⟨s, eqn, inv⟩ := scan_step n before.deref ⟨true,true,true⟩ 0#usize (by simp)
   obtain ⟨out, eo, ho, hp⟩ := compare_step n s tip inv
   cases hl : tip.left <;> cases hr : tip.right <;> cases ha : s.admitted <;>
-    simp [finalized_rotating_prefix, model.scan, core.option.Option.is_none, hl, hr,
+    simp [finalized_rotating_prefix, ancestry.scan, core.option.Option.is_none, hl, hr,
       eqn, ha, eo, lift, skips] <;> try (split <;> simp [skips]) <;>
     simp_all
   intro accepted
   apply ho accepted
   apply hp <;> simp [hl, hr]
 
-end commonware_verification_simplex.formal.ancestry
-
-#check_claims commonware_verification_simplex.formal.ancestry
+end commonware_verification_simplex.formal.claims.proofs

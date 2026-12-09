@@ -6,6 +6,7 @@
 /// No honest participant votes both nullify and finalize in a single view (see
 /// the same-term vote safety rule). Neither
 /// vote is retracted, so a round never returns to [`Decision::Pending`].
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) enum Decision<T, L> {
     /// Neither vote broadcast. The leader and certification deadlines are
     /// armed on view entry. `Round::next_timeout` ignores the leader deadline
@@ -42,6 +43,7 @@ impl<T, L> Decision<T, L> {
 }
 
 /// Tracks the votes reserved for signing in a single round.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) struct Signing<T, L> {
     pub(crate) decision: Decision<T, L>,
     pub(crate) notarized: bool,

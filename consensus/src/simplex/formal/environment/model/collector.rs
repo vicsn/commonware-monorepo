@@ -7,6 +7,7 @@ use crate::collector_rules::{
 /// Each slot in the delivery transcript belongs to one participant in the
 /// ordered committee. The slot records the vote retained for that signer in
 /// this phase when the collector is scheduled.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub enum Delivery {
     Absent,
     Verified,

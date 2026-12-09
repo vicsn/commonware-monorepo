@@ -61,21 +61,21 @@ def
   | some _ => fail panic
 
 /-- [commonware_verification_simplex::threshold::max_faults_3f1]:
-    Source: '../../consensus/src/simplex/formal/../../../../utils/src/faults/threshold.rs', lines 3:0-5:1
+    Source: '../../consensus/src/simplex/../../../utils/src/faults/threshold.rs', lines 3:0-5:1
     Visibility: public -/
 def threshold.max_faults_3f1 (n : Std.U32) : RustM Std.U32 := do
   let i ← n - 1#u32
   i / 3#u32
 
 /-- [commonware_verification_simplex::threshold::quorum_size]:
-    Source: '../../consensus/src/simplex/formal/../../../../utils/src/faults/threshold.rs', lines 7:0-9:1
+    Source: '../../consensus/src/simplex/../../../utils/src/faults/threshold.rs', lines 7:0-9:1
     Visibility: public -/
 def threshold.quorum_size
   (n : Std.U32) (max_faults : Std.U32) : RustM Std.U32 := do
   n - max_faults
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Decision<T, L>}::is_pending]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 29:4-31:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 30:4-32:5 -/
 def signing.Decision.is_pending
   {T : Type _} {L : Type _} (self : signing.Decision T L) : RustM Bool := do
   match self with
@@ -84,7 +84,7 @@ def signing.Decision.is_pending
   | signing.Decision.Finalize => ok false
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Decision<T, L>}::is_nullify]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 34:4-36:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 35:4-37:5 -/
 def signing.Decision.is_nullify
   {T : Type _} {L : Type _} (self : signing.Decision T L) : RustM Bool := do
   match self with
@@ -93,7 +93,7 @@ def signing.Decision.is_nullify
   | signing.Decision.Finalize => ok false
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Decision<T, L>}::is_finalize]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 39:4-41:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 40:4-42:5 -/
 def signing.Decision.is_finalize
   {T : Type _} {L : Type _} (self : signing.Decision T L) : RustM Bool := do
   match self with
@@ -102,7 +102,7 @@ def signing.Decision.is_finalize
   | signing.Decision.Finalize => ok true
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::new]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 51:4-60:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 53:4-62:5 -/
 def signing.Signing.new
   (T : Type _) (L : Type _) : RustM (signing.Signing T L) := do
   ok
@@ -110,7 +110,7 @@ def signing.Signing.new
     }
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::can_notarize]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 63:4-65:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 65:4-67:5 -/
 def signing.Signing.can_notarize
   {T : Type _} {L : Type _} (self : signing.Signing T L) (verified : Bool) :
   RustM Bool
@@ -124,7 +124,7 @@ def signing.Signing.can_notarize
     else ok verified
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::reserve_notarize]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 68:4-74:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 70:4-76:5 -/
 def signing.Signing.reserve_notarize
   {T : Type _} {L : Type _} (self : signing.Signing T L) (verified : Bool) :
   RustM (Bool × (signing.Signing T L))
@@ -135,7 +135,7 @@ def signing.Signing.reserve_notarize
   else ok (false, self)
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::reserve_nullify]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 77:4-84:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 79:4-86:5 -/
 def signing.Signing.reserve_nullify
   {T : Type _} {L : Type _} (self : signing.Signing T L) :
   RustM ((Option Bool) × (signing.Signing T L))
@@ -148,7 +148,7 @@ def signing.Signing.reserve_nullify
     ok (some retry, { self with decision := (signing.Decision.Nullify none) })
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::reserve_finalize]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 90:4-101:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 92:4-103:5 -/
 def signing.Signing.reserve_finalize
   {T : Type _} {L : Type _} (self : signing.Signing T L) (unequivocated : Bool)
   (notarization : Bool) (certified : Bool) :
@@ -169,7 +169,7 @@ def signing.Signing.reserve_finalize
   else ok (false, self)
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::replay_notarize]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 104:4-106:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 106:4-108:5 -/
 def signing.Signing.replay_notarize
   {T : Type _} {L : Type _} (self : signing.Signing T L) :
   RustM (signing.Signing T L)
@@ -177,7 +177,7 @@ def signing.Signing.replay_notarize
   ok { self with notarized := true }
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::replay_nullify]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 109:4-115:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 111:4-117:5 -/
 def signing.Signing.replay_nullify
   {T : Type _} {L : Type _} (self : signing.Signing T L) :
   RustM (signing.Signing T L)
@@ -187,7 +187,7 @@ def signing.Signing.replay_nullify
   ok { self with decision := (signing.Decision.Nullify none) }
 
 /-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::replay_finalize]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 118:4-124:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 120:4-126:5 -/
 def signing.Signing.replay_finalize
   {T : Type _} {L : Type _} (self : signing.Signing T L) :
   RustM (signing.Signing T L)
@@ -197,7 +197,7 @@ def signing.Signing.replay_finalize
   ok { self with decision := signing.Decision.Finalize }
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::new]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 46:4-53:5
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 46:4-53:5
     Visibility: public -/
 def slot_core.Slot.new
   {P : Type _} (corecloneCloneInst : core.clone.Clone P) (corecmpPartialEqInst
@@ -213,7 +213,7 @@ def slot_core.Slot.new
     }
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::proposal]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 55:4-57:5
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 55:4-57:5
     Visibility: public -/
 def slot_core.Slot.impl.proposal
   {P : Type _} (corecloneCloneInst : core.clone.Clone P) (corecmpPartialEqInst
@@ -223,7 +223,7 @@ def slot_core.Slot.impl.proposal
   core.option.Option.as_ref self.proposal
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::status]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 59:4-61:5
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 59:4-61:5
     Visibility: public -/
 def slot_core.Slot.impl.status
   {P : Type _} (corecloneCloneInst : core.clone.Clone P) (corecmpPartialEqInst
@@ -233,7 +233,7 @@ def slot_core.Slot.impl.status
   ok self.status
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::has_unequivocated_proposal]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 64:4-66:5
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 64:4-66:5
     Visibility: public -/
 def slot_core.Slot.has_unequivocated_proposal
   {P : Type _} (corecloneCloneInst : core.clone.Clone P) (corecmpPartialEqInst
@@ -253,7 +253,7 @@ def slot_core.Slot.has_unequivocated_proposal
   else ok false
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::notarize_candidate]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 69:4-74:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 69:4-74:5 -/
 def slot_core.Slot.notarize_candidate
   {P : Type _} {T : Type _} {L : Type _} (corecloneCloneInst : core.clone.Clone
   P) (corecmpPartialEqInst : core.cmp.PartialEq P P) (self : slot_core.Slot P)
@@ -301,7 +301,7 @@ def slot_core.Slot.notarize_candidate
     else ok (none, signing2)
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::finalize_candidate]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 77:4-91:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 77:4-91:5 -/
 def slot_core.Slot.finalize_candidate
   {P : Type _} {T : Type _} {L : Type _} (corecloneCloneInst : core.clone.Clone
   P) (corecmpPartialEqInst : core.cmp.PartialEq P P) (self : slot_core.Slot P)
@@ -320,7 +320,7 @@ def slot_core.Slot.finalize_candidate
   else ok (none, signing2)
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::try_record_verified]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 117:4-131:5 -/
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 117:4-131:5 -/
 def slot_core.Slot.try_record_verified
   {P : Type _} (corecloneCloneInst : core.clone.Clone P) (corecmpPartialEqInst
   : core.cmp.PartialEq P P) (self : slot_core.Slot P) (proposal : P) :
@@ -383,7 +383,7 @@ def slot_core.Slot.try_record_verified
     else ok (core.result.Result.Err proposal, self)
 
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::update_certificate]:
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 184:4-204:5
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 184:4-204:5
     Visibility: public -/
 def slot_core.Slot.update_certificate
   {P : Type _} (corecloneCloneInst : core.clone.Clone P) (corecmpPartialEqInst
@@ -411,7 +411,7 @@ def slot_core.Slot.update_certificate
         })
 
 /-- [commonware_verification_simplex::collector_rules::has_quorum]:
-    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 4:0-6:1 -/
+    Source: '../../consensus/src/simplex/collector_rules.rs', lines 4:0-6:1 -/
 def collector_rules.has_quorum
   (quorum : Std.Usize) (verified : Std.Usize) (additional : Std.Usize) :
   RustM Bool
@@ -420,7 +420,7 @@ def collector_rules.has_quorum
   ok (i >= quorum)
 
 /-- [commonware_verification_simplex::collector_rules::ready_to_construct]:
-    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 12:0-23:1 -/
+    Source: '../../consensus/src/simplex/collector_rules.rs', lines 12:0-23:1 -/
 def collector_rules.ready_to_construct
   {T0 : Type _} (coreopsfunctionFnOnceT0TupleBoolInst :
   core.ops.function.FnOnce T0 Unit Bool) (quorum : Std.Usize)
@@ -445,13 +445,13 @@ def collector_rules.ready_to_construct
     else ok false
 
 /-- [commonware_verification_simplex::collector_rules::skip_pending]:
-    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 26:0-28:1 -/
+    Source: '../../consensus/src/simplex/collector_rules.rs', lines 26:0-28:1 -/
 def collector_rules.skip_pending
   (quorum : Std.Usize) (verified : Std.Usize) : RustM Bool := do
   collector_rules.has_quorum quorum verified 0#usize
 
 /-- [commonware_verification_simplex::collector_rules::assemble_verified_quorum]:
-    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 32:0-44:1 -/
+    Source: '../../consensus/src/simplex/collector_rules.rs', lines 32:0-44:1 -/
 def collector_rules.assemble_verified_quorum
   {T : Type _} {C : Type _} {T2 : Type _} (coreopsfunctionFnOnceT2TupleTCInst :
   core.ops.function.FnOnce T2 T C) (quorum : Std.Usize) (verified : Std.Usize)
@@ -466,7 +466,7 @@ def collector_rules.assemble_verified_quorum
   else ok (core.result.Result.Err inputs)
 
 /-- [commonware_verification_simplex::finality::unhealed_nullify]:
-    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 4:0-9:1 -/
+    Source: '../../consensus/src/simplex/finality.rs', lines 4:0-9:1 -/
 def finality.unhealed_nullify
   (highest : Option Std.U64) (finalized : Std.U64) :
   RustM (Option Std.U64)
@@ -478,7 +478,7 @@ def finality.unhealed_nullify
                  else ok none
 
 /-- [commonware_verification_simplex::finality::handoff_parent]:
-    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 12:0-23:1 -/
+    Source: '../../consensus/src/simplex/finality.rs', lines 12:0-23:1 -/
 def finality.handoff_parent
   (previous : Std.U64) (parent : Std.U64) (local_early_leader : Bool)
   (voted_notarize : Bool) :
@@ -494,7 +494,7 @@ def finality.handoff_parent
   else ok none
 
 /-- [commonware_verification_simplex::finality::explicit_parent_ready]:
-    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 26:0-28:1 -/
+    Source: '../../consensus/src/simplex/finality.rs', lines 26:0-28:1 -/
 def finality.explicit_parent_ready
   (requires_parent : Bool) (explicit_ancestry : Bool) : RustM Bool := do
   if requires_parent
@@ -502,7 +502,7 @@ def finality.explicit_parent_ready
   else ok true
 
 /-- [commonware_verification_simplex::finality::matches_parent_payload]:
-    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 31:0-36:1 -/
+    Source: '../../consensus/src/simplex/finality.rs', lines 31:0-36:1 -/
 def finality.matches_parent_payload
   {D : Type _} (corecmpPartialEqInst : core.cmp.PartialEq D D) (captured : D)
   (usable : Option D) :
@@ -512,115 +512,367 @@ def finality.matches_parent_payload
   | none => ok false
   | some usable1 => corecmpPartialEqInst.eq usable1 captured
 
-/-- [commonware_verification_simplex::parent_span::parent_precedes]:
-    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 3:0-5:1 -/
-def parent_span.parent_precedes
-  (parent : Std.U64) (child : Std.U64) : RustM Bool := do
-  ok (parent < child)
-
-/-- [commonware_verification_simplex::parent_span::skips_view]:
-    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 7:0-9:1 -/
-def parent_span.skips_view
-  (parent : Std.U64) (child : Std.U64) (view : Std.U64) : RustM Bool := do
-  let b ← parent_span.parent_precedes parent view
-  if b
-  then parent_span.parent_precedes view child
-  else ok false
-
-/-- [commonware_verification_simplex::parent_span::first_uncovered]: loop 0:
-    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 19:4-26:1 -/
-@[rust_loop]
-def parent_span.first_uncovered_loop
-  {T0 : Type _} (coreopsfunctionFnMutT0TupleU64OptionU64Inst :
-  core.ops.function.FnMut T0 Std.U64 (Option Std.U64)) (parent : Std.U64)
-  (child : Std.U64) (covered_until_next : T0) (cursor : Std.U64) :
-  RustM (Option Std.U64)
+/-- [commonware_verification_simplex::formal::claims::terms::{impl core::clone::Clone for commonware_verification_simplex::formal::claims::terms::Statement}::clone]:
+    Source: '../../consensus/src/simplex/formal/claims/terms.rs', lines 5:9-5:14
+    Visibility: public -/
+def formal.claims.terms.Statement.Insts.CoreCloneClone.clone
+  (self : formal.claims.terms.Statement) :
+  RustM formal.claims.terms.Statement
   := do
-  let b ← parent_span.skips_view parent child cursor
+  ok self
+
+/-- Trait implementation: [commonware_verification_simplex::formal::claims::terms::{impl core::clone::Clone for commonware_verification_simplex::formal::claims::terms::Statement}]
+    Source: '../../consensus/src/simplex/formal/claims/terms.rs', lines 5:9-5:14 -/
+@[reducible]
+def formal.claims.terms.Statement.Insts.CoreCloneClone : core.clone.Clone
+  formal.claims.terms.Statement := {
+  clone := formal.claims.terms.Statement.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::claims::terms::{impl core::marker::Copy for commonware_verification_simplex::formal::claims::terms::Statement}]
+    Source: '../../consensus/src/simplex/formal/claims/terms.rs', lines 5:16-5:20 -/
+@[reducible]
+def formal.claims.terms.Statement.Insts.CoreMarkerCopy : core.marker.Copy
+  formal.claims.terms.Statement := {
+  cloneInst := formal.claims.terms.Statement.Insts.CoreCloneClone
+}
+
+/-- [commonware_verification_simplex::formal::claims::terms::incompatible]:
+    Source: '../../consensus/src/simplex/formal/claims/terms.rs', lines 13:0-21:1
+    Visibility: public -/
+def formal.claims.terms.incompatible
+  (left : formal.claims.terms.Statement)
+  (right : formal.claims.terms.Statement) :
+  RustM Bool
+  := do
+  match left with
+  | formal.claims.terms.Statement.Notarize a =>
+    match right with
+    | formal.claims.terms.Statement.Notarize b => ok (a != b)
+    | formal.claims.terms.Statement.Finalize _ => ok false
+    | formal.claims.terms.Statement.Nullify => ok false
+  | formal.claims.terms.Statement.Finalize a =>
+    match right with
+    | formal.claims.terms.Statement.Notarize _ => ok false
+    | formal.claims.terms.Statement.Finalize b => ok (a != b)
+    | formal.claims.terms.Statement.Nullify => ok true
+  | formal.claims.terms.Statement.Nullify =>
+    match right with
+    | formal.claims.terms.Statement.Notarize _ => ok false
+    | formal.claims.terms.Statement.Finalize _ => ok true
+    | formal.claims.terms.Statement.Nullify => ok false
+
+/-- [commonware_verification_simplex::formal::environment::harness::reserve]:
+    Source: '../../consensus/src/simplex/formal/environment/harness.rs', lines 36:0-62:1 -/
+def formal.environment.harness.reserve
+  {T : Type _} {L : Type _} (state : signing.Signing T L)
+  (request : formal.environment.harness.Request) :
+  RustM (formal.environment.harness.Outcome × (signing.Signing T L))
+  := do
+  match request with
+  | formal.environment.harness.Request.Notarize verified =>
+    let (b, state1) ← signing.Signing.reserve_notarize state verified
+    if b
+    then ok (formal.environment.harness.Outcome.Notarized, state1)
+    else ok (formal.environment.harness.Outcome.Declined, state1)
+  | formal.environment.harness.Request.Nullify =>
+    let (o, state1) ← signing.Signing.reserve_nullify state
+    match o with
+    | none => ok (formal.environment.harness.Outcome.Declined, state1)
+    | some b =>
+      if b
+      then ok (formal.environment.harness.Outcome.Retried, state1)
+      else ok (formal.environment.harness.Outcome.Nullified, state1)
+  | formal.environment.harness.Request.Finalize unequivocated notarization
+    certified =>
+    let (b, state1) ←
+      signing.Signing.reserve_finalize state unequivocated notarization
+        certified
+    if b
+    then ok (formal.environment.harness.Outcome.Finalized, state1)
+    else ok (formal.environment.harness.Outcome.Declined, state1)
+
+/-- [commonware_verification_simplex::formal::claims::signer_discipline]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 25:0-77:1
+    Visibility: public -/
+def formal.claims.signer_discipline
+  {T : Type _} {L : Type _} (input : formal.claims.inputs.SignerDiscipline T L)
+  :
+  RustM Bool
+  := do
+  let had_nullify ← signing.Decision.is_nullify input.state.decision
+  let had_finalize ← signing.Decision.is_finalize input.state.decision
+  let (request, verified) ←
+    match input.request with
+    | formal.environment.harness.Request.Notarize verified1 =>
+      ok (input.request, verified1)
+    | formal.environment.harness.Request.Nullify =>
+      ok (formal.environment.harness.Request.Nullify, false)
+    | formal.environment.harness.Request.Finalize _ _ _ =>
+      ok (input.request, false)
+  let ready_to_finalize ←
+    match request with
+    | formal.environment.harness.Request.Notarize _ => ok false
+    | formal.environment.harness.Request.Nullify => ok false
+    | formal.environment.harness.Request.Finalize unequivocated notarization
+      certified =>
+      if unequivocated
+      then if notarization
+           then ok certified
+           else ok false
+      else ok false
+  let (o, state) ← formal.environment.harness.reserve input.state request
+  match o with
+  | formal.environment.harness.Outcome.Declined =>
+    if state.notarized = input.state.notarized
+    then
+      let b ← signing.Decision.is_nullify state.decision
+      if b = had_nullify
+      then
+        let b1 ← signing.Decision.is_finalize state.decision
+        ok (b1 = had_finalize)
+      else ok false
+    else ok false
+  | formal.environment.harness.Outcome.Notarized =>
+    if verified
+    then
+      if input.state.notarized
+      then ok false
+      else
+        if had_nullify
+        then ok false
+        else
+          if state.notarized
+          then
+            let b ← signing.Decision.is_nullify state.decision
+            if b
+            then ok false
+            else
+              let b1 ← signing.Decision.is_finalize state.decision
+              ok (b1 = had_finalize)
+          else ok false
+    else ok false
+  | formal.environment.harness.Outcome.Nullified =>
+    if had_nullify
+    then ok false
+    else
+      if had_finalize
+      then ok false
+      else
+        let b ← signing.Decision.is_nullify state.decision
+        if b
+        then ok (state.notarized = input.state.notarized)
+        else ok false
+  | formal.environment.harness.Outcome.Retried =>
+    if had_nullify
+    then
+      let b ← signing.Decision.is_nullify state.decision
+      if b
+      then ok (state.notarized = input.state.notarized)
+      else ok false
+    else ok false
+  | formal.environment.harness.Outcome.Finalized =>
+    if ready_to_finalize
+    then
+      if had_nullify
+      then ok false
+      else
+        if had_finalize
+        then ok false
+        else
+          let b ← signing.Decision.is_finalize state.decision
+          if b
+          then ok (state.notarized = input.state.notarized)
+          else ok false
+    else ok false
+
+/-- [commonware_verification_simplex::formal::claims::permissive_signing]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 85:0-128:1
+    Visibility: public -/
+def formal.claims.permissive_signing
+  (_input : formal.claims.inputs.PermissiveSigning) : RustM Bool := do
+  let nullifying ← signing.Signing.new Unit Unit
+  let (o, nullifying1) ←
+    formal.environment.harness.reserve nullifying
+      (formal.environment.harness.Request.Notarize true)
+  let b ←
+    match o with
+    | formal.environment.harness.Outcome.Declined => ok false
+    | formal.environment.harness.Outcome.Notarized => ok true
+    | formal.environment.harness.Outcome.Nullified => ok false
+    | formal.environment.harness.Outcome.Retried => ok false
+    | formal.environment.harness.Outcome.Finalized => ok false
   if b
   then
-    let (o, covered_until_next1) ←
-      coreopsfunctionFnMutT0TupleU64OptionU64Inst.call_mut covered_until_next
-        cursor
-    match o with
-    | none => ok (some cursor)
-    | some next =>
-      if next > cursor
+    let (o1, nullifying2) ←
+      formal.environment.harness.reserve nullifying1
+        formal.environment.harness.Request.Nullify
+    let b1 ←
+      match o1 with
+      | formal.environment.harness.Outcome.Declined => ok false
+      | formal.environment.harness.Outcome.Notarized => ok false
+      | formal.environment.harness.Outcome.Nullified => ok true
+      | formal.environment.harness.Outcome.Retried => ok false
+      | formal.environment.harness.Outcome.Finalized => ok false
+    if b1
+    then
+      let (o2, _) ←
+        formal.environment.harness.reserve nullifying2
+          formal.environment.harness.Request.Nullify
+      let b2 ←
+        match o2 with
+        | formal.environment.harness.Outcome.Declined => ok false
+        | formal.environment.harness.Outcome.Notarized => ok false
+        | formal.environment.harness.Outcome.Nullified => ok false
+        | formal.environment.harness.Outcome.Retried => ok true
+        | formal.environment.harness.Outcome.Finalized => ok false
+      if b2
       then
-        parent_span.first_uncovered_loop
-          coreopsfunctionFnMutT0TupleU64OptionU64Inst parent child
-          covered_until_next1 next
-      else ok (some cursor)
-  else ok none
-partial_fixpoint
+        let (o3, notarizing) ←
+          formal.environment.harness.reserve nullifying
+            (formal.environment.harness.Request.Notarize true)
+        let b3 ←
+          match o3 with
+          | formal.environment.harness.Outcome.Declined => ok false
+          | formal.environment.harness.Outcome.Notarized => ok true
+          | formal.environment.harness.Outcome.Nullified => ok false
+          | formal.environment.harness.Outcome.Retried => ok false
+          | formal.environment.harness.Outcome.Finalized => ok false
+        if b3
+        then
+          let (o4, _) ←
+            formal.environment.harness.reserve notarizing
+              (formal.environment.harness.Request.Finalize true true true)
+          let b4 ←
+            match o4 with
+            | formal.environment.harness.Outcome.Declined => ok false
+            | formal.environment.harness.Outcome.Notarized => ok false
+            | formal.environment.harness.Outcome.Nullified => ok false
+            | formal.environment.harness.Outcome.Retried => ok false
+            | formal.environment.harness.Outcome.Finalized => ok true
+          if b4
+          then
+            let (o5, certifying) ←
+              formal.environment.harness.reserve nullifying
+                (formal.environment.harness.Request.Finalize true true true)
+            let b5 ←
+              match o5 with
+              | formal.environment.harness.Outcome.Declined => ok false
+              | formal.environment.harness.Outcome.Notarized => ok false
+              | formal.environment.harness.Outcome.Nullified => ok false
+              | formal.environment.harness.Outcome.Retried => ok false
+              | formal.environment.harness.Outcome.Finalized => ok true
+            if b5
+            then
+              let (o6, _) ←
+                formal.environment.harness.reserve certifying
+                  (formal.environment.harness.Request.Notarize true)
+              match o6 with
+              | formal.environment.harness.Outcome.Declined => ok false
+              | formal.environment.harness.Outcome.Notarized => ok true
+              | formal.environment.harness.Outcome.Nullified => ok false
+              | formal.environment.harness.Outcome.Retried => ok false
+              | formal.environment.harness.Outcome.Finalized => ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
 
-/-- [commonware_verification_simplex::parent_span::first_uncovered]:
-    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 13:0-26:1 -/
-def parent_span.first_uncovered
-  {T0 : Type _} (coreopsfunctionFnMutT0TupleU64OptionU64Inst :
-  core.ops.function.FnMut T0 Std.U64 (Option Std.U64)) (parent : Std.U64)
-  (child : Std.U64) (covered_until_next : T0) :
-  RustM (Option Std.U64)
+/-- [commonware_verification_simplex::formal::claims::finalize_other_notarized_subject]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 137:0-155:1
+    Visibility: public -/
+def formal.claims.finalize_other_notarized_subject
+  (input : formal.claims.inputs.FinalizeOtherNotarizedSubject) :
+  RustM Bool
   := do
-  let cursor ← lift (core.num.U64.saturating_add parent 1#u64)
-  parent_span.first_uncovered_loop coreopsfunctionFnMutT0TupleU64OptionU64Inst
-    parent child covered_until_next cursor
+  if input.voted = input.notarized
+  then ok true
+  else
+    let proposal ←
+      slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
+    let signing1 ← signing.Signing.new Unit Unit
+    let (_, proposal1) ←
+      slot_core.Slot.update_certificate core.clone.CloneU64
+        core.cmp.PartialEqU64 proposal input.notarized
+    let (restored, proposal2) ←
+      slot_core.Slot.try_record_verified core.clone.CloneU64
+        core.cmp.PartialEqU64 proposal1 input.voted
+    let signing2 ← signing.Signing.replay_notarize signing1
+    let b ←
+      match restored with
+      | core.result.Result.Ok _ => ok false
+      | core.result.Result.Err _ => ok true
+    if b
+    then
+      if signing2.notarized
+      then
+        let (o, _) ←
+          slot_core.Slot.finalize_candidate core.clone.CloneU64
+            core.cmp.PartialEqU64 proposal2 signing2 (some input.notarized)
+            true
+        match o with
+        | none => ok false
+        | some subject =>
+          if subject = input.notarized
+          then ok true
+          else ok false
+      else ok false
+    else ok false
 
-/-- [commonware_verification_simplex::parent_span::ordinary_parent]:
-    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 29:0-34:1 -/
-def parent_span.ordinary_parent
-  {V : Type _} {D : Type _} (candidate : (V × D)) (missing : Option V) :
-  RustM (core.result.Result (V × D) V)
+/-- [commonware_verification_simplex::formal::claims::withhold_finalize_on_equivocation]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 161:0-181:1
+    Visibility: public -/
+def formal.claims.withhold_finalize_on_equivocation
+  (input : formal.claims.inputs.WithholdFinalizeOnEquivocation) :
+  RustM Bool
   := do
-  match missing with
-  | none => ok (core.result.Result.Ok candidate)
-  | some view => ok (core.result.Result.Err view)
+  if input.voted = input.notarized
+  then ok true
+  else
+    let proposal ←
+      slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
+    let signing1 ← signing.Signing.new Unit Unit
+    let (_, proposal1) ←
+      slot_core.Slot.try_record_verified core.clone.CloneU64
+        core.cmp.PartialEqU64 proposal input.voted
+    let (o, signing2) ←
+      slot_core.Slot.notarize_candidate core.clone.CloneU64
+        core.cmp.PartialEqU64 proposal1 signing1
+    let reserved := core.option.Option.is_some o
+    let (_, proposal2) ←
+      slot_core.Slot.update_certificate core.clone.CloneU64
+        core.cmp.PartialEqU64 proposal1 input.notarized
+    if reserved
+    then
+      let s ←
+        slot_core.Slot.impl.status core.clone.CloneU64 core.cmp.PartialEqU64
+          proposal2
+      let b ←
+        match s with
+        | slot_core.Status.None => ok false
+        | slot_core.Status.Unverified => ok false
+        | slot_core.Status.Verified => ok false
+        | slot_core.Status.Equivocated => ok true
+      if b
+      then
+        let (o1, _) ←
+          slot_core.Slot.finalize_candidate core.clone.CloneU64
+            core.cmp.PartialEqU64 proposal2 signing2 (some input.notarized)
+            true
+        ok (core.option.Option.is_none o1)
+      else ok false
+    else ok false
 
-/-- [commonware_verification_simplex::parent_span::resolved_parent]:
-    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 37:0-45:1 -/
-def parent_span.resolved_parent
-  {V : Type _} {D : Type _} {T2 : Type _}
-  (coreopsfunctionFnOnceT2TupleOptionInst : core.ops.function.FnOnce T2 Unit
-  (Option D)) (missing : Option V) (payload : T2) :
-  RustM (core.result.Result (Option D) V)
-  := do
-  match missing with
-  | none =>
-    let o ← coreopsfunctionFnOnceT2TupleOptionInst.call_once payload ()
-    ok (core.result.Result.Ok o)
-  | some view => ok (core.result.Result.Err view)
-
-/-- [commonware_verification_simplex::recovery::above_finalized]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 4:0-6:1 -/
-def recovery.above_finalized
-  (view : Std.U64) (finalized : Std.U64) : RustM Bool := do
-  ok (view > finalized)
-
-/-- [commonware_verification_simplex::recovery::retention_floor]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 9:0-11:1 -/
-def recovery.retention_floor
-  (finalized : Std.U64) (retention : Std.U64) : RustM Std.U64 := do
-  ok (core.num.U64.saturating_sub finalized retention)
-
-/-- [commonware_verification_simplex::recovery::anchors_floor]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 14:0-16:1 -/
-def recovery.anchors_floor
-  (finalized : Std.U64) (floor : Std.U64) : RustM Bool := do
-  ok (finalized >= floor)
-
-/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::new]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 24:4-26:5 -/
-def recovery.JournalWrites.new : RustM recovery.JournalWrites := do
-  ok { «section» := none }
-
-/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::section]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 28:4-30:5 -/
-def recovery.JournalWrites.impl.section
-  (self : recovery.JournalWrites) : RustM (Option Std.U64) := do
-  ok self.section
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::can_publish]:
+    Source: '../../consensus/src/simplex/recovery.rs', lines 46:4-48:5 -/
+def recovery.JournalWrites.can_publish
+  (self : recovery.JournalWrites) : RustM Bool := do
+  ok (core.option.Option.is_none self.section)
 
 /-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::record_append]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 32:4-40:5 -/
+    Source: '../../consensus/src/simplex/recovery.rs', lines 32:4-40:5 -/
 def recovery.JournalWrites.record_append
   (self : recovery.JournalWrites) (view : Std.U64) :
   RustM recovery.JournalWrites
@@ -631,1691 +883,207 @@ def recovery.JournalWrites.record_append
     massert («section» = view)
     ok { «section» := self.section }
 
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::new]:
+    Source: '../../consensus/src/simplex/recovery.rs', lines 24:4-26:5 -/
+def recovery.JournalWrites.new : RustM recovery.JournalWrites := do
+  ok { «section» := none }
+
+/-- [commonware_verification_simplex::formal::claims::publication_waits_for_sync]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 185:0-190:1
+    Visibility: public -/
+def formal.claims.publication_waits_for_sync
+  (input : formal.claims.inputs.PublicationWaitsForSync) : RustM Bool := do
+  let writes ← recovery.JournalWrites.new
+  let writes1 ← recovery.JournalWrites.record_append writes input.view
+  let b ← recovery.JournalWrites.can_publish writes1
+  ok (¬ b)
+
 /-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::record_sync]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 42:4-44:5 -/
+    Source: '../../consensus/src/simplex/recovery.rs', lines 42:4-44:5 -/
 def recovery.JournalWrites.record_sync
   (self : recovery.JournalWrites) : RustM recovery.JournalWrites := do
   ok { «section» := none }
 
-/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::can_publish]:
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 46:4-48:5 -/
-def recovery.JournalWrites.can_publish
-  (self : recovery.JournalWrites) : RustM Bool := do
-  ok (core.option.Option.is_none self.section)
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::section]:
+    Source: '../../consensus/src/simplex/recovery.rs', lines 28:4-30:5 -/
+def recovery.JournalWrites.impl.section
+  (self : recovery.JournalWrites) : RustM (Option Std.U64) := do
+  ok self.section
 
-/-- [commonware_verification_simplex::formal::ancestry::history::advance]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 303:0-341:1 -/
-def formal.ancestry.history.advance
-  (head : formal.ancestry.history.Head) (view : Std.U64)
-  (node : Option formal.ancestry.history.Build) (notarized : Bool)
-  (decided : Bool) («at» : Std.U64) (ready : Option Std.U64) :
-  RustM formal.ancestry.history.Head
-  := do
-  if head.sealed
-  then ok head
-  else
-    match node with
-    | none =>
-      let i ← lift (core.cmp.impls.OrdU64.max head.available «at»)
-      if head.linked
-      then ok { head with available := i, linked := decided }
-      else ok { head with available := i }
-    | some b =>
-      let sealed ← if b.finalized
-                     then ok decided
-                     else ok false
-      if sealed
-      then
-        let b1 := core.option.Option.is_some ready
-        if b1
-        then
-          ok
-            {
-              view,
-              payload := b.header.payload,
-              available := b.notarized_at,
-              sealed,
-              linked := notarized
-            }
-        else
-          ok
-            {
-              view,
-              payload := b.header.payload,
-              available := b.notarized_at,
-              sealed,
-              linked := false
-            }
-      else
-        if notarized
-        then
-          let b1 := core.option.Option.is_some ready
-          if b1
-          then
-            ok
-              {
-                view,
-                payload := b.header.payload,
-                available := b.notarized_at,
-                sealed,
-                linked := notarized
-              }
-          else
-            ok
-              {
-                view,
-                payload := b.header.payload,
-                available := b.notarized_at,
-                sealed,
-                linked := false
-              }
-        else ok { head with linked := false }
-
-/-- [commonware_verification_simplex::formal::ancestry::history::decision]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 282:0-301:1 -/
-def formal.ancestry.history.decision
-  (node : Option formal.ancestry.history.Build) (notarized : Bool)
-  («at» : Std.U64) :
-  RustM formal.ancestry.history.Demand
-  := do
-  match node with
-  | none =>
-    ok
-      {
-        vote := formal.ancestry.history.Vote.Nullify,
-        subject := none,
-        ready := none,
-        collected := «at»
-      }
-  | some b =>
-    if notarized
-    then
-      ok
-        {
-          vote := formal.ancestry.history.Vote.Finalize,
-          subject := (some b.header),
-          ready := (some b.notarized_at),
-          collected := «at»
-        }
-    else
-      ok
-        {
-          vote := formal.ancestry.history.Vote.Finalize,
-          subject := (some b.header),
-          ready := none,
-          collected := «at»
-        }
-
-/-- [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure#1}<'_0, '_1, '_2>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 253:55-255:9 -/
-def
-  formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
-  (c : formal.ancestry.history.admit.closure_1) (_ : Unit) :
-  RustM (Option Std.U64)
-  := do
-  let (i, i1, i2) := c
-  if i = i1
-  then ok (some i2)
-  else ok none
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure#1}<'_0, '_1, '_2>}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 253:55-255:9 -/
-@[reducible]
-def
-  formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64
-  : core.ops.function.FnOnce formal.ancestry.history.admit.closure_1 Unit
-  (Option Std.U64) := {
-  call_once :=
-    formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
-}
-
-/-- [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}::call_mut]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
-def
-  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
-  (c : formal.ancestry.history.admit.closure) (tupled_args : Std.U64) :
-  RustM ((Option Std.U64) × formal.ancestry.history.admit.closure)
-  := do
-  if tupled_args > c
-  then
-    let i ← lift (core.num.U64.saturating_add tupled_args 1#u64)
-    ok (some i, c)
-  else ok (none, c)
-
-/-- [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
-def
-  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64.call_once
-  (c : formal.ancestry.history.admit.closure) (i : Std.U64) :
-  RustM (Option Std.U64)
-  := do
-  let (o, _) ←
-    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
-      c i
-  ok o
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
-@[reducible]
-def
-  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64
-  : core.ops.function.FnOnce formal.ancestry.history.admit.closure Std.U64
-  (Option Std.U64) := {
-  call_once :=
-    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64.call_once
-}
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
-@[reducible]
-def
-  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64
-  : core.ops.function.FnMut formal.ancestry.history.admit.closure Std.U64
-  (Option Std.U64) := {
-  FnOnceInst :=
-    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64
-  call_mut :=
-    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
-}
-
-/-- [commonware_verification_simplex::formal::ancestry::history::admit]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 235:0-257:1 -/
-def formal.ancestry.history.admit
-  (head : formal.ancestry.history.Head) (view : Std.U64)
-  (build : formal.ancestry.history.Build) :
-  RustM Bool
-  := do
-  if head.linked
-  then
-    let b ← parent_span.parent_precedes build.header.parent view
-    if b
-    then
-      if head.available >= build.at
-      then ok false
-      else
-        let missing ←
-          parent_span.first_uncovered
-            formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64
-            build.header.parent view head.view
-        if build.local
-        then
-          let r ←
-            parent_span.ordinary_parent (head.view, head.payload) missing
-          match r with
-          | core.result.Result.Ok p =>
-            let (v, p1) := p
-            if v = build.header.parent
-            then if p1 = build.captured_payload
-                 then ok true
-                 else ok false
-            else ok false
-          | core.result.Result.Err _ => ok false
-        else
-          let r ←
-            parent_span.resolved_parent
-              formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64
-              missing (build.header.parent, head.view, head.payload)
-          match r with
-          | core.result.Result.Ok o =>
-            match o with
-            | none => ok false
-            | some p =>
-              if p = build.captured_payload
-              then ok true
-              else ok false
-          | core.result.Result.Err _ => ok false
-    else ok false
-  else ok false
-
-/-- [commonware_verification_simplex::formal::ancestry::history::notarize_demand]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 259:0-280:1 -/
-def formal.ancestry.history.notarize_demand
-  (head : formal.ancestry.history.Head) (view : Std.U64)
-  (node : Option formal.ancestry.history.Build) :
-  RustM formal.ancestry.history.Demand
-  := do
-  match node with
-  | none =>
-    ok
-      {
-        vote := formal.ancestry.history.Vote.Notarize,
-        subject := none,
-        ready := none,
-        collected := 0#u64
-      }
-  | some build =>
-    let b ← formal.ancestry.history.admit head view build
-    if b
-    then
-      ok
-        {
-          vote := formal.ancestry.history.Vote.Notarize,
-          subject := (some build.header),
-          ready := (some build.at),
-          collected := build.notarized_at
-        }
-    else
-      ok
-        {
-          vote := formal.ancestry.history.Vote.Notarize,
-          subject := (some build.header),
-          ready := none,
-          collected := build.notarized_at
-        }
-
-/-- [commonware_verification_simplex::formal::ancestry::history::same_header]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 231:0-233:1 -/
-def formal.ancestry.history.same_header
-  (a : Option formal.ancestry.history.Build)
-  (b : Option formal.ancestry.history.Build) :
-  RustM Bool
-  := do
-  match a with
-  | none => ok false
-  | some x =>
-    match b with
-    | none => ok false
-    | some y =>
-      if x.header.parent = y.header.parent
-      then if x.header.payload = y.header.payload
-           then ok true
-           else ok false
-      else ok false
-
-/-- [commonware_verification_simplex::formal::ancestry::history::candidate]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 98:0-108:1 -/
-def formal.ancestry.history.candidate
-  (state : signing.Signing Unit Unit) (vote : formal.ancestry.history.Vote) :
-  RustM (Bool × (signing.Signing Unit Unit))
-  := do
-  match vote with
-  | formal.ancestry.history.Vote.Notarize =>
-    signing.Signing.reserve_notarize state true
-  | formal.ancestry.history.Vote.Finalize =>
-    let slot ← slot_core.Slot.new (BuiltinClone Unit) core.cmp.PartialEqUnit
-    let (_, slot1) ←
-      slot_core.Slot.update_certificate (BuiltinClone Unit)
-        core.cmp.PartialEqUnit slot ()
-    let (o, state1) ←
-      slot_core.Slot.finalize_candidate (BuiltinClone Unit)
-        core.cmp.PartialEqUnit slot1 state (some ()) true
-    let b := core.option.Option.is_some o
-    ok (b, state1)
-  | formal.ancestry.history.Vote.Nullify =>
-    let (o, state1) ← signing.Signing.reserve_nullify state
-    let b := core.option.Option.is_some o
-    ok (b, state1)
-
-/-- [commonware_verification_simplex::formal::ancestry::history::reservations]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 165:0-184:1 -/
-def formal.ancestry.history.reservations
-  (a : formal.ancestry.history.Vote) (b : formal.ancestry.history.Vote)
-  (left : Bool) (right : Bool) (same : Bool) (faulty : Bool)
-  (left_first : Bool) :
-  RustM (Bool × Bool)
-  := do
-  if left
-  then
-    if right
-    then
-      if same
-      then ok (left, right)
-      else
-        if faulty
-        then ok (left, right)
-        else
-          let state ← signing.Signing.new Unit Unit
-          if left_first
-          then
-            let (b1, state1) ← formal.ancestry.history.candidate state a
-            let (b2, _) ← formal.ancestry.history.candidate state1 b
-            ok (b1, b2)
-          else
-            let (r, state1) ← formal.ancestry.history.candidate state b
-            let (b1, _) ← formal.ancestry.history.candidate state1 a
-            ok (b1, r)
-    else ok (left, right)
-  else ok (left, right)
-
-/-- [commonware_verification_simplex::formal::ancestry::history::signed_subject]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 123:0-129:1 -/
-def formal.ancestry.history.signed_subject
-  (expected : Option formal.ancestry.history.Header)
-  (received : Option formal.ancestry.history.Header) :
-  RustM Bool
-  := do
-  match expected with
-  | none => match received with
-            | none => ok true
-            | some _ => ok false
-  | some a =>
-    match received with
-    | none => ok false
-    | some b =>
-      if a.parent = b.parent
-      then ok (a.payload = b.payload)
-      else ok false
-
-/-- [commonware_verification_simplex::formal::ancestry::history::matches_receipt]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 110:0-121:1 -/
-def formal.ancestry.history.matches_receipt
-  (d : formal.ancestry.history.Demand)
-  (attempt : formal.ancestry.history.Attempt) :
-  RustM Bool
-  := do
-  match d.subject with
-  | none => ok false
-  | some subject =>
-    match attempt.observed with
-    | none => ok false
-    | some observed =>
-      if observed.parent != subject.parent
-      then ok false
-      else
-        if observed.payload != subject.payload
-        then ok false
-        else
-          let signing1 ← signing.Signing.new Unit Unit
-          let slot ←
-            slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
-          let (_, slot1) ←
-            slot_core.Slot.update_certificate core.clone.CloneU64
-              core.cmp.PartialEqU64 slot observed.payload
-          let (o, _) ←
-            slot_core.Slot.finalize_candidate core.clone.CloneU64
-              core.cmp.PartialEqU64 slot1 signing1 (some observed.payload) true
-          match o with
-          | none => ok false
-          | some id => if id = subject.payload
-                       then ok true
-                       else ok false
-
-/-- [commonware_verification_simplex::formal::ancestry::history::enabled]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 131:0-148:1 -/
-def formal.ancestry.history.enabled
-  (d : formal.ancestry.history.Demand)
-  (attempt : formal.ancestry.history.Attempt) (faulty : Bool) :
-  RustM Bool
-  := do
-  if attempt.issued >= d.collected
-  then ok false
-  else
-    let b ← formal.ancestry.history.signed_subject d.subject attempt.signed
-    if b
-    then
-      if faulty
-      then ok true
-      else
-        match d.vote with
-        | formal.ancestry.history.Vote.Notarize =>
-          match d.ready with
-          | none => ok false
-          | some t => ok (t <= attempt.issued)
-        | formal.ancestry.history.Vote.Finalize =>
-          match d.ready with
-          | none => ok false
-          | some t =>
-            if t <= attempt.received
-            then
-              if attempt.received < attempt.issued
-              then formal.ancestry.history.matches_receipt d attempt
-              else ok false
-            else ok false
-        | formal.ancestry.history.Vote.Nullify => ok true
-    else ok false
-
-/-- [commonware_verification_simplex::formal::ancestry::history::eligible]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 150:0-152:1 -/
-def formal.ancestry.history.eligible
-  (d : formal.ancestry.history.Demand)
-  (attempted : Option formal.ancestry.history.Attempt) (faulty : Bool) :
-  RustM Bool
-  := do
-  match attempted with
-  | none => ok false
-  | some s =>
-    let b ← formal.ancestry.history.enabled d s faulty
-    if b
-    then ok true
-    else ok false
-
-/-- [commonware_verification_simplex::formal::ancestry::history::issued]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 157:0-163:1
+/-- [commonware_verification_simplex::formal::claims::sync_releases_publication]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 194:0-207:1
     Visibility: public -/
-def formal.ancestry.history.issued
-  (shares : formal.ancestry.history.Shares)
-  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
-  (same : Bool) (faulty : Bool) :
-  RustM (Bool × Bool)
-  := do
-  let left ← formal.ancestry.history.eligible a shares.left faulty
-  let right ← formal.ancestry.history.eligible b shares.right faulty
-  let left_first ←
-    match shares.left with
-    | none => ok false
-    | some x =>
-      match shares.right with
-      | none => ok false
-      | some y => if x.issued <= y.issued
-                  then ok true
-                  else ok false
-  formal.ancestry.history.reservations a.vote b.vote left right same faulty
-    left_first
-
-/-- [commonware_verification_simplex::formal::ancestry::history::tally]: loop 0:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 199:4-207:5
-    Visibility: public -/
-@[rust_loop]
-def formal.ancestry.history.tally_loop
-  (voters : Slice formal.ancestry.history.Voter)
-  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
-  (same : Bool) (notarize : Bool) (i : Std.U64) (i1 : Std.U64) (i2 : Std.U64)
-  (i3 : Std.Usize) :
-  RustM (Std.U64 × Std.U64 × Std.U64)
-  := do
-  let i4 := Slice.len voters
-  if i3 < i4
-  then
-    let v ← Slice.index_usize voters i3
-    let votes ← if notarize
-                  then ok v.notarize
-                  else ok v.decision
-    let (l, r) ← formal.ancestry.history.issued votes a b same v.faulty
-    let i5 ← lift (UScalar.cast_fromBool .U64 l)
-    let i6 ← i + i5
-    let i7 ← lift (UScalar.cast_fromBool .U64 r)
-    let i8 ← i1 + i7
-    let i9 ← lift (UScalar.cast_fromBool .U64 v.faulty)
-    let i10 ← i2 + i9
-    let i11 ← i3 + 1#usize
-    formal.ancestry.history.tally_loop voters a b same notarize i6 i8 i10 i11
-  else ok (i, i1, i2)
-partial_fixpoint
-
-/-- [commonware_verification_simplex::formal::ancestry::history::tally]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 192:0-209:1
-    Visibility: public -/
-def formal.ancestry.history.tally
-  (voters : Slice formal.ancestry.history.Voter)
-  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
-  (same : Bool) (notarize : Bool) :
-  RustM formal.ancestry.history.Totals
-  := do
-  let (i, i1, i2) ←
-    formal.ancestry.history.tally_loop voters a b same notarize 0#u64 0#u64
-      0#u64 0#usize
-  ok { left := i, right := i1, faults := i2 }
-
-/-- [commonware_verification_simplex::formal::ancestry::history::certificates]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 211:0-229:1
-    Visibility: public -/
-def formal.ancestry.history.certificates
-  (n : Std.U32) (voters : Slice formal.ancestry.history.Voter)
-  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
-  (same : Bool) (notarize : Bool) :
-  RustM (Bool × Bool)
-  := do
-  if n = 0#u32
-  then ok (false, false)
-  else
-    let i := Slice.len voters
-    let i1 ← lift (UScalar.cast .Usize n)
-    if i != i1
-    then ok (false, false)
-    else
-      let t ← formal.ancestry.history.tally voters a b same notarize
-      let f ← threshold.max_faults_3f1 n
-      let i2 ← threshold.quorum_size n f
-      let q ← lift (UScalar.cast .U64 i2)
-      let i3 ← lift (UScalar.cast .U64 f)
-      if t.faults > i3
-      then ok (false, false)
-      else ok (t.left >= q, t.right >= q)
-
-/-- [commonware_verification_simplex::formal::ancestry::history::step]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 343:0-358:1
-    Visibility: public -/
-def formal.ancestry.history.step
-  (n : Std.U32) (view : Std.U64) (h : formal.ancestry.history.History)
-  (row : formal.ancestry.history.Round) :
-  RustM formal.ancestry.history.History
-  := do
-  let same ← formal.ancestry.history.same_header row.left row.right
-  let a ← formal.ancestry.history.notarize_demand h.left view row.left
-  let b ← formal.ancestry.history.notarize_demand h.right view row.right
-  let s := alloc.vec.Vec.deref row.voters
-  let (ln, rn) ← formal.ancestry.history.certificates n s a b same true
-  let a1 ← formal.ancestry.history.decision row.left ln row.left_decided_at
-  let b1 ← formal.ancestry.history.decision row.right rn row.right_decided_at
-  let same_decision ←
-    if same
-    then ok true
-    else
-      let b2 := core.option.Option.is_none row.left
-      if b2
-      then ok (core.option.Option.is_none row.right)
-      else ok false
-  let s1 := alloc.vec.Vec.deref row.voters
-  let (ld, rd) ←
-    formal.ancestry.history.certificates n s1 a1 b1 same_decision false
-  let left ←
-    formal.ancestry.history.advance h.left view row.left ln ld
-      row.left_decided_at a.ready
-  let right ←
-    formal.ancestry.history.advance h.right view row.right rn rd
-      row.right_decided_at b.ready
-  if h.equal
-  then
-    if h.left.sealed
-    then ok { left, right, equal := true }
-    else
-      if h.right.sealed
-      then ok { left, right, equal := true }
-      else ok { left, right, equal := same_decision }
-  else ok { left, right, equal := false }
-
-/-- [commonware_verification_simplex::formal::ancestry::history::evaluate]: loop 0:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 375:4-381:1
-    Visibility: public -/
-@[rust_loop]
-def formal.ancestry.history.evaluate_loop
-  (n : Std.U32) (rows : Slice formal.ancestry.history.Round)
-  (h : formal.ancestry.history.History) (view : Std.U64) (i : Std.Usize) :
-  RustM (Option formal.ancestry.history.History)
-  := do
-  let i1 := Slice.len rows
-  if i < i1
-  then
-    let o ← lift (U64.checked_add view 1#u64)
-    let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let r ← Slice.index_usize rows i
-      let h1 ← formal.ancestry.history.step n val h r
-      let i2 ← i + 1#usize
-      formal.ancestry.history.evaluate_loop n rows h1 val i2
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
-        formal.ancestry.history.History residual
-  else ok (some h)
-partial_fixpoint
-
-/-- [commonware_verification_simplex::formal::ancestry::history::evaluate]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 360:0-381:1
-    Visibility: public -/
-@[reducible]
-def formal.ancestry.history.evaluate
-  (n : Std.U32) (rows : Slice formal.ancestry.history.Round) (floor : Std.U64)
-  (payload : Std.U64) :
-  RustM (Option formal.ancestry.history.History)
-  := do
-  formal.ancestry.history.evaluate_loop n rows
-    {
-      left :=
-        {
-          view := floor,
-          payload,
-          available := 0#u64,
-          sealed := false,
-          linked := true
-        },
-      right :=
-        {
-          view := floor,
-          payload,
-          available := 0#u64,
-          sealed := false,
-          linked := true
-        },
-      equal := true
-    } floor 0#usize
-
-/-- [commonware_verification_simplex::formal::ancestry::causal::causal_rotating_prefix]:
-    Source: '../../consensus/src/simplex/formal/ancestry/causal.rs', lines 8:0-13:1
-    Visibility: public -/
-def formal.ancestry.causal.causal_rotating_prefix
-  (n : Std.U32) (rows : Slice formal.ancestry.history.Round) (floor : Std.U64)
-  (payload : Std.U64) :
-  RustM Bool
-  := do
-  let o ← formal.ancestry.history.evaluate n rows floor payload
+def formal.claims.sync_releases_publication
+  (input : formal.claims.inputs.SyncReleasesPublication) : RustM Bool := do
+  let writes ← recovery.JournalWrites.new
+  let writes1 ← recovery.JournalWrites.record_append writes input.view
+  let o ← recovery.JournalWrites.impl.section writes1
   match o with
-  | none => ok true
-  | some h =>
-    if h.left.sealed
-    then
-      if h.right.sealed
-      then
-        if h.left.linked
-        then if h.right.linked
-             then ok h.equal
-             else ok false
-        else ok false
-      else ok true
-    else ok true
-
-/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Header}::clone]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 18:9-18:14
-    Visibility: public -/
-def formal.ancestry.history.Header.Insts.CoreCloneClone.clone
-  (self : formal.ancestry.history.Header) :
-  RustM formal.ancestry.history.Header
-  := do
-  ok self
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Header}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 18:9-18:14 -/
-@[reducible]
-def formal.ancestry.history.Header.Insts.CoreCloneClone : core.clone.Clone
-  formal.ancestry.history.Header := {
-  clone := formal.ancestry.history.Header.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Header}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 18:16-18:20 -/
-@[reducible]
-def formal.ancestry.history.Header.Insts.CoreMarkerCopy : core.marker.Copy
-  formal.ancestry.history.Header := {
-  cloneInst := formal.ancestry.history.Header.Insts.CoreCloneClone
-}
-
-/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Build}::clone]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 24:9-24:14
-    Visibility: public -/
-def formal.ancestry.history.Build.Insts.CoreCloneClone.clone
-  (self : formal.ancestry.history.Build) :
-  RustM formal.ancestry.history.Build
-  := do
-  ok self
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Build}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 24:9-24:14 -/
-@[reducible]
-def formal.ancestry.history.Build.Insts.CoreCloneClone : core.clone.Clone
-  formal.ancestry.history.Build := {
-  clone := formal.ancestry.history.Build.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Build}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 24:16-24:20 -/
-@[reducible]
-def formal.ancestry.history.Build.Insts.CoreMarkerCopy : core.marker.Copy
-  formal.ancestry.history.Build := {
-  cloneInst := formal.ancestry.history.Build.Insts.CoreCloneClone
-}
-
-/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Attempt}::clone]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 34:9-34:14
-    Visibility: public -/
-def formal.ancestry.history.Attempt.Insts.CoreCloneClone.clone
-  (self : formal.ancestry.history.Attempt) :
-  RustM formal.ancestry.history.Attempt
-  := do
-  ok self
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Attempt}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 34:9-34:14 -/
-@[reducible]
-def formal.ancestry.history.Attempt.Insts.CoreCloneClone : core.clone.Clone
-  formal.ancestry.history.Attempt := {
-  clone := formal.ancestry.history.Attempt.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Attempt}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 34:16-34:20 -/
-@[reducible]
-def formal.ancestry.history.Attempt.Insts.CoreMarkerCopy : core.marker.Copy
-  formal.ancestry.history.Attempt := {
-  cloneInst := formal.ancestry.history.Attempt.Insts.CoreCloneClone
-}
-
-/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Head}::clone]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 63:9-63:14
-    Visibility: public -/
-def formal.ancestry.history.Head.Insts.CoreCloneClone.clone
-  (self : formal.ancestry.history.Head) :
-  RustM formal.ancestry.history.Head
-  := do
-  ok self
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Head}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 63:9-63:14 -/
-@[reducible]
-def formal.ancestry.history.Head.Insts.CoreCloneClone : core.clone.Clone
-  formal.ancestry.history.Head := {
-  clone := formal.ancestry.history.Head.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Head}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 63:16-63:20 -/
-@[reducible]
-def formal.ancestry.history.Head.Insts.CoreMarkerCopy : core.marker.Copy
-  formal.ancestry.history.Head := {
-  cloneInst := formal.ancestry.history.Head.Insts.CoreCloneClone
-}
-
-/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Vote}::clone]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 82:9-82:14
-    Visibility: public -/
-def formal.ancestry.history.Vote.Insts.CoreCloneClone.clone
-  (self : formal.ancestry.history.Vote) :
-  RustM formal.ancestry.history.Vote
-  := do
-  ok self
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Vote}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 82:9-82:14 -/
-@[reducible]
-def formal.ancestry.history.Vote.Insts.CoreCloneClone : core.clone.Clone
-  formal.ancestry.history.Vote := {
-  clone := formal.ancestry.history.Vote.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Vote}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 82:16-82:20 -/
-@[reducible]
-def formal.ancestry.history.Vote.Insts.CoreMarkerCopy : core.marker.Copy
-  formal.ancestry.history.Vote := {
-  cloneInst := formal.ancestry.history.Vote.Insts.CoreCloneClone
-}
-
-/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Demand}::clone]:
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 89:9-89:14
-    Visibility: public -/
-def formal.ancestry.history.Demand.Insts.CoreCloneClone.clone
-  (self : formal.ancestry.history.Demand) :
-  RustM formal.ancestry.history.Demand
-  := do
-  ok self
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Demand}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 89:9-89:14 -/
-@[reducible]
-def formal.ancestry.history.Demand.Insts.CoreCloneClone : core.clone.Clone
-  formal.ancestry.history.Demand := {
-  clone := formal.ancestry.history.Demand.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Demand}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 89:16-89:20 -/
-@[reducible]
-def formal.ancestry.history.Demand.Insts.CoreMarkerCopy : core.marker.Copy
-  formal.ancestry.history.Demand := {
-  cloneInst := formal.ancestry.history.Demand.Insts.CoreCloneClone
-}
-
-/-- [commonware_verification_simplex::formal::quorum_model::admitted_before]: loop 0:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 75:4-82:5
-    Visibility: public -/
-@[rust_loop]
-def formal.quorum_model.admitted_before_loop
-  (i : Std.U64)
-  (v : alloc.vec.Vec (Option formal.quorum_model.NotarizeReceipt))
-  (subject : Std.U64) (count : Std.U32) (i1 : Std.Usize) :
-  RustM Std.U32
-  := do
-  let i2 := alloc.vec.Vec.len v
-  if i1 < i2
-  then
-    let o ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Option
-        formal.quorum_model.NotarizeReceipt)) v i1
-    let count1 ←
-      match o with
-      | none => ok count
-      | some receipt =>
-        if receipt.subject = subject
-        then
-          if receipt.issued_at < i
-          then ok (core.num.U32.saturating_add count 1#u32)
-          else ok count
-        else ok count
-    let i3 ← i1 + 1#usize
-    formal.quorum_model.admitted_before_loop i v subject count1 i3
-  else ok count
-partial_fixpoint
-
-/-- [commonware_verification_simplex::formal::quorum_model::admitted_before]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 69:0-84:1
-    Visibility: public -/
-def formal.quorum_model.admitted_before
-  (member : formal.quorum_model.Member) (subject : Std.U64) (size : Std.U32)
-  (quorum : Std.U32) :
-  RustM Bool
-  := do
-  let i := alloc.vec.Vec.len member.notarize_receipts
-  let i1 ← lift (UScalar.cast .Usize size)
-  if i != i1
-  then ok false
-  else
-    if member.notarization_at >= member.finalize_at
+  | none => ok false
+  | some «section» =>
+    if «section» != input.view
     then ok false
     else
-      let count ←
-        formal.quorum_model.admitted_before_loop member.notarization_at
-          member.notarize_receipts subject 0#u32 0#usize
-      ok (count >= quorum)
+      let writes2 ← recovery.JournalWrites.record_sync writes1
+      recovery.JournalWrites.can_publish writes2
 
-/-- [commonware_verification_simplex::formal::quorum_model::has_witness]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 145:0-157:1 -/
-def formal.quorum_model.has_witness
-  (member : formal.quorum_model.Member) (query : formal.quorum_model.Query) :
-  RustM Bool
-  := do
-  match query with
-  | formal.quorum_model.Query.Exclusion _ _ => ok false
-  | formal.quorum_model.Query.MatchingNotarization subject size quorum =>
-    let (o, b) ←
-      match member.observed with
-      | none => ok (none, false)
-      | some id =>
-        do
-        let b1 ← if id = subject
-                   then ok true
-                   else ok false
-        ok (member.observed, b1)
-    if b
-    then
-      formal.quorum_model.admitted_before { member with observed := o } subject
-        size quorum
-    else ok false
-  | formal.quorum_model.Query.StableTerm _ _ _ => ok false
-  | formal.quorum_model.Query.Handoff parent payload size quorum =>
-    if member.received_parent_view = parent
-    then
-      if member.certified
-      then formal.quorum_model.admitted_before member payload size quorum
-      else ok false
-    else ok false
+/-- [commonware_verification_simplex::recovery::retention_floor]:
+    Source: '../../consensus/src/simplex/recovery.rs', lines 9:0-11:1 -/
+def recovery.retention_floor
+  (finalized : Std.U64) (retention : Std.U64) : RustM Std.U64 := do
+  ok (core.num.U64.saturating_sub finalized retention)
 
-/-- [commonware_verification_simplex::formal::replay::model::reserve]:
-    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 52:0-61:1 -/
-def formal.replay.model.reserve
-  (signing1 : signing.Signing Unit Unit)
-  (candidate : formal.statement.Statement) :
-  RustM (Bool × (signing.Signing Unit Unit))
-  := do
-  match candidate with
-  | formal.statement.Statement.Notarize _ =>
-    signing.Signing.reserve_notarize signing1 true
-  | formal.statement.Statement.Finalize _ =>
-    signing.Signing.reserve_finalize signing1 true true true
-  | formal.statement.Statement.Nullify =>
-    let (o, signing2) ← signing.Signing.reserve_nullify signing1
-    let b := core.option.Option.is_some o
-    ok (b, signing2)
+/-- [commonware_verification_simplex::recovery::above_finalized]:
+    Source: '../../consensus/src/simplex/recovery.rs', lines 4:0-6:1 -/
+def recovery.above_finalized
+  (view : Std.U64) (finalized : Std.U64) : RustM Bool := do
+  ok (view > finalized)
 
-/-- [commonware_verification_simplex::formal::replay::model::recovered_frontier]:
-    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 44:0-50:1
+/-- [commonware_verification_simplex::formal::claims::pruning_preserves_anchor]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 212:0-218:1
     Visibility: public -/
-def formal.replay.model.recovered_frontier
+def formal.claims.pruning_preserves_anchor
+  (input : formal.claims.inputs.PruningPreservesAnchor) : RustM Bool := do
+  let floor ← recovery.retention_floor input.finalized input.retention
+  if floor <= input.finalized
+  then
+    if input.vote >= floor
+    then ok true
+    else
+      let b ← recovery.above_finalized input.vote input.finalized
+      ok (¬ b)
+  else ok false
+
+/-- [commonware_verification_simplex::formal::claims::skipped_vote_stays_retired]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 224:0-232:1
+    Visibility: public -/
+def formal.claims.skipped_vote_stays_retired
+  (input : formal.claims.inputs.SkippedVoteStaysRetired) : RustM Bool := do
+  if input.finalized < input.floor
+  then ok true
+  else
+    let b ← recovery.above_finalized input.vote input.floor
+    if b
+    then ok true
+    else
+      let b1 ← recovery.above_finalized input.vote input.finalized
+      ok (¬ b1)
+
+/-- [commonware_verification_simplex::recovery::anchors_floor]:
+    Source: '../../consensus/src/simplex/recovery.rs', lines 14:0-16:1 -/
+def recovery.anchors_floor
+  (finalized : Std.U64) (floor : Std.U64) : RustM Bool := do
+  ok (finalized >= floor)
+
+/-- [commonware_verification_simplex::formal::environment::model::replay::recovered_frontier]:
+    Source: '../../consensus/src/simplex/formal/environment/model/replay.rs', lines 47:0-53:1
+    Visibility: public -/
+def formal.environment.model.replay.recovered_frontier
   (anchor : Std.U64) (floor : Std.U64) : RustM Std.U64 := do
   let b ← recovery.above_finalized anchor floor
   if b
   then ok anchor
   else ok floor
 
-/-- [commonware_verification_simplex::formal::replay::model::replay]:
-    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 18:0-25:1
+/-- [commonware_verification_simplex::formal::claims::durable_anchor_survives_floor]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 238:0-248:1
     Visibility: public -/
-def formal.replay.model.replay
-  (signing1 : signing.Signing Unit Unit) (entry : formal.replay.model.Entry) :
-  RustM (signing.Signing Unit Unit)
-  := do
-  match entry with
-  | formal.replay.model.Entry.Notarize =>
-    signing.Signing.replay_notarize signing1
-  | formal.replay.model.Entry.Nullify =>
-    signing.Signing.replay_nullify signing1
-  | formal.replay.model.Entry.Finalize =>
-    signing.Signing.replay_finalize signing1
-  | formal.replay.model.Entry.Other => ok signing1
-
-/-- [commonware_verification_simplex::formal::replay::model::exposes_pair]:
-    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 63:0-93:1
-    Visibility: public -/
-def formal.replay.model.exposes_pair
-  (crash : formal.replay.model.Crash) (first : formal.statement.Statement)
-  (candidate : formal.statement.Statement) :
-  RustM Bool
-  := do
-  let live ← signing.Signing.new Unit Unit
-  let (b, _) ← formal.replay.model.reserve live first
-  if b
+def formal.claims.durable_anchor_survives_floor
+  (input : formal.claims.inputs.DurableAnchorSurvivesFloor) : RustM Bool := do
+  let recovered ←
+    formal.environment.model.replay.recovered_frontier input.anchor input.floor
+  let b ← recovery.anchors_floor input.anchor input.floor
+  let durable ← if b
+                  then ok input.anchor
+                  else ok input.floor
+  if recovered >= input.anchor
   then
-    let writes ← recovery.JournalWrites.new
-    let writes1 ← recovery.JournalWrites.record_append writes crash.view
-    let writes2 ←
-      if crash.synced
-      then recovery.JournalWrites.record_sync writes1
-      else ok writes1
-    let b1 ← recovery.JournalWrites.can_publish writes2
-    if b1
+    if recovered >= input.floor
     then
-      let i ← recovery.retention_floor crash.anchor crash.retention
-      let recovered ←
-        if crash.view >= i
-        then
-          do
-          let b2 ← recovery.above_finalized crash.view crash.floor
-          if b2
-          then
-            let entry ←
-              match first with
-              | formal.statement.Statement.Notarize _ =>
-                ok formal.replay.model.Entry.Notarize
-              | formal.statement.Statement.Finalize _ =>
-                ok formal.replay.model.Entry.Finalize
-              | formal.statement.Statement.Nullify =>
-                ok formal.replay.model.Entry.Nullify
-            formal.replay.model.replay live entry
-          else ok live
-        else ok live
-      let i1 ←
-        formal.replay.model.recovered_frontier crash.anchor crash.floor
-      let b2 ← recovery.above_finalized crash.view i1
-      if b2
-      then
-        let (b3, _) ← formal.replay.model.reserve recovered candidate
-        ok b3
+      if durable >= input.anchor
+      then ok (durable >= input.floor)
       else ok false
     else ok false
   else ok false
 
-/-- [commonware_verification_simplex::formal::quorum_model::reserve]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 51:0-57:1 -/
-def formal.quorum_model.reserve
-  (state : signing.Signing Unit Unit) (request : formal.statement.Statement) :
-  RustM (Bool × (signing.Signing Unit Unit))
+/-- [commonware_verification_simplex::formal::environment::model::replay::replay]:
+    Source: '../../consensus/src/simplex/formal/environment/model/replay.rs', lines 20:0-27:1 -/
+def formal.environment.model.replay.replay
+  (signing1 : signing.Signing Unit Unit)
+  (entry : formal.environment.model.replay.Entry) :
+  RustM (signing.Signing Unit Unit)
   := do
-  match request with
-  | formal.statement.Statement.Notarize _ =>
-    signing.Signing.reserve_notarize state true
-  | formal.statement.Statement.Finalize _ =>
-    signing.Signing.reserve_finalize state true true true
-  | formal.statement.Statement.Nullify =>
-    let (o, state1) ← signing.Signing.reserve_nullify state
-    let b := core.option.Option.is_some o
-    ok (b, state1)
+  match entry with
+  | formal.environment.model.replay.Entry.Notarize =>
+    signing.Signing.replay_notarize signing1
+  | formal.environment.model.replay.Entry.Nullify =>
+    signing.Signing.replay_nullify signing1
+  | formal.environment.model.replay.Entry.Finalize =>
+    signing.Signing.replay_finalize signing1
+  | formal.environment.model.replay.Entry.Other => ok signing1
 
-/-- [commonware_verification_simplex::formal::quorum_model::second_issued]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 59:0-65:1 -/
-def formal.quorum_model.second_issued
-  (member : formal.quorum_model.Member) (first : formal.statement.Statement)
-  (second : formal.statement.Statement) :
+/-- [commonware_verification_simplex::formal::environment::harness::copy_signing]:
+    Source: '../../consensus/src/simplex/formal/environment/harness.rs', lines 65:0-83:1 -/
+def formal.environment.harness.copy_signing
+  (state : signing.Signing Unit Unit) : RustM (signing.Signing Unit Unit) := do
+  match state.decision with
+  | signing.Decision.Pending _ _ _ => ok state
+  | signing.Decision.Nullify _ => ok state
+  | signing.Decision.Finalize => ok state
+
+/-- [commonware_verification_simplex::formal::claims::replay_preserves_signing_reservations]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 256:0-290:1
+    Visibility: public -/
+def formal.claims.replay_preserves_signing_reservations
+  (input : formal.claims.inputs.ReplayPreservesSigningReservations) :
   RustM Bool
   := do
-  match member.crash with
-  | none =>
-    let state ← signing.Signing.new Unit Unit
-    let (b, state1) ← formal.quorum_model.reserve state first
-    if b
-    then let (b1, _) ← formal.quorum_model.reserve state1 second
-         ok b1
-    else ok false
-  | some crash => formal.replay.model.exposes_pair crash first second
-
-/-- [commonware_verification_simplex::formal::quorum_model::supports]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 86:0-143:1 -/
-def formal.quorum_model.supports
-  (member : formal.quorum_model.Member) (query : formal.quorum_model.Query) :
-  RustM (Bool × Bool)
-  := do
-  match query with
-  | formal.quorum_model.Query.Exclusion left right =>
-    if member.faulty
-    then ok (member.left, member.right)
-    else
-      if member.left
-      then
-        if member.right
-        then
-          if member.right_first
-          then
-            let b ← formal.quorum_model.second_issued member right left
-            ok (b, true)
-          else
-            let b ← formal.quorum_model.second_issued member left right
-            ok (true, b)
-        else ok (member.left, member.right)
-      else ok (member.left, member.right)
-  | formal.quorum_model.Query.MatchingNotarization subject size quorum =>
-    if member.left
-    then
-      if member.faulty
-      then ok (member.left, true)
-      else
-        match member.observed with
-        | none => ok (false, true)
-        | some observed =>
-          let b ←
-            formal.quorum_model.admitted_before member observed size quorum
-          if b
-          then
-            let slot ←
-              slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
-            let (_, slot1) ←
-              slot_core.Slot.update_certificate core.clone.CloneU64
-                core.cmp.PartialEqU64 slot observed
-            let signing1 ← signing.Signing.new Unit Unit
-            let (candidate, _) ←
-              slot_core.Slot.finalize_candidate core.clone.CloneU64
-                core.cmp.PartialEqU64 slot1 signing1 member.observed
-                member.certified
-            match candidate with
-            | none => ok (false, true)
-            | some id =>
-              if id = subject
-              then ok (true, true)
-              else ok (false, true)
-          else ok (false, true)
-    else ok (member.left, true)
-  | formal.quorum_model.Query.StableTerm nullify finalize frontier =>
-    if member.faulty
-    then ok (member.left, member.right)
-    else
-      if member.left
-      then
-        if member.right
-        then
-          if nullify = finalize
-          then
-            let signing1 ← signing.Signing.new Unit Unit
-            let (_, signing2) ← signing.Signing.reserve_nullify signing1
-            let (b, _) ←
-              signing.Signing.reserve_finalize signing2 true true true
-            ok (true, b)
-          else
-            let o ← finality.unhealed_nullify (some nullify) frontier
-            let blocked := core.option.Option.is_some o
-            ok (true, ¬ blocked)
-        else ok (member.left, member.right)
-      else ok (member.left, member.right)
-  | formal.quorum_model.Query.Handoff parent payload size quorum =>
-    if member.faulty
-    then ok (member.left, member.right)
-    else
-      if member.left
-      then
-        if member.right
-        then
-          let explicit ←
-            if member.certified
-            then
-              if member.received_parent_view = parent
-              then
-                formal.quorum_model.admitted_before member payload size quorum
-              else ok false
-            else ok false
-          let required ←
-            finality.handoff_parent parent parent member.local_early_leader
-              true
-          let b := core.option.Option.is_some required
-          if b
-          then
-            let b1 ← finality.explicit_parent_ready true explicit
-            ok (true, b1)
-          else ok (explicit, true)
-        else ok (member.left, member.right)
-      else ok (member.left, member.right)
-
-/-- [commonware_verification_simplex::formal::quorum_model::counts]: loop 0:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 167:4-179:1
-    Visibility: public -/
-@[rust_loop]
-def formal.quorum_model.counts_loop
-  (members : Slice formal.quorum_model.Member)
-  (query : formal.quorum_model.Query) (l : Std.U64) (r : Std.U64) (f : Std.U64)
-  (i : Std.Usize) :
-  RustM (Option (Std.U64 × Std.U64 × Std.U64))
-  := do
-  let i1 := Slice.len members
-  if i < i1
-  then
-    let member ← Slice.index_usize members i
-    let (a, b) ← formal.quorum_model.supports member query
-    let b1 ← formal.quorum_model.has_witness member query
-    if ((b1 && a) && b) && (¬ member.faulty)
-    then ok none
-    else
-      let i2 ← lift (UScalar.cast_fromBool .U64 a)
-      let l1 ← l + i2
-      let i3 ← lift (UScalar.cast_fromBool .U64 b)
-      let r1 ← r + i3
-      let i4 ← lift (UScalar.cast_fromBool .U64 member.faulty)
-      let f1 ← f + i4
-      let i5 ← i + 1#usize
-      formal.quorum_model.counts_loop members query l1 r1 f1 i5
-  else ok (some (l, r, f))
-partial_fixpoint
-
-/-- [commonware_verification_simplex::formal::quorum_model::counts]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 162:0-179:1
-    Visibility: public -/
-@[reducible]
-def formal.quorum_model.counts
-  (members : Slice formal.quorum_model.Member)
-  (query : formal.quorum_model.Query) :
-  RustM (Option (Std.U64 × Std.U64 × Std.U64))
-  := do
-  formal.quorum_model.counts_loop members query 0#u64 0#u64 0#u64 0#usize
-
-/-- [commonware_verification_simplex::formal::quorum_model::certified_query]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 188:0-199:1
-    Visibility: public -/
-def formal.quorum_model.certified_query
-  (n : Std.U32) (members : Slice formal.quorum_model.Member)
-  (query : formal.quorum_model.Query) :
-  RustM Bool
-  := do
-  if n = 0#u32
-  then ok false
-  else
-    let i := Slice.len members
-    let i1 ← lift (UScalar.cast .Usize n)
-    if i != i1
-    then ok false
-    else
-      let o ← formal.quorum_model.counts members query
-      match o with
-      | none => ok false
-      | some t =>
-        let (l, r, faulty) := t
-        let f ← threshold.max_faults_3f1 n
-        let i2 ← threshold.quorum_size n f
-        let q ← lift (UScalar.cast .U64 i2)
-        let i3 ← lift (UScalar.cast .U64 f)
-        if faulty <= i3
-        then if l >= q
-             then ok (r >= q)
-             else ok false
-        else ok false
-
-/-- [commonware_verification_simplex::formal::quorum_model::certified_pair]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 184:0-186:1
-    Visibility: public -/
-def formal.quorum_model.certified_pair
-  (n : Std.U32) (members : Slice formal.quorum_model.Member)
-  (left : formal.statement.Statement) (right : formal.statement.Statement) :
-  RustM Bool
-  := do
-  formal.quorum_model.certified_query n members
-    (formal.quorum_model.Query.Exclusion left right)
-
-/-- [commonware_verification_simplex::formal::ancestry::model::compare]:
-    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 33:0-48:1
-    Visibility: public -/
-def formal.ancestry.model.compare
-  (n : Std.U32) (state : formal.ancestry.model.Comparison)
-  (row : formal.ancestry.model.Row) :
-  RustM formal.ancestry.model.Comparison
-  := do
-  match row.left with
-  | none =>
-    match row.right with
-    | none => ok state
-    | some _ => ok { state with equal_prefix := false, same_parent := false }
-  | some left =>
-    match row.right with
-    | none => ok { state with equal_prefix := false, same_parent := false }
-    | some right =>
-      let same ← if state.same_parent
-                   then ok (left = right)
-                   else ok false
-      let admitted ←
-        if state.admitted
-        then
-          if same
-          then ok true
-          else
-            let s := alloc.vec.Vec.deref row.receipts
-            formal.quorum_model.certified_pair n s
-              (formal.statement.Statement.Notarize 0#u64)
-              (formal.statement.Statement.Notarize 1#u64)
-        else ok false
-      if state.equal_prefix
-      then ok { equal_prefix := same, same_parent := true, admitted }
-      else ok { equal_prefix := false, same_parent := true, admitted }
-
-/-- [commonware_verification_simplex::formal::ancestry::model::scan]: loop 0:
-    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 53:4-56:5
-    Visibility: public -/
-@[rust_loop]
-def formal.ancestry.model.scan_loop
-  (n : Std.U32) (rows : Slice formal.ancestry.model.Row)
-  (state : formal.ancestry.model.Comparison) (i : Std.Usize) :
-  RustM formal.ancestry.model.Comparison
-  := do
-  let i1 := Slice.len rows
-  if i < i1
-  then
-    let r ← Slice.index_usize rows i
-    let state1 ← formal.ancestry.model.compare n state r
-    let i2 ← i + 1#usize
-    formal.ancestry.model.scan_loop n rows state1 i2
-  else ok state
-partial_fixpoint
-
-/-- [commonware_verification_simplex::formal::ancestry::model::scan]:
-    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 50:0-58:1
-    Visibility: public -/
-@[reducible]
-def formal.ancestry.model.scan
-  (n : Std.U32) (rows : Slice formal.ancestry.model.Row) :
-  RustM formal.ancestry.model.Comparison
-  := do
-  formal.ancestry.model.scan_loop n rows
-    { equal_prefix := true, same_parent := true, admitted := true } 0#usize
-
-/-- [commonware_verification_simplex::formal::ancestry::model::admits_skipped_tip]:
-    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 67:0-70:1
-    Visibility: public -/
-def formal.ancestry.model.admits_skipped_tip
-  (n : Std.U32) (tip : Std.U64) (edge : formal.ancestry.model.Edge)
-  (row : formal.ancestry.model.Row) :
-  RustM Bool
-  := do
-  let b ← parent_span.skips_view edge.parent edge.child tip
-  if b
-  then
-    let s := alloc.vec.Vec.deref row.receipts
-    formal.quorum_model.certified_pair n s (formal.statement.Statement.Finalize
-      0#u64) formal.statement.Statement.Nullify
-  else ok false
-
-/-- [commonware_verification_simplex::formal::ancestry::finalized_rotating_prefix]:
-    Source: '../../consensus/src/simplex/formal/ancestry.rs', lines 14:0-30:1
-    Visibility: public -/
-def formal.ancestry.finalized_rotating_prefix
-  (n : Std.U32) (before : Slice formal.ancestry.model.Row)
-  (tip : formal.ancestry.model.Row) (right_edge : formal.ancestry.model.Edge) :
-  RustM Bool
-  := do
-  let b := core.option.Option.is_none tip.left
-  if b
-  then ok true
-  else
-    let state ← formal.ancestry.model.scan n before
-    if state.admitted
-    then
-      let b1 := core.option.Option.is_none tip.right
-      if b1
-      then
-        let i := Slice.len before
-        let i1 ← lift (UScalar.cast .U64 i)
-        let o ← lift (U64.checked_add i1 1#u64)
-        match o with
-        | none => ok true
-        | some view =>
-          let b2 ←
-            formal.ancestry.model.admits_skipped_tip n view right_edge tip
-          ok (¬ b2)
-      else
-        let final_state ← formal.ancestry.model.compare n state tip
-        if final_state.admitted
-        then ok final_state.equal_prefix
-        else ok true
-    else ok true
-
-/-- [commonware_verification_simplex::formal::collector::model::collect]: loop 0:
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 30:4-41:5
-    Visibility: public -/
-@[rust_loop]
-def formal.collector.model.collect_loop
-  (deliveries : Slice formal.collector.model.Delivery) (i : Std.Usize)
-  (i1 : Std.Usize) (i2 : Std.Usize) (i3 : Std.Usize) :
-  RustM (Std.Usize × Std.Usize × Std.Usize)
-  := do
-  let i4 := Slice.len deliveries
-  if i3 < i4
-  then
-    let d ← Slice.index_usize deliveries i3
-    let (i5, i6, i7) ←
-      match d with
-      | formal.collector.model.Delivery.Absent => ok (i, i1, i2)
-      | formal.collector.model.Delivery.Verified =>
-        do
-        let i8 ← i + 1#usize
-        ok (i8, i1, i2)
-      | formal.collector.model.Delivery.PendingValid =>
-        do
-        let i8 ← i1 + 1#usize
-        let i9 ← i2 + 1#usize
-        ok (i, i8, i9)
-      | formal.collector.model.Delivery.PendingInvalid =>
-        do
-        let i8 ← i1 + 1#usize
-        ok (i, i8, i2)
-    let i8 ← i3 + 1#usize
-    formal.collector.model.collect_loop deliveries i5 i6 i7 i8
-  else ok (i, i1, i2)
-partial_fixpoint
-
-/-- [commonware_verification_simplex::formal::collector::model::collect]:
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 23:0-43:1
-    Visibility: public -/
-def formal.collector.model.collect
-  (deliveries : Slice formal.collector.model.Delivery) :
-  RustM formal.collector.model.Votes
-  := do
-  let (i, i1, i2) ←
-    formal.collector.model.collect_loop deliveries 0#usize 0#usize 0#usize
-      0#usize
-  ok { verified := i, pending := i1, valid_pending := i2 }
-
-/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure#1}}::call_once]:
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 65:67-65:74 -/
-def
-  formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
-  (c : formal.collector.model.produces_certificate.closure_1) (_ : Unit) :
-  RustM Unit
-  := do
-  ok ()
-
-/-- Trait implementation: [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure#1}}]
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 65:67-65:74 -/
-@[reducible]
-def
-  formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
-  : core.ops.function.FnOnce
-  formal.collector.model.produces_certificate.closure_1 Unit Unit := {
-  call_once :=
-    formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
-}
-
-/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure}<'_0>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 56:69-56:81 -/
-def
-  formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
-  (c : formal.collector.model.produces_certificate.closure) (_ : Unit) :
-  RustM Bool
-  := do
-  ok c
-
-/-- Trait implementation: [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 56:69-56:81 -/
-@[reducible]
-def
-  formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
-  : core.ops.function.FnOnce
-  formal.collector.model.produces_certificate.closure Unit Bool := {
-  call_once :=
-    formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
-}
-
-/-- [commonware_verification_simplex::formal::collector::model::produces_certificate]:
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 47:0-66:1
-    Visibility: public -/
-def formal.collector.model.produces_certificate
-  (quorum : Std.Usize) (verified : Std.Usize) (pending : Std.Usize)
-  (valid_pending : Std.Usize) (subject_known : Bool) (batchable : Bool)
-  (optimistic_success : Bool) :
-  RustM Bool
-  := do
-  let b ←
-    collector_rules.ready_to_construct
-      formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
-      quorum verified pending subject_known batchable
-  if b
-  then
-    let skip_pending ← collector_rules.skip_pending quorum verified
-    let candidates ← if skip_pending
-                       then ok 0#usize
-                       else ok pending
-    let newly_verified ←
-      if skip_pending
-      then ok 0#usize
-      else ok valid_pending
-    let b1 ← collector_rules.has_quorum quorum verified candidates
-    if b1
-    then
-      if optimistic_success
-      then ok true
-      else
-        let r ←
-          collector_rules.assemble_verified_quorum
-            formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
-            quorum verified newly_verified () ()
-        core.result.Result.is_ok r
-    else
-      let r ←
-        collector_rules.assemble_verified_quorum
-          formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
-          quorum verified newly_verified () ()
-      core.result.Result.is_ok r
-  else ok false
-
-/-- [commonware_verification_simplex::formal::collector::conditional_collector_progress]:
-    Source: '../../consensus/src/simplex/formal/collector.rs', lines 22:0-45:1
-    Visibility: public -/
-def formal.collector.conditional_collector_progress
-  (quorum : Std.Usize) (deliveries : Slice formal.collector.model.Delivery)
-  (subject_known : Bool) (batchable : Bool) (optimistic_success : Bool) :
-  RustM Bool
-  := do
-  let votes ← formal.collector.model.collect deliveries
-  if quorum = 0#usize
-  then ok true
-  else
-    if subject_known
-    then
-      let i ← lift (core.num.Usize.saturating_sub quorum votes.verified)
-      if votes.valid_pending < i
-      then ok true
-      else
-        formal.collector.model.produces_certificate quorum votes.verified
-          votes.pending votes.valid_pending subject_known batchable
-          optimistic_success
-    else
-      if votes.verified < quorum
-      then ok true
-      else
-        let i ← lift (core.num.Usize.saturating_sub quorum votes.verified)
-        if votes.valid_pending < i
-        then ok true
-        else
-          formal.collector.model.produces_certificate quorum votes.verified
-            votes.pending votes.valid_pending subject_known batchable
-            optimistic_success
-
-/-- [commonware_verification_simplex::formal::statement::incompatible]:
-    Source: '../../consensus/src/simplex/formal/statement.rs', lines 12:0-20:1
-    Visibility: public -/
-def formal.statement.incompatible
-  (left : formal.statement.Statement) (right : formal.statement.Statement) :
-  RustM Bool
-  := do
-  match left with
-  | formal.statement.Statement.Notarize a =>
-    match right with
-    | formal.statement.Statement.Notarize b => ok (a != b)
-    | formal.statement.Statement.Finalize _ => ok false
-    | formal.statement.Statement.Nullify => ok false
-  | formal.statement.Statement.Finalize a =>
-    match right with
-    | formal.statement.Statement.Notarize _ => ok false
-    | formal.statement.Statement.Finalize b => ok (a != b)
-    | formal.statement.Statement.Nullify => ok true
-  | formal.statement.Statement.Nullify =>
-    match right with
-    | formal.statement.Statement.Notarize _ => ok false
-    | formal.statement.Statement.Finalize _ => ok true
-    | formal.statement.Statement.Nullify => ok false
-
-/-- [commonware_verification_simplex::formal::quorum::certified_quorum_exclusion]:
-    Source: '../../consensus/src/simplex/formal/quorum.rs', lines 11:0-18:1
-    Visibility: public -/
-def formal.quorum.certified_quorum_exclusion
-  (n : Std.U32) (members : Slice formal.quorum_model.Member)
-  (left : formal.statement.Statement) (right : formal.statement.Statement) :
-  RustM Bool
-  := do
-  let b ← formal.statement.incompatible left right
-  if b
-  then
-    let b1 ← formal.quorum_model.certified_pair n members left right
-    ok (¬ b1)
-  else ok true
-
-/-- [commonware_verification_simplex::formal::quorum::finalization_has_matching_notarization]:
-    Source: '../../consensus/src/simplex/formal/quorum.rs', lines 24:0-35:1
-    Visibility: public -/
-def formal.quorum.finalization_has_matching_notarization
-  (n : Std.U32) (members : Slice formal.quorum_model.Member)
-  (subject : Std.U64) :
-  RustM Bool
-  := do
-  if n = 0#u32
-  then ok true
-  else
-    let i := Slice.len members
-    let i1 ← lift (UScalar.cast .Usize n)
-    if i != i1
-    then ok true
-    else
-      let f ← threshold.max_faults_3f1 n
-      let q ← threshold.quorum_size n f
-      let o ←
-        formal.quorum_model.counts members
-          (formal.quorum_model.Query.MatchingNotarization subject n q)
-      match o with
-      | none => ok true
-      | some t =>
-        let (l, r, faulty) := t
-        let q1 ← lift (UScalar.cast .U64 q)
-        let i2 ← lift (UScalar.cast .U64 f)
-        if faulty > i2
-        then ok true
-        else if l < q1
-             then ok true
-             else ok (r < q1)
-
-/-- [commonware_verification_simplex::formal::replay::publication_waits_for_sync]:
-    Source: '../../consensus/src/simplex/formal/replay.rs', lines 20:0-24:1
-    Visibility: public -/
-def formal.replay.publication_waits_for_sync
-  (view : Std.U64) : RustM Bool := do
-  let writes ← recovery.JournalWrites.new
-  let writes1 ← recovery.JournalWrites.record_append writes view
-  let b ← recovery.JournalWrites.can_publish writes1
-  ok (¬ b)
-
-/-- [commonware_verification_simplex::formal::replay::sync_releases_publication]:
-    Source: '../../consensus/src/simplex/formal/replay.rs', lines 28:0-40:1
-    Visibility: public -/
-def formal.replay.sync_releases_publication (view : Std.U64) : RustM Bool := do
-  let writes ← recovery.JournalWrites.new
-  let writes1 ← recovery.JournalWrites.record_append writes view
-  let o ← recovery.JournalWrites.impl.section writes1
-  match o with
-  | none => ok false
-  | some «section» =>
-    if «section» != view
-    then ok false
-    else
-      let writes2 ← recovery.JournalWrites.record_sync writes1
-      recovery.JournalWrites.can_publish writes2
-
-/-- [commonware_verification_simplex::formal::replay::pruning_preserves_anchor]:
-    Source: '../../consensus/src/simplex/formal/replay.rs', lines 45:0-48:1
-    Visibility: public -/
-def formal.replay.pruning_preserves_anchor
-  (vote : Std.U64) (finalized : Std.U64) (retention : Std.U64) :
-  RustM Bool
-  := do
-  let floor ← recovery.retention_floor finalized retention
-  if floor <= finalized
-  then
-    if vote >= floor
-    then ok true
-    else let b ← recovery.above_finalized vote finalized
-         ok (¬ b)
-  else ok false
-
-/-- [commonware_verification_simplex::formal::replay::skipped_vote_stays_retired]:
-    Source: '../../consensus/src/simplex/formal/replay.rs', lines 54:0-59:1
-    Visibility: public -/
-def formal.replay.skipped_vote_stays_retired
-  (vote : Std.U64) (floor : Std.U64) (finalized : Std.U64) : RustM Bool := do
-  if finalized < floor
-  then ok true
-  else
-    let b ← recovery.above_finalized vote floor
-    if b
-    then ok true
-    else let b1 ← recovery.above_finalized vote finalized
-         ok (¬ b1)
-
-/-- [commonware_verification_simplex::formal::replay::durable_anchor_survives_floor]:
-    Source: '../../consensus/src/simplex/formal/replay.rs', lines 65:0-73:1
-    Visibility: public -/
-def formal.replay.durable_anchor_survives_floor
-  (anchor : Std.U64) (floor : Std.U64) : RustM Bool := do
-  let recovered ← formal.replay.model.recovered_frontier anchor floor
-  let b ← recovery.anchors_floor anchor floor
-  let durable ← if b
-                  then ok anchor
-                  else ok floor
-  if recovered >= anchor
-  then
-    if recovered >= floor
-    then if durable >= anchor
-         then ok (durable >= floor)
-         else ok false
-    else ok false
-  else ok false
-
-/-- [commonware_verification_simplex::formal::replay::replay_preserves_signing_reservations]:
-    Source: '../../consensus/src/simplex/formal/replay.rs', lines 81:0-111:1
-    Visibility: public -/
-def formal.replay.replay_preserves_signing_reservations
-  (signing1 : signing.Signing Unit Unit) (entry : formal.replay.model.Entry) :
-  RustM Bool
-  := do
-  let (entry1, notarized) ←
+  let signing1 ← formal.environment.harness.copy_signing input.signing
+  let (entry, notarized) ←
     if signing1.notarized
+    then ok (input.entry, true)
+    else
+      match input.entry with
+      | formal.environment.model.replay.Entry.Notarize =>
+        ok (formal.environment.model.replay.Entry.Notarize, true)
+      | formal.environment.model.replay.Entry.Nullify =>
+        ok (formal.environment.model.replay.Entry.Nullify, false)
+      | formal.environment.model.replay.Entry.Finalize =>
+        ok (formal.environment.model.replay.Entry.Finalize, false)
+      | formal.environment.model.replay.Entry.Other =>
+        ok (formal.environment.model.replay.Entry.Other, false)
+  let b ← signing.Decision.is_nullify signing1.decision
+  let (entry1, nullified) ←
+    if b
     then ok (entry, true)
     else
       do
-      let b ←
+      let b1 ←
         match entry with
-        | formal.replay.model.Entry.Notarize => ok true
-        | formal.replay.model.Entry.Nullify => ok false
-        | formal.replay.model.Entry.Finalize => ok false
-        | formal.replay.model.Entry.Other => ok false
-      ok (entry, b)
-  let b ← signing.Decision.is_nullify signing1.decision
-  let (entry2, nullified) ←
-    if b
+        | formal.environment.model.replay.Entry.Notarize => ok false
+        | formal.environment.model.replay.Entry.Nullify => ok true
+        | formal.environment.model.replay.Entry.Finalize => ok false
+        | formal.environment.model.replay.Entry.Other => ok false
+      ok (entry, b1)
+  let b1 ← signing.Decision.is_finalize signing1.decision
+  let (entry2, finalized) ←
+    if b1
     then ok (entry1, true)
     else
       do
-      let b1 ←
-        match entry1 with
-        | formal.replay.model.Entry.Notarize => ok false
-        | formal.replay.model.Entry.Nullify => ok true
-        | formal.replay.model.Entry.Finalize => ok false
-        | formal.replay.model.Entry.Other => ok false
-      ok (entry1, b1)
-  let b1 ← signing.Decision.is_finalize signing1.decision
-  let (entry3, finalized) ←
-    if b1
-    then ok (entry2, true)
-    else
-      do
       let b2 ←
-        match entry2 with
-        | formal.replay.model.Entry.Notarize => ok false
-        | formal.replay.model.Entry.Nullify => ok false
-        | formal.replay.model.Entry.Finalize => ok true
-        | formal.replay.model.Entry.Other => ok false
-      ok (entry2, b2)
+        match entry1 with
+        | formal.environment.model.replay.Entry.Notarize => ok false
+        | formal.environment.model.replay.Entry.Nullify => ok false
+        | formal.environment.model.replay.Entry.Finalize => ok true
+        | formal.environment.model.replay.Entry.Other => ok false
+      ok (entry1, b2)
   if nullified
   then
     if finalized
     then ok true
     else
-      let signing2 ← formal.replay.model.replay signing1 entry3
+      let signing2 ← formal.environment.model.replay.replay signing1 entry2
       if notarized
       then
         if signing2.notarized
@@ -4042,7 +2810,7 @@ def formal.replay.replay_preserves_signing_reservations
                         ok (core.option.Option.is_none o)
                       else ok true
   else
-    let signing2 ← formal.replay.model.replay signing1 entry3
+    let signing2 ← formal.environment.model.replay.replay signing1 entry2
     if notarized
     then
       if signing2.notarized
@@ -5712,327 +4480,1374 @@ def formal.replay.replay_preserves_signing_reservations
                       ok (core.option.Option.is_none o)
                     else ok true
 
-/-- [commonware_verification_simplex::formal::replay::crash_preserves_vote_discipline]:
-    Source: '../../consensus/src/simplex/formal/replay.rs', lines 118:0-131:1
+/-- [commonware_verification_simplex::formal::environment::model::replay::reserve]:
+    Source: '../../consensus/src/simplex/formal/environment/model/replay.rs', lines 55:0-64:1 -/
+def formal.environment.model.replay.reserve
+  (signing1 : signing.Signing Unit Unit)
+  (candidate : formal.claims.terms.Statement) :
+  RustM (Bool × (signing.Signing Unit Unit))
+  := do
+  match candidate with
+  | formal.claims.terms.Statement.Notarize _ =>
+    signing.Signing.reserve_notarize signing1 true
+  | formal.claims.terms.Statement.Finalize _ =>
+    signing.Signing.reserve_finalize signing1 true true true
+  | formal.claims.terms.Statement.Nullify =>
+    let (o, signing2) ← signing.Signing.reserve_nullify signing1
+    let b := core.option.Option.is_some o
+    ok (b, signing2)
+
+/-- [commonware_verification_simplex::formal::environment::model::replay::exposes_pair]:
+    Source: '../../consensus/src/simplex/formal/environment/model/replay.rs', lines 66:0-96:1
     Visibility: public -/
-def formal.replay.crash_preserves_vote_discipline
-  (crash : formal.replay.model.Crash) (first : formal.statement.Statement)
-  (candidate : formal.statement.Statement) :
+def formal.environment.model.replay.exposes_pair
+  (crash : formal.environment.model.replay.Crash)
+  (first : formal.claims.terms.Statement)
+  (candidate : formal.claims.terms.Statement) :
   RustM Bool
   := do
-  let b ← formal.statement.incompatible first candidate
-  let forbidden ←
-    if b
-    then ok true
-    else
-      match first with
-      | formal.statement.Statement.Notarize _ => ok false
-      | formal.statement.Statement.Finalize _ => ok false
-      | formal.statement.Statement.Nullify =>
-        match candidate with
-        | formal.statement.Statement.Notarize _ => ok true
-        | formal.statement.Statement.Finalize _ => ok false
-        | formal.statement.Statement.Nullify => ok false
-  if forbidden
-  then
-    let b1 ← formal.replay.model.exposes_pair crash first candidate
-    ok (¬ b1)
-  else ok true
-
-/-- [commonware_verification_simplex::formal::signer::model::reserve]:
-    Source: '../../consensus/src/simplex/formal/signer.rs', lines 39:4-65:5
-    Visibility: public -/
-def formal.signer.model.reserve
-  {T : Type _} {L : Type _} (state : signing.Signing T L)
-  (request : formal.signer.model.Request) :
-  RustM (formal.signer.model.Outcome × (signing.Signing T L))
-  := do
-  match request with
-  | formal.signer.model.Request.Notarize verified =>
-    let (b, state1) ← signing.Signing.reserve_notarize state verified
-    if b
-    then ok (formal.signer.model.Outcome.Notarized, state1)
-    else ok (formal.signer.model.Outcome.Declined, state1)
-  | formal.signer.model.Request.Nullify =>
-    let (o, state1) ← signing.Signing.reserve_nullify state
-    match o with
-    | none => ok (formal.signer.model.Outcome.Declined, state1)
-    | some b =>
-      if b
-      then ok (formal.signer.model.Outcome.Retried, state1)
-      else ok (formal.signer.model.Outcome.Nullified, state1)
-  | formal.signer.model.Request.Finalize unequivocated notarization certified
-    =>
-    let (b, state1) ←
-      signing.Signing.reserve_finalize state unequivocated notarization
-        certified
-    if b
-    then ok (formal.signer.model.Outcome.Finalized, state1)
-    else ok (formal.signer.model.Outcome.Declined, state1)
-
-/-- [commonware_verification_simplex::formal::signer::signer_discipline]:
-    Source: '../../consensus/src/simplex/formal/signer.rs', lines 73:0-123:1 -/
-def formal.signer.signer_discipline
-  {T : Type _} {L : Type _} (state : signing.Signing T L)
-  (request : formal.signer.model.Request) :
-  RustM Bool
-  := do
-  let had_nullify ← signing.Decision.is_nullify state.decision
-  let had_finalize ← signing.Decision.is_finalize state.decision
-  let verified ←
-    match request with
-    | formal.signer.model.Request.Notarize verified1 => ok verified1
-    | formal.signer.model.Request.Nullify => ok false
-    | formal.signer.model.Request.Finalize _ _ _ => ok false
-  let ready_to_finalize ←
-    match request with
-    | formal.signer.model.Request.Notarize _ => ok false
-    | formal.signer.model.Request.Nullify => ok false
-    | formal.signer.model.Request.Finalize unequivocated notarization certified
-      =>
-      if unequivocated
-      then if notarization
-           then ok certified
-           else ok false
-      else ok false
-  let (o, state1) ← formal.signer.model.reserve state request
-  match o with
-  | formal.signer.model.Outcome.Declined =>
-    if state1.notarized = state.notarized
-    then
-      let b ← signing.Decision.is_nullify state1.decision
-      if b = had_nullify
-      then
-        let b1 ← signing.Decision.is_finalize state1.decision
-        ok (b1 = had_finalize)
-      else ok false
-    else ok false
-  | formal.signer.model.Outcome.Notarized =>
-    if verified
-    then
-      if state.notarized
-      then ok false
-      else
-        if had_nullify
-        then ok false
-        else
-          if state1.notarized
-          then
-            let b ← signing.Decision.is_nullify state1.decision
-            if b
-            then ok false
-            else
-              let b1 ← signing.Decision.is_finalize state1.decision
-              ok (b1 = had_finalize)
-          else ok false
-    else ok false
-  | formal.signer.model.Outcome.Nullified =>
-    if had_nullify
-    then ok false
-    else
-      if had_finalize
-      then ok false
-      else
-        let b ← signing.Decision.is_nullify state1.decision
-        if b
-        then ok (state1.notarized = state.notarized)
-        else ok false
-  | formal.signer.model.Outcome.Retried =>
-    if had_nullify
-    then
-      let b ← signing.Decision.is_nullify state1.decision
-      if b
-      then ok (state1.notarized = state.notarized)
-      else ok false
-    else ok false
-  | formal.signer.model.Outcome.Finalized =>
-    if ready_to_finalize
-    then
-      if had_nullify
-      then ok false
-      else
-        if had_finalize
-        then ok false
-        else
-          let b ← signing.Decision.is_finalize state1.decision
-          if b
-          then ok (state1.notarized = state.notarized)
-          else ok false
-    else ok false
-
-/-- [commonware_verification_simplex::formal::signer::permissive_signing]:
-    Source: '../../consensus/src/simplex/formal/signer.rs', lines 131:0-174:1 -/
-def formal.signer.permissive_signing : RustM Bool := do
-  let nullifying ← signing.Signing.new Unit Unit
-  let (o, nullifying1) ←
-    formal.signer.model.reserve nullifying
-      (formal.signer.model.Request.Notarize true)
-  let b ←
-    match o with
-    | formal.signer.model.Outcome.Declined => ok false
-    | formal.signer.model.Outcome.Notarized => ok true
-    | formal.signer.model.Outcome.Nullified => ok false
-    | formal.signer.model.Outcome.Retried => ok false
-    | formal.signer.model.Outcome.Finalized => ok false
+  let live ← signing.Signing.new Unit Unit
+  let (b, _) ← formal.environment.model.replay.reserve live first
   if b
   then
-    let (o1, nullifying2) ←
-      formal.signer.model.reserve nullifying1
-        formal.signer.model.Request.Nullify
-    let b1 ←
-      match o1 with
-      | formal.signer.model.Outcome.Declined => ok false
-      | formal.signer.model.Outcome.Notarized => ok false
-      | formal.signer.model.Outcome.Nullified => ok true
-      | formal.signer.model.Outcome.Retried => ok false
-      | formal.signer.model.Outcome.Finalized => ok false
+    let writes ← recovery.JournalWrites.new
+    let writes1 ← recovery.JournalWrites.record_append writes crash.view
+    let writes2 ←
+      if crash.synced
+      then recovery.JournalWrites.record_sync writes1
+      else ok writes1
+    let b1 ← recovery.JournalWrites.can_publish writes2
     if b1
     then
-      let (o2, _) ←
-        formal.signer.model.reserve nullifying2
-          formal.signer.model.Request.Nullify
-      let b2 ←
-        match o2 with
-        | formal.signer.model.Outcome.Declined => ok false
-        | formal.signer.model.Outcome.Notarized => ok false
-        | formal.signer.model.Outcome.Nullified => ok false
-        | formal.signer.model.Outcome.Retried => ok true
-        | formal.signer.model.Outcome.Finalized => ok false
+      let i ← recovery.retention_floor crash.anchor crash.retention
+      let recovered ←
+        if crash.view >= i
+        then
+          do
+          let b2 ← recovery.above_finalized crash.view crash.floor
+          if b2
+          then
+            let entry ←
+              match first with
+              | formal.claims.terms.Statement.Notarize _ =>
+                ok formal.environment.model.replay.Entry.Notarize
+              | formal.claims.terms.Statement.Finalize _ =>
+                ok formal.environment.model.replay.Entry.Finalize
+              | formal.claims.terms.Statement.Nullify =>
+                ok formal.environment.model.replay.Entry.Nullify
+            formal.environment.model.replay.replay live entry
+          else ok live
+        else ok live
+      let i1 ←
+        formal.environment.model.replay.recovered_frontier crash.anchor
+          crash.floor
+      let b2 ← recovery.above_finalized crash.view i1
       if b2
       then
-        let (o3, notarizing) ←
-          formal.signer.model.reserve nullifying
-            (formal.signer.model.Request.Notarize true)
-        let b3 ←
-          match o3 with
-          | formal.signer.model.Outcome.Declined => ok false
-          | formal.signer.model.Outcome.Notarized => ok true
-          | formal.signer.model.Outcome.Nullified => ok false
-          | formal.signer.model.Outcome.Retried => ok false
-          | formal.signer.model.Outcome.Finalized => ok false
-        if b3
-        then
-          let (o4, _) ←
-            formal.signer.model.reserve notarizing
-              (formal.signer.model.Request.Finalize true true true)
-          let b4 ←
-            match o4 with
-            | formal.signer.model.Outcome.Declined => ok false
-            | formal.signer.model.Outcome.Notarized => ok false
-            | formal.signer.model.Outcome.Nullified => ok false
-            | formal.signer.model.Outcome.Retried => ok false
-            | formal.signer.model.Outcome.Finalized => ok true
-          if b4
-          then
-            let (o5, certifying) ←
-              formal.signer.model.reserve nullifying
-                (formal.signer.model.Request.Finalize true true true)
-            let b5 ←
-              match o5 with
-              | formal.signer.model.Outcome.Declined => ok false
-              | formal.signer.model.Outcome.Notarized => ok false
-              | formal.signer.model.Outcome.Nullified => ok false
-              | formal.signer.model.Outcome.Retried => ok false
-              | formal.signer.model.Outcome.Finalized => ok true
-            if b5
-            then
-              let (o6, _) ←
-                formal.signer.model.reserve certifying
-                  (formal.signer.model.Request.Notarize true)
-              match o6 with
-              | formal.signer.model.Outcome.Declined => ok false
-              | formal.signer.model.Outcome.Notarized => ok true
-              | formal.signer.model.Outcome.Nullified => ok false
-              | formal.signer.model.Outcome.Retried => ok false
-              | formal.signer.model.Outcome.Finalized => ok false
-            else ok false
-          else ok false
-        else ok false
+        let (b3, _) ←
+          formal.environment.model.replay.reserve recovered candidate
+        ok b3
       else ok false
     else ok false
   else ok false
 
-/-- [commonware_verification_simplex::formal::signer::finalize_other_notarized_subject]:
-    Source: '../../consensus/src/simplex/formal/signer.rs', lines 183:0-199:1 -/
-def formal.signer.finalize_other_notarized_subject
-  (voted : Std.U64) (notarized : Std.U64) : RustM Bool := do
-  if voted = notarized
-  then ok true
+/-- [commonware_verification_simplex::formal::claims::crash_preserves_vote_discipline]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 297:0-307:1
+    Visibility: public -/
+def formal.claims.crash_preserves_vote_discipline
+  (input : formal.claims.inputs.CrashPreservesVoteDiscipline) :
+  RustM Bool
+  := do
+  let b ← formal.claims.terms.incompatible input.first input.candidate
+  let forbidden ←
+    if b
+    then ok true
+    else
+      match input.first with
+      | formal.claims.terms.Statement.Notarize _ => ok false
+      | formal.claims.terms.Statement.Finalize _ => ok false
+      | formal.claims.terms.Statement.Nullify =>
+        match input.candidate with
+        | formal.claims.terms.Statement.Notarize _ => ok true
+        | formal.claims.terms.Statement.Finalize _ => ok false
+        | formal.claims.terms.Statement.Nullify => ok false
+  if forbidden
+  then
+    let b1 ←
+      formal.environment.model.replay.exposes_pair input.crash input.first
+        input.candidate
+    ok (¬ b1)
+  else ok true
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::admitted_before]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 85:4-92:5
+    Visibility: public -/
+@[rust_loop]
+def formal.environment.model.quorum.admitted_before_loop
+  (i : Std.U64)
+  (v : alloc.vec.Vec (Option formal.environment.model.quorum.NotarizeReceipt))
+  (subject : Std.U64) (count : Std.U32) (i1 : Std.Usize) :
+  RustM Std.U32
+  := do
+  let i2 := alloc.vec.Vec.len v
+  if i1 < i2
+  then
+    let o ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Option
+        formal.environment.model.quorum.NotarizeReceipt)) v i1
+    let count1 ←
+      match o with
+      | none => ok count
+      | some receipt =>
+        if receipt.subject = subject
+        then
+          if receipt.issued_at < i
+          then ok (core.num.U32.saturating_add count 1#u32)
+          else ok count
+        else ok count
+    let i3 ← i1 + 1#usize
+    formal.environment.model.quorum.admitted_before_loop i v subject count1 i3
+  else ok count
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::admitted_before]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 77:0-94:1
+    Visibility: public -/
+def formal.environment.model.quorum.admitted_before
+  (member : formal.environment.model.quorum.Member) (subject : Std.U64)
+  (size : Std.U32) (quorum : Std.U32) :
+  RustM Bool
+  := do
+  let i := alloc.vec.Vec.len member.notarize_receipts
+  let i1 ← lift (UScalar.cast .Usize size)
+  if i != i1
+  then ok false
   else
-    let proposal ←
-      slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
-    let signing1 ← signing.Signing.new Unit Unit
-    let (_, proposal1) ←
-      slot_core.Slot.update_certificate core.clone.CloneU64
-        core.cmp.PartialEqU64 proposal notarized
-    let (restored, proposal2) ←
-      slot_core.Slot.try_record_verified core.clone.CloneU64
-        core.cmp.PartialEqU64 proposal1 voted
-    let signing2 ← signing.Signing.replay_notarize signing1
-    let b ←
-      match restored with
-      | core.result.Result.Ok _ => ok false
-      | core.result.Result.Err _ => ok true
+    if member.notarization_at >= member.finalize_at
+    then ok false
+    else
+      let count ←
+        formal.environment.model.quorum.admitted_before_loop
+          member.notarization_at member.notarize_receipts subject 0#u32 0#usize
+      ok (count >= quorum)
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::has_witness]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 171:0-189:1 -/
+def formal.environment.model.quorum.has_witness
+  (member : formal.environment.model.quorum.Member)
+  (query : formal.environment.model.quorum.Query) :
+  RustM Bool
+  := do
+  match query with
+  | formal.environment.model.quorum.Query.Exclusion _ _ => ok false
+  | formal.environment.model.quorum.Query.MatchingNotarization subject size
+    quorum =>
+    let (o, b) ←
+      match member.observed with
+      | none => ok (none, false)
+      | some id =>
+        do
+        let b1 ← if id = subject
+                   then ok true
+                   else ok false
+        ok (member.observed, b1)
     if b
     then
-      if signing2.notarized
+      formal.environment.model.quorum.admitted_before
+        { member with observed := o } subject size quorum
+    else ok false
+  | formal.environment.model.quorum.Query.StableTerm _ _ _ => ok false
+  | formal.environment.model.quorum.Query.Handoff parent payload size quorum =>
+    if member.received_parent_view = parent
+    then
+      if member.certified
       then
-        let (o, _) ←
-          slot_core.Slot.finalize_candidate core.clone.CloneU64
-            core.cmp.PartialEqU64 proposal2 signing2 (some notarized) true
-        match o with
-        | none => ok false
-        | some subject => if subject = notarized
-                          then ok true
-                          else ok false
+        formal.environment.model.quorum.admitted_before member payload size
+          quorum
       else ok false
     else ok false
 
-/-- [commonware_verification_simplex::formal::signer::withhold_finalize_on_equivocation]:
-    Source: '../../consensus/src/simplex/formal/signer.rs', lines 205:0-223:1 -/
-def formal.signer.withhold_finalize_on_equivocation
-  (voted : Std.U64) (notarized : Std.U64) : RustM Bool := do
-  if voted = notarized
+/-- [commonware_verification_simplex::formal::environment::model::quorum::reserve]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 59:0-65:1 -/
+def formal.environment.model.quorum.reserve
+  (state : signing.Signing Unit Unit) (request : formal.claims.terms.Statement)
+  :
+  RustM (Bool × (signing.Signing Unit Unit))
+  := do
+  match request with
+  | formal.claims.terms.Statement.Notarize _ =>
+    signing.Signing.reserve_notarize state true
+  | formal.claims.terms.Statement.Finalize _ =>
+    signing.Signing.reserve_finalize state true true true
+  | formal.claims.terms.Statement.Nullify =>
+    let (o, state1) ← signing.Signing.reserve_nullify state
+    let b := core.option.Option.is_some o
+    ok (b, state1)
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::second_issued]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 67:0-73:1 -/
+def formal.environment.model.quorum.second_issued
+  (member : formal.environment.model.quorum.Member)
+  (first : formal.claims.terms.Statement)
+  (second : formal.claims.terms.Statement) :
+  RustM Bool
+  := do
+  match member.crash with
+  | none =>
+    let state ← signing.Signing.new Unit Unit
+    let (b, state1) ← formal.environment.model.quorum.reserve state first
+    if b
+    then
+      let (b1, _) ← formal.environment.model.quorum.reserve state1 second
+      ok b1
+    else ok false
+  | some crash =>
+    formal.environment.model.replay.exposes_pair crash first second
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::supports]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 96:0-169:1 -/
+def formal.environment.model.quorum.supports
+  (member : formal.environment.model.quorum.Member)
+  (query : formal.environment.model.quorum.Query) :
+  RustM (Bool × Bool)
+  := do
+  match query with
+  | formal.environment.model.quorum.Query.Exclusion left right =>
+    if member.faulty
+    then ok (member.left, member.right)
+    else
+      if member.left
+      then
+        if member.right
+        then
+          if member.right_first
+          then
+            let b ←
+              formal.environment.model.quorum.second_issued member right left
+            ok (b, true)
+          else
+            let b ←
+              formal.environment.model.quorum.second_issued member left right
+            ok (true, b)
+        else ok (member.left, member.right)
+      else ok (member.left, member.right)
+  | formal.environment.model.quorum.Query.MatchingNotarization subject size
+    quorum =>
+    if member.left
+    then
+      if member.faulty
+      then ok (member.left, true)
+      else
+        match member.observed with
+        | none => ok (false, true)
+        | some observed =>
+          let b ←
+            formal.environment.model.quorum.admitted_before member observed
+              size quorum
+          if b
+          then
+            let slot ←
+              slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
+            let (_, slot1) ←
+              slot_core.Slot.update_certificate core.clone.CloneU64
+                core.cmp.PartialEqU64 slot observed
+            let signing1 ← signing.Signing.new Unit Unit
+            let (candidate, _) ←
+              slot_core.Slot.finalize_candidate core.clone.CloneU64
+                core.cmp.PartialEqU64 slot1 signing1 member.observed
+                member.certified
+            match candidate with
+            | none => ok (false, true)
+            | some id =>
+              if id = subject
+              then ok (true, true)
+              else ok (false, true)
+          else ok (false, true)
+    else ok (member.left, true)
+  | formal.environment.model.quorum.Query.StableTerm nullify finalize frontier
+    =>
+    if member.faulty
+    then ok (member.left, member.right)
+    else
+      if member.left
+      then
+        if member.right
+        then
+          if nullify = finalize
+          then
+            let signing1 ← signing.Signing.new Unit Unit
+            let (_, signing2) ← signing.Signing.reserve_nullify signing1
+            let (b, _) ←
+              signing.Signing.reserve_finalize signing2 true true true
+            ok (true, b)
+          else
+            let o ← finality.unhealed_nullify (some nullify) frontier
+            let blocked := core.option.Option.is_some o
+            ok (true, ¬ blocked)
+        else ok (member.left, member.right)
+      else ok (member.left, member.right)
+  | formal.environment.model.quorum.Query.Handoff parent payload size quorum =>
+    if member.faulty
+    then ok (member.left, member.right)
+    else
+      if member.left
+      then
+        if member.right
+        then
+          let explicit ←
+            if member.certified
+            then
+              if member.received_parent_view = parent
+              then
+                formal.environment.model.quorum.admitted_before member payload
+                  size quorum
+              else ok false
+            else ok false
+          let required ←
+            finality.handoff_parent parent parent member.local_early_leader
+              true
+          let b := core.option.Option.is_some required
+          if b
+          then
+            let b1 ← finality.explicit_parent_ready true explicit
+            ok (true, b1)
+          else ok (explicit, true)
+        else ok (member.left, member.right)
+      else ok (member.left, member.right)
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::counts]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 199:4-211:1
+    Visibility: public -/
+@[rust_loop]
+def formal.environment.model.quorum.counts_loop
+  (members : Slice formal.environment.model.quorum.Member)
+  (query : formal.environment.model.quorum.Query) (l : Std.U64) (r : Std.U64)
+  (f : Std.U64) (i : Std.Usize) :
+  RustM (Option (Std.U64 × Std.U64 × Std.U64))
+  := do
+  let i1 := Slice.len members
+  if i < i1
+  then
+    let member ← Slice.index_usize members i
+    let (a, b) ← formal.environment.model.quorum.supports member query
+    let b1 ← formal.environment.model.quorum.has_witness member query
+    if ((b1 && a) && b) && (¬ member.faulty)
+    then ok none
+    else
+      let i2 ← lift (UScalar.cast_fromBool .U64 a)
+      let l1 ← l + i2
+      let i3 ← lift (UScalar.cast_fromBool .U64 b)
+      let r1 ← r + i3
+      let i4 ← lift (UScalar.cast_fromBool .U64 member.faulty)
+      let f1 ← f + i4
+      let i5 ← i + 1#usize
+      formal.environment.model.quorum.counts_loop members query l1 r1 f1 i5
+  else ok (some (l, r, f))
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::counts]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 194:0-211:1
+    Visibility: public -/
+@[reducible]
+def formal.environment.model.quorum.counts
+  (members : Slice formal.environment.model.quorum.Member)
+  (query : formal.environment.model.quorum.Query) :
+  RustM (Option (Std.U64 × Std.U64 × Std.U64))
+  := do
+  formal.environment.model.quorum.counts_loop members query 0#u64 0#u64 0#u64
+    0#usize
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::certified_query]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 219:0-230:1
+    Visibility: public -/
+def formal.environment.model.quorum.certified_query
+  (n : Std.U32) (members : Slice formal.environment.model.quorum.Member)
+  (query : formal.environment.model.quorum.Query) :
+  RustM Bool
+  := do
+  if n = 0#u32
+  then ok false
+  else
+    let i := Slice.len members
+    let i1 ← lift (UScalar.cast .Usize n)
+    if i != i1
+    then ok false
+    else
+      let o ← formal.environment.model.quorum.counts members query
+      match o with
+      | none => ok false
+      | some t =>
+        let (l, r, faulty) := t
+        let f ← threshold.max_faults_3f1 n
+        let i2 ← threshold.quorum_size n f
+        let q ← lift (UScalar.cast .U64 i2)
+        let i3 ← lift (UScalar.cast .U64 f)
+        if faulty <= i3
+        then if l >= q
+             then ok (r >= q)
+             else ok false
+        else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::certified_pair]:
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 215:0-217:1
+    Visibility: public -/
+def formal.environment.model.quorum.certified_pair
+  (n : Std.U32) (members : Slice formal.environment.model.quorum.Member)
+  (left : formal.claims.terms.Statement)
+  (right : formal.claims.terms.Statement) :
+  RustM Bool
+  := do
+  formal.environment.model.quorum.certified_query n members
+    (formal.environment.model.quorum.Query.Exclusion left right)
+
+/-- [commonware_verification_simplex::formal::claims::certified_quorum_exclusion]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 313:0-319:1
+    Visibility: public -/
+def formal.claims.certified_quorum_exclusion
+  (input : formal.claims.inputs.CertifiedQuorumExclusion) : RustM Bool := do
+  let members := alloc.vec.Vec.deref input.members
+  let b ← formal.claims.terms.incompatible input.left input.right
+  if b
+  then
+    let b1 ←
+      formal.environment.model.quorum.certified_pair input.n members 
+        input.left input.right
+    ok (¬ b1)
+  else ok true
+
+/-- [commonware_verification_simplex::formal::claims::finalization_has_matching_notarization]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 325:0-343:1
+    Visibility: public -/
+def formal.claims.finalization_has_matching_notarization
+  (input : formal.claims.inputs.FinalizationHasMatchingNotarization) :
+  RustM Bool
+  := do
+  let members := alloc.vec.Vec.deref input.members
+  if input.n = 0#u32
   then ok true
   else
-    let proposal ←
-      slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
-    let signing1 ← signing.Signing.new Unit Unit
-    let (_, proposal1) ←
-      slot_core.Slot.try_record_verified core.clone.CloneU64
-        core.cmp.PartialEqU64 proposal voted
-    let (o, signing2) ←
-      slot_core.Slot.notarize_candidate core.clone.CloneU64
-        core.cmp.PartialEqU64 proposal1 signing1
-    let reserved := core.option.Option.is_some o
-    let (_, proposal2) ←
-      slot_core.Slot.update_certificate core.clone.CloneU64
-        core.cmp.PartialEqU64 proposal1 notarized
-    if reserved
+    let i := Slice.len members
+    let i1 ← lift (UScalar.cast .Usize input.n)
+    if i != i1
+    then ok true
+    else
+      let f ← threshold.max_faults_3f1 input.n
+      let q ← threshold.quorum_size input.n f
+      let o ←
+        formal.environment.model.quorum.counts members
+          (formal.environment.model.quorum.Query.MatchingNotarization
+          input.subject input.n q)
+      match o with
+      | none => ok true
+      | some t =>
+        let (l, r, faulty) := t
+        let q1 ← lift (UScalar.cast .U64 q)
+        let i2 ← lift (UScalar.cast .U64 f)
+        if faulty > i2
+        then ok true
+        else if l < q1
+             then ok true
+             else ok (r < q1)
+
+/-- [commonware_verification_simplex::parent_span::parent_precedes]:
+    Source: '../../consensus/src/simplex/parent_span.rs', lines 3:0-5:1 -/
+def parent_span.parent_precedes
+  (parent : Std.U64) (child : Std.U64) : RustM Bool := do
+  ok (parent < child)
+
+/-- [commonware_verification_simplex::parent_span::skips_view]:
+    Source: '../../consensus/src/simplex/parent_span.rs', lines 7:0-9:1 -/
+def parent_span.skips_view
+  (parent : Std.U64) (child : Std.U64) (view : Std.U64) : RustM Bool := do
+  let b ← parent_span.parent_precedes parent view
+  if b
+  then parent_span.parent_precedes view child
+  else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::ancestry::admits_skipped_tip]:
+    Source: '../../consensus/src/simplex/formal/environment/model/ancestry.rs', lines 80:0-83:1
+    Visibility: public -/
+def formal.environment.model.ancestry.admits_skipped_tip
+  (n : Std.U32) (tip : Std.U64) (edge : formal.environment.model.ancestry.Edge)
+  (row : formal.environment.model.ancestry.Row) :
+  RustM Bool
+  := do
+  let b ← parent_span.skips_view edge.parent edge.child tip
+  if b
+  then
+    let s := alloc.vec.Vec.deref row.receipts
+    formal.environment.model.quorum.certified_pair n s
+      (formal.claims.terms.Statement.Finalize 0#u64)
+      formal.claims.terms.Statement.Nullify
+  else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::ancestry::compare]:
+    Source: '../../consensus/src/simplex/formal/environment/model/ancestry.rs', lines 31:0-56:1
+    Visibility: public -/
+def formal.environment.model.ancestry.compare
+  (n : Std.U32) (state : formal.environment.model.ancestry.Comparison)
+  (row : formal.environment.model.ancestry.Row) :
+  RustM formal.environment.model.ancestry.Comparison
+  := do
+  match row.left with
+  | none =>
+    match row.right with
+    | none => ok state
+    | some _ => ok { state with equal_prefix := false, same_parent := false }
+  | some left =>
+    match row.right with
+    | none => ok { state with equal_prefix := false, same_parent := false }
+    | some right =>
+      let same ← if state.same_parent
+                   then ok (left = right)
+                   else ok false
+      let admitted ←
+        if state.admitted
+        then
+          if same
+          then ok true
+          else
+            let s := alloc.vec.Vec.deref row.receipts
+            formal.environment.model.quorum.certified_pair n s
+              (formal.claims.terms.Statement.Notarize 0#u64)
+              (formal.claims.terms.Statement.Notarize 1#u64)
+        else ok false
+      if state.equal_prefix
+      then ok { equal_prefix := same, same_parent := true, admitted }
+      else ok { equal_prefix := false, same_parent := true, admitted }
+
+/-- [commonware_verification_simplex::formal::environment::model::ancestry::scan]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/ancestry.rs', lines 65:4-68:5
+    Visibility: public -/
+@[rust_loop]
+def formal.environment.model.ancestry.scan_loop
+  (n : Std.U32) (rows : Slice formal.environment.model.ancestry.Row)
+  (state : formal.environment.model.ancestry.Comparison) (i : Std.Usize) :
+  RustM formal.environment.model.ancestry.Comparison
+  := do
+  let i1 := Slice.len rows
+  if i < i1
+  then
+    let r ← Slice.index_usize rows i
+    let state1 ← formal.environment.model.ancestry.compare n state r
+    let i2 ← i + 1#usize
+    formal.environment.model.ancestry.scan_loop n rows state1 i2
+  else ok state
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::environment::model::ancestry::scan]:
+    Source: '../../consensus/src/simplex/formal/environment/model/ancestry.rs', lines 58:0-70:1
+    Visibility: public -/
+@[reducible]
+def formal.environment.model.ancestry.scan
+  (n : Std.U32) (rows : Slice formal.environment.model.ancestry.Row) :
+  RustM formal.environment.model.ancestry.Comparison
+  := do
+  formal.environment.model.ancestry.scan_loop n rows
+    { equal_prefix := true, same_parent := true, admitted := true } 0#usize
+
+/-- [commonware_verification_simplex::formal::claims::finalized_rotating_prefix]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 352:0-374:1
+    Visibility: public -/
+def formal.claims.finalized_rotating_prefix
+  (input : formal.claims.inputs.FinalizedRotatingPrefix) : RustM Bool := do
+  let before := alloc.vec.Vec.deref input.before
+  let b := core.option.Option.is_none input.tip.left
+  if b
+  then ok true
+  else
+    let state ← formal.environment.model.ancestry.scan input.n before
+    if state.admitted
     then
-      let s ←
-        slot_core.Slot.impl.status core.clone.CloneU64 core.cmp.PartialEqU64
-          proposal2
-      let b ←
-        match s with
-        | slot_core.Status.None => ok false
-        | slot_core.Status.Unverified => ok false
-        | slot_core.Status.Verified => ok false
-        | slot_core.Status.Equivocated => ok true
-      if b
+      let b1 := core.option.Option.is_none input.tip.right
+      if b1
       then
-        let (o1, _) ←
-          slot_core.Slot.finalize_candidate core.clone.CloneU64
-            core.cmp.PartialEqU64 proposal2 signing2 (some notarized) true
-        ok (core.option.Option.is_none o1)
+        let i := Slice.len before
+        let i1 ← lift (UScalar.cast .U64 i)
+        let o ← lift (U64.checked_add i1 1#u64)
+        match o with
+        | none => ok true
+        | some view =>
+          let b2 ←
+            formal.environment.model.ancestry.admits_skipped_tip input.n view
+              input.right_edge input.tip
+          ok (¬ b2)
+      else
+        let final_state ←
+          formal.environment.model.ancestry.compare input.n state input.tip
+        if final_state.admitted
+        then ok final_state.equal_prefix
+        else ok true
+    else ok true
+
+/-- [commonware_verification_simplex::formal::environment::model::history::advance]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 309:0-347:1 -/
+def formal.environment.model.history.advance
+  (head : formal.environment.model.history.Head) (view : Std.U64)
+  (node : Option formal.environment.model.history.Build) (notarized : Bool)
+  (decided : Bool) («at» : Std.U64) (ready : Option Std.U64) :
+  RustM formal.environment.model.history.Head
+  := do
+  if head.sealed
+  then ok head
+  else
+    match node with
+    | none =>
+      let i ← lift (core.cmp.impls.OrdU64.max head.available «at»)
+      if head.linked
+      then ok { head with available := i, linked := decided }
+      else ok { head with available := i }
+    | some b =>
+      let sealed ← if b.finalized
+                     then ok decided
+                     else ok false
+      if sealed
+      then
+        let b1 := core.option.Option.is_some ready
+        if b1
+        then
+          ok
+            {
+              view,
+              payload := b.header.payload,
+              available := b.notarized_at,
+              sealed,
+              linked := notarized
+            }
+        else
+          ok
+            {
+              view,
+              payload := b.header.payload,
+              available := b.notarized_at,
+              sealed,
+              linked := false
+            }
+      else
+        if notarized
+        then
+          let b1 := core.option.Option.is_some ready
+          if b1
+          then
+            ok
+              {
+                view,
+                payload := b.header.payload,
+                available := b.notarized_at,
+                sealed,
+                linked := notarized
+              }
+          else
+            ok
+              {
+                view,
+                payload := b.header.payload,
+                available := b.notarized_at,
+                sealed,
+                linked := false
+              }
+        else ok { head with linked := false }
+
+/-- [commonware_verification_simplex::formal::environment::model::history::decision]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 288:0-307:1 -/
+def formal.environment.model.history.decision
+  (node : Option formal.environment.model.history.Build) (notarized : Bool)
+  («at» : Std.U64) :
+  RustM formal.environment.model.history.Demand
+  := do
+  match node with
+  | none =>
+    ok
+      {
+        vote := formal.environment.model.history.Vote.Nullify,
+        subject := none,
+        ready := none,
+        collected := «at»
+      }
+  | some b =>
+    if notarized
+    then
+      ok
+        {
+          vote := formal.environment.model.history.Vote.Finalize,
+          subject := (some b.header),
+          ready := (some b.notarized_at),
+          collected := «at»
+        }
+    else
+      ok
+        {
+          vote := formal.environment.model.history.Vote.Finalize,
+          subject := (some b.header),
+          ready := none,
+          collected := «at»
+        }
+
+/-- [commonware_verification_simplex::parent_span::resolved_parent]:
+    Source: '../../consensus/src/simplex/parent_span.rs', lines 37:0-45:1 -/
+def parent_span.resolved_parent
+  {V : Type _} {D : Type _} {T2 : Type _}
+  (coreopsfunctionFnOnceT2TupleOptionInst : core.ops.function.FnOnce T2 Unit
+  (Option D)) (missing : Option V) (payload : T2) :
+  RustM (core.result.Result (Option D) V)
+  := do
+  match missing with
+  | none =>
+    let o ← coreopsfunctionFnOnceT2TupleOptionInst.call_once payload ()
+    ok (core.result.Result.Ok o)
+  | some view => ok (core.result.Result.Err view)
+
+/-- [commonware_verification_simplex::parent_span::ordinary_parent]:
+    Source: '../../consensus/src/simplex/parent_span.rs', lines 29:0-34:1 -/
+def parent_span.ordinary_parent
+  {V : Type _} {D : Type _} (candidate : (V × D)) (missing : Option V) :
+  RustM (core.result.Result (V × D) V)
+  := do
+  match missing with
+  | none => ok (core.result.Result.Ok candidate)
+  | some view => ok (core.result.Result.Err view)
+
+/-- [commonware_verification_simplex::parent_span::first_uncovered]: loop 0:
+    Source: '../../consensus/src/simplex/parent_span.rs', lines 19:4-26:1 -/
+@[rust_loop]
+def parent_span.first_uncovered_loop
+  {T0 : Type _} (coreopsfunctionFnMutT0TupleU64OptionU64Inst :
+  core.ops.function.FnMut T0 Std.U64 (Option Std.U64)) (parent : Std.U64)
+  (child : Std.U64) (covered_until_next : T0) (cursor : Std.U64) :
+  RustM (Option Std.U64)
+  := do
+  let b ← parent_span.skips_view parent child cursor
+  if b
+  then
+    let (o, covered_until_next1) ←
+      coreopsfunctionFnMutT0TupleU64OptionU64Inst.call_mut covered_until_next
+        cursor
+    match o with
+    | none => ok (some cursor)
+    | some next =>
+      if next > cursor
+      then
+        parent_span.first_uncovered_loop
+          coreopsfunctionFnMutT0TupleU64OptionU64Inst parent child
+          covered_until_next1 next
+      else ok (some cursor)
+  else ok none
+partial_fixpoint
+
+/-- [commonware_verification_simplex::parent_span::first_uncovered]:
+    Source: '../../consensus/src/simplex/parent_span.rs', lines 13:0-26:1 -/
+def parent_span.first_uncovered
+  {T0 : Type _} (coreopsfunctionFnMutT0TupleU64OptionU64Inst :
+  core.ops.function.FnMut T0 Std.U64 (Option Std.U64)) (parent : Std.U64)
+  (child : Std.U64) (covered_until_next : T0) :
+  RustM (Option Std.U64)
+  := do
+  let cursor ← lift (core.num.U64.saturating_add parent 1#u64)
+  parent_span.first_uncovered_loop coreopsfunctionFnMutT0TupleU64OptionU64Inst
+    parent child covered_until_next cursor
+
+/-- [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure#1}<'_0, '_1, '_2>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 259:55-261:9 -/
+def
+  formal.environment.model.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
+  (c : formal.environment.model.history.admit.closure_1) (_ : Unit) :
+  RustM (Option Std.U64)
+  := do
+  let (i, i1, i2) := c
+  if i = i1
+  then ok (some i2)
+  else ok none
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure#1}<'_0, '_1, '_2>}]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 259:55-261:9 -/
+@[reducible]
+def
+  formal.environment.model.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64
+  : core.ops.function.FnOnce formal.environment.model.history.admit.closure_1
+  Unit (Option Std.U64) := {
+  call_once :=
+    formal.environment.model.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}::call_mut]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 248:61-254:5 -/
+def
+  formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
+  (c : formal.environment.model.history.admit.closure) (tupled_args : Std.U64)
+  :
+  RustM ((Option Std.U64) × formal.environment.model.history.admit.closure)
+  := do
+  if tupled_args > c
+  then
+    let i ← lift (core.num.U64.saturating_add tupled_args 1#u64)
+    ok (some i, c)
+  else ok (none, c)
+
+/-- [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 248:61-254:5 -/
+def
+  formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64.call_once
+  (c : formal.environment.model.history.admit.closure) (i : Std.U64) :
+  RustM (Option Std.U64)
+  := do
+  let (o, _) ←
+    formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
+      c i
+  ok o
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 248:61-254:5 -/
+@[reducible]
+def
+  formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64
+  : core.ops.function.FnOnce formal.environment.model.history.admit.closure
+  Std.U64 (Option Std.U64) := {
+  call_once :=
+    formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64.call_once
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 248:61-254:5 -/
+@[reducible]
+def
+  formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64
+  : core.ops.function.FnMut formal.environment.model.history.admit.closure
+  Std.U64 (Option Std.U64) := {
+  FnOnceInst :=
+    formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64
+  call_mut :=
+    formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::history::admit]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 241:0-263:1 -/
+def formal.environment.model.history.admit
+  (head : formal.environment.model.history.Head) (view : Std.U64)
+  (build : formal.environment.model.history.Build) :
+  RustM Bool
+  := do
+  if head.linked
+  then
+    let b ← parent_span.parent_precedes build.header.parent view
+    if b
+    then
+      if head.available >= build.at
+      then ok false
+      else
+        let missing ←
+          parent_span.first_uncovered
+            formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64
+            build.header.parent view head.view
+        if build.local
+        then
+          let r ←
+            parent_span.ordinary_parent (head.view, head.payload) missing
+          match r with
+          | core.result.Result.Ok p =>
+            let (v, p1) := p
+            if v = build.header.parent
+            then if p1 = build.captured_payload
+                 then ok true
+                 else ok false
+            else ok false
+          | core.result.Result.Err _ => ok false
+        else
+          let r ←
+            parent_span.resolved_parent
+              formal.environment.model.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64
+              missing (build.header.parent, head.view, head.payload)
+          match r with
+          | core.result.Result.Ok o =>
+            match o with
+            | none => ok false
+            | some p =>
+              if p = build.captured_payload
+              then ok true
+              else ok false
+          | core.result.Result.Err _ => ok false
+    else ok false
+  else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::history::notarize_demand]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 265:0-286:1 -/
+def formal.environment.model.history.notarize_demand
+  (head : formal.environment.model.history.Head) (view : Std.U64)
+  (node : Option formal.environment.model.history.Build) :
+  RustM formal.environment.model.history.Demand
+  := do
+  match node with
+  | none =>
+    ok
+      {
+        vote := formal.environment.model.history.Vote.Notarize,
+        subject := none,
+        ready := none,
+        collected := 0#u64
+      }
+  | some build =>
+    let b ← formal.environment.model.history.admit head view build
+    if b
+    then
+      ok
+        {
+          vote := formal.environment.model.history.Vote.Notarize,
+          subject := (some build.header),
+          ready := (some build.at),
+          collected := build.notarized_at
+        }
+    else
+      ok
+        {
+          vote := formal.environment.model.history.Vote.Notarize,
+          subject := (some build.header),
+          ready := none,
+          collected := build.notarized_at
+        }
+
+/-- [commonware_verification_simplex::formal::environment::model::history::same_header]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 237:0-239:1 -/
+def formal.environment.model.history.same_header
+  (a : Option formal.environment.model.history.Build)
+  (b : Option formal.environment.model.history.Build) :
+  RustM Bool
+  := do
+  match a with
+  | none => ok false
+  | some x =>
+    match b with
+    | none => ok false
+    | some y =>
+      if x.header.parent = y.header.parent
+      then if x.header.payload = y.header.payload
+           then ok true
+           else ok false
       else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::history::candidate]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 104:0-114:1 -/
+def formal.environment.model.history.candidate
+  (state : signing.Signing Unit Unit)
+  (vote : formal.environment.model.history.Vote) :
+  RustM (Bool × (signing.Signing Unit Unit))
+  := do
+  match vote with
+  | formal.environment.model.history.Vote.Notarize =>
+    signing.Signing.reserve_notarize state true
+  | formal.environment.model.history.Vote.Finalize =>
+    let slot ← slot_core.Slot.new (BuiltinClone Unit) core.cmp.PartialEqUnit
+    let (_, slot1) ←
+      slot_core.Slot.update_certificate (BuiltinClone Unit)
+        core.cmp.PartialEqUnit slot ()
+    let (o, state1) ←
+      slot_core.Slot.finalize_candidate (BuiltinClone Unit)
+        core.cmp.PartialEqUnit slot1 state (some ()) true
+    let b := core.option.Option.is_some o
+    ok (b, state1)
+  | formal.environment.model.history.Vote.Nullify =>
+    let (o, state1) ← signing.Signing.reserve_nullify state
+    let b := core.option.Option.is_some o
+    ok (b, state1)
+
+/-- [commonware_verification_simplex::formal::environment::model::history::reservations]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 171:0-190:1 -/
+def formal.environment.model.history.reservations
+  (a : formal.environment.model.history.Vote)
+  (b : formal.environment.model.history.Vote) (left : Bool) (right : Bool)
+  (same : Bool) (faulty : Bool) (left_first : Bool) :
+  RustM (Bool × Bool)
+  := do
+  if left
+  then
+    if right
+    then
+      if same
+      then ok (left, right)
+      else
+        if faulty
+        then ok (left, right)
+        else
+          let state ← signing.Signing.new Unit Unit
+          if left_first
+          then
+            let (b1, state1) ←
+              formal.environment.model.history.candidate state a
+            let (b2, _) ← formal.environment.model.history.candidate state1 b
+            ok (b1, b2)
+          else
+            let (r, state1) ←
+              formal.environment.model.history.candidate state b
+            let (b1, _) ← formal.environment.model.history.candidate state1 a
+            ok (b1, r)
+    else ok (left, right)
+  else ok (left, right)
+
+/-- [commonware_verification_simplex::formal::environment::model::history::signed_subject]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 129:0-135:1 -/
+def formal.environment.model.history.signed_subject
+  (expected : Option formal.environment.model.history.Header)
+  (received : Option formal.environment.model.history.Header) :
+  RustM Bool
+  := do
+  match expected with
+  | none => match received with
+            | none => ok true
+            | some _ => ok false
+  | some a =>
+    match received with
+    | none => ok false
+    | some b =>
+      if a.parent = b.parent
+      then ok (a.payload = b.payload)
+      else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::history::matches_receipt]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 116:0-127:1 -/
+def formal.environment.model.history.matches_receipt
+  (d : formal.environment.model.history.Demand)
+  (attempt : formal.environment.model.history.Attempt) :
+  RustM Bool
+  := do
+  match d.subject with
+  | none => ok false
+  | some subject =>
+    match attempt.observed with
+    | none => ok false
+    | some observed =>
+      if observed.parent != subject.parent
+      then ok false
+      else
+        if observed.payload != subject.payload
+        then ok false
+        else
+          let signing1 ← signing.Signing.new Unit Unit
+          let slot ←
+            slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
+          let (_, slot1) ←
+            slot_core.Slot.update_certificate core.clone.CloneU64
+              core.cmp.PartialEqU64 slot observed.payload
+          let (o, _) ←
+            slot_core.Slot.finalize_candidate core.clone.CloneU64
+              core.cmp.PartialEqU64 slot1 signing1 (some observed.payload) true
+          match o with
+          | none => ok false
+          | some id => if id = subject.payload
+                       then ok true
+                       else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::history::enabled]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 137:0-154:1 -/
+def formal.environment.model.history.enabled
+  (d : formal.environment.model.history.Demand)
+  (attempt : formal.environment.model.history.Attempt) (faulty : Bool) :
+  RustM Bool
+  := do
+  if attempt.issued >= d.collected
+  then ok false
+  else
+    let b ←
+      formal.environment.model.history.signed_subject d.subject attempt.signed
+    if b
+    then
+      if faulty
+      then ok true
+      else
+        match d.vote with
+        | formal.environment.model.history.Vote.Notarize =>
+          match d.ready with
+          | none => ok false
+          | some t => ok (t <= attempt.issued)
+        | formal.environment.model.history.Vote.Finalize =>
+          match d.ready with
+          | none => ok false
+          | some t =>
+            if t <= attempt.received
+            then
+              if attempt.received < attempt.issued
+              then formal.environment.model.history.matches_receipt d attempt
+              else ok false
+            else ok false
+        | formal.environment.model.history.Vote.Nullify => ok true
     else ok false
 
-/-- [commonware_verification_simplex::formal::stable_term::model::advance]:
-    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 17:0-26:1 -/
-def formal.stable_term.model.advance
+/-- [commonware_verification_simplex::formal::environment::model::history::eligible]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 156:0-158:1 -/
+def formal.environment.model.history.eligible
+  (d : formal.environment.model.history.Demand)
+  (attempted : Option formal.environment.model.history.Attempt) (faulty : Bool)
+  :
+  RustM Bool
+  := do
+  match attempted with
+  | none => ok false
+  | some s =>
+    let b ← formal.environment.model.history.enabled d s faulty
+    if b
+    then ok true
+    else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::history::issued]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 163:0-169:1
+    Visibility: public -/
+def formal.environment.model.history.issued
+  (shares : formal.environment.model.history.Shares)
+  (a : formal.environment.model.history.Demand)
+  (b : formal.environment.model.history.Demand) (same : Bool) (faulty : Bool) :
+  RustM (Bool × Bool)
+  := do
+  let left ← formal.environment.model.history.eligible a shares.left faulty
+  let right ← formal.environment.model.history.eligible b shares.right faulty
+  let left_first ←
+    match shares.left with
+    | none => ok false
+    | some x =>
+      match shares.right with
+      | none => ok false
+      | some y => if x.issued <= y.issued
+                  then ok true
+                  else ok false
+  formal.environment.model.history.reservations a.vote b.vote left right same
+    faulty left_first
+
+/-- [commonware_verification_simplex::formal::environment::model::history::tally]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 205:4-213:5
+    Visibility: public -/
+@[rust_loop]
+def formal.environment.model.history.tally_loop
+  (voters : Slice formal.environment.model.history.Voter)
+  (a : formal.environment.model.history.Demand)
+  (b : formal.environment.model.history.Demand) (same : Bool) (notarize : Bool)
+  (i : Std.U64) (i1 : Std.U64) (i2 : Std.U64) (i3 : Std.Usize) :
+  RustM (Std.U64 × Std.U64 × Std.U64)
+  := do
+  let i4 := Slice.len voters
+  if i3 < i4
+  then
+    let v ← Slice.index_usize voters i3
+    let votes ← if notarize
+                  then ok v.notarize
+                  else ok v.decision
+    let (l, r) ←
+      formal.environment.model.history.issued votes a b same v.faulty
+    let i5 ← lift (UScalar.cast_fromBool .U64 l)
+    let i6 ← i + i5
+    let i7 ← lift (UScalar.cast_fromBool .U64 r)
+    let i8 ← i1 + i7
+    let i9 ← lift (UScalar.cast_fromBool .U64 v.faulty)
+    let i10 ← i2 + i9
+    let i11 ← i3 + 1#usize
+    formal.environment.model.history.tally_loop voters a b same notarize i6 i8
+      i10 i11
+  else ok (i, i1, i2)
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::environment::model::history::tally]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 198:0-215:1
+    Visibility: public -/
+def formal.environment.model.history.tally
+  (voters : Slice formal.environment.model.history.Voter)
+  (a : formal.environment.model.history.Demand)
+  (b : formal.environment.model.history.Demand) (same : Bool) (notarize : Bool)
+  :
+  RustM formal.environment.model.history.Totals
+  := do
+  let (i, i1, i2) ←
+    formal.environment.model.history.tally_loop voters a b same notarize 0#u64
+      0#u64 0#u64 0#usize
+  ok { left := i, right := i1, faults := i2 }
+
+/-- [commonware_verification_simplex::formal::environment::model::history::certificates]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 217:0-235:1
+    Visibility: public -/
+def formal.environment.model.history.certificates
+  (n : Std.U32) (voters : Slice formal.environment.model.history.Voter)
+  (a : formal.environment.model.history.Demand)
+  (b : formal.environment.model.history.Demand) (same : Bool) (notarize : Bool)
+  :
+  RustM (Bool × Bool)
+  := do
+  if n = 0#u32
+  then ok (false, false)
+  else
+    let i := Slice.len voters
+    let i1 ← lift (UScalar.cast .Usize n)
+    if i != i1
+    then ok (false, false)
+    else
+      let t ← formal.environment.model.history.tally voters a b same notarize
+      let f ← threshold.max_faults_3f1 n
+      let i2 ← threshold.quorum_size n f
+      let q ← lift (UScalar.cast .U64 i2)
+      let i3 ← lift (UScalar.cast .U64 f)
+      if t.faults > i3
+      then ok (false, false)
+      else ok (t.left >= q, t.right >= q)
+
+/-- [commonware_verification_simplex::formal::environment::model::history::step]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 349:0-364:1
+    Visibility: public -/
+def formal.environment.model.history.step
+  (n : Std.U32) (view : Std.U64) (h : formal.environment.model.history.History)
+  (row : formal.environment.model.history.Round) :
+  RustM formal.environment.model.history.History
+  := do
+  let same ← formal.environment.model.history.same_header row.left row.right
+  let a ←
+    formal.environment.model.history.notarize_demand h.left view row.left
+  let b ←
+    formal.environment.model.history.notarize_demand h.right view row.right
+  let s := alloc.vec.Vec.deref row.voters
+  let (ln, rn) ←
+    formal.environment.model.history.certificates n s a b same true
+  let a1 ←
+    formal.environment.model.history.decision row.left ln row.left_decided_at
+  let b1 ←
+    formal.environment.model.history.decision row.right rn row.right_decided_at
+  let same_decision ←
+    if same
+    then ok true
+    else
+      let b2 := core.option.Option.is_none row.left
+      if b2
+      then ok (core.option.Option.is_none row.right)
+      else ok false
+  let s1 := alloc.vec.Vec.deref row.voters
+  let (ld, rd) ←
+    formal.environment.model.history.certificates n s1 a1 b1 same_decision
+      false
+  let left ←
+    formal.environment.model.history.advance h.left view row.left ln ld
+      row.left_decided_at a.ready
+  let right ←
+    formal.environment.model.history.advance h.right view row.right rn rd
+      row.right_decided_at b.ready
+  if h.equal
+  then
+    if h.left.sealed
+    then ok { left, right, equal := true }
+    else
+      if h.right.sealed
+      then ok { left, right, equal := true }
+      else ok { left, right, equal := same_decision }
+  else ok { left, right, equal := false }
+
+/-- [commonware_verification_simplex::formal::environment::model::history::evaluate]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 381:4-387:1
+    Visibility: public -/
+@[rust_loop]
+def formal.environment.model.history.evaluate_loop
+  (n : Std.U32) (rows : Slice formal.environment.model.history.Round)
+  (h : formal.environment.model.history.History) (view : Std.U64)
+  (i : Std.Usize) :
+  RustM (Option formal.environment.model.history.History)
+  := do
+  let i1 := Slice.len rows
+  if i < i1
+  then
+    let o ← lift (U64.checked_add view 1#u64)
+    let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let r ← Slice.index_usize rows i
+      let h1 ← formal.environment.model.history.step n val h r
+      let i2 ← i + 1#usize
+      formal.environment.model.history.evaluate_loop n rows h1 val i2
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+        formal.environment.model.history.History residual
+  else ok (some h)
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::environment::model::history::evaluate]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 366:0-387:1
+    Visibility: public -/
+@[reducible]
+def formal.environment.model.history.evaluate
+  (n : Std.U32) (rows : Slice formal.environment.model.history.Round)
+  (floor : Std.U64) (payload : Std.U64) :
+  RustM (Option formal.environment.model.history.History)
+  := do
+  formal.environment.model.history.evaluate_loop n rows
+    {
+      left :=
+        {
+          view := floor,
+          payload,
+          available := 0#u64,
+          sealed := false,
+          linked := true
+        },
+      right :=
+        {
+          view := floor,
+          payload,
+          available := 0#u64,
+          sealed := false,
+          linked := true
+        },
+      equal := true
+    } floor 0#usize
+
+/-- [commonware_verification_simplex::formal::claims::causal_rotating_prefix]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 380:0-389:1
+    Visibility: public -/
+def formal.claims.causal_rotating_prefix
+  (input : formal.claims.inputs.CausalRotatingPrefix) : RustM Bool := do
+  let rows := alloc.vec.Vec.deref input.rows
+  let o ←
+    formal.environment.model.history.evaluate input.n rows input.floor
+      input.payload
+  match o with
+  | none => ok true
+  | some h =>
+    if h.left.sealed
+    then
+      if h.right.sealed
+      then
+        if h.left.linked
+        then if h.right.linked
+             then ok h.equal
+             else ok false
+        else ok false
+      else ok true
+    else ok true
+
+/-- [commonware_verification_simplex::formal::claims::stable_term_finalize_heals]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 398:0-415:1
+    Visibility: public -/
+def formal.claims.stable_term_finalize_heals
+  (input : formal.claims.inputs.StableTermFinalizeHeals) : RustM Bool := do
+  if input.term_start > input.highest_nullify
+  then ok true
+  else
+    if input.highest_nullify >= input.view
+    then ok true
+    else
+      if input.before >= input.highest_nullify
+      then ok true
+      else
+        if input.after < input.highest_nullify
+        then ok true
+        else
+          if input.after >= input.view
+          then ok true
+          else
+            let o ←
+              finality.unhealed_nullify (some input.highest_nullify)
+                input.before
+            let b := core.option.Option.is_some o
+            if b
+            then
+              let o1 ←
+                finality.unhealed_nullify (some input.highest_nullify)
+                  input.after
+              ok (core.option.Option.is_none o1)
+            else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::stable_term::advance]:
+    Source: '../../consensus/src/simplex/formal/environment/model/stable_term.rs', lines 18:0-35:1 -/
+def formal.environment.model.stable_term.advance
   (n : Std.U32) (nullify : Std.U64) («end» : Std.U64) (frontier : Std.U64)
-  (candidate : formal.stable_term.model.Candidate) :
+  (candidate : formal.environment.model.stable_term.Candidate) :
   RustM Std.U64
   := do
   if candidate.view < nullify
@@ -6046,21 +5861,21 @@ def formal.stable_term.model.advance
       else
         let s := alloc.vec.Vec.deref candidate.members
         let b ←
-          formal.quorum_model.certified_query n s
-            (formal.quorum_model.Query.StableTerm nullify candidate.view
-            frontier)
+          formal.environment.model.quorum.certified_query n s
+            (formal.environment.model.quorum.Query.StableTerm nullify
+            candidate.view frontier)
         if b
         then ok candidate.view
         else ok frontier
 
-/-- [commonware_verification_simplex::formal::stable_term::model::frontier]: loop 0:
-    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 32:4-35:5
+/-- [commonware_verification_simplex::formal::environment::model::stable_term::frontier]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/stable_term.rs', lines 41:4-44:5
     Visibility: public -/
 @[rust_loop]
-def formal.stable_term.model.frontier_loop
+def formal.environment.model.stable_term.frontier_loop
   (n : Std.U32) (nullify : Std.U64) («end» : Std.U64)
-  (candidates : Slice formal.stable_term.model.Candidate) (frontier : Std.U64)
-  (i : Std.Usize) :
+  (candidates : Slice formal.environment.model.stable_term.Candidate)
+  (frontier : Std.U64) (i : Std.Usize) :
   RustM Std.U64
   := do
   let i1 := Slice.len candidates
@@ -6068,31 +5883,51 @@ def formal.stable_term.model.frontier_loop
   then
     let c ← Slice.index_usize candidates i
     let frontier1 ←
-      formal.stable_term.model.advance n nullify «end» frontier c
+      formal.environment.model.stable_term.advance n nullify «end» frontier c
     let i2 ← i + 1#usize
-    formal.stable_term.model.frontier_loop n nullify «end» candidates
-      frontier1 i2
+    formal.environment.model.stable_term.frontier_loop n nullify «end»
+      candidates frontier1 i2
   else ok frontier
 partial_fixpoint
 
-/-- [commonware_verification_simplex::formal::stable_term::model::frontier]:
-    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 28:0-37:1
+/-- [commonware_verification_simplex::formal::environment::model::stable_term::frontier]:
+    Source: '../../consensus/src/simplex/formal/environment/model/stable_term.rs', lines 37:0-46:1
     Visibility: public -/
-def formal.stable_term.model.frontier
+def formal.environment.model.stable_term.frontier
   (n : Std.U32) (nullify : Std.U64) («end» : Std.U64)
-  (candidates : Slice formal.stable_term.model.Candidate) :
+  (candidates : Slice formal.environment.model.stable_term.Candidate) :
   RustM Std.U64
   := do
   let frontier ← lift (core.num.U64.saturating_sub nullify 1#u64)
-  formal.stable_term.model.frontier_loop n nullify «end» candidates frontier
-    0#usize
+  formal.environment.model.stable_term.frontier_loop n nullify «end»
+    candidates frontier 0#usize
 
-/-- [commonware_verification_simplex::formal::stable_term::model::parent_available]:
-    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 40:0-49:1
+/-- [commonware_verification_simplex::formal::claims::stable_cover_exclusion]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 421:0-431:1
     Visibility: public -/
-def formal.stable_term.model.parent_available
+def formal.claims.stable_cover_exclusion
+  (input : formal.claims.inputs.StableCoverExclusion) : RustM Bool := do
+  let history := alloc.vec.Vec.deref input.history
+  if input.nullify = 0#u64
+  then ok true
+  else
+    if input.nullify < input.term_start
+    then ok true
+    else
+      if input.nullify > input.end
+      then ok true
+      else
+        let i ←
+          formal.environment.model.stable_term.frontier input.n input.nullify
+            input.end history
+        ok (i < input.nullify)
+
+/-- [commonware_verification_simplex::formal::environment::model::stable_term::parent_available]:
+    Source: '../../consensus/src/simplex/formal/environment/model/stable_term.rs', lines 48:0-69:1
+    Visibility: public -/
+def formal.environment.model.stable_term.parent_available
   (previous : Std.U64) (n : Std.U32)
-  (parent_receipt : formal.quorum_model.Member)
+  (parent_receipt : formal.environment.model.quorum.Member)
   (received_parent_view : Std.U64) (explicitly_certified_or_finalized : Bool)
   (attempt_at : Std.U64) (captured_payload : Std.U64) :
   RustM Bool
@@ -6107,116 +5942,65 @@ def formal.stable_term.model.parent_available
         then
           let i ← threshold.max_faults_3f1 n
           let i1 ← threshold.quorum_size n i
-          formal.quorum_model.admitted_before parent_receipt captured_payload n
-            i1
+          formal.environment.model.quorum.admitted_before parent_receipt
+            captured_payload n i1
         else ok false
       else ok false
     else ok false
   else ok false
 
-/-- [commonware_verification_simplex::formal::stable_term::stable_term_finalize_heals]:
-    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 15:0-33:1
+/-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 443:0-492:1
     Visibility: public -/
-def formal.stable_term.stable_term_finalize_heals
-  (term_start : Std.U64) (view : Std.U64) (highest_nullify : Std.U64)
-  (before : Std.U64) (after : Std.U64) :
+def formal.claims.handoff_finality_requires_parent
+  (input : formal.claims.inputs.HandoffFinalityRequiresParent) :
   RustM Bool
   := do
-  if term_start > highest_nullify
+  if input.previous != input.parent
   then ok true
   else
-    if highest_nullify >= view
-    then ok true
-    else
-      if before >= highest_nullify
-      then ok true
-      else
-        if after < highest_nullify
-        then ok true
-        else
-          if after >= view
-          then ok true
-          else
-            let o ← finality.unhealed_nullify (some highest_nullify) before
-            let b := core.option.Option.is_some o
-            if b
-            then
-              let o1 ← finality.unhealed_nullify (some highest_nullify) after
-              ok (core.option.Option.is_none o1)
-            else ok false
-
-/-- [commonware_verification_simplex::formal::stable_term::stable_cover_exclusion]:
-    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 39:0-42:1
-    Visibility: public -/
-def formal.stable_term.stable_cover_exclusion
-  (n : Std.U32) (term_start : Std.U64) (nullify : Std.U64) («end» : Std.U64)
-  (history : Slice formal.stable_term.model.Candidate) :
-  RustM Bool
-  := do
-  if nullify = 0#u64
-  then ok true
-  else
-    if nullify < term_start
-    then ok true
-    else
-      if nullify > «end»
-      then ok true
-      else
-        let i ← formal.stable_term.model.frontier n nullify «end» history
-        ok (i < nullify)
-
-/-- [commonware_verification_simplex::formal::stable_term::handoff_finality_requires_parent]:
-    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 54:0-99:1
-    Visibility: public -/
-def formal.stable_term.handoff_finality_requires_parent
-  (previous : Std.U64) (parent : Std.U64) (local_early_leader : Bool)
-  (voted_notarize : Bool) (n : Std.U32)
-  (parent_receipt : formal.quorum_model.Member)
-  (received_parent_view : Std.U64) (explicitly_certified_or_finalized : Bool)
-  (attempt_at : Std.U64) (preferred_parent_matches : Bool)
-  (captured_payload : Std.U64) (valid_payload_at_recording : Option Std.U64) :
-  RustM Bool
-  := do
-  if previous != parent
-  then ok true
-  else
-    if local_early_leader
+    if input.local_early_leader
     then
-      if voted_notarize
+      if input.voted_notarize
       then
-        let (valid_payload_at_recording1, captured_parent_valid) ←
-          if preferred_parent_matches
-          then ok (valid_payload_at_recording, true)
+        let (valid_payload_at_recording, captured_parent_valid) ←
+          if input.preferred_parent_matches
+          then ok (input.valid_payload_at_recording, true)
           else
-            do
-            let b ←
-              match valid_payload_at_recording with
-              | none =>
+            match input.valid_payload_at_recording with
+            | none =>
+              do
+              let captured_parent_valid1 ←
                 finality.matches_parent_payload core.cmp.PartialEqU64
-                  captured_payload none
-              | some _ =>
+                  input.captured_payload none
+              ok (none, captured_parent_valid1)
+            | some _ =>
+              do
+              let captured_parent_valid1 ←
                 finality.matches_parent_payload core.cmp.PartialEqU64
-                  captured_payload valid_payload_at_recording
-            ok (valid_payload_at_recording, b)
+                  input.captured_payload input.valid_payload_at_recording
+              ok (input.valid_payload_at_recording, captured_parent_valid1)
         let exact_match ←
-          match valid_payload_at_recording1 with
+          match valid_payload_at_recording with
           | none => ok false
-          | some valid_payload => ok (valid_payload = captured_payload)
+          | some valid_payload => ok (valid_payload = input.captured_payload)
         if captured_parent_valid
         then
-          if preferred_parent_matches
+          if input.preferred_parent_matches
           then
             let explicit_ancestry ←
-              formal.stable_term.model.parent_available previous n
-                parent_receipt received_parent_view
-                explicitly_certified_or_finalized attempt_at captured_payload
+              formal.environment.model.stable_term.parent_available
+                input.previous input.n input.parent_receipt
+                input.received_parent_view
+                input.explicitly_certified_or_finalized input.attempt_at
+                input.captured_payload
             let required ←
-              finality.handoff_parent previous parent local_early_leader
-                voted_notarize
+              finality.handoff_parent input.previous input.parent
+                input.local_early_leader input.voted_notarize
             match required with
             | none => ok false
             | some required1 =>
-              if required1 = previous
+              if required1 = input.previous
               then
                 let b ← finality.explicit_parent_ready true explicit_ancestry
                 ok (b = explicit_ancestry)
@@ -6225,16 +6009,18 @@ def formal.stable_term.handoff_finality_requires_parent
             if exact_match
             then
               let explicit_ancestry ←
-                formal.stable_term.model.parent_available previous n
-                  parent_receipt received_parent_view
-                  explicitly_certified_or_finalized attempt_at captured_payload
+                formal.environment.model.stable_term.parent_available
+                  input.previous input.n input.parent_receipt
+                  input.received_parent_view
+                  input.explicitly_certified_or_finalized input.attempt_at
+                  input.captured_payload
               let required ←
-                finality.handoff_parent previous parent local_early_leader
-                  voted_notarize
+                finality.handoff_parent input.previous input.parent
+                  input.local_early_leader input.voted_notarize
               match required with
               | none => ok false
               | some required1 =>
-                if required1 = previous
+                if required1 = input.previous
                 then
                   let b ←
                     finality.explicit_parent_ready true explicit_ancestry
@@ -6243,16 +6029,18 @@ def formal.stable_term.handoff_finality_requires_parent
             else ok false
         else
           let explicit_ancestry ←
-            formal.stable_term.model.parent_available previous n parent_receipt
-              received_parent_view explicitly_certified_or_finalized attempt_at
-              captured_payload
+            formal.environment.model.stable_term.parent_available
+              input.previous input.n input.parent_receipt
+              input.received_parent_view
+              input.explicitly_certified_or_finalized input.attempt_at
+              input.captured_payload
           let required ←
-            finality.handoff_parent previous parent local_early_leader
-              voted_notarize
+            finality.handoff_parent input.previous input.parent
+              input.local_early_leader input.voted_notarize
           match required with
           | none => ok false
           | some required1 =>
-            if required1 = previous
+            if required1 = input.previous
             then
               let b ← finality.explicit_parent_ready true explicit_ancestry
               ok (b = explicit_ancestry)
@@ -6260,22 +6048,190 @@ def formal.stable_term.handoff_finality_requires_parent
       else ok true
     else ok true
 
-/-- [commonware_verification_simplex::formal::stable_term::handoff_finality_has_anchored_signer]:
-    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 108:0-115:1
+/-- [commonware_verification_simplex::formal::claims::handoff_finality_has_anchored_signer]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 501:0-522:1
     Visibility: public -/
-def formal.stable_term.handoff_finality_has_anchored_signer
-  (n : Std.U32) (members : Slice formal.quorum_model.Member) (parent : Std.U64)
-  (payload : Std.U64) :
+def formal.claims.handoff_finality_has_anchored_signer
+  (input : formal.claims.inputs.HandoffFinalityHasAnchoredSigner) :
   RustM Bool
   := do
-  if n = 0#u32
+  let members := alloc.vec.Vec.deref input.members
+  if input.n = 0#u32
   then ok true
   else
-    let i ← threshold.max_faults_3f1 n
-    let i1 ← threshold.quorum_size n i
+    let i ← threshold.max_faults_3f1 input.n
+    let i1 ← threshold.quorum_size input.n i
     let b ←
-      formal.quorum_model.certified_query n members
-        (formal.quorum_model.Query.Handoff parent payload n i1)
+      formal.environment.model.quorum.certified_query input.n members
+        (formal.environment.model.quorum.Query.Handoff input.parent
+        input.payload input.n i1)
     ok (¬ b)
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure#1}}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:67-66:74 -/
+def
+  formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
+  (c : formal.environment.model.collector.produces_certificate.closure_1)
+  (_ : Unit) :
+  RustM Unit
+  := do
+  ok ()
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure#1}}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:67-66:74 -/
+@[reducible]
+def
+  formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
+  : core.ops.function.FnOnce
+  formal.environment.model.collector.produces_certificate.closure_1 Unit Unit
+  := {
+  call_once :=
+    formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure}<'_0>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 57:69-57:81 -/
+def
+  formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
+  (c : formal.environment.model.collector.produces_certificate.closure)
+  (_ : Unit) :
+  RustM Bool
+  := do
+  ok c
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 57:69-57:81 -/
+@[reducible]
+def
+  formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
+  : core.ops.function.FnOnce
+  formal.environment.model.collector.produces_certificate.closure Unit Bool
+  := {
+  call_once :=
+    formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 48:0-67:1
+    Visibility: public -/
+def formal.environment.model.collector.produces_certificate
+  (quorum : Std.Usize) (verified : Std.Usize) (pending : Std.Usize)
+  (valid_pending : Std.Usize) (subject_known : Bool) (batchable : Bool)
+  (optimistic_success : Bool) :
+  RustM Bool
+  := do
+  let b ←
+    collector_rules.ready_to_construct
+      formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
+      quorum verified pending subject_known batchable
+  if b
+  then
+    let skip_pending ← collector_rules.skip_pending quorum verified
+    let candidates ← if skip_pending
+                       then ok 0#usize
+                       else ok pending
+    let newly_verified ←
+      if skip_pending
+      then ok 0#usize
+      else ok valid_pending
+    let b1 ← collector_rules.has_quorum quorum verified candidates
+    if b1
+    then
+      if optimistic_success
+      then ok true
+      else
+        let r ←
+          collector_rules.assemble_verified_quorum
+            formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
+            quorum verified newly_verified () ()
+        core.result.Result.is_ok r
+    else
+      let r ←
+        collector_rules.assemble_verified_quorum
+          formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
+          quorum verified newly_verified () ()
+      core.result.Result.is_ok r
+  else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::collect]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 31:4-42:5
+    Visibility: public -/
+@[rust_loop]
+def formal.environment.model.collector.collect_loop
+  (deliveries : Slice formal.environment.model.collector.Delivery)
+  (i : Std.Usize) (i1 : Std.Usize) (i2 : Std.Usize) (i3 : Std.Usize) :
+  RustM (Std.Usize × Std.Usize × Std.Usize)
+  := do
+  let i4 := Slice.len deliveries
+  if i3 < i4
+  then
+    let d ← Slice.index_usize deliveries i3
+    let (i5, i6, i7) ←
+      match d with
+      | formal.environment.model.collector.Delivery.Absent => ok (i, i1, i2)
+      | formal.environment.model.collector.Delivery.Verified =>
+        do
+        let i8 ← i + 1#usize
+        ok (i8, i1, i2)
+      | formal.environment.model.collector.Delivery.PendingValid =>
+        do
+        let i8 ← i1 + 1#usize
+        let i9 ← i2 + 1#usize
+        ok (i, i8, i9)
+      | formal.environment.model.collector.Delivery.PendingInvalid =>
+        do
+        let i8 ← i1 + 1#usize
+        ok (i, i8, i2)
+    let i8 ← i3 + 1#usize
+    formal.environment.model.collector.collect_loop deliveries i5 i6 i7 i8
+  else ok (i, i1, i2)
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::collect]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 24:0-44:1
+    Visibility: public -/
+def formal.environment.model.collector.collect
+  (deliveries : Slice formal.environment.model.collector.Delivery) :
+  RustM formal.environment.model.collector.Votes
+  := do
+  let (i, i1, i2) ←
+    formal.environment.model.collector.collect_loop deliveries 0#usize 0#usize
+      0#usize 0#usize
+  ok { verified := i, pending := i1, valid_pending := i2 }
+
+/-- [commonware_verification_simplex::formal::claims::conditional_collector_progress]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 539:0-561:1
+    Visibility: public -/
+def formal.claims.conditional_collector_progress
+  (input : formal.claims.inputs.ConditionalCollectorProgress) :
+  RustM Bool
+  := do
+  let deliveries := alloc.vec.Vec.deref input.deliveries
+  let votes ← formal.environment.model.collector.collect deliveries
+  if input.quorum = 0#usize
+  then ok true
+  else
+    if input.subject_known
+    then
+      let i ←
+        lift (core.num.Usize.saturating_sub input.quorum votes.verified)
+      if votes.valid_pending < i
+      then ok true
+      else
+        formal.environment.model.collector.produces_certificate input.quorum
+          votes.verified votes.pending votes.valid_pending input.subject_known
+          input.batchable input.optimistic_success
+    else
+      if votes.verified < input.quorum
+      then ok true
+      else
+        let i ←
+          lift (core.num.Usize.saturating_sub input.quorum votes.verified)
+        if votes.valid_pending < i
+        then ok true
+        else
+          formal.environment.model.collector.produces_certificate input.quorum
+            votes.verified votes.pending votes.valid_pending
+            input.subject_known input.batchable input.optimistic_success
 
 end commonware_verification_simplex

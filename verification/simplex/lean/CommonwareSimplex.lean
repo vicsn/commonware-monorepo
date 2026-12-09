@@ -1,7 +1,33 @@
-import CommonwareSimplex.Signer
-import CommonwareSimplex.Replay
-import CommonwareSimplex.Quorum
-import CommonwareSimplex.Ancestry
-import CommonwareSimplex.CausalAncestry
-import CommonwareSimplex.StableTerm
-import CommonwareSimplex.Collector
+import CommonwareSimplex.Holds
+
+/-! # Simplex verification
+
+Checks every extracted claim in `consensus/src/simplex/formal/claims.rs`.
+Checked; nothing here is trusted.
+-/
+
+/--
+info: checked the claims [causal_rotating_prefix,
+ certified_quorum_exclusion,
+ conditional_collector_progress,
+ crash_preserves_vote_discipline,
+ durable_anchor_survives_floor,
+ finalization_has_matching_notarization,
+ finalize_other_notarized_subject,
+ finalized_rotating_prefix,
+ handoff_finality_has_anchored_signer,
+ handoff_finality_requires_parent,
+ permissive_signing,
+ pruning_preserves_anchor,
+ publication_waits_for_sync,
+ replay_preserves_signing_reservations,
+ signer_discipline,
+ skipped_vote_stays_retired,
+ stable_cover_exclusion,
+ stable_term_finalize_heals,
+ sync_releases_publication,
+ withhold_finalize_on_equivocation]
+of commonware_verification_simplex.formal.claims
+-/
+#guard_msgs in
+#check_claims commonware_verification_simplex.formal.claims

@@ -7,8 +7,9 @@
 //! Local timeouts apply to the current view; successful certification at a
 //! later view advances the voter past the earlier timeout view.
 
-use super::super::quorum_model::{Member, Query, certified_query};
+use super::quorum::{Member, Query, certified_query};
 
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Candidate {
     pub view: u64,
     pub members: Vec<Member>,
@@ -18,7 +19,15 @@ fn advance(n: u32, nullify: u64, end: u64, frontier: u64, candidate: &Candidate)
     if candidate.view < nullify || candidate.view > end || candidate.view <= frontier {
         return frontier;
     }
-    if certified_query(n, &candidate.members, Query::StableTerm { nullify, finalize: candidate.view, frontier }) {
+    if certified_query(
+        n,
+        &candidate.members,
+        Query::StableTerm {
+            nullify,
+            finalize: candidate.view,
+            frontier,
+        },
+    ) {
         candidate.view
     } else {
         frontier
@@ -36,14 +45,25 @@ pub fn frontier(n: u32, nullify: u64, end: u64, candidates: &[Candidate]) -> u64
     frontier
 }
 
-
-pub fn parent_available(previous: u64, n: u32, parent_receipt: &Member, received_parent_view: u64,
-    explicitly_certified_or_finalized: bool, attempt_at: u64, captured_payload: u64) -> bool {
-    use crate::threshold::{quorum_size, max_faults_3f1};
-    use super::super::quorum_model::admitted_before;
+pub fn parent_available(
+    previous: u64,
+    n: u32,
+    parent_receipt: &Member,
+    received_parent_view: u64,
+    explicitly_certified_or_finalized: bool,
+    attempt_at: u64,
+    captured_payload: u64,
+) -> bool {
+    use super::quorum::admitted_before;
+    use crate::threshold::{max_faults_3f1, quorum_size};
     explicitly_certified_or_finalized
         && n != 0
         && received_parent_view == previous
         && parent_receipt.finalize_at == attempt_at
-        && admitted_before(parent_receipt, captured_payload, n, quorum_size(n, max_faults_3f1(n)))
+        && admitted_before(
+            parent_receipt,
+            captured_payload,
+            n,
+            quorum_size(n, max_faults_3f1(n)),
+        )
 }

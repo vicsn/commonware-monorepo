@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace commonware_verification_simplex
 
 /-- [commonware_verification_simplex::signing::Decision]
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 9:0-25:1 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 10:0-26:1 -/
 @[discriminant isize]
 inductive signing.Decision (T : Type _) (L : Type _) where
 | Pending : Option T → Option T → Option L → signing.Decision T L
@@ -30,13 +30,13 @@ inductive signing.Decision (T : Type _) (L : Type _) where
 | Finalize : signing.Decision T L
 
 /-- [commonware_verification_simplex::signing::Signing]
-    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 45:0-48:1 -/
+    Source: '../../consensus/src/simplex/actors/voter/signing.rs', lines 47:0-50:1 -/
 structure signing.Signing (T : Type _) (L : Type _) where
   decision : signing.Decision T L
   notarized : Bool
 
 /-- [commonware_verification_simplex::slot_core::Status]
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 7:0-19:1 -/
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 7:0-19:1 -/
 @[discriminant isize]
 inductive slot_core.Status where
 | None : slot_core.Status
@@ -45,7 +45,7 @@ inductive slot_core.Status where
 | Equivocated : slot_core.Status
 
 /-- [commonware_verification_simplex::slot_core::Change]
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 23:0-31:1 -/
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 23:0-31:1 -/
 @[discriminant isize]
 inductive slot_core.Change (P : Type _) where
 | New : slot_core.Change P
@@ -53,149 +53,144 @@ inductive slot_core.Change (P : Type _) where
 | Equivocated : P → P → slot_core.Change P
 
 /-- [commonware_verification_simplex::slot_core::Slot]
-    Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 35:0-40:1 -/
+    Source: '../../consensus/src/simplex/actors/voter/slot_core.rs', lines 35:0-40:1 -/
 structure slot_core.Slot (P : Type _) where
   proposal : Option P
   status : slot_core.Status
   requested_build : Bool
   requested_verify : Bool
 
-/-- [commonware_verification_simplex::recovery::JournalWrites]
-    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 19:0-21:1 -/
-structure recovery.JournalWrites where
-  «section» : Option Std.U64
-
-/-- [commonware_verification_simplex::formal::ancestry::history::Head]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 64:0-73:1
-    Visibility: public -/
-structure formal.ancestry.history.Head where
-  view : Std.U64
-  payload : Std.U64
-  available : Std.U64
-  sealed : Bool
-  linked : Bool
-
-/-- [commonware_verification_simplex::formal::ancestry::history::Header]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 19:0-22:1
-    Visibility: public -/
-structure formal.ancestry.history.Header where
-  parent : Std.U64
-  payload : Std.U64
-
-/-- [commonware_verification_simplex::formal::ancestry::history::Build]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 25:0-32:1
-    Visibility: public -/
-structure formal.ancestry.history.Build where
-  header : formal.ancestry.history.Header
-  captured_payload : Std.U64
-  «local» : Bool
-  «at» : Std.U64
-  notarized_at : Std.U64
-  finalized : Bool
-
-/-- [commonware_verification_simplex::formal::ancestry::history::Vote]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 83:0-87:1
+/-- [commonware_verification_simplex::formal::environment::harness::Request]
+    Source: '../../consensus/src/simplex/formal/environment/harness.rs', lines 16:0-26:1
     Visibility: public -/
 @[discriminant isize]
-inductive formal.ancestry.history.Vote where
-| Notarize : formal.ancestry.history.Vote
-| Finalize : formal.ancestry.history.Vote
-| Nullify : formal.ancestry.history.Vote
+inductive formal.environment.harness.Request where
+| Notarize : Bool → formal.environment.harness.Request
+| Nullify : formal.environment.harness.Request
+| Finalize : Bool → Bool → Bool → formal.environment.harness.Request
 
-/-- [commonware_verification_simplex::formal::ancestry::history::Demand]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 90:0-95:1
+/-- [commonware_verification_simplex::formal::claims::inputs::SignerDiscipline]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 20:0-23:1
     Visibility: public -/
-structure formal.ancestry.history.Demand where
-  vote : formal.ancestry.history.Vote
-  subject : Option formal.ancestry.history.Header
-  ready : Option Std.U64
-  collected : Std.U64
+structure formal.claims.inputs.SignerDiscipline (T : Type _) (L : Type _) where
+  state : signing.Signing T L
+  request : formal.environment.harness.Request
 
-/-- [commonware_verification_simplex::formal::ancestry::history::admit::{closure#1}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 253:55-255:9 -/
-def formal.ancestry.history.admit.closure_1 := Std.U64 × Std.U64 × Std.U64
-
-/-- [commonware_verification_simplex::formal::ancestry::history::admit::{closure}]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
+/-- [commonware_verification_simplex::formal::claims::inputs::PermissiveSigning]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 26:0-26:29
+    Visibility: public -/
 @[reducible]
-def formal.ancestry.history.admit.closure := Std.U64
+def formal.claims.inputs.PermissiveSigning := Unit
 
-/-- [commonware_verification_simplex::formal::ancestry::history::Totals]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 186:0-190:1
+/-- [commonware_verification_simplex::formal::claims::inputs::FinalizeOtherNotarizedSubject]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 29:0-32:1
     Visibility: public -/
-structure formal.ancestry.history.Totals where
-  left : Std.U64
-  right : Std.U64
-  faults : Std.U64
+structure formal.claims.inputs.FinalizeOtherNotarizedSubject where
+  voted : Std.U64
+  notarized : Std.U64
 
-/-- [commonware_verification_simplex::formal::ancestry::history::Attempt]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 35:0-42:1
+/-- [commonware_verification_simplex::formal::claims::inputs::WithholdFinalizeOnEquivocation]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 35:0-38:1
     Visibility: public -/
-structure formal.ancestry.history.Attempt where
-  issued : Std.U64
-  signed : Option formal.ancestry.history.Header
-  observed : Option formal.ancestry.history.Header
-  received : Std.U64
+structure formal.claims.inputs.WithholdFinalizeOnEquivocation where
+  voted : Std.U64
+  notarized : Std.U64
 
-/-- [commonware_verification_simplex::formal::ancestry::history::Shares]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 44:0-47:1
+/-- [commonware_verification_simplex::formal::claims::inputs::PublicationWaitsForSync]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 41:0-43:1
     Visibility: public -/
-structure formal.ancestry.history.Shares where
-  left : Option formal.ancestry.history.Attempt
-  right : Option formal.ancestry.history.Attempt
+structure formal.claims.inputs.PublicationWaitsForSync where
+  view : Std.U64
 
-/-- [commonware_verification_simplex::formal::ancestry::history::Voter]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 49:0-53:1
+/-- [commonware_verification_simplex::formal::claims::inputs::SyncReleasesPublication]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 46:0-48:1
     Visibility: public -/
-structure formal.ancestry.history.Voter where
-  faulty : Bool
-  notarize : formal.ancestry.history.Shares
-  decision : formal.ancestry.history.Shares
+structure formal.claims.inputs.SyncReleasesPublication where
+  view : Std.U64
 
-/-- [commonware_verification_simplex::formal::ancestry::history::History]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 75:0-80:1
+/-- [commonware_verification_simplex::formal::claims::inputs::PruningPreservesAnchor]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 51:0-55:1
     Visibility: public -/
-structure formal.ancestry.history.History where
-  left : formal.ancestry.history.Head
-  right : formal.ancestry.history.Head
-  equal : Bool
+structure formal.claims.inputs.PruningPreservesAnchor where
+  vote : Std.U64
+  finalized : Std.U64
+  retention : Std.U64
 
-/-- [commonware_verification_simplex::formal::ancestry::history::Round]
-    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 55:0-61:1
+/-- [commonware_verification_simplex::formal::claims::inputs::SkippedVoteStaysRetired]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 58:0-62:1
     Visibility: public -/
-structure formal.ancestry.history.Round where
-  left : Option formal.ancestry.history.Build
-  right : Option formal.ancestry.history.Build
-  left_decided_at : Std.U64
-  right_decided_at : Std.U64
-  voters : alloc.vec.Vec formal.ancestry.history.Voter
+structure formal.claims.inputs.SkippedVoteStaysRetired where
+  vote : Std.U64
+  floor : Std.U64
+  finalized : Std.U64
 
-/-- [commonware_verification_simplex::formal::replay::model::Crash]
-    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 36:0-42:1
+/-- [commonware_verification_simplex::formal::claims::inputs::DurableAnchorSurvivesFloor]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 65:0-68:1
     Visibility: public -/
-structure formal.replay.model.Crash where
+structure formal.claims.inputs.DurableAnchorSurvivesFloor where
+  anchor : Std.U64
+  floor : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::replay::Entry]
+    Source: '../../consensus/src/simplex/formal/environment/model/replay.rs', lines 13:0-18:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.environment.model.replay.Entry where
+| Notarize : formal.environment.model.replay.Entry
+| Nullify : formal.environment.model.replay.Entry
+| Finalize : formal.environment.model.replay.Entry
+| Other : formal.environment.model.replay.Entry
+
+/-- [commonware_verification_simplex::formal::claims::inputs::ReplayPreservesSigningReservations]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 71:0-74:1
+    Visibility: public -/
+structure formal.claims.inputs.ReplayPreservesSigningReservations where
+  signing : signing.Signing Unit Unit
+  entry : formal.environment.model.replay.Entry
+
+/-- [commonware_verification_simplex::formal::environment::model::replay::Crash]
+    Source: '../../consensus/src/simplex/formal/environment/model/replay.rs', lines 39:0-45:1
+    Visibility: public -/
+structure formal.environment.model.replay.Crash where
   view : Std.U64
   anchor : Std.U64
   retention : Std.U64
   floor : Std.U64
   synced : Bool
 
-/-- [commonware_verification_simplex::formal::quorum_model::NotarizeReceipt]
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 20:0-23:1
+/-- [commonware_verification_simplex::formal::claims::terms::Statement]
+    Source: '../../consensus/src/simplex/formal/claims/terms.rs', lines 7:0-11:1
     Visibility: public -/
-structure formal.quorum_model.NotarizeReceipt where
+@[discriminant isize]
+inductive formal.claims.terms.Statement where
+| Notarize : Std.U64 → formal.claims.terms.Statement
+| Finalize : Std.U64 → formal.claims.terms.Statement
+| Nullify : formal.claims.terms.Statement
+
+/-- [commonware_verification_simplex::formal::claims::inputs::CrashPreservesVoteDiscipline]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 77:0-81:1
+    Visibility: public -/
+structure formal.claims.inputs.CrashPreservesVoteDiscipline where
+  crash : formal.environment.model.replay.Crash
+  first : formal.claims.terms.Statement
+  candidate : formal.claims.terms.Statement
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::NotarizeReceipt]
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 18:0-21:1
+    Visibility: public -/
+structure formal.environment.model.quorum.NotarizeReceipt where
   subject : Std.U64
   issued_at : Std.U64
 
-/-- [commonware_verification_simplex::formal::quorum_model::Member]
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 25:0-39:1
+/-- [commonware_verification_simplex::formal::environment::model::quorum::Member]
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 24:0-38:1
     Visibility: public -/
-structure formal.quorum_model.Member where
+structure formal.environment.model.quorum.Member where
   faulty : Bool
   left : Bool
   right : Bool
   right_first : Bool
-  crash : Option formal.replay.model.Crash
+  crash : Option formal.environment.model.replay.Crash
   observed : Option Std.U64
   certified : Bool
   finalize_at : Std.U64
@@ -203,125 +198,303 @@ structure formal.quorum_model.Member where
   local_early_leader : Bool
   received_parent_view : Std.U64
   notarize_receipts : alloc.vec.Vec (Option
-    formal.quorum_model.NotarizeReceipt)
+    formal.environment.model.quorum.NotarizeReceipt)
 
-/-- [commonware_verification_simplex::formal::ancestry::model::Row]
-    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 20:0-24:1
+/-- [commonware_verification_simplex::formal::claims::inputs::CertifiedQuorumExclusion]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 84:0-89:1
     Visibility: public -/
-structure formal.ancestry.model.Row where
+structure formal.claims.inputs.CertifiedQuorumExclusion where
+  n : Std.U32
+  members : alloc.vec.Vec formal.environment.model.quorum.Member
+  left : formal.claims.terms.Statement
+  right : formal.claims.terms.Statement
+
+/-- [commonware_verification_simplex::formal::claims::inputs::FinalizationHasMatchingNotarization]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 92:0-96:1
+    Visibility: public -/
+structure formal.claims.inputs.FinalizationHasMatchingNotarization where
+  n : Std.U32
+  members : alloc.vec.Vec formal.environment.model.quorum.Member
+  subject : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::ancestry::Edge]
+    Source: '../../consensus/src/simplex/formal/environment/model/ancestry.rs', lines 75:0-78:1
+    Visibility: public -/
+structure formal.environment.model.ancestry.Edge where
+  parent : Std.U64
+  child : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::ancestry::Row]
+    Source: '../../consensus/src/simplex/formal/environment/model/ancestry.rs', lines 18:0-22:1
+    Visibility: public -/
+structure formal.environment.model.ancestry.Row where
   left : Option Std.U64
   right : Option Std.U64
-  receipts : alloc.vec.Vec formal.quorum_model.Member
+  receipts : alloc.vec.Vec formal.environment.model.quorum.Member
 
-/-- [commonware_verification_simplex::formal::ancestry::model::Comparison]
-    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 27:0-31:1
+/-- [commonware_verification_simplex::formal::claims::inputs::FinalizedRotatingPrefix]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 99:0-104:1
     Visibility: public -/
-structure formal.ancestry.model.Comparison where
-  equal_prefix : Bool
-  same_parent : Bool
-  admitted : Bool
+structure formal.claims.inputs.FinalizedRotatingPrefix where
+  n : Std.U32
+  before : alloc.vec.Vec formal.environment.model.ancestry.Row
+  tip : formal.environment.model.ancestry.Row
+  right_edge : formal.environment.model.ancestry.Edge
 
-/-- [commonware_verification_simplex::formal::statement::Statement]
-    Source: '../../consensus/src/simplex/formal/statement.rs', lines 6:0-10:1
+/-- [commonware_verification_simplex::formal::environment::model::history::Header]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 20:0-23:1
+    Visibility: public -/
+structure formal.environment.model.history.Header where
+  parent : Std.U64
+  payload : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Attempt]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 38:0-45:1
+    Visibility: public -/
+structure formal.environment.model.history.Attempt where
+  issued : Std.U64
+  signed : Option formal.environment.model.history.Header
+  observed : Option formal.environment.model.history.Header
+  received : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Shares]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 48:0-51:1
+    Visibility: public -/
+structure formal.environment.model.history.Shares where
+  left : Option formal.environment.model.history.Attempt
+  right : Option formal.environment.model.history.Attempt
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Voter]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 54:0-58:1
+    Visibility: public -/
+structure formal.environment.model.history.Voter where
+  faulty : Bool
+  notarize : formal.environment.model.history.Shares
+  decision : formal.environment.model.history.Shares
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Build]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 27:0-34:1
+    Visibility: public -/
+structure formal.environment.model.history.Build where
+  header : formal.environment.model.history.Header
+  captured_payload : Std.U64
+  «local» : Bool
+  «at» : Std.U64
+  notarized_at : Std.U64
+  finalized : Bool
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Round]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 61:0-67:1
+    Visibility: public -/
+structure formal.environment.model.history.Round where
+  left : Option formal.environment.model.history.Build
+  right : Option formal.environment.model.history.Build
+  left_decided_at : Std.U64
+  right_decided_at : Std.U64
+  voters : alloc.vec.Vec formal.environment.model.history.Voter
+
+/-- [commonware_verification_simplex::formal::claims::inputs::CausalRotatingPrefix]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 107:0-112:1
+    Visibility: public -/
+structure formal.claims.inputs.CausalRotatingPrefix where
+  n : Std.U32
+  rows : alloc.vec.Vec formal.environment.model.history.Round
+  floor : Std.U64
+  payload : Std.U64
+
+/-- [commonware_verification_simplex::formal::claims::inputs::StableTermFinalizeHeals]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 115:0-121:1
+    Visibility: public -/
+structure formal.claims.inputs.StableTermFinalizeHeals where
+  term_start : Std.U64
+  view : Std.U64
+  highest_nullify : Std.U64
+  before : Std.U64
+  after : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::stable_term::Candidate]
+    Source: '../../consensus/src/simplex/formal/environment/model/stable_term.rs', lines 13:0-16:1
+    Visibility: public -/
+structure formal.environment.model.stable_term.Candidate where
+  view : Std.U64
+  members : alloc.vec.Vec formal.environment.model.quorum.Member
+
+/-- [commonware_verification_simplex::formal::claims::inputs::StableCoverExclusion]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 124:0-130:1
+    Visibility: public -/
+structure formal.claims.inputs.StableCoverExclusion where
+  n : Std.U32
+  term_start : Std.U64
+  nullify : Std.U64
+  «end» : Std.U64
+  history : alloc.vec.Vec formal.environment.model.stable_term.Candidate
+
+/-- [commonware_verification_simplex::formal::claims::inputs::HandoffFinalityRequiresParent]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 133:0-146:1
+    Visibility: public -/
+structure formal.claims.inputs.HandoffFinalityRequiresParent where
+  previous : Std.U64
+  parent : Std.U64
+  local_early_leader : Bool
+  voted_notarize : Bool
+  n : Std.U32
+  parent_receipt : formal.environment.model.quorum.Member
+  received_parent_view : Std.U64
+  explicitly_certified_or_finalized : Bool
+  attempt_at : Std.U64
+  preferred_parent_matches : Bool
+  captured_payload : Std.U64
+  valid_payload_at_recording : Option Std.U64
+
+/-- [commonware_verification_simplex::formal::claims::inputs::HandoffFinalityHasAnchoredSigner]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 149:0-154:1
+    Visibility: public -/
+structure formal.claims.inputs.HandoffFinalityHasAnchoredSigner where
+  n : Std.U32
+  members : alloc.vec.Vec formal.environment.model.quorum.Member
+  parent : Std.U64
+  payload : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::Delivery]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 11:0-16:1
     Visibility: public -/
 @[discriminant isize]
-inductive formal.statement.Statement where
-| Notarize : Std.U64 → formal.statement.Statement
-| Finalize : Std.U64 → formal.statement.Statement
-| Nullify : formal.statement.Statement
+inductive formal.environment.model.collector.Delivery where
+| Absent : formal.environment.model.collector.Delivery
+| Verified : formal.environment.model.collector.Delivery
+| PendingValid : formal.environment.model.collector.Delivery
+| PendingInvalid : formal.environment.model.collector.Delivery
 
-/-- [commonware_verification_simplex::formal::quorum_model::Query]
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 44:0-49:1
+/-- [commonware_verification_simplex::formal::claims::inputs::ConditionalCollectorProgress]
+    Source: '../../consensus/src/simplex/formal/claims/inputs.rs', lines 157:0-163:1
+    Visibility: public -/
+structure formal.claims.inputs.ConditionalCollectorProgress where
+  quorum : Std.Usize
+  deliveries : alloc.vec.Vec formal.environment.model.collector.Delivery
+  subject_known : Bool
+  batchable : Bool
+  optimistic_success : Bool
+
+/-- [commonware_verification_simplex::formal::environment::harness::Outcome]
+    Source: '../../consensus/src/simplex/formal/environment/harness.rs', lines 28:0-34:1
     Visibility: public -/
 @[discriminant isize]
-inductive formal.quorum_model.Query where
+inductive formal.environment.harness.Outcome where
+| Declined : formal.environment.harness.Outcome
+| Notarized : formal.environment.harness.Outcome
+| Nullified : formal.environment.harness.Outcome
+| Retried : formal.environment.harness.Outcome
+| Finalized : formal.environment.harness.Outcome
+
+/-- [commonware_verification_simplex::recovery::JournalWrites]
+    Source: '../../consensus/src/simplex/recovery.rs', lines 19:0-21:1 -/
+structure recovery.JournalWrites where
+  «section» : Option Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::quorum::Query]
+    Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 43:0-57:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.environment.model.quorum.Query where
 | Exclusion :
-  formal.statement.Statement →
-  formal.statement.Statement →
-  formal.quorum_model.Query
+  formal.claims.terms.Statement →
+  formal.claims.terms.Statement →
+  formal.environment.model.quorum.Query
 | MatchingNotarization :
   Std.U64 →
   Std.U32 →
   Std.U32 →
-  formal.quorum_model.Query
-| StableTerm : Std.U64 → Std.U64 → Std.U64 → formal.quorum_model.Query
+  formal.environment.model.quorum.Query
+| StableTerm :
+  Std.U64 →
+  Std.U64 →
+  Std.U64 →
+  formal.environment.model.quorum.Query
 | Handoff :
   Std.U64 →
   Std.U64 →
   Std.U32 →
   Std.U32 →
-  formal.quorum_model.Query
+  formal.environment.model.quorum.Query
 
-/-- [commonware_verification_simplex::formal::replay::model::Entry]
-    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 11:0-16:1
+/-- [commonware_verification_simplex::formal::environment::model::ancestry::Comparison]
+    Source: '../../consensus/src/simplex/formal/environment/model/ancestry.rs', lines 25:0-29:1
+    Visibility: public -/
+structure formal.environment.model.ancestry.Comparison where
+  equal_prefix : Bool
+  same_parent : Bool
+  admitted : Bool
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Head]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 70:0-79:1
+    Visibility: public -/
+structure formal.environment.model.history.Head where
+  view : Std.U64
+  payload : Std.U64
+  available : Std.U64
+  sealed : Bool
+  linked : Bool
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Vote]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 89:0-93:1
     Visibility: public -/
 @[discriminant isize]
-inductive formal.replay.model.Entry where
-| Notarize : formal.replay.model.Entry
-| Nullify : formal.replay.model.Entry
-| Finalize : formal.replay.model.Entry
-| Other : formal.replay.model.Entry
+inductive formal.environment.model.history.Vote where
+| Notarize : formal.environment.model.history.Vote
+| Finalize : formal.environment.model.history.Vote
+| Nullify : formal.environment.model.history.Vote
 
-/-- [commonware_verification_simplex::formal::ancestry::model::Edge]
-    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 62:0-65:1
+/-- [commonware_verification_simplex::formal::environment::model::history::Demand]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 96:0-101:1
     Visibility: public -/
-structure formal.ancestry.model.Edge where
-  parent : Std.U64
-  child : Std.U64
+structure formal.environment.model.history.Demand where
+  vote : formal.environment.model.history.Vote
+  subject : Option formal.environment.model.history.Header
+  ready : Option Std.U64
+  collected : Std.U64
 
-/-- [commonware_verification_simplex::formal::collector::model::Delivery]
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 10:0-15:1
-    Visibility: public -/
-@[discriminant isize]
-inductive formal.collector.model.Delivery where
-| Absent : formal.collector.model.Delivery
-| Verified : formal.collector.model.Delivery
-| PendingValid : formal.collector.model.Delivery
-| PendingInvalid : formal.collector.model.Delivery
+/-- [commonware_verification_simplex::formal::environment::model::history::admit::{closure#1}]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 259:55-261:9 -/
+def formal.environment.model.history.admit.closure_1 :=
+  Std.U64 × Std.U64 × Std.U64
 
-/-- [commonware_verification_simplex::formal::collector::model::Votes]
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 17:0-21:1
+/-- [commonware_verification_simplex::formal::environment::model::history::admit::{closure}]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 248:61-254:5 -/
+@[reducible]
+def formal.environment.model.history.admit.closure := Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::history::Totals]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 192:0-196:1
     Visibility: public -/
-structure formal.collector.model.Votes where
+structure formal.environment.model.history.Totals where
+  left : Std.U64
+  right : Std.U64
+  faults : Std.U64
+
+/-- [commonware_verification_simplex::formal::environment::model::history::History]
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 81:0-86:1
+    Visibility: public -/
+structure formal.environment.model.history.History where
+  left : formal.environment.model.history.Head
+  right : formal.environment.model.history.Head
+  equal : Bool
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure#1}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:67-66:74 -/
+@[reducible]
+def formal.environment.model.collector.produces_certificate.closure_1 := Unit
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 57:69-57:81 -/
+@[reducible]
+def formal.environment.model.collector.produces_certificate.closure := Bool
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::Votes]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 18:0-22:1
+    Visibility: public -/
+structure formal.environment.model.collector.Votes where
   verified : Std.Usize
   pending : Std.Usize
   valid_pending : Std.Usize
-
-/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{closure#1}]
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 65:67-65:74 -/
-@[reducible]
-def formal.collector.model.produces_certificate.closure_1 := Unit
-
-/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{closure}]
-    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 56:69-56:81 -/
-@[reducible]
-def formal.collector.model.produces_certificate.closure := Bool
-
-/-- [commonware_verification_simplex::formal::signer::model::Request]
-    Source: '../../consensus/src/simplex/formal/signer.rs', lines 19:4-29:5
-    Visibility: public -/
-@[discriminant isize]
-inductive formal.signer.model.Request where
-| Notarize : Bool → formal.signer.model.Request
-| Nullify : formal.signer.model.Request
-| Finalize : Bool → Bool → Bool → formal.signer.model.Request
-
-/-- [commonware_verification_simplex::formal::signer::model::Outcome]
-    Source: '../../consensus/src/simplex/formal/signer.rs', lines 31:4-37:5
-    Visibility: public -/
-@[discriminant isize]
-inductive formal.signer.model.Outcome where
-| Declined : formal.signer.model.Outcome
-| Notarized : formal.signer.model.Outcome
-| Nullified : formal.signer.model.Outcome
-| Retried : formal.signer.model.Outcome
-| Finalized : formal.signer.model.Outcome
-
-/-- [commonware_verification_simplex::formal::stable_term::model::Candidate]
-    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 12:0-15:1
-    Visibility: public -/
-structure formal.stable_term.model.Candidate where
-  view : Std.U64
-  members : alloc.vec.Vec formal.quorum_model.Member
 
 end commonware_verification_simplex

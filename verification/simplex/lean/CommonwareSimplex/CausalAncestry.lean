@@ -1,6 +1,13 @@
 import CommonwareSimplex.Ancestry
 
-open Aeneas Aeneas.Std commonware_verification_simplex formal ancestry
+/-! # Causal rotating histories
+
+Proves `causal_rotating_prefix` of
+`consensus/src/simplex/formal/claims.rs`.
+Checked; nothing here is trusted.
+-/
+
+open Aeneas Aeneas.Std commonware_verification_simplex formal formal.claims formal.environment.model
 
 namespace CommonwareSimplex.CausalAncestry
 open history
@@ -302,13 +309,13 @@ decreasing_by all_goals simp only [Slice.length] at * <;> scalar_tac
 
 end CommonwareSimplex.CausalAncestry
 
-namespace commonware_verification_simplex.formal.ancestry.causal
+namespace commonware_verification_simplex.formal.claims.proofs
 open CommonwareSimplex.CausalAncestry
 
-theorem causal_rotating_prefix.holds : claim% causal_rotating_prefix := by
-  intro n rows floor payload
+theorem causal_rotating_prefix_true : claim% causal_rotating_prefix := by
+  rintro ⟨n, rows, floor, payload⟩
   let head : history.Head := ⟨floor,payload,0#u64,false,true⟩
-  obtain ⟨o, eo, valid⟩ := evaluate_spec n rows ⟨head,head,true⟩ floor 0#usize (by simp [WellFormed,head])
+  obtain ⟨o, eo, valid⟩ := evaluate_spec n rows.deref ⟨head,head,true⟩ floor 0#usize (by simp [WellFormed,head])
   cases o with
   | none => simp [causal_rotating_prefix, history.evaluate, head, eo] at *
   | some h =>
@@ -316,6 +323,4 @@ theorem causal_rotating_prefix.holds : claim% causal_rotating_prefix := by
     cases sl : h.left.sealed <;> cases sr : h.right.sealed <;>
       simp_all [causal_rotating_prefix, history.evaluate, head]
 
-end commonware_verification_simplex.formal.ancestry.causal
-
-#check_claims commonware_verification_simplex.formal.ancestry.causal
+end commonware_verification_simplex.formal.claims.proofs

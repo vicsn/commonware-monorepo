@@ -1,0 +1,206 @@
+//! Run the claims on production signing, ancestry, and assembly decisions.
+
+use super::{
+    claims::{self, inputs},
+    environment::model::{
+        collector::{Delivery, collect, produces_certificate},
+        history::{Attempt, Build, Header, Round, Shares, Voter, evaluate},
+    },
+};
+
+#[test]
+fn invalid_pending_vote_triggers_fallback_with_valid_quorum() {
+    let rows = vec![
+        Delivery::Verified,
+        Delivery::PendingValid,
+        Delivery::PendingInvalid,
+        Delivery::PendingValid,
+    ];
+    let votes = collect(&rows);
+    assert!(claims::conditional_collector_progress(
+        &inputs::ConditionalCollectorProgress {
+            quorum: 3,
+            deliveries: rows,
+            subject_known: true,
+            batchable: true,
+            optimistic_success: false,
+        }
+    ));
+    assert_eq!(
+        (votes.verified, votes.pending, votes.valid_pending),
+        (1, 3, 2)
+    );
+    assert!(produces_certificate(
+        3,
+        votes.verified,
+        votes.pending,
+        votes.valid_pending,
+        true,
+        true,
+        false
+    ));
+    assert!(!produces_certificate(
+        4,
+        votes.verified,
+        votes.pending,
+        votes.valid_pending,
+        true,
+        true,
+        false
+    ));
+}
+
+fn proposal(parent: u64, old: u64, payload: u64, time: u64, local: bool, finalized: bool) -> Build {
+    Build {
+        header: Header { parent, payload },
+        captured_payload: old,
+        at: time,
+        notarized_at: time + 2,
+        local,
+        finalized,
+    }
+}
+
+fn round(left: Option<Build>, right: Option<Build>, time: u64) -> Round {
+    let voters = (0..4)
+        .map(|_| {
+            let n = |node: Option<Build>| {
+                Some(Attempt {
+                    issued: time + 1,
+                    signed: node.map(|b| b.header),
+                    observed: None,
+                    received: 0,
+                })
+            };
+            let d = |node: Option<Build>| {
+                Some(Attempt {
+                    issued: time + 4,
+                    signed: node.map(|b| b.header),
+                    observed: node.map(|b| b.header),
+                    received: time + 3,
+                })
+            };
+            Voter {
+                faulty: false,
+                notarize: Shares {
+                    left: n(left),
+                    right: n(right),
+                },
+                decision: Shares {
+                    left: d(left),
+                    right: d(right),
+                },
+            }
+        })
+        .collect();
+    Round {
+        left,
+        right,
+        left_decided_at: time + 5,
+        right_decided_at: time + 5,
+        voters,
+    }
+}
+
+fn retarget_right(row: &mut Round, header: Header) {
+    row.right.as_mut().unwrap().header = header;
+    for member in &mut row.voters {
+        member.notarize.right.as_mut().unwrap().signed = Some(header);
+        let attempt = member.decision.right.as_mut().unwrap();
+        attempt.signed = Some(header);
+        attempt.observed = Some(header);
+    }
+}
+
+#[test]
+fn unequal_final_tips_from_admitted_ordinary_paths() {
+    let make = || {
+        let mut rows = vec![
+            round(None, None, 10),
+            round(
+                Some(proposal(0, 99, 7, 20, true, true)),
+                Some(proposal(0, 99, 7, 20, false, false)),
+                20,
+            ),
+            round(None, None, 30),
+            round(None, Some(proposal(2, 7, 9, 40, true, true)), 40),
+        ];
+        for v in &mut rows[3].voters {
+            v.decision.left = None;
+        }
+        rows
+    };
+    let rows = make();
+    let result = evaluate(4, &rows, 0, 99).unwrap();
+    assert!(result.left.sealed && result.right.sealed && result.equal);
+    assert_eq!((result.left.view, result.right.view), (2, 4));
+    assert!(claims::causal_rotating_prefix(
+        &inputs::CausalRotatingPrefix {
+            n: 4,
+            rows,
+            floor: 0,
+            payload: 99,
+        }
+    ));
+
+    let mut rows = make();
+    retarget_right(
+        &mut rows[3],
+        Header {
+            parent: 1,
+            payload: 9,
+        },
+    );
+    assert!(!evaluate(4, &rows, 0, 99).unwrap().right.sealed);
+    let mut rows = make();
+    rows[1].right.as_mut().unwrap().captured_payload = 6;
+    assert!(!evaluate(4, &rows, 0, 99).unwrap().right.sealed);
+    let mut rows = make();
+    rows[0].voters[0].decision.right = None;
+    rows[0].voters[1].decision.right = None;
+    assert!(!evaluate(4, &rows, 0, 99).unwrap().right.sealed);
+    let mut rows = make();
+    retarget_right(
+        &mut rows[1],
+        Header {
+            parent: 0,
+            payload: 42,
+        },
+    );
+    let result = evaluate(4, &rows, 0, 99).unwrap();
+    assert!(result.left.sealed && !result.right.sealed);
+    let mut rows = make();
+    for member in &mut rows[1].voters {
+        member.decision.left.as_mut().unwrap().observed = Some(Header {
+            parent: 1,
+            payload: 7,
+        });
+    }
+    assert!(!evaluate(4, &rows, 0, 99).unwrap().left.sealed);
+    let mut rows = make();
+    for member in &mut rows[1].voters {
+        member.decision.left.as_mut().unwrap().received = 21;
+    }
+    assert!(!evaluate(4, &rows, 0, 99).unwrap().left.sealed);
+}
+
+#[cfg(feature = "arbitrary")]
+#[test]
+fn arbitrary_inputs_drive_claims() {
+    use super::fuzz::{Claim, check};
+    use arbitrary::{Arbitrary, Unstructured};
+    use std::{collections::HashSet, mem::discriminant};
+
+    let mut decoded = HashSet::new();
+    for seed in 0..=255u8 {
+        let mut bytes = [0; 512];
+        for (i, byte) in bytes.iter_mut().enumerate() {
+            *byte = seed.wrapping_add(i as u8).rotate_left((i % 8) as u32);
+        }
+        if let Ok(claim) = Claim::arbitrary(&mut Unstructured::new(&bytes)) {
+            decoded.insert(discriminant(&claim));
+            assert!(check(claim), "claim failed for seed {seed}");
+        }
+    }
+    assert_eq!(decoded.len(), 20);
+}

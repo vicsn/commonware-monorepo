@@ -16,12 +16,14 @@ use crate::{
 };
 
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Header {
     pub parent: u64,
     pub payload: u64,
 }
 
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Build {
     pub header: Header,
     pub captured_payload: u64,
@@ -32,6 +34,7 @@ pub struct Build {
 }
 
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Attempt {
     /// Origin of the authenticated share, and (for a finalizer) local admission
     /// of the matching notarization. Byzantine origins can ignore prerequisites.
@@ -41,17 +44,20 @@ pub struct Attempt {
     pub received: u64,
 }
 
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Shares {
     pub left: Option<Attempt>,
     pub right: Option<Attempt>,
 }
 
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Voter {
     pub faulty: bool,
     pub notarize: Shares,
     pub decision: Shares,
 }
 
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Round {
     pub left: Option<Build>,
     pub right: Option<Build>,
@@ -378,130 +384,4 @@ pub fn evaluate(n: u32, rows: &[Round], floor: u64, payload: u64) -> Option<Hist
         i += 1;
     }
     Some(h)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn proposal(
-        parent: u64,
-        old: u64,
-        payload: u64,
-        time: u64,
-        local: bool,
-        finalized: bool,
-    ) -> Build {
-        Build {
-            header: Header { parent, payload },
-            captured_payload: old,
-            at: time,
-            notarized_at: time + 2,
-            local,
-            finalized,
-        }
-    }
-
-    fn round(left: Option<Build>, right: Option<Build>, time: u64) -> Round {
-        let voters = (0..4)
-            .map(|_| {
-                let n = |node: Option<Build>| {
-                    Some(Attempt {
-                        issued: time + 1,
-                        signed: node.map(|b| b.header),
-                        observed: None,
-                        received: 0,
-                    })
-                };
-                let d = |node: Option<Build>| {
-                    Some(Attempt {
-                        issued: time + 4,
-                        signed: node.map(|b| b.header),
-                        observed: node.map(|b| b.header),
-                        received: time + 3,
-                    })
-                };
-                Voter {
-                    faulty: false,
-                    notarize: Shares {
-                        left: n(left),
-                        right: n(right),
-                    },
-                    decision: Shares {
-                        left: d(left),
-                        right: d(right),
-                    },
-                }
-            })
-            .collect();
-        Round {
-            left,
-            right,
-            left_decided_at: time + 5,
-            right_decided_at: time + 5,
-            voters,
-        }
-    }
-
-    fn retarget_right(row: &mut Round, header: Header) {
-        row.right.as_mut().unwrap().header = header;
-        for member in &mut row.voters {
-            member.notarize.right.as_mut().unwrap().signed = Some(header);
-            let attempt = member.decision.right.as_mut().unwrap();
-            attempt.signed = Some(header);
-            attempt.observed = Some(header);
-        }
-    }
-
-    #[test]
-    fn unequal_final_tips_from_admitted_ordinary_paths() {
-        let make = || {
-            let mut rows = vec![
-                round(None, None, 10),
-                round(
-                    Some(proposal(0, 99, 7, 20, true, true)),
-                    Some(proposal(0, 99, 7, 20, false, false)),
-                    20,
-                ),
-                round(None, None, 30),
-                round(None, Some(proposal(2, 7, 9, 40, true, true)), 40),
-            ];
-            for v in &mut rows[3].voters {
-                v.decision.left = None;
-            }
-            rows
-        };
-        let rows = make();
-        let result = evaluate(4, &rows, 0, 99).unwrap();
-        assert!(result.left.sealed && result.right.sealed && result.equal);
-        assert_eq!((result.left.view, result.right.view), (2, 4));
-
-        let mut rows = make();
-        retarget_right(&mut rows[3], Header { parent: 1, payload: 9 });
-        assert!(!evaluate(4, &rows, 0, 99).unwrap().right.sealed);
-        let mut rows = make();
-        rows[1].right.as_mut().unwrap().captured_payload = 6;
-        assert!(!evaluate(4, &rows, 0, 99).unwrap().right.sealed);
-        let mut rows = make();
-        rows[0].voters[0].decision.right = None;
-        rows[0].voters[1].decision.right = None;
-        assert!(!evaluate(4, &rows, 0, 99).unwrap().right.sealed);
-        let mut rows = make();
-        retarget_right(&mut rows[1], Header { parent: 0, payload: 42 });
-        let result = evaluate(4, &rows, 0, 99).unwrap();
-        assert!(result.left.sealed && !result.right.sealed);
-        let mut rows = make();
-        for member in &mut rows[1].voters {
-            member.decision.left.as_mut().unwrap().observed = Some(Header {
-                parent: 1,
-                payload: 7,
-            });
-        }
-        assert!(!evaluate(4, &rows, 0, 99).unwrap().left.sealed);
-        let mut rows = make();
-        for member in &mut rows[1].voters {
-            member.decision.left.as_mut().unwrap().received = 21;
-        }
-        assert!(!evaluate(4, &rows, 0, 99).unwrap().left.sealed);
-    }
 }

@@ -1,21 +1,79 @@
-# Simplex verification
+# Simplex voting and certificate rules, proved in Lean
 
-The [Rust claims and extraction entry point](../../consensus/src/simplex/formal) describe the protocol evidence, environmental assumptions and properties. The extraction crate compiles the decision functions from their production source files. Charon and Aeneas translate the Rust claim bodies and their dependencies into [Lean](lean/CommonwareSimplex/Gen). The proof modules establish that each claim returns `ok true` for every input, including inputs outside the environmental assumptions, where conditional claims return true by implication.
+The claims run the voter's [signing reservations](../../consensus/src/simplex/actors/voter/signing.rs)
+and [proposal slot](../../consensus/src/simplex/actors/voter/slot_core.rs), the journal's
+[publication and recovery decisions](../../consensus/src/simplex/recovery.rs), the
+[parent-span](../../consensus/src/simplex/parent_span.rs) and
+[finality](../../consensus/src/simplex/finality.rs) rules, and the batcher's
+[collection rules](../../consensus/src/simplex/collector_rules.rs). The [Lean entry point](lean/CommonwareSimplex.lean)
+checks the extracted claims and their proof dependencies.
 
-Run `verification/simplex/check.sh` from the repository root. It runs the Rust tests, regenerates and compares the extraction, and builds the Lean library. Install the Lean version in [lean-toolchain](lean/lean-toolchain) and the Charon and Aeneas versions listed in [extract.sh](../extract.sh). An installation outside the hax cache can set `CHARON` and `AENEAS` to the respective executable paths.
+## What an auditor reads
 
-The [claim checker](../lean/CommonwareVerification/Check.lean) compares each theorem's type against the extracted function and audits its axioms. Cryptographic authentication, journal storage and message delivery enter the claims through explicit evidence. The scope of each proof depends on which production decisions consume that evidence.
-
-
-## Scope of the claims
-
-| Claim module | Production decisions and scope |
+| File | Review |
 | --- | --- |
-| `signer` | Vote reservations for one signer and round, with the production slot selecting the candidate. Certificate-first replay can retain a different notarized subject from the signer's saved vote. A conflicting certificate in the live slot records equivocation. |
-| `replay` | A projected pair of signing attempts separated by one crash, plus preservation of arbitrary existing signing locks by each compatible replay entry. A successful sync preserves its journal section until pruning. The configured finalized floor is authenticated in the same epoch. |
-| `quorum` | Two issued candidate statements in either order, optionally separated by a crash. Committee indices identify distinct signers. A matching notarization must have quorum shares for its subject before admission and before the finalize attempt. Authentication, attribution to the original signing events, and injection of full proposals into subject IDs enter as premises. |
-| `ancestry` | The row-comparison lemma takes proposed paths and a crossing edge. The causal corollary instead starts two observers at the same floor, checks ordinary local and peer parent admission, counts authenticated shares for both independently supplied headers and for finalization or nullification at every view, and records each quorum finalization even when ancestry is missing. Two recorded finalizations have linked histories that agree through the earlier tip. Its inputs are two finite ordinary rotating issuance histories, one indexed voter per identity per view, with authentic share origins and causal times. It grants positive application verdicts. Recovery of the histories from arbitrary actor scheduling, pipelined handoffs, and stable-term coverage are outside this corollary. |
-| `stable_term` | Same-term certificate candidates can use earlier admitted frontiers for healing. A covering nullification prevents the first conflicting finalization. A pipelined term-start child's notarization and finalization need an honest common signer with explicit parent evidence. The term bounds, current-view timeout ordering, local role, application verdict and parent ancestry supplied by the driver are premises. |
-| `collector` | A scheduled, uncancelled attempt in one incomplete phase, starting with one retained delivery slot per committee member. Subject filtering and duplicate admission precede this boundary. Sufficient valid votes yield optimistic or verification-backed assembly under the scheme's verification and assembly contracts. |
+| [`claims.rs`](../../consensus/src/simplex/formal/claims.rs) | Every claim and its conditions. |
+| [`claims/inputs.rs`](../../consensus/src/simplex/formal/claims/inputs.rs) | Every quantified input, including the finite evidence supplied for each certificate or history. |
+| [`claims/terms.rs`](../../consensus/src/simplex/formal/claims/terms.rs) | The statement IDs and which votes conflict. |
+| [`environment.rs`](../../consensus/src/simplex/formal/environment.rs) | Module declarations. |
+| [`environment/model.rs`](../../consensus/src/simplex/formal/environment/model.rs) and [`model/`](../../consensus/src/simplex/formal/environment/model) | How the claims represent journal replay, admitted votes, certificate receipts, ancestry, term boundaries, and delivery. |
+| [`environment/harness.rs`](../../consensus/src/simplex/formal/environment/harness.rs) | Dispatch from one signing request to a production reservation and an exact copy of a local replay input. |
+| [`fuzz.rs`](../../consensus/src/simplex/formal/fuzz.rs) and [`tests.rs`](../../consensus/src/simplex/formal/tests.rs) | Arbitrary claim dispatch and native exercises of the production decisions. |
 
-These properties quantify over the inputs to the shared synchronous decisions. The async actor's full event loop, the journal implementation, cryptographic primitives, network scheduling and application callbacks are outside the extracted crate.
+## What is proved
+
+| Property | Claims | Kind |
+| --- | --- | --- |
+| Incompatible round-local reservations are excluded. | `signer_discipline`, `withhold_finalize_on_equivocation` | Safety |
+| Compatible vote orders and certificate-first replay permit finalization. | `permissive_signing`, `finalize_other_notarized_subject` | Liveness |
+| Publication waits for journal sync. | `publication_waits_for_sync` | Safety |
+| Sync releases the publication guard. | `sync_releases_publication` | Liveness |
+| Pruning and startup preserve the recovered frontier and signing discipline. | `pruning_preserves_anchor`, `skipped_vote_stays_retired`, `durable_anchor_survives_floor`, `replay_preserves_signing_reservations`, `crash_preserves_vote_discipline` | Safety |
+| Incompatible certificates are excluded and finalization has a matching notarization. | `certified_quorum_exclusion`, `finalization_has_matching_notarization` | Safety |
+| Finalized paths within the rotating epoch agree through their earlier tip. | `finalized_rotating_prefix`, `causal_rotating_prefix` | Safety |
+| A same-term nullify blocks finalization until a covering finalization heals it. | `stable_term_finalize_heals` | Safety and liveness |
+| Stable-term finalization excludes a covering nullification, and handoff requires explicit parent evidence. | `stable_cover_exclusion`, `handoff_finality_requires_parent`, `handoff_finality_has_anchored_signer` | Safety |
+| A scheduled collector with enough valid votes issues a certificate under the assembly contract. | `conditional_collector_progress` | Liveness |
+
+## Evidence supplied to the claims
+
+The committee models assign each index to one signer in the same epoch and committee. Share
+authentication binds a signer, round, and full statement. A proposal ID binds its parent view
+and payload. Honest attempts pass through production reservation or slot decisions, while
+Byzantine participants can supply shares without those prerequisites. The quorum model checks
+that a matching notarization has enough shares before its admission and the finalize attempt.
+
+The replay projection assumes that a successful sync is durable, unpruned synced entries replay,
+and an I/O error is fatal. The startup floor authenticates a finalization in the same epoch and
+applies before replay. The publication proof uses the actor's append, stage, and sync ordering.
+Signing discipline ranges over both generic deadline types and every starting signing state.
+That claim consumes its input by value so the reservation runs on the full supplied state.
+
+The rotating-history claims start at a common floor. `finalized_rotating_prefix` takes two
+proposed paths and a crossing edge. `causal_rotating_prefix` takes two finite ordinary
+issuance histories, receives their authenticated share origins and local causal times, and
+grants positive application verdicts. Its evaluator can record a quorum finalization after
+an observer loses an admitted path. The stable-term model receives the term bounds, timeout
+order, proposer role, application verdict, and parent receipts from the driver.
+
+The collector claim starts at a scheduled, uncancelled attempt in an incomplete phase with one
+retained delivery slot per committee member. The signature scheme returns the valid pending
+votes on fallback and assembles a quorum of verified votes. Without a known subject, the claim
+requires a preverified quorum.
+
+## What is not proved
+
+| Gap | Why |
+| --- | --- |
+| End-to-end voter and batcher actors, including scheduling, timeout delivery, and cancellation. | Claims drive the actors' shared synchronous decisions with finite evidence. |
+| Full actor recovery and the journal implementation. | Replay and crash inputs supply authentic journal entries, pruning and sync evidence, and the authenticated startup floor. |
+| Cryptographic authentication, codecs, networking, and application callbacks. | The claims consume their indicated verdicts, share attribution, proposal IDs, and delivery history. |
+| Stable-term or handoff composition with the causal rotating-history theorem. | The causal model covers ordinary issuance within a single rotating epoch. |
+| Batcher admission, deduplication, and real signature scheme verification and assembly. | Retained votes and scheme outcomes are inputs to the collector model. |
+
+## Running it
+
+Run `verification/simplex/check.sh` from the repository root. It enables `arbitrary` for the
+native claim checks, then compares a fresh extraction with `Gen/` and builds Lean. The check uses
+the [Lean toolchain](lean/lean-toolchain) and the Charon and Aeneas versions pinned in
+[extract.sh](../extract.sh).
