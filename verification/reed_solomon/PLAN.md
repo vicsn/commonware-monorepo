@@ -51,14 +51,14 @@ arrays with index loops, and let the engines call them.
   `engine/transform.rs` holds the schedules of `Scalar` and `Naive` and of the portable
   formal derivative, generic over the traits `ShardXor`, `Butterflies` and `Quads`.
   `engine_scalar.rs`, `engine_naive.rs` and `shards.rs` implement them on chunks, and
-  `formal/model/elements.rs` on one element per shard. `engine/fwht.rs` holds `fwht` and `convolve`, the
+  `formal/environment/model/elements.rs` on one element per shard. `engine/fwht.rs` holds `fwht` and `convolve`, the
   body of `eval_poly` and `eval_poly_short`, with the kernel as a parameter. The SIMD engines
   keep their own schedules.
   Done for the encoders and decoders (not proved): `rate/schedule.rs` holds the schedules of
   both rates and the erasure indicators, generic over the traits `Work` (zero, multiply,
   XOR, copy, transform and differentiate shards by index) and `Received`.
   `rate/engine_work.rs` implements them with an `Engine` on `ShardsRefMut` and with
-  `FixedBitSet`, and `formal/model/rate.rs` on one element per shard.
+  `FixedBitSet`, and `formal/environment/model/rate.rs` on one element per shard.
 - A trait implementation whose method passes `self` to a generic function bounded by the same
   trait extracts to Lean definitions that refer to the instance before it is defined. `Quads`
   is a separate trait from `Butterflies` for that reason.

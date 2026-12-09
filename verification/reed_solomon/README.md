@@ -30,10 +30,15 @@ are tested against that model and not proved: see [what is not proved](#what-is-
 ## What an auditor reads
 
 Only Rust. Everything added to verify the codec lives in one module beside it,
-[`reed_solomon/formal.rs`](../../cryptography/src/reed_solomon/formal.rs), compiled only for tests:
+[`reed_solomon/formal.rs`](../../cryptography/src/reed_solomon/formal.rs), compiled only for tests and
+under the `fuzz` feature:
 
 - [`formal/claims.rs`](../../cryptography/src/reed_solomon/formal/claims.rs): the claims. An auditor reads all of it.
-- [`formal/model/reference.rs`](../../cryptography/src/reed_solomon/formal/model/reference.rs): what the claims compare
+  Each claim takes the struct of
+  [`formal/claims/inputs.rs`](../../cryptography/src/reed_solomon/formal/claims/inputs.rs) named for it, which holds
+  what the claim quantifies over as owned values; an auditor reads all of it too. The claims
+  take no environment: each builds production's tables itself.
+- [`formal/environment/model/reference.rs`](../../cryptography/src/reed_solomon/formal/environment/model/reference.rs): what the claims compare
   production with, so an auditor reads all of it. `polynomial_mul` multiplies two polynomials
   over GF(2) modulo `GF_POLYNOMIAL` by shifting and reducing, without tables.
   `cantor_to_polynomial` gives the polynomial an element stands for: production stores an element
@@ -59,18 +64,25 @@ Only Rust. Everything added to verify the codec lives in one module beside it,
   coefficients in the novel basis has original `j` as its value at the point `chunk_size + j`
   and zero at the points from the end of the originals up to `size`, and `received_count_high`
   counts the received shard positions.
-- [`formal/model/elements.rs`](../../cryptography/src/reed_solomon/formal/model/elements.rs) and
-  [`formal/model/rate.rs`](../../cryptography/src/reed_solomon/formal/model/rate.rs): shards of one field element each, on
+- [`formal/environment/model/elements.rs`](../../cryptography/src/reed_solomon/formal/environment/model/elements.rs) and
+  [`formal/environment/model/rate.rs`](../../cryptography/src/reed_solomon/formal/environment/model/rate.rs): shards of one field element each, on
   which the claims run production's schedules of `engine/transform.rs` and
   `rate/schedule.rs`. An auditor reads them to see what the model is.
-- [`formal/harness.rs`](../../cryptography/src/reed_solomon/formal/harness.rs): runs production's generators on fresh tables
+- [`formal/environment/harness.rs`](../../cryptography/src/reed_solomon/formal/environment/harness.rs): runs production's generators on fresh tables
   for the claims. For the low-rate decoder it puts the received shards where `DecoderWork` puts
   them (`place_received_low`) and computes the erasure locator by the path
   `rate_low::with_erasures` takes for the domain (`erasures_low`). For the high-rate decoder
   `place_received_high` puts the received shards where `DecoderWork` puts them, and
   `xor_elements_high` is the XOR of two lists. It needs little review.
+- [`formal/fuzz.rs`](../../cryptography/src/reed_solomon/formal/fuzz.rs): `Claim`, with one variant per input
+  struct, and `check`, which runs the claim of a variant. `engine_claims` and `rate_claims`
+  draw inputs of bounded size and build the codeword polynomials of the rate claims with
+  production's IFFT (`high_coefficients`, `low_coefficients`). The fuzz targets
+  `reed_solomon_engine` and `reed_solomon_rate` run them through `fuzz_engine_claims` and
+  `fuzz_rate_claims`. It is read as tests.
 - [`formal/tests.rs`](../../cryptography/src/reed_solomon/formal/tests.rs): the tests described in
-  [production's tables and engines](#productions-tables-and-engines).
+  [production's tables and engines](#productions-tables-and-engines), and `claims_hold_minifuzz`,
+  which runs `fuzz.rs` on inputs `minifuzz` chooses.
 
 ## What is proved
 
@@ -119,6 +131,9 @@ The claims quantify over every input: 2^16 elements and logarithms, and every ch
 The tables have 2^16 entries, so the proofs do not evaluate them. Lean proves loop invariants of
 the extracted generators against the algebraic definition:
 
+- [`Clone.lean`](lean/CommonwareReedSolomon/Clone.lean): a claim copies a vector of its input with
+  `clone` before handing it to production, which takes it by value; this file proves that the
+  copy is the vector, so every proof starts from the claim's input as it is.
 - [`Bits.lean`](lean/CommonwareReedSolomon/Bits.lean), pure mathematics on bit strings:
   multiplication by `x`, XOR-linear maps, the product of two polynomials, that
   `x^16 = x^5 + x^3 + x^2 + 1`, and that the order of `x` is 65535. The order needs `x^65535 = 1`
@@ -145,7 +160,7 @@ the extracted generators against the algebraic definition:
   loop invariants of `fill_skew`: at layer `m` the generator's working array holds
   `1 << (i + 1 - m)` at index `i >= m`, and different layers write different entries.
 - [`Transform.lean`](lean/CommonwareReedSolomon/Transform.lean) proves the transform claims for
-  the generic schedule of `engine/transform.rs` on the shards of `formal/model/elements.rs`:
+  the generic schedule of `engine/transform.rs` on the shards of `formal/environment/model/elements.rs`:
   [`Novel.lean`](lean/CommonwareReedSolomon/Novel.lean) gives the butterfly identities of the
   basis, `skew_holds_shifted_offsets` gives the coefficient of each block, and the loop invariant
   of a pass is that every block of the current size that starts below `truncated_size` holds the
@@ -168,7 +183,7 @@ the extracted generators against the algebraic definition:
   into a product in the field, and relates it to the locator polynomial and its derivative.
 - [`Derivative.lean`](lean/CommonwareReedSolomon/Derivative.lean) proves
   `formal_derivative_is_coefficientwise` for the generic schedule of `engine/transform.rs` on
-  the shards of `formal/model/elements.rs`. The invariant is the state after passes `1..=m` of
+  the shards of `formal/environment/model/elements.rs`. The invariant is the state after passes `1..=m` of
   the reference schedule: coefficient `k` has received the clear bits `b` with
   `k / 2^b < m / 2^b`. A leaf of four shards runs three passes at once, and `i & !(i - 1)` is the
   lowest set bit of `i`. With
@@ -177,7 +192,7 @@ the extracted generators against the algebraic definition:
   (`novEval_derivative_at_root`). `formal_derivative.spec_from` covers a start at any multiple
   of four, given that the shards hold the state after the passes below it.
 - [`LowBase.lean`](lean/CommonwareReedSolomon/LowBase.lean) specifies the work buffer of
-  `formal/model/rate.rs` (zero, clear, multiply, copy and the transforms on one element per
+  `formal/environment/model/rate.rs` (zero, clear, multiply, copy and the transforms on one element per
   shard), the received flags and `next_power_of_two`.
   [`EncodeLow.lean`](lean/CommonwareReedSolomon/EncodeLow.lean) proves
   `encode_low_evaluates_codeword_polynomial` and `encode_low_is_linear`: `encode_low.spec`
@@ -207,7 +222,7 @@ the extracted generators against the algebraic definition:
   chunk are the XOR of its coefficients on the chunks of originals (`encode_math`).
   `decode_math` is the value the decoder's transforms leave at an erased point.
 - [`EncodeHigh.lean`](lean/CommonwareReedSolomon/EncodeHigh.lean) specifies the work buffer of
-  `formal/model/rate.rs` and `next_power_of_two`, and proves
+  `formal/environment/model/rate.rs` and `next_power_of_two`, and proves
   `encode_high_evaluates_codeword_polynomial` and `encode_high_is_linear`: `encode_high.spec`
   follows the schedule (one IFFT per chunk of originals at the chunk's points, XORed into the
   first chunk, and one FFT at the recovery points). Linearity follows from the uniqueness of
@@ -247,11 +262,11 @@ the rest of production to the proved functions:
 | Gap | Why |
 | --- | --- |
 | The public low-rate encoder and decoder (`rate/rate_low.rs`, `wrappers.rs`, `plan.rs`). | `encode_low_evaluates_codeword_polynomial`, `encode_low_is_linear` and `decode_low_restores_erasures` are proved for the schedules of `rate/schedule.rs` on one element per shard. Not proved, only tested (`rates_agree_on_elements_and_shards`, `rates_agree_on_the_whole_field`): that `EngineWork` does to each element of the chunks what the model does, the shard layout of `EncoderWork` and `DecoderWork` (last-chunk encoding, work counts, the early return when every original is received, the `NotEnoughShards` check), `with_erasures` and `eval_locator` with the kernel statics (the claim's `erasures_low` restates their choice of path and passes all the entries of the buffer, of which the decoder reads those below the domain end), a `Plan` as the source of the logarithms, the choice of rate by `DefaultRate`, and position independence of the encoding on chunks. `decode_low_restores_erasures` puts no shard in the padding positions and lets the flags there be anything, as the schedule does not read them. |
-| The public high-rate encoder and decoder (`rate/rate_high.rs`, `wrappers.rs`, `plan.rs`). | `encode_high_evaluates_codeword_polynomial`, `encode_high_is_linear` and `decode_high_restores_erasures` are proved for the schedules of `rate/schedule.rs` on one element per shard. Not proved, only tested (`rates_agree_on_elements_and_shards`, `rates_agree_on_the_whole_field`): that `EngineWork` does to each element of the chunks what the model does, the shard layout of `EncoderWork` and `DecoderWork` (last-chunk encoding, work counts, the `NotEnoughShards` check), `eval_erasures` with `eval_locator` and the kernel statics (`decode_high_restores_erasures` runs `locator_high` of `formal/model/rate.rs`, which composes the same extracted `indicator_high` and `convolve` with the kernel as a parameter), a `Plan` as the source of the logarithms, the choice of rate by `DefaultRate`, and position independence of the encoding on chunks. `encode_high_evaluates_codeword_polynomial` states the codeword through its polynomial: that every list of originals has one is a Lean theorem, not a Rust claim. `decode_high_restores_erasures` also holds when every original is received, where production returns early without decoding. It reads the flags as the schedule does: only those of shard positions matter. |
+| The public high-rate encoder and decoder (`rate/rate_high.rs`, `wrappers.rs`, `plan.rs`). | `encode_high_evaluates_codeword_polynomial`, `encode_high_is_linear` and `decode_high_restores_erasures` are proved for the schedules of `rate/schedule.rs` on one element per shard. Not proved, only tested (`rates_agree_on_elements_and_shards`, `rates_agree_on_the_whole_field`): that `EngineWork` does to each element of the chunks what the model does, the shard layout of `EncoderWork` and `DecoderWork` (last-chunk encoding, work counts, the `NotEnoughShards` check), `eval_erasures` with `eval_locator` and the kernel statics (`decode_high_restores_erasures` runs `locator_high` of `formal/environment/model/rate.rs`, which composes the same extracted `indicator_high` and `convolve` with the kernel as a parameter), a `Plan` as the source of the logarithms, the choice of rate by `DefaultRate`, and position independence of the encoding on chunks. `encode_high_evaluates_codeword_polynomial` states the codeword through its polynomial: that every list of originals has one is a Lean theorem, not a Rust claim. `decode_high_restores_erasures` also holds when every original is received, where production returns early without decoding. It reads the flags as the schedule does: only those of shard positions matter. |
 | `rate::eval_locator`, `Engine::eval_poly`, `utils::eval_poly_short` and the Walsh tables behind statics. | Glue around `convolve_sums_logarithms`: `eval_locator` picks `eval_poly` for 65536 positions and `eval_poly_short` otherwise, and each calls `convolve` with the kernel that `tables.rs` builds once with `fill_log_walsh`. The tests `walsh_kernels_are_generated` and `convolve_is_eval_poly` cover it. For the low rate, `decode_low_restores_erasures` covers how the decoder fills the indicator and negates the result (`indicator_low`, `negate_logs`) and how it sums directly on small domains (`locator_direct`); `eval_walsh` and `eval_direct` call these. For the high rate, `decode_high_restores_erasures` covers how the decoder fills the indicator (`indicator_high`, which `eval_erasures` calls); it never sums directly. |
 | The `Mul128` and GFNI tables. | No claim. |
 | `formal_derivative` on chunks and its AVX-512 leaf. | `formal_derivative_is_coefficientwise` is proved for the schedule of `engine/transform.rs` on one element per shard, started at zero. That the engines' chunks do to each of their elements what that model does is tested by `formal_derivative_agrees_on_elements_and_chunks`, not proved. With AVX-512 a leaf of sixteen shards, not extracted, runs the first passes and the proved schedule starts after them: `reed_solomon::fuzz` compares it with the reference passes, and `formal_derivative.spec_from` in Lean states what the schedule needs from it. |
-| The schedules of the encoders and decoders (`rate/schedule.rs`) on chunks. | `encode_high`, `encode_low`, `decode_high`, `decode_low` and the erasure indicators are generic over the trait `Work` of operations on shard indices and are extracted. `rate/engine_work.rs` implements the trait with an `Engine` on chunks and `formal/model/rate.rs` with the schedules of `engine/transform.rs` on one element per shard. The claims run only the second; the tests `rates_agree_on_elements_and_shards` and `rates_agree_on_the_whole_field` compare that model with the public encoders and decoders of both rates. |
+| The schedules of the encoders and decoders (`rate/schedule.rs`) on chunks. | `encode_high`, `encode_low`, `decode_high`, `decode_low` and the erasure indicators are generic over the trait `Work` of operations on shard indices and are extracted. `rate/engine_work.rs` implements the trait with an `Engine` on chunks and `formal/environment/model/rate.rs` with the schedules of `engine/transform.rs` on one element per shard. The claims run only the second; the tests `rates_agree_on_elements_and_shards` and `rates_agree_on_the_whole_field` compare that model with the public encoders and decoders of both rates. |
 | The transforms on chunks, and the schedule of `Naive`. | `fft_evaluates_novel_basis` and `ifft_interpolates_novel_basis` are proved for the schedule of `Scalar` (`transform::fft` and `transform::ifft`) on one element per shard. That the chunks of `Scalar` do to each of their elements what that model does is tested by `transforms_agree_on_elements_and_chunks`, not proved; `chunk_mul_is_elementwise` and `chunk_mul_add_is_elementwise` prove it for the two multiplying primitives only. The radix-2 schedule of `Naive` (`fft_radix2`, `ifft_radix2`) is extracted and has no claim: the same test compares it with the chunks of `Naive`. `Engine::fft` does not require `skew_delta` to be a multiple of `size`; the transform claims do, and say nothing about other offsets. |
 | `ShardsRefMut`, `utils::xor`, the engines' implementations of the traits of `engine/transform.rs` on chunks, and the AVX-512 leaf of `formal_derivative`. | They iterate over slices of chunks through iterators and split borrows, which Aeneas does not translate as written. |
 | The `Avx2`, `Avx512` and `Neon` engines. | Unsafe intrinsics cannot be extracted. The differential tests above compare them with `Naive`. |
@@ -261,5 +276,6 @@ the rest of production to the proved functions:
 
 `bash verification/reed_solomon/check.sh` runs the Rust tests of the formal module, builds the
 crate, and then runs `verification/prove.sh reed_solomon`. `FAST=1` skips the Rust; arguments
-name Lean targets to build. A new worktree can copy `lean/.lake` from another target to avoid
+name Lean targets to build. The fuzz targets `reed_solomon_engine` and `reed_solomon_rate` of
+`cryptography/fuzz` run the claims beyond the tests. A new worktree can copy `lean/.lake` from another target to avoid
 building Mathlib and Aeneas again.

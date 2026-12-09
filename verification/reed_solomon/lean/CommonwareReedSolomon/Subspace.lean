@@ -49,9 +49,9 @@ theorem W_eq_shift (m : Nat) (hm : m ≤ 16) : ∀ x < 65536, W m x = x >>> m :=
 theorem subspace_polynomial_loop.spec (x : Std.U16) (exp log : Table) (size : Std.Usize)
     (value : Std.U16) (u : Std.Usize) (h : TableSpec exp log) (hu : u.val ≤ size.val)
     (hs : size.val ≤ 65536) (hv : value.val = gprod (fun u => x.val ^^^ u) u.val) :
-    formal.model.reference.subspace_polynomial_loop x exp log size value u ⦃ r =>
+    formal.environment.model.reference.subspace_polynomial_loop x exp log size value u ⦃ r =>
       r.val = gprod (fun u => x.val ^^^ u) size.val ⦄ := by
-  unfold formal.model.reference.subspace_polynomial_loop
+  unfold formal.environment.model.reference.subspace_polynomial_loop
   step*
   · have hi : i.val = u.val := by
       rw [i_post, UScalar.cast_val_eq]
@@ -64,8 +64,8 @@ decreasing_by all_goals scalar_decr_tac
 
 @[step] theorem subspace_polynomial.spec (m : Std.Usize) (x : Std.U16) (exp log : Table)
     (h : TableSpec exp log) (hm : m.val < 16) :
-    formal.model.reference.subspace_polynomial m x exp log ⦃ r => r.val = x.val >>> m.val ⦄ := by
-  unfold formal.model.reference.subspace_polynomial
+    formal.environment.model.reference.subspace_polynomial m x exp log ⦃ r => r.val = x.val >>> m.val ⦄ := by
+  unfold formal.environment.model.reference.subspace_polynomial
   have hnb := numBits_ge
   have hsz := usize_size_ge
   step as ⟨size, hsize⟩
@@ -78,10 +78,12 @@ decreasing_by all_goals scalar_decr_tac
   rw [hr, hsize']
   exact W_eq_shift m.val (by omega) x.val (u16_lt x)
 
-theorem subspace_polynomial_is_shift_true (m : Std.Usize) (x : Std.U16) :
-    formal.claims.subspace_polynomial_is_shift m x = RustM.ok true := by
+theorem subspace_polynomial_is_shift_true (input : formal.claims.inputs.SubspacePolynomialIsShift) :
+    formal.claims.subspace_polynomial_is_shift input = RustM.ok true := by
+  obtain ⟨m, x⟩ := input
   apply ok_true
   unfold formal.claims.subspace_polynomial_is_shift
+  simp only []
   simp only [engine.field.GF_BITS]
   have hnb := numBits_ge
   step*

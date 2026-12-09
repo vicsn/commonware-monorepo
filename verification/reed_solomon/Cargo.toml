@@ -8,6 +8,9 @@ description = "Formal statements about the Reed-Solomon field arithmetic, proved
 # Outside the Commonware workspace: Charon builds this crate with its own nightly.
 [workspace]
 
+# Mirror `commonware-cryptography`'s features so the cfgs of `formal.rs` are known here; never
+# enabled.
 [features]
-# Mirrors `commonware-cryptography`'s feature so `formal.rs` compiles here; never enabled.
+arbitrary = []
+fuzz = []
 std = []

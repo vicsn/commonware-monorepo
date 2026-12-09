@@ -8,13 +8,15 @@
 //!
 //! The module is split by how much review each part needs:
 //!
-//! - [`claims`]: the claims. An auditor reads all of it.
-//! - [`model`]: in [`model::reference`] the textbook definitions the claims compare production
-//!   with, which an auditor reads all of, and in [`model::elements`] and [`model::rate`] the
-//!   shards of one field element each on which the claims run production's schedules.
-//! - [`harness`]: plumbing that builds production's tables for the claims. It adds no assumption.
-//!
-//! The tests run every claim on production's functions.
+//! - [`claims`]: the claims, and in [`claims::inputs`] what each quantifies over. An auditor
+//!   reads all of it.
+//! - [`environment`]: what the claims run on. In [`environment::model::reference`] the textbook
+//!   definitions the claims compare production with, which an auditor reads all of, and in
+//!   [`environment::model::elements`] and [`environment::model::rate`] the shards of one field
+//!   element each on which the claims run production's schedules. In [`environment::harness`]
+//!   plumbing that builds production's tables for the claims, which adds no assumption.
+//! - `fuzz`: the claims under a fuzzer, with inputs built from production's values.
+//! - `tests`: the claims and the model run on production's functions.
 
 #![allow(
     clippy::missing_const_for_fn,
@@ -23,11 +25,11 @@
 
 #[path = "formal/claims.rs"]
 pub(crate) mod claims;
-#[path = "formal/harness.rs"]
-pub(crate) mod harness;
-#[path = "formal/model.rs"]
-pub(crate) mod model;
-
+#[path = "formal/environment.rs"]
+pub(crate) mod environment;
+#[cfg(any(test, feature = "fuzz"))]
+#[path = "formal/fuzz.rs"]
+pub(crate) mod fuzz;
 #[cfg(all(test, feature = "std"))]
 #[path = "formal/tests.rs"]
 mod tests;

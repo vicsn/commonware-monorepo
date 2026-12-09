@@ -5,7 +5,7 @@ public import CommonwareReedSolomon.Skew
 /-! # The transforms evaluate and interpolate in the novel basis
 
 Production's schedules of the `Scalar` engine's FFT and IFFT (`engine/transform.rs`), run on
-shards of one field element each (`formal/model/elements.rs`), evaluate a polynomial given by its
+shards of one field element each (`formal/environment/model/elements.rs`), evaluate a polynomial given by its
 coefficients in the novel basis and interpolate one from its values. `fft.spec` and `ifft.spec`
 are the statements for later layers. Checked; nothing here is trusted. -/
 
@@ -16,7 +16,7 @@ open commonware_verification_reed_solomon.tables commonware_verification_reed_so
 open commonware_verification_reed_solomon.algebra commonware_verification_reed_solomon.scalar
 open commonware_verification_reed_solomon.skew commonware_verification_reed_solomon.gf
 open commonware_verification_reed_solomon.novel
-open formal.model.elements.Elements.Insts
+open formal.environment.model.elements.Elements.Insts
 @[expose] public section
 noncomputable section
 
@@ -73,7 +73,7 @@ theorem ifft_layer_block (a a' : Nat → GF) (m base : Nat) (hm : m < 16)
 /-! ## Shards of one element -/
 
 /-- The element model of an array of shards. -/
-abbrev Elements := formal.model.elements.Elements
+abbrev Elements := formal.environment.model.elements.Elements
 
 /-- The butterflies of the element model. -/
 abbrev BInst :=
@@ -1392,11 +1392,11 @@ theorem gs_set_ne (s : Slice Std.U16) (i : Std.Usize) (x : Std.U16) (k : Nat)
 theorem xor_range_loop.spec (data : Slice Std.U16) (x y count i : Std.Usize)
     (hi : i.val ≤ count.val) (hxy : y.val + count.val ≤ x.val)
     (hx : x.val + count.val ≤ data.val.length) :
-    formal.model.elements.xor_range_loop data x y count i ⦃ r => r.val.length = data.val.length ∧
+    formal.environment.model.elements.xor_range_loop data x y count i ⦃ r => r.val.length = data.val.length ∧
       (∀ j, i.val ≤ j → j < count.val →
         gs r (x.val + j) = gs data (x.val + j) + gs data (y.val + j)) ∧
       ∀ k, (k < x.val + i.val ∨ x.val + count.val ≤ k) → gs r k = gs data k ⦄ := by
-  unfold formal.model.elements.xor_range_loop
+  unfold formal.environment.model.elements.xor_range_loop
   split
   · have hlt : i.val < count.val := by scalar_tac
     step as ⟨i1, hi1⟩

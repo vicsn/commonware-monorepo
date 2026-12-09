@@ -4,6 +4,12 @@
 //! [`cantor_to_polynomial`] gives the polynomial over GF(2) it stands for. Production multiplies
 //! an element by the element with a given logarithm, so the claims quantify over logarithms:
 //! every element but zero has one (`exp_inverts_log`).
+//!
+//! Each claim takes the struct of [`inputs`] named for it, and its doc comment names the fields
+//! of that struct in backticks.
+
+#[path = "claims/inputs.rs"]
+pub mod inputs;
 
 use super::{
     super::{
@@ -17,11 +23,11 @@ use super::{
         },
         rate::schedule::{Received as _, decode_high, decode_low, encode_high, encode_low},
     },
-    harness::{
+    environment::harness::{
         copy_block, erasures_low, log_walsh, mul16_entry, place_received_high, place_received_low,
         skew, tables, xor_elements_high, xor_elements_low,
     },
-    model::{
+    environment::model::{
         elements::Elements,
         rate::{ElementWork, Flags, locator_high},
         reference::{
@@ -40,8 +46,8 @@ use super::{
 /// is a basis, the values of a `u16` are exactly the elements of the field and no two shard values
 /// stand for the same element. It depends on production's sixteen constants: an entry of
 /// `CANTOR_BASIS` that is the XOR of others breaks it.
-pub fn cantor_basis_is_independent(a: GfElement, b: GfElement) -> bool {
-    a == b || cantor_to_polynomial(a) != cantor_to_polynomial(b)
+pub fn cantor_basis_is_independent(input: &inputs::CantorBasisIsIndependent) -> bool {
+    input.a == input.b || cantor_to_polynomial(input.a) != cantor_to_polynomial(input.b)
 }
 
 /// **The basis is a Cantor basis.** (Safety.) For `i == 0`, basis element zero is the polynomial
@@ -51,7 +57,8 @@ pub fn cantor_basis_is_independent(a: GfElement, b: GfElement) -> bool {
 /// proof of `subspace_polynomial_is_shift` uses it, and that claim fixes the skew table and the
 /// novel basis. Most bases fail it, and so do tables built for another polynomial than the one
 /// `CANTOR_BASIS` is chosen for.
-pub fn cantor_basis_is_cantor(i: usize) -> bool {
+pub fn cantor_basis_is_cantor(input: &inputs::CantorBasisIsCantor) -> bool {
+    let i = input.i;
     if i == 0 {
         cantor_to_polynomial(1) == 1
     } else if i >= GF_BITS {
@@ -70,7 +77,8 @@ pub fn cantor_basis_is_cantor(i: usize) -> bool {
 /// element, reduces by another polynomial or stores an entry outside the Cantor basis gives wrong
 /// products. It fixes the value of each entry, not only its type, and with `log_inverts_exp` it
 /// proves that `x` generates the multiplicative group, which no claim assumes.
-pub fn exp_is_power_of_x(e: GfElement) -> bool {
+pub fn exp_is_power_of_x(input: &inputs::ExpIsPowerOfX) -> bool {
+    let e = input.e;
     let tables = tables();
     if e == 0 {
         cantor_to_polynomial(tables.exp[0]) == 1
@@ -86,7 +94,8 @@ pub fn exp_is_power_of_x(e: GfElement) -> bool {
 /// repeat and `mul` would multiply by the wrong element for some logarithms, so the claim fails
 /// unless `GF_POLYNOMIAL` is primitive. The last entry matters because `mul` reads it when the sum
 /// of logarithms is `GF_MODULUS`, the second encoding of zero.
-pub fn log_inverts_exp(e: GfElement) -> bool {
+pub fn log_inverts_exp(input: &inputs::LogInvertsExp) -> bool {
+    let e = input.e;
     let tables = tables();
     if e == GF_MODULUS {
         tables.exp[e as usize] == tables.exp[0]
@@ -100,7 +109,8 @@ pub fn log_inverts_exp(e: GfElement) -> bool {
 /// over logarithms, so this is what makes them cover every nonzero multiplier, and
 /// `nonzero_has_inverse` reads `log[a]` of any `a`. A logarithm table that leaves an element
 /// unwritten, or gives zero a logarithm below `GF_MODULUS`, fails it.
-pub fn exp_inverts_log(a: GfElement) -> bool {
+pub fn exp_inverts_log(input: &inputs::ExpInvertsLog) -> bool {
+    let a = input.a;
     let tables = tables();
     let log_a = tables.log[a as usize];
     if a == 0 {
@@ -117,7 +127,9 @@ pub fn exp_inverts_log(a: GfElement) -> bool {
 /// product here would corrupt recovery shards without any error. It compares production with
 /// `polynomial_mul`, which uses no table, and covers zero, which has no logarithm and which `mul`
 /// handles apart.
-pub fn mul_is_polynomial_mul(a: GfElement, log_m: GfElement) -> bool {
+pub fn mul_is_polynomial_mul(input: &inputs::MulIsPolynomialMul) -> bool {
+    let a = input.a;
+    let log_m = input.log_m;
     let tables = tables();
     let m = tables.exp[log_m as usize];
     let product = mul(a, log_m, &tables.exp, &tables.log);
@@ -130,7 +142,8 @@ pub fn mul_is_polynomial_mul(a: GfElement, log_m: GfElement) -> bool {
 /// derivative of the erasure locator by multiplying through `GF_MODULUS` minus its logarithm, and
 /// recovery is wrong if that does not invert. For `a == 1` the logarithm passed is `GF_MODULUS`, so
 /// the claim also checks the second encoding of one.
-pub fn nonzero_has_inverse(a: GfElement) -> bool {
+pub fn nonzero_has_inverse(input: &inputs::NonzeroHasInverse) -> bool {
+    let a = input.a;
     let tables = tables();
     let log_inverse = GF_MODULUS - tables.log[a as usize];
     a == 0 || mul(a, log_inverse, &tables.exp, &tables.log) == tables.exp[0]
@@ -141,7 +154,10 @@ pub fn nonzero_has_inverse(a: GfElement) -> bool {
 /// the linearity of the encoders (`encode_high_is_linear`, `encode_low_is_linear`) rest on it.
 /// `mul` works through logarithms, which turn products into sums, so distributivity over XOR holds
 /// only because the tables are those of a field and zero is handled apart.
-pub fn mul_distributes_over_xor(a: GfElement, b: GfElement, log_m: GfElement) -> bool {
+pub fn mul_distributes_over_xor(input: &inputs::MulDistributesOverXor) -> bool {
+    let a = input.a;
+    let b = input.b;
+    let log_m = input.log_m;
     let tables = tables();
     let sum = mul(a ^ b, log_m, &tables.exp, &tables.log);
     sum == mul(a, log_m, &tables.exp, &tables.log) ^ mul(b, log_m, &tables.exp, &tables.log)
@@ -152,7 +168,10 @@ pub fn mul_distributes_over_xor(a: GfElement, b: GfElement, log_m: GfElement) ->
 /// decoders multiply through a sum of logarithms (`convolve_sums_logarithms`), and that is a
 /// product of elements only by this law (`locator_multiplies`). It covers sums that reach or pass
 /// `GF_MODULUS`, where an `add_mod` that reduced modulo 65536 would give the wrong element.
-pub fn mul_adds_logarithms(a: GfElement, log_m: GfElement, log_n: GfElement) -> bool {
+pub fn mul_adds_logarithms(input: &inputs::MulAddsLogarithms) -> bool {
+    let a = input.a;
+    let log_m = input.log_m;
+    let log_n = input.log_n;
     let tables = tables();
     let twice = mul(
         mul(a, log_m, &tables.exp, &tables.log),
@@ -169,7 +188,9 @@ pub fn mul_adds_logarithms(a: GfElement, log_m: GfElement, log_n: GfElement) -> 
 /// transform (`convolve_sums_logarithms`). Both fold a carry or borrow back in, and an
 /// implementation that drops it is off by one exactly on the sums that wrap, which the claim covers
 /// along with the second encoding `GF_MODULUS` of zero.
-pub fn add_mod_and_sub_mod_are_modular(a: GfElement, b: GfElement) -> bool {
+pub fn add_mod_and_sub_mod_are_modular(input: &inputs::AddModAndSubModAreModular) -> bool {
+    let a = input.a;
+    let b = input.b;
     let modulus = GF_MODULUS as u32;
     let sum = add_mod(a, b) as u32;
     let difference = sub_mod(a, b) as u32;
@@ -182,7 +203,9 @@ pub fn add_mod_and_sub_mod_are_modular(a: GfElement, b: GfElement) -> bool {
 /// `mul(a, log_m)`. The portable `Scalar` engine multiplies every chunk through these tables, so a
 /// wrong shift or table index corrupts its shards. The tables hold products of nibbles only, so the
 /// claim needs `mul_distributes_over_xor` and holds for no other split of the element.
-pub fn mul16_is_mul(a: GfElement, log_m: GfElement) -> bool {
+pub fn mul16_is_mul(input: &inputs::Mul16IsMul) -> bool {
+    let a = input.a;
+    let log_m = input.log_m;
     let tables = tables();
     let lut = mul16_entry(log_m, &tables);
     mul16(&lut, a as u8, (a >> 8) as u8) == mul(a, log_m, &tables.exp, &tables.log)
@@ -194,11 +217,10 @@ pub fn mul16_is_mul(a: GfElement, log_m: GfElement) -> bool {
 /// split between byte `i` and byte `i + SHARD_CHUNK_BYTES / 2`, so a layout bug would mix
 /// neighbouring elements. This is what lets results about one element per shard apply to this
 /// primitive on chunks.
-pub fn chunk_mul_is_elementwise(
-    chunk: [u8; SHARD_CHUNK_BYTES],
-    log_m: GfElement,
-    i: usize,
-) -> bool {
+pub fn chunk_mul_is_elementwise(input: &inputs::ChunkMulIsElementwise) -> bool {
+    let chunk = input.chunk;
+    let log_m = input.log_m;
+    let i = input.i;
     if i >= SHARD_CHUNK_BYTES / 2 {
         true
     } else {
@@ -216,12 +238,11 @@ pub fn chunk_mul_is_elementwise(
 /// elements are. It is the butterfly step of the `Scalar` transforms on chunks. As in
 /// `chunk_mul_is_elementwise`, the split of each element across two bytes rules out a layout that
 /// mixes neighbours.
-pub fn chunk_mul_add_is_elementwise(
-    x: [u8; SHARD_CHUNK_BYTES],
-    y: [u8; SHARD_CHUNK_BYTES],
-    log_m: GfElement,
-    i: usize,
-) -> bool {
+pub fn chunk_mul_add_is_elementwise(input: &inputs::ChunkMulAddIsElementwise) -> bool {
+    let x = input.x;
+    let y = input.y;
+    let log_m = input.log_m;
+    let i = input.i;
     if i >= SHARD_CHUNK_BYTES / 2 {
         true
     } else {
@@ -241,7 +262,9 @@ pub fn chunk_mul_add_is_elementwise(
 /// these polynomials, and `skew_holds_shifted_offsets` relies on their values. It computes each
 /// value as `2^m` products through production's `mul` and holds only for a Cantor basis
 /// (`cantor_basis_is_cantor`).
-pub fn subspace_polynomial_is_shift(m: usize, x: GfElement) -> bool {
+pub fn subspace_polynomial_is_shift(input: &inputs::SubspacePolynomialIsShift) -> bool {
+    let m = input.m;
+    let x = input.x;
     if m >= GF_BITS {
         true
     } else {
@@ -256,7 +279,9 @@ pub fn subspace_polynomial_is_shift(m: usize, x: GfElement) -> bool {
 /// zero. These are all the entries. The FFT and IFFT read each butterfly's factor from this table,
 /// so a wrong entry gives wrong transform outputs. The claim fixes the value of every entry,
 /// including the `GF_MODULUS` that marks a zero factor.
-pub fn skew_holds_shifted_offsets(m: usize, j: usize) -> bool {
+pub fn skew_holds_shifted_offsets(input: &inputs::SkewHoldsShiftedOffsets) -> bool {
+    let m = input.m;
+    let j = input.j;
     if m >= GF_BITS || j >= GF_ORDER {
         true
     } else {
@@ -281,17 +306,20 @@ pub fn skew_holds_shifted_offsets(m: usize, j: usize) -> bool {
 /// the erasure locator this way, so a wrong kernel or a truncated pass that skips nonzero entries
 /// would give wrong recovered shards. It holds for every erasure pattern and every
 /// `truncated_size`, and fixes each result modulo `GF_MODULUS`.
-pub fn convolve_sums_logarithms(erased: Vec<bool>, truncated_size: usize, i: usize) -> bool {
+pub fn convolve_sums_logarithms(input: &inputs::ConvolveSumsLogarithms) -> bool {
+    let erased = &input.erased;
+    let truncated_size = input.truncated_size;
+    let i = input.i;
     let n = erased.len();
     if !n.is_power_of_two() || n > GF_ORDER || truncated_size > n || i >= n {
         true
     } else {
         let tables = tables();
         let kernel = log_walsh(n, &tables);
-        let mut data = indicator(&erased, truncated_size);
+        let mut data = indicator(erased, truncated_size);
         convolve(&mut data, truncated_size, &kernel);
         let modulus = GF_MODULUS as u64;
-        data[i] as u64 % modulus == logarithm_sum(&erased, truncated_size, i, &tables.log) % modulus
+        data[i] as u64 % modulus == logarithm_sum(erased, truncated_size, i, &tables.log) % modulus
     }
 }
 
@@ -304,22 +332,21 @@ pub fn convolve_sums_logarithms(erased: Vec<bool>, truncated_size: usize, i: usi
 /// `decode_low_restores_erasures` rely on. `convolve` fixes its result only modulo `GF_MODULUS` and
 /// may leave either encoding of one, so the claim checks that `mul` gives the same product for
 /// both.
-pub fn locator_multiplies(
-    erased: Vec<bool>,
-    truncated_size: usize,
-    i: usize,
-    a: GfElement,
-) -> bool {
+pub fn locator_multiplies(input: &inputs::LocatorMultiplies) -> bool {
+    let erased = &input.erased;
+    let truncated_size = input.truncated_size;
+    let i = input.i;
+    let a = input.a;
     let n = erased.len();
     if !n.is_power_of_two() || n > GF_ORDER || truncated_size > n || i >= n {
         true
     } else {
         let tables = tables();
         let kernel = log_walsh(n, &tables);
-        let mut data = indicator(&erased, truncated_size);
+        let mut data = indicator(erased, truncated_size);
         convolve(&mut data, truncated_size, &kernel);
         let log_locator = data[i];
-        let locator = locator_product(&erased, truncated_size, i, &tables.exp, &tables.log);
+        let locator = locator_product(erased, truncated_size, i, &tables.exp, &tables.log);
         let scaled = mul(a, log_locator, &tables.exp, &tables.log);
         let restored = mul(scaled, GF_MODULUS - log_locator, &tables.exp, &tables.log);
         scaled == product(a, locator, &tables.exp, &tables.log) && restored == a
@@ -332,22 +359,21 @@ pub fn locator_multiplies(
 /// schedule of the `Scalar` engine on one element per shard. The encoders compute every recovery
 /// shard and the decoders every restored one with this transform. It holds for every offset and
 /// truncation that `transform_fits` accepts, so the truncated passes that skip work are covered.
-pub fn fft_evaluates_novel_basis(
-    data: Vec<GfElement>,
-    pos: usize,
-    size: usize,
-    truncated_size: usize,
-    skew_delta: usize,
-    t: usize,
-) -> bool {
+pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool {
+    let data = &input.data;
+    let pos = input.pos;
+    let size = input.size;
+    let truncated_size = input.truncated_size;
+    let skew_delta = input.skew_delta;
+    let t = input.t;
     if !transform_fits(data.len(), pos, size, truncated_size, skew_delta) || t >= truncated_size {
         true
     } else {
         let tables = tables();
         let skew = skew(&tables);
-        let coefficients = copy_block(&data, pos, size);
+        let coefficients = copy_block(data, pos, size);
         let mut shards = Elements {
-            data,
+            data: data.clone(),
             exp: &tables.exp,
             log: &tables.log,
         };
@@ -365,23 +391,22 @@ pub fn fft_evaluates_novel_basis(
 /// turn the scaled shards into coefficients. Both zero the inputs past `truncated_size` first, so
 /// honest runs meet the hypothesis, and the claim fixes the output by every input it must
 /// reproduce.
-pub fn ifft_interpolates_novel_basis(
-    data: Vec<GfElement>,
-    pos: usize,
-    size: usize,
-    truncated_size: usize,
-    skew_delta: usize,
-    t: usize,
-) -> bool {
+pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis) -> bool {
+    let data = &input.data;
+    let pos = input.pos;
+    let size = input.size;
+    let truncated_size = input.truncated_size;
+    let skew_delta = input.skew_delta;
+    let t = input.t;
     let fits = transform_fits(data.len(), pos, size, truncated_size, skew_delta) && t < size;
-    if !fits || !is_zero(&data, pos + truncated_size, pos + size) {
+    if !fits || !is_zero(data, pos + truncated_size, pos + size) {
         true
     } else {
         let tables = tables();
         let skew = skew(&tables);
         let value = data[pos + t];
         let mut shards = Elements {
-            data,
+            data: data.clone(),
             exp: &tables.exp,
             log: &tables.log,
         };
@@ -399,14 +424,18 @@ pub fn ifft_interpolates_novel_basis(
 /// which is the derivative wherever the polynomial vanishes. Both decoders read the derivative of
 /// the codeword times the locator at the erased points, where that product vanishes. A schedule
 /// that summed over the set bits, or ran past the shard count, would fail it.
-pub fn formal_derivative_is_coefficientwise(data: Vec<GfElement>, k: usize) -> bool {
+pub fn formal_derivative_is_coefficientwise(
+    input: &inputs::FormalDerivativeIsCoefficientwise,
+) -> bool {
+    let data = &input.data;
+    let k = input.k;
     if data.len() > GF_ORDER || k >= data.len() {
         true
     } else {
         let tables = tables();
-        let expected = derivative_coefficient(&data, k);
+        let expected = derivative_coefficient(data, k);
         let mut elements = Elements {
-            data,
+            data: data.clone(),
             exp: &tables.exp,
             log: &tables.log,
         };
@@ -426,15 +455,14 @@ pub fn formal_derivative_is_coefficientwise(data: Vec<GfElement>, k: usize) -> b
 /// originals or a wrong offset, and garbage after the originals cannot change them. Exactly one
 /// such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the hypothesis
 /// holds for every input and the claim fixes each recovery shard.
-pub fn encode_high_evaluates_codeword_polynomial(
-    work: Vec<GfElement>,
-    original_count: usize,
-    recovery_count: usize,
-    chunk_size: usize,
-    size: usize,
-    coefficients: Vec<GfElement>,
-    i: usize,
-) -> bool {
+pub fn encode_high_evaluates_codeword_polynomial(input: &inputs::EncodeHighEvaluatesCodewordPolynomial) -> bool {
+    let work = &input.work;
+    let original_count = input.original_count;
+    let recovery_count = input.recovery_count;
+    let chunk_size = input.chunk_size;
+    let size = input.size;
+    let coefficients = &input.coefficients;
+    let i = input.i;
     let fits = high_chunk(original_count, recovery_count, chunk_size)
         && high_size(original_count, chunk_size, size)
         && work.len() == high_encoder_work_count(original_count, chunk_size)
@@ -445,8 +473,8 @@ pub fn encode_high_evaluates_codeword_polynomial(
         let tables = tables();
         let skew = skew(&tables);
         if !is_codeword_polynomial_high(
-            &coefficients,
-            &work,
+            coefficients,
+            work,
             original_count,
             chunk_size,
             size,
@@ -457,7 +485,7 @@ pub fn encode_high_evaluates_codeword_polynomial(
         } else {
             let mut work = ElementWork {
                 elements: Elements {
-                    data: work,
+                    data: work.clone(),
                     exp: &tables.exp,
                     log: &tables.log,
                 },
@@ -465,7 +493,7 @@ pub fn encode_high_evaluates_codeword_polynomial(
             };
             encode_high(&mut work, original_count, recovery_count);
             let x = i as GfElement;
-            work.elements.data[i] == novel_basis_eval(&coefficients, x, &tables.exp, &tables.log)
+            work.elements.data[i] == novel_basis_eval(coefficients, x, &tables.exp, &tables.log)
         }
     }
 }
@@ -478,14 +506,13 @@ pub fn encode_high_evaluates_codeword_polynomial(
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-pub fn encode_high_is_linear(
-    a: Vec<GfElement>,
-    b: Vec<GfElement>,
-    original_count: usize,
-    recovery_count: usize,
-    chunk_size: usize,
-    i: usize,
-) -> bool {
+pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
+    let a = &input.a;
+    let b = &input.b;
+    let original_count = input.original_count;
+    let recovery_count = input.recovery_count;
+    let chunk_size = input.chunk_size;
+    let i = input.i;
     let fits = high_chunk(original_count, recovery_count, chunk_size)
         && a.len() == high_encoder_work_count(original_count, chunk_size)
         && b.len() == a.len()
@@ -495,10 +522,10 @@ pub fn encode_high_is_linear(
     } else {
         let tables = tables();
         let skew = skew(&tables);
-        let sum = xor_elements_high(&a, &b);
+        let sum = xor_elements_high(a, b);
         let mut work_a = ElementWork {
             elements: Elements {
-                data: a,
+                data: a.clone(),
                 exp: &tables.exp,
                 log: &tables.log,
             },
@@ -507,7 +534,7 @@ pub fn encode_high_is_linear(
         encode_high(&mut work_a, original_count, recovery_count);
         let mut work_b = ElementWork {
             elements: Elements {
-                data: b,
+                data: b.clone(),
                 exp: &tables.exp,
                 log: &tables.log,
             },
@@ -544,21 +571,15 @@ pub fn encode_high_is_linear(
 /// This is the MDS property: no choice of `original_count` received shards, and no leftover
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, and the claim fixes each restored value.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "The claim quantifies over each argument."
-)]
-pub fn decode_high_restores_erasures(
-    work: Vec<GfElement>,
-    original_count: usize,
-    recovery_count: usize,
-    chunk_size: usize,
-    size: usize,
-    received: Vec<bool>,
-    shards: Vec<GfElement>,
-    compute_recovery: bool,
-    i: usize,
-) -> bool {
+pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures) -> bool {
+    let work = &input.work;
+    let original_count = input.original_count;
+    let recovery_count = input.recovery_count;
+    let chunk_size = input.chunk_size;
+    let size = input.size;
+    let shards = &input.shards;
+    let compute_recovery = input.compute_recovery;
+    let i = input.i;
     let fits = high_chunk(original_count, recovery_count, chunk_size)
         && high_size(original_count, chunk_size, size)
         && work.len() == high_encoder_work_count(original_count, chunk_size)
@@ -566,7 +587,9 @@ pub fn decode_high_restores_erasures(
     if !fits {
         true
     } else {
-        let received = Flags { data: received };
+        let received = Flags {
+            data: input.received.clone(),
+        };
         let count = received_count_high(&received, original_count, recovery_count, chunk_size);
         if count < original_count || received.received(i) {
             true
@@ -575,10 +598,10 @@ pub fn decode_high_restores_erasures(
             let skew = skew(&tables);
 
             // The codeword.
-            let originals = copy_block(&work, 0, original_count);
+            let originals = copy_block(work, 0, original_count);
             let mut encoder = ElementWork {
                 elements: Elements {
-                    data: work,
+                    data: work.clone(),
                     exp: &tables.exp,
                     log: &tables.log,
                 },
@@ -588,7 +611,7 @@ pub fn decode_high_restores_erasures(
 
             // The decoder's work buffer and erasure locator.
             let shards = place_received_high(
-                shards,
+                shards.clone(),
                 &originals,
                 &encoder.elements.data,
                 &received,
@@ -643,14 +666,13 @@ pub fn decode_high_restores_erasures(
 /// shards that are not values of the codeword, such as a wrong chunk offset or unzeroed padding.
 /// Exactly one such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the
 /// hypothesis holds for every input and the claim fixes each recovery shard.
-pub fn encode_low_evaluates_codeword_polynomial(
-    work: Vec<GfElement>,
-    original_count: usize,
-    recovery_count: usize,
-    chunk_size: usize,
-    coefficients: Vec<GfElement>,
-    i: usize,
-) -> bool {
+pub fn encode_low_evaluates_codeword_polynomial(input: &inputs::EncodeLowEvaluatesCodewordPolynomial) -> bool {
+    let work = &input.work;
+    let original_count = input.original_count;
+    let recovery_count = input.recovery_count;
+    let chunk_size = input.chunk_size;
+    let coefficients = &input.coefficients;
+    let i = input.i;
     let fits = low_chunk(original_count, recovery_count, chunk_size)
         && work.len() == low_encoder_work_count(recovery_count, chunk_size)
         && i < recovery_count;
@@ -660,8 +682,8 @@ pub fn encode_low_evaluates_codeword_polynomial(
         let tables = tables();
         let skew = skew(&tables);
         if !is_codeword_polynomial_low(
-            &coefficients,
-            &work,
+            coefficients,
+            work,
             original_count,
             chunk_size,
             &tables.exp,
@@ -671,7 +693,7 @@ pub fn encode_low_evaluates_codeword_polynomial(
         } else {
             let mut work = ElementWork {
                 elements: Elements {
-                    data: work,
+                    data: work.clone(),
                     exp: &tables.exp,
                     log: &tables.log,
                 },
@@ -679,7 +701,7 @@ pub fn encode_low_evaluates_codeword_polynomial(
             };
             encode_low(&mut work, original_count, recovery_count);
             let x = (chunk_size + i) as GfElement;
-            work.elements.data[i] == novel_basis_eval(&coefficients, x, &tables.exp, &tables.log)
+            work.elements.data[i] == novel_basis_eval(coefficients, x, &tables.exp, &tables.log)
         }
     }
 }
@@ -692,14 +714,13 @@ pub fn encode_low_evaluates_codeword_polynomial(
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-pub fn encode_low_is_linear(
-    a: Vec<GfElement>,
-    b: Vec<GfElement>,
-    original_count: usize,
-    recovery_count: usize,
-    chunk_size: usize,
-    i: usize,
-) -> bool {
+pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
+    let a = &input.a;
+    let b = &input.b;
+    let original_count = input.original_count;
+    let recovery_count = input.recovery_count;
+    let chunk_size = input.chunk_size;
+    let i = input.i;
     let fits = low_chunk(original_count, recovery_count, chunk_size)
         && a.len() == low_encoder_work_count(recovery_count, chunk_size)
         && b.len() == a.len()
@@ -709,10 +730,10 @@ pub fn encode_low_is_linear(
     } else {
         let tables = tables();
         let skew = skew(&tables);
-        let sum = xor_elements_low(&a, &b);
+        let sum = xor_elements_low(a, b);
         let mut work_a = ElementWork {
             elements: Elements {
-                data: a,
+                data: a.clone(),
                 exp: &tables.exp,
                 log: &tables.log,
             },
@@ -721,7 +742,7 @@ pub fn encode_low_is_linear(
         encode_low(&mut work_a, original_count, recovery_count);
         let mut work_b = ElementWork {
             elements: Elements {
-                data: b,
+                data: b.clone(),
                 exp: &tables.exp,
                 log: &tables.log,
             },
@@ -760,21 +781,15 @@ pub fn encode_low_is_linear(
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, it covers both paths of the erasure locator, and the claim fixes
 /// each restored value.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "The claim quantifies over each argument."
-)]
-pub fn decode_low_restores_erasures(
-    work: Vec<GfElement>,
-    original_count: usize,
-    recovery_count: usize,
-    chunk_size: usize,
-    size: usize,
-    received: Vec<bool>,
-    shards: Vec<GfElement>,
-    compute_recovery: bool,
-    i: usize,
-) -> bool {
+pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -> bool {
+    let work = &input.work;
+    let original_count = input.original_count;
+    let recovery_count = input.recovery_count;
+    let chunk_size = input.chunk_size;
+    let size = input.size;
+    let shards = &input.shards;
+    let compute_recovery = input.compute_recovery;
+    let i = input.i;
     let fits = low_chunk(original_count, recovery_count, chunk_size)
         && low_size(recovery_count, chunk_size, size)
         && work.len() == low_encoder_work_count(recovery_count, chunk_size)
@@ -782,7 +797,9 @@ pub fn decode_low_restores_erasures(
     if !fits {
         true
     } else {
-        let received = Flags { data: received };
+        let received = Flags {
+            data: input.received.clone(),
+        };
         let count = received_count_low(&received, original_count, recovery_count, chunk_size);
         if count < original_count || received.received(i) {
             true
@@ -791,10 +808,10 @@ pub fn decode_low_restores_erasures(
             let skew = skew(&tables);
 
             // The codeword.
-            let originals = copy_block(&work, 0, original_count);
+            let originals = copy_block(work, 0, original_count);
             let mut encoder = ElementWork {
                 elements: Elements {
-                    data: work,
+                    data: work.clone(),
                     exp: &tables.exp,
                     log: &tables.log,
                 },
@@ -804,7 +821,7 @@ pub fn decode_low_restores_erasures(
 
             // The decoder's work buffer and erasure locator.
             let shards = place_received_low(
-                shards,
+                shards.clone(),
                 &originals,
                 &encoder.elements.data,
                 &received,

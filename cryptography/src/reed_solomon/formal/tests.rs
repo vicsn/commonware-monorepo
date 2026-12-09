@@ -1,8 +1,9 @@
 //! Runs every claim on production's functions.
 
 use super::{
-    claims,
-    model::{elements::Elements, reference::novel_basis_eval},
+    claims::{self, inputs},
+    fuzz,
+    environment::model::{elements::Elements, reference::novel_basis_eval},
 };
 use crate::reed_solomon::engine::{
     self, Engine, GF_BITS, GF_MODULUS, GF_ORDER, GfElement, Naive, SHARD_CHUNK_BYTES, Scalar,
@@ -44,7 +45,7 @@ fn each_value(mut check: impl FnMut(GfElement)) {
 fn cantor_basis_is_a_basis() {
     each_value(|a| {
         each_value(|b| {
-            assert!(claims::cantor_basis_is_independent(a, b));
+            assert!(claims::cantor_basis_is_independent(&inputs::CantorBasisIsIndependent { a, b }));
         });
     });
 }
@@ -52,18 +53,18 @@ fn cantor_basis_is_a_basis() {
 #[test]
 fn cantor_basis_is_cantor() {
     for i in 0..=17 {
-        assert!(claims::cantor_basis_is_cantor(i));
+        assert!(claims::cantor_basis_is_cantor(&inputs::CantorBasisIsCantor { i }));
     }
-    assert!(claims::cantor_basis_is_cantor(usize::MAX));
+    assert!(claims::cantor_basis_is_cantor(&inputs::CantorBasisIsCantor { i: usize::MAX }));
 }
 
 #[test]
 fn tables_are_inverse_and_list_powers() {
     each_value(|a| {
-        assert!(claims::exp_is_power_of_x(a));
-        assert!(claims::log_inverts_exp(a));
-        assert!(claims::exp_inverts_log(a));
-        assert!(claims::nonzero_has_inverse(a));
+        assert!(claims::exp_is_power_of_x(&inputs::ExpIsPowerOfX { e: a }));
+        assert!(claims::log_inverts_exp(&inputs::LogInvertsExp { e: a }));
+        assert!(claims::exp_inverts_log(&inputs::ExpInvertsLog { a }));
+        assert!(claims::nonzero_has_inverse(&inputs::NonzeroHasInverse { a }));
     });
 }
 
@@ -71,9 +72,9 @@ fn tables_are_inverse_and_list_powers() {
 fn mul_is_field_multiplication() {
     each_value(|a| {
         each_value(|log_m| {
-            assert!(claims::mul_is_polynomial_mul(a, log_m));
-            assert!(claims::mul16_is_mul(a, log_m));
-            assert!(claims::add_mod_and_sub_mod_are_modular(a, log_m));
+            assert!(claims::mul_is_polynomial_mul(&inputs::MulIsPolynomialMul { a, log_m }));
+            assert!(claims::mul16_is_mul(&inputs::Mul16IsMul { a, log_m }));
+            assert!(claims::add_mod_and_sub_mod_are_modular(&inputs::AddModAndSubModAreModular { a, b: log_m }));
         });
     });
 }
@@ -84,8 +85,8 @@ fn mul_is_linear_and_composes() {
     each_value(|a| {
         each_value(|log_m| {
             for b in [0, a, GF_MODULUS, rng.random()] {
-                assert!(claims::mul_distributes_over_xor(a, b, log_m));
-                assert!(claims::mul_adds_logarithms(a, log_m, b));
+                assert!(claims::mul_distributes_over_xor(&inputs::MulDistributesOverXor { a, b, log_m }));
+                assert!(claims::mul_adds_logarithms(&inputs::MulAddsLogarithms { a, log_m, log_n: b }));
             }
         });
     });
@@ -100,8 +101,8 @@ fn chunk_operations_are_elementwise() {
         rng.fill_bytes(&mut x);
         rng.fill_bytes(&mut y);
         for i in [0, 1, 15, 31, 32, usize::MAX] {
-            assert!(claims::chunk_mul_is_elementwise(x, log_m, i));
-            assert!(claims::chunk_mul_add_is_elementwise(x, y, log_m, i));
+            assert!(claims::chunk_mul_is_elementwise(&inputs::ChunkMulIsElementwise { chunk: x, log_m, i }));
+            assert!(claims::chunk_mul_add_is_elementwise(&inputs::ChunkMulAddIsElementwise { x, y, log_m, i }));
         }
     }
 }
@@ -110,14 +111,14 @@ fn chunk_operations_are_elementwise() {
 #[test]
 fn scalar_engine_uses_the_proved_chunk_multiplication() {
     let mut rng = test_rng();
-    let tables = super::harness::tables();
+    let tables = super::environment::harness::tables();
     for log_m in [0, 1, 0x8000, GF_MODULUS, rng.random()] {
         let mut chunks = [[0; SHARD_CHUNK_BYTES]; 3];
         for chunk in &mut chunks {
             rng.fill_bytes(chunk);
         }
         let mut expected = chunks;
-        let lut = super::harness::mul16_entry(log_m, &tables);
+        let lut = super::environment::harness::mul16_entry(log_m, &tables);
         for chunk in &mut expected {
             crate::reed_solomon::engine::field::mul16_chunk(&lut, chunk);
         }
@@ -148,10 +149,10 @@ fn skew_table_holds_shifted_offsets() {
 #[test]
 fn subspace_polynomial_is_shift() {
     for m in [0, 1, 2, 7, 10, GF_BITS, usize::MAX] {
-        each_value(|x| assert!(claims::subspace_polynomial_is_shift(m, x)));
+        each_value(|x| assert!(claims::subspace_polynomial_is_shift(&inputs::SubspacePolynomialIsShift { m, x })));
     }
     for x in [0, 1, 0x8000, GF_MODULUS] {
-        assert!(claims::subspace_polynomial_is_shift(GF_BITS - 1, x));
+        assert!(claims::subspace_polynomial_is_shift(&inputs::SubspacePolynomialIsShift { m: GF_BITS - 1, x }));
     }
 }
 
@@ -159,7 +160,7 @@ fn subspace_polynomial_is_shift() {
 fn skew_holds_shifted_offsets() {
     for m in [0, 1, 7, GF_BITS - 2, GF_BITS - 1, GF_BITS, usize::MAX] {
         for j in [0, 1, 2, 256, 0x8000, GF_ORDER - 2, GF_ORDER, usize::MAX] {
-            assert!(claims::skew_holds_shifted_offsets(m, j));
+            assert!(claims::skew_holds_shifted_offsets(&inputs::SkewHoldsShiftedOffsets { m, j }));
         }
     }
 }
@@ -167,15 +168,15 @@ fn skew_holds_shifted_offsets() {
 /// The kernels behind production's statics are the ones the claims generate.
 #[test]
 fn walsh_kernels_are_generated() {
-    let tables = super::harness::tables();
+    let tables = super::environment::harness::tables();
     assert_eq!(
-        super::harness::log_walsh(GF_ORDER, &tables),
+        super::environment::harness::log_walsh(GF_ORDER, &tables),
         get_log_walsh()
     );
     for level in 0..GF_BITS {
         let n = 1 << level;
         assert_eq!(
-            super::harness::log_walsh(n, &tables),
+            super::environment::harness::log_walsh(n, &tables),
             get_short_log_walsh(n)
         );
     }
@@ -188,19 +189,10 @@ fn locator_is_computed_through_logarithms() {
         for truncated_size in [0, 1, n / 2, n.saturating_sub(1), n, n + 1] {
             let erased: Vec<bool> = (0..n).map(|_| rng.random()).collect();
             for i in [0, 1, n / 3, n.saturating_sub(1), n] {
-                assert!(claims::convolve_sums_logarithms(
-                    erased.clone(),
-                    truncated_size,
-                    i
-                ));
+                assert!(claims::convolve_sums_logarithms(&inputs::ConvolveSumsLogarithms { erased: erased.clone(), truncated_size, i }));
                 each_value(|a| {
                     if n <= 64 || a <= 1 {
-                        assert!(claims::locator_multiplies(
-                            erased.clone(),
-                            truncated_size,
-                            i,
-                            a
-                        ));
+                        assert!(claims::locator_multiplies(&inputs::LocatorMultiplies { erased: erased.clone(), truncated_size, i, a }));
                     }
                 });
             }
@@ -210,8 +202,8 @@ fn locator_is_computed_through_logarithms() {
     for n in [1, 16, 256] {
         for erased in [vec![false; n], vec![true; n]] {
             for i in 0..n.min(16) {
-                assert!(claims::convolve_sums_logarithms(erased.clone(), n, i));
-                assert!(claims::locator_multiplies(erased.clone(), n, i, 0x1234));
+                assert!(claims::convolve_sums_logarithms(&inputs::ConvolveSumsLogarithms { erased: erased.clone(), truncated_size: n, i }));
+                assert!(claims::locator_multiplies(&inputs::LocatorMultiplies { erased: erased.clone(), truncated_size: n, i, a: 0x1234 }));
             }
         }
     }
@@ -246,25 +238,11 @@ fn transforms_evaluate_and_interpolate() {
                 }
 
                 for t in [0, size / 2, size - 1] {
-                    assert!(claims::fft_evaluates_novel_basis(
-                        data.clone(),
-                        pos,
-                        size,
-                        truncated_size,
-                        skew_delta,
-                        t
-                    ));
+                    assert!(claims::fft_evaluates_novel_basis(&inputs::FftEvaluatesNovelBasis { data: data.clone(), pos, size, truncated_size, skew_delta, t }));
                 }
                 data[pos + truncated_size..pos + size].fill(0);
                 for t in [0, size / 2, size - 1] {
-                    assert!(claims::ifft_interpolates_novel_basis(
-                        data.clone(),
-                        pos,
-                        size,
-                        truncated_size,
-                        skew_delta,
-                        t
-                    ));
+                    assert!(claims::ifft_interpolates_novel_basis(&inputs::IfftInterpolatesNovelBasis { data: data.clone(), pos, size, truncated_size, skew_delta, t }));
                 }
             }
         }
@@ -281,204 +259,17 @@ fn transforms_evaluate_and_interpolate() {
         (2, 0, 2, GF_ORDER),
     ] {
         let data = vec![1; len];
-        assert!(claims::fft_evaluates_novel_basis(
-            data.clone(),
-            pos,
-            size,
-            size,
-            skew_delta,
-            0
-        ));
-        assert!(claims::ifft_interpolates_novel_basis(
-            data, pos, size, size, skew_delta, 0
-        ));
+        assert!(claims::fft_evaluates_novel_basis(&inputs::FftEvaluatesNovelBasis { data: data.clone(), pos, size, truncated_size: size, skew_delta, t: 0 }));
+        assert!(claims::ifft_interpolates_novel_basis(&inputs::IfftInterpolatesNovelBasis { data, pos, size, truncated_size: size, skew_delta, t: 0 }));
     }
 }
 
-/// Runs every claim on inputs the fuzzer chooses.
+/// Runs every claim on inputs the fuzzer chooses, as the fuzz targets do.
 #[test]
 fn claims_hold_minifuzz() {
     minifuzz::test(|u| {
-        let a: GfElement = u.arbitrary()?;
-        let b: GfElement = u.arbitrary()?;
-        let log_m: GfElement = u.arbitrary()?;
-        let x: [u8; SHARD_CHUNK_BYTES] = u.arbitrary()?;
-        let y: [u8; SHARD_CHUNK_BYTES] = u.arbitrary()?;
-        let i = u.int_in_range(0..=SHARD_CHUNK_BYTES)?;
-        // The subspace polynomial costs `2^m` multiplications.
-        let small_m = u.int_in_range(0..=8)?;
-        let m = u.int_in_range(0..=GF_BITS)?;
-        let j = u.int_in_range(0..=GF_ORDER >> (m + 1))? << (m + 1);
-        let coefficients = (0..u.int_in_range(0..=70)?)
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let k = u.int_in_range(0..=coefficients.len())?;
-        // The locator claims cost two transforms of `erased.len()` entries.
-        let erased = (0..1usize << u.int_in_range(0..=6)?)
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<bool>, _>>()?;
-        let truncated_size = u.int_in_range(0..=erased.len())?;
-        let position = u.int_in_range(0..=erased.len())?;
-        assert!(claims::cantor_basis_is_independent(a, b));
-        assert!(claims::cantor_basis_is_cantor(i));
-        assert!(claims::exp_is_power_of_x(a));
-        assert!(claims::log_inverts_exp(a));
-        assert!(claims::exp_inverts_log(a));
-        assert!(claims::mul_is_polynomial_mul(a, log_m));
-        assert!(claims::nonzero_has_inverse(a));
-        assert!(claims::mul_distributes_over_xor(a, b, log_m));
-        assert!(claims::mul_adds_logarithms(a, log_m, b));
-        assert!(claims::add_mod_and_sub_mod_are_modular(a, b));
-        assert!(claims::mul16_is_mul(a, log_m));
-        assert!(claims::chunk_mul_is_elementwise(x, log_m, i));
-        assert!(claims::chunk_mul_add_is_elementwise(x, y, log_m, i));
-        assert!(claims::subspace_polynomial_is_shift(small_m, a));
-        assert!(claims::skew_holds_shifted_offsets(m, j));
-        assert!(claims::convolve_sums_logarithms(
-            erased.clone(),
-            truncated_size,
-            position
-        ));
-        assert!(claims::locator_multiplies(
-            erased,
-            truncated_size,
-            position,
-            a
-        ));
-        assert!(claims::formal_derivative_is_coefficientwise(
-            coefficients,
-            k
-        ));
-        // The transform claims cost a transform of `size` shards.
-        let size = 1usize << u.int_in_range(0..=5)?;
-        let pos = u.int_in_range(0..=3)?;
-        let len = pos + size + u.int_in_range(0..=2)?;
-        let shards = (0..len)
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let transform_truncated = u.int_in_range(0..=size)?;
-        let skew_delta = u.int_in_range(0..=GF_ORDER / size - 1)? * size;
-        let t = u.int_in_range(0..=size)?;
-        let mut zero_suffix = shards.clone();
-        zero_suffix[pos + transform_truncated..pos + size].fill(0);
-        assert!(claims::fft_evaluates_novel_basis(
-            shards,
-            pos,
-            size,
-            transform_truncated,
-            skew_delta,
-            t
-        ));
-        assert!(claims::ifft_interpolates_novel_basis(
-            zero_suffix,
-            pos,
-            size,
-            transform_truncated,
-            skew_delta,
-            t
-        ));
-        // The high-rate claims cost a few transforms of up to 32 shards.
-        let high_originals = u.int_in_range(0..=12)?;
-        let high_recovery = u.int_in_range(0..=8)?;
-        let (high_chunk_size, high_points) =
-            high_rate_claims::layout(high_originals, high_recovery);
-        let high_work = (0..high_originals.next_multiple_of(high_chunk_size))
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let high_other = (0..high_work.len())
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let high_received = (0..high_points)
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<bool>, _>>()?;
-        let high_shards = (0..high_points)
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let high_coefficients = if high_originals > 0 && high_recovery > 0 {
-            high_rate_claims::coefficients_of(&high_work, high_originals, high_recovery)
-        } else {
-            Vec::new()
-        };
-        let high_position = u.int_in_range(0..=high_points)?;
-        assert!(claims::encode_high_evaluates_codeword_polynomial(
-            high_work.clone(),
-            high_originals,
-            high_recovery,
-            high_chunk_size,
-            high_points,
-            high_coefficients,
-            high_position,
-        ));
-        assert!(claims::encode_high_is_linear(
-            high_work.clone(),
-            high_other,
-            high_originals,
-            high_recovery,
-            high_chunk_size,
-            high_position,
-        ));
-        assert!(claims::decode_high_restores_erasures(
-            high_work,
-            high_originals,
-            high_recovery,
-            high_chunk_size,
-            high_points,
-            high_received,
-            high_shards,
-            u.arbitrary()?,
-            high_position,
-        ));
-        // The low-rate claims cost a few transforms of up to 64 shards. Domains above 32
-        // positions take the Walsh path of the erasure locator, smaller ones the direct path.
-        let low_originals = u.int_in_range(0..=12)?;
-        let low_recovery = u.int_in_range(0..=24)?;
-        let (low_chunk_size, low_points) = low_rate_claims::layout(low_originals, low_recovery);
-        let low_work = (0..low_recovery.next_multiple_of(low_chunk_size))
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let low_other = (0..low_work.len())
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let low_received = (0..low_points)
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<bool>, _>>()?;
-        let low_shards = (0..low_points)
-            .map(|_| u.arbitrary())
-            .collect::<Result<Vec<GfElement>, _>>()?;
-        let low_coefficients = if low_originals > 0 && low_recovery > 0 {
-            low_rate_claims::coefficients_of(&low_work, low_originals)
-        } else {
-            Vec::new()
-        };
-        let low_position = u.int_in_range(0..=low_points)?;
-        assert!(claims::encode_low_evaluates_codeword_polynomial(
-            low_work.clone(),
-            low_originals,
-            low_recovery,
-            low_chunk_size,
-            low_coefficients,
-            low_position,
-        ));
-        assert!(claims::encode_low_is_linear(
-            low_work.clone(),
-            low_other,
-            low_originals,
-            low_recovery,
-            low_chunk_size,
-            low_position,
-        ));
-        assert!(claims::decode_low_restores_erasures(
-            low_work,
-            low_originals,
-            low_recovery,
-            low_chunk_size,
-            low_points,
-            low_received,
-            low_shards,
-            u.arbitrary()?,
-            low_position,
-        ));
-        Ok(())
+        fuzz::fuzz_engine_claims(u)?;
+        fuzz::fuzz_rate_claims(u)
     });
 }
 
@@ -491,7 +282,7 @@ fn elements_at(
     let (chunk, i) = (k / (SHARD_CHUNK_BYTES / 2), k % (SHARD_CHUNK_BYTES / 2));
     chunks
         .chunks(shard_chunks)
-        .map(|shard| super::model::reference::element(&shard[chunk], i))
+        .map(|shard| super::environment::model::reference::element(&shard[chunk], i))
         .collect()
 }
 
@@ -610,21 +401,12 @@ fn formal_derivative_is_coefficientwise() {
             .step_by(step)
             .chain([count.saturating_sub(1), count])
         {
-            assert!(claims::formal_derivative_is_coefficientwise(
-                data.clone(),
-                k
-            ));
+            assert!(claims::formal_derivative_is_coefficientwise(&inputs::FormalDerivativeIsCoefficientwise { data: data.clone(), k }));
         }
     }
     // More shards than the field has points, and an index past the end.
-    assert!(claims::formal_derivative_is_coefficientwise(
-        vec![0; GF_ORDER + 1],
-        0
-    ));
-    assert!(claims::formal_derivative_is_coefficientwise(
-        vec![1, 2, 3],
-        usize::MAX
-    ));
+    assert!(claims::formal_derivative_is_coefficientwise(&inputs::FormalDerivativeIsCoefficientwise { data: vec![0; GF_ORDER + 1], k: 0 }));
+    assert!(claims::formal_derivative_is_coefficientwise(&inputs::FormalDerivativeIsCoefficientwise { data: vec![1, 2, 3], k: usize::MAX }));
     // Four coefficients: the leaf of one block.
     let mut elements = Elements {
         data: vec![1, 2, 4, 8],
@@ -680,7 +462,7 @@ fn convolve_is_eval_poly() {
 
 /// The rate schedules on one element per shard against the public encoders and decoders.
 mod rate_schedules {
-    use super::super::model::{
+    use super::super::environment::model::{
         elements::Elements,
         rate::{ElementWork, Flags, locator_high, locator_low},
     };
@@ -1067,72 +849,18 @@ mod rate_schedules {
 /// The claims about the high-rate schedules.
 mod high_rate_claims {
     use super::super::{
-        claims,
-        model::{
-            elements::Elements,
-            rate::ElementWork,
-            reference::{
-                high_chunk, high_encoder_work_count, high_size, is_codeword_polynomial_high,
-            },
+        claims::{self, inputs},
+        environment::model::reference::{
+            high_chunk, high_encoder_work_count, high_size, is_codeword_polynomial_high,
         },
+        fuzz::{high_coefficients as coefficients_of, high_layout as layout},
     };
     use crate::reed_solomon::{
-        engine::{
-            GfElement, Scalar,
-            tables::{get_exp_log, get_skew},
-            transform::ifft,
-        },
-        rate::{HighRate, Rate, schedule::encode_high},
+        engine::{GfElement, Scalar, tables::get_exp_log},
+        rate::{HighRate, Rate},
     };
     use commonware_utils::test_rng;
     use rand::{Rng, RngExt as _};
-
-    /// The chunk size and the number of decoding points of the high-rate codec.
-    pub fn layout(original_count: usize, recovery_count: usize) -> (usize, usize) {
-        let chunk_size = recovery_count.next_power_of_two();
-        (
-            chunk_size,
-            (chunk_size + original_count).next_power_of_two(),
-        )
-    }
-
-    /// The coefficients in the novel basis of the polynomial through the high-rate codeword of
-    /// the originals in `work` and through zero at the remaining points below the number of
-    /// decoding points, by production's IFFT.
-    pub fn coefficients_of(
-        work: &[GfElement],
-        original_count: usize,
-        recovery_count: usize,
-    ) -> Vec<GfElement> {
-        let tables = get_exp_log();
-        let (chunk_size, size) = layout(original_count, recovery_count);
-
-        // The values at all points: a whole chunk of recovery elements, the originals, zeros.
-        let mut encoder = ElementWork {
-            elements: Elements {
-                data: work.to_vec(),
-                exp: &tables.exp,
-                log: &tables.log,
-            },
-            skew: get_skew(),
-        };
-        encode_high(&mut encoder, original_count, chunk_size);
-        let mut values = encoder.elements.data[..chunk_size].to_vec();
-        values.extend_from_slice(&work[..original_count]);
-        values.resize(size, 0);
-
-        let mut shards = Elements {
-            data: values,
-            exp: &tables.exp,
-            log: &tables.log,
-        };
-        ifft(&mut shards, get_skew(), 0, size, size, 0);
-
-        // The polynomial has degree below `size - chunk_size`.
-        assert!(shards.data[size - chunk_size..].iter().all(|c| *c == 0));
-        shards.data.truncate(size - chunk_size);
-        shards.data
-    }
 
     /// A random work buffer of the high-rate encoder.
     fn random_work(rng: &mut impl Rng, original_count: usize, chunk_size: usize) -> Vec<GfElement> {
@@ -1212,23 +940,8 @@ mod high_rate_claims {
                 &tables.log,
             ));
             for i in 0..=recovery_count {
-                assert!(claims::encode_high_evaluates_codeword_polynomial(
-                    work.clone(),
-                    original_count,
-                    recovery_count,
-                    chunk_size,
-                    size,
-                    coefficients.clone(),
-                    i,
-                ));
-                assert!(claims::encode_high_is_linear(
-                    work.clone(),
-                    other.clone(),
-                    original_count,
-                    recovery_count,
-                    chunk_size,
-                    i,
-                ));
+                assert!(claims::encode_high_evaluates_codeword_polynomial(&inputs::EncodeHighEvaluatesCodewordPolynomial { work: work.clone(), original_count, recovery_count, chunk_size, size, coefficients: coefficients.clone(), i }));
+                assert!(claims::encode_high_is_linear(&inputs::EncodeHighIsLinear { a: work.clone(), b: other.clone(), original_count, recovery_count, chunk_size, i }));
             }
         }
     }
@@ -1268,17 +981,7 @@ mod high_rate_claims {
                 }
                 let shards: Vec<GfElement> = (0..size).map(|_| rng.random()).collect();
                 for i in 0..=size {
-                    assert!(claims::decode_high_restores_erasures(
-                        work.clone(),
-                        original_count,
-                        recovery_count,
-                        chunk_size,
-                        size,
-                        received.clone(),
-                        shards.clone(),
-                        round % 2 == 0,
-                        i,
-                    ));
+                    assert!(claims::decode_high_restores_erasures(&inputs::DecodeHighRestoresErasures { work: work.clone(), original_count, recovery_count, chunk_size, size, received: received.clone(), shards: shards.clone(), compute_recovery: round % 2 == 0, i }));
                 }
             }
         }
@@ -1288,47 +991,18 @@ mod high_rate_claims {
 /// The claims about the low-rate schedules.
 mod low_rate_claims {
     use super::super::{
-        claims,
-        model::{
-            elements::Elements,
-            reference::{is_codeword_polynomial_low, low_chunk, low_encoder_work_count, low_size},
+        claims::{self, inputs},
+        environment::model::reference::{
+            is_codeword_polynomial_low, low_chunk, low_encoder_work_count, low_size,
         },
+        fuzz::{low_coefficients as coefficients_of, low_layout as layout},
     };
     use crate::reed_solomon::{
-        engine::{
-            GfElement, Scalar,
-            tables::{get_exp_log, get_skew},
-            transform::ifft,
-        },
+        engine::{GfElement, Scalar, tables::get_exp_log},
         rate::{LowRate, Rate, schedule::DIRECT_EVALUATION_LIMIT},
     };
     use commonware_utils::test_rng;
     use rand::{Rng, RngExt as _};
-
-    /// The chunk size and the number of decoding points of the low-rate codec.
-    pub fn layout(original_count: usize, recovery_count: usize) -> (usize, usize) {
-        let chunk_size = original_count.next_power_of_two();
-        (
-            chunk_size,
-            (chunk_size + recovery_count).next_power_of_two(),
-        )
-    }
-
-    /// The coefficients in the novel basis of the polynomial through the originals in `work`
-    /// and through zero at the remaining points below the chunk size, by production's IFFT.
-    pub fn coefficients_of(work: &[GfElement], original_count: usize) -> Vec<GfElement> {
-        let tables = get_exp_log();
-        let chunk_size = original_count.next_power_of_two();
-        let mut values = work[..original_count].to_vec();
-        values.resize(chunk_size, 0);
-        let mut shards = Elements {
-            data: values,
-            exp: &tables.exp,
-            log: &tables.log,
-        };
-        ifft(&mut shards, get_skew(), 0, chunk_size, chunk_size, 0);
-        shards.data
-    }
 
     /// A random work buffer of the low-rate encoder.
     fn random_work(rng: &mut impl Rng, recovery_count: usize, chunk_size: usize) -> Vec<GfElement> {
@@ -1407,22 +1081,8 @@ mod low_rate_claims {
                 &tables.log,
             ));
             for i in 0..=recovery_count {
-                assert!(claims::encode_low_evaluates_codeword_polynomial(
-                    work.clone(),
-                    original_count,
-                    recovery_count,
-                    chunk_size,
-                    coefficients.clone(),
-                    i,
-                ));
-                assert!(claims::encode_low_is_linear(
-                    work.clone(),
-                    other.clone(),
-                    original_count,
-                    recovery_count,
-                    chunk_size,
-                    i,
-                ));
+                assert!(claims::encode_low_evaluates_codeword_polynomial(&inputs::EncodeLowEvaluatesCodewordPolynomial { work: work.clone(), original_count, recovery_count, chunk_size, coefficients: coefficients.clone(), i }));
+                assert!(claims::encode_low_is_linear(&inputs::EncodeLowIsLinear { a: work.clone(), b: other.clone(), original_count, recovery_count, chunk_size, i }));
             }
         }
     }
@@ -1475,17 +1135,7 @@ mod low_rate_claims {
                 }
                 let shards: Vec<GfElement> = (0..size).map(|_| rng.random()).collect();
                 for i in 0..=size {
-                    assert!(claims::decode_low_restores_erasures(
-                        work.clone(),
-                        original_count,
-                        recovery_count,
-                        chunk_size,
-                        size,
-                        received.clone(),
-                        shards.clone(),
-                        round % 2 == 0,
-                        i,
-                    ));
+                    assert!(claims::decode_low_restores_erasures(&inputs::DecodeLowRestoresErasures { work: work.clone(), original_count, recovery_count, chunk_size, size, received: received.clone(), shards: shards.clone(), compute_recovery: round % 2 == 0, i }));
                 }
             }
         }

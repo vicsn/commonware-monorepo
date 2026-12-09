@@ -44,8 +44,8 @@ theorem or_bytes (lo hi : Nat) (hlo : lo < 256) : lo ||| hi <<< 8 = lo + 256 * h
   omega
 
 @[step] theorem element.spec (chunk : Chunk) (i : Std.Usize) (hi : i.val < 32) :
-    formal.model.reference.element chunk i ⦃ r => r.val = elem chunk i.val ⦄ := by
-  unfold formal.model.reference.element
+    formal.environment.model.reference.element chunk i ⦃ r => r.val = elem chunk i.val ⦄ := by
+  unfold formal.environment.model.reference.element
   simp only [engine.field.SHARD_CHUNK_BYTES]
   step*
   have h2 : i2.val = byte chunk i.val := by rw [i2_post, U8.cast_U16_val_eq, i1_post, byte_eq]
@@ -208,17 +208,21 @@ decreasing_by all_goals scalar_decr_tac
   exact mul16_add_chunk_loop.spec lut x y 0#usize x n hl (by simp) (by simp)
     (fun _ _ _ => ⟨rfl, rfl⟩)
 
-theorem chunk_mul_is_elementwise_true (chunk : Chunk) (log_m : Std.U16) (i : Std.Usize) :
-    formal.claims.chunk_mul_is_elementwise chunk log_m i = RustM.ok true := by
+theorem chunk_mul_is_elementwise_true (input : formal.claims.inputs.ChunkMulIsElementwise) :
+    formal.claims.chunk_mul_is_elementwise input = RustM.ok true := by
+  obtain ⟨chunk, log_m, i⟩ := input
   apply ok_true
   unfold formal.claims.chunk_mul_is_elementwise
+  simp only []
   simp only [engine.field.SHARD_CHUNK_BYTES]
   step*
 
-theorem chunk_mul_add_is_elementwise_true (x y : Chunk) (log_m : Std.U16) (i : Std.Usize) :
-    formal.claims.chunk_mul_add_is_elementwise x y log_m i = RustM.ok true := by
+theorem chunk_mul_add_is_elementwise_true (input : formal.claims.inputs.ChunkMulAddIsElementwise) :
+    formal.claims.chunk_mul_add_is_elementwise input = RustM.ok true := by
+  obtain ⟨x, y, log_m, i⟩ := input
   apply ok_true
   unfold formal.claims.chunk_mul_add_is_elementwise
+  simp only []
   simp only [engine.field.SHARD_CHUNK_BYTES]
   step*
 

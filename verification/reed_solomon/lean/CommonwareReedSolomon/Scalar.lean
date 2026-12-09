@@ -149,10 +149,10 @@ theorem fill_mul16_entry_loop.spec (lut : Lut) (log_m : Std.U16) (exp log : Tabl
 termination_by 16 - i.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem mul16_entry.spec (log_m : Std.U16) (t : formal.harness.Tables)
+@[step] theorem mul16_entry.spec (log_m : Std.U16) (t : formal.environment.harness.Tables)
     (h : TableSpec t.exp t.log) :
-    formal.harness.mul16_entry log_m t ⦃ r => LutSpec r log_m.val ⦄ := by
-  unfold formal.harness.mul16_entry engine.field.fill_mul16_entry
+    formal.environment.harness.mul16_entry log_m t ⦃ r => LutSpec r log_m.val ⦄ := by
+  unfold formal.environment.harness.mul16_entry engine.field.fill_mul16_entry
   exact fill_mul16_entry_loop.spec _ log_m t.exp t.log 0#usize h (by simp) (by simp)
 
 @[step] theorem mul16.spec (lut : Lut) (lo hi : Std.U8) (n : Nat) (h : LutSpec lut n) :
@@ -200,10 +200,12 @@ decreasing_by all_goals scalar_decr_tac
   rw [h1, h2, h3]
   omega
 
-theorem mul16_is_mul_true (a log_m : Std.U16) :
-    formal.claims.mul16_is_mul a log_m = RustM.ok true := by
+theorem mul16_is_mul_true (input : formal.claims.inputs.Mul16IsMul) :
+    formal.claims.mul16_is_mul input = RustM.ok true := by
+  obtain ⟨a, log_m⟩ := input
   apply ok_true
   unfold formal.claims.mul16_is_mul
+  simp only []
   step*
 
 end

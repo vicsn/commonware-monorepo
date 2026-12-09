@@ -13,8 +13,8 @@ open commonware_verification_reed_solomon.tables
 @[expose] public section
 
 @[step] theorem tables.spec :
-    formal.harness.tables ⦃ t => TableSpec t.exp t.log ⦄ := by
-  unfold formal.harness.tables
+    formal.environment.harness.tables ⦃ t => TableSpec t.exp t.log ⦄ := by
+  unfold formal.environment.harness.tables
   step as ⟨e, l, h⟩
   exact h
 
@@ -88,10 +88,12 @@ theorem u16_lt (x : Std.U16) : x.val < 65536 := by scalar_tac
       rw [h.log_pw _ hx0 hxlt]
     rw [fmul, ← h1, ofPoly_toPoly _ (u16_lt r)]
 
-theorem cantor_basis_is_independent_true (a b : Std.U16) :
-    formal.claims.cantor_basis_is_independent a b = RustM.ok true := by
+theorem cantor_basis_is_independent_true (input : formal.claims.inputs.CantorBasisIsIndependent) :
+    formal.claims.cantor_basis_is_independent input = RustM.ok true := by
+  obtain ⟨a, b⟩ := input
   apply ok_true
   unfold formal.claims.cantor_basis_is_independent
+  simp only []
   step*
   have hne : ¬ a = b := by assumption
   simp only [bne_iff_ne, ne_eq]
@@ -111,10 +113,12 @@ theorem cantor_square : ∀ i < 16, i ≠ 0 →
     ofPoly (pmul (toPoly (2 ^ i)) (toPoly (2 ^ i))) ^^^ 2 ^ i = 2 ^ (i - 1) := by
   decide +kernel
 
-theorem cantor_basis_is_cantor_true (i : Std.Usize) :
-    formal.claims.cantor_basis_is_cantor i = RustM.ok true := by
+theorem cantor_basis_is_cantor_true (input : formal.claims.inputs.CantorBasisIsCantor) :
+    formal.claims.cantor_basis_is_cantor input = RustM.ok true := by
+  obtain ⟨idx⟩ := input
   apply ok_true
   unfold formal.claims.cantor_basis_is_cantor
+  simp only []
   simp only [engine.field.GF_BITS]
   have shl : ∀ n < 16, 1 <<< n % U16.size = 2 ^ n := by
     intro n hn
@@ -125,27 +129,29 @@ theorem cantor_basis_is_cantor_true (i : Std.Usize) :
   step*
   · simp only [decide_eq_true_eq]
     apply UScalar.eq_of_val_eq
-    rw [i1_post, toPoly_one]
+    rw [i_post, toPoly_one]
     rfl
-  · have hi : i.val < 16 := by scalar_tac
-    have hi0 : i.val ≠ 0 := by scalar_tac
-    have hb : b.val = 2 ^ i.val := by rw [b_post, shl _ hi]
-    have hblt : (2 : Nat) ^ i.val < 65536 :=
+  · have hi : idx.val < 16 := by scalar_tac
+    have hi0 : idx.val ≠ 0 := by scalar_tac
+    have hb : b.val = 2 ^ idx.val := by rw [b_post, shl _ hi]
+    have hblt : (2 : Nat) ^ idx.val < 65536 :=
       Nat.lt_of_lt_of_le (Nat.pow_lt_pow_right (by decide) hi) (by decide)
-    have h2 : i2.val = get tables.log (2 ^ i.val) := by
-      rw [i2_post, get_eq, i1_post, U16.cast_Usize_val_eq, hb]
+    have h2 : i1.val = get tables.log (2 ^ idx.val) := by
+      rw [i1_post, get_eq, i_post, U16.cast_Usize_val_eq, hb]
     simp only [decide_eq_true_eq]
     apply UScalar.eq_of_val_eq
-    rw [i3_post, UScalar.val_xor, square_post, h2, hb,
-      fmul_self _ _ tables_post _ (by positivity) hblt, i5_post, shl _ (by omega), i4_post]
-    exact cantor_square i.val hi hi0
+    rw [i2_post, UScalar.val_xor, square_post, h2, hb,
+      fmul_self _ _ tables_post _ (by positivity) hblt, i4_post, shl _ (by omega), i3_post]
+    exact cantor_square idx.val hi hi0
 
-theorem x_val : formal.model.reference.X.val = 2 := by simp [formal.model.reference.X]
+theorem x_val : formal.environment.model.reference.X.val = 2 := by simp [formal.environment.model.reference.X]
 
-theorem exp_is_power_of_x_true (e : Std.U16) :
-    formal.claims.exp_is_power_of_x e = RustM.ok true := by
+theorem exp_is_power_of_x_true (input : formal.claims.inputs.ExpIsPowerOfX) :
+    formal.claims.exp_is_power_of_x input = RustM.ok true := by
+  obtain ⟨e⟩ := input
   apply ok_true
   unfold formal.claims.exp_is_power_of_x
+  simp only []
   step*
   · simp only [decide_eq_true_eq]
     apply UScalar.eq_of_val_eq
@@ -162,10 +168,12 @@ theorem exp_is_power_of_x_true (e : Std.U16) :
     rw [hk, pw_succ]
     rfl
 
-theorem log_inverts_exp_true (e : Std.U16) :
-    formal.claims.log_inverts_exp e = RustM.ok true := by
+theorem log_inverts_exp_true (input : formal.claims.inputs.LogInvertsExp) :
+    formal.claims.log_inverts_exp input = RustM.ok true := by
+  obtain ⟨e⟩ := input
   apply ok_true
   unfold formal.claims.log_inverts_exp
+  simp only []
   simp only [engine.field.GF_MODULUS]
   step*
   · simp only [decide_eq_true_eq]
@@ -193,10 +201,12 @@ theorem log_inverts_exp_true (e : Std.U16) :
     apply pw_inj _ _ (tables_post.log_lt _ hv0 (u16_lt _)) he
     rw [tables_post.log_pw _ hv0 (u16_lt _), hv]
 
-theorem exp_inverts_log_true (a : Std.U16) :
-    formal.claims.exp_inverts_log a = RustM.ok true := by
+theorem exp_inverts_log_true (input : formal.claims.inputs.ExpInvertsLog) :
+    formal.claims.exp_inverts_log input = RustM.ok true := by
+  obtain ⟨a⟩ := input
   apply ok_true
   unfold formal.claims.exp_inverts_log
+  simp only []
   simp only [engine.field.GF_MODULUS]
   step*
   · have ha : a = 0#u16 := by assumption
@@ -221,10 +231,12 @@ theorem exp_inverts_log_true (a : Std.U16) :
     have := tables_post.log_lt _ ha0 (u16_lt a)
     scalar_tac
 
-theorem mul_is_polynomial_mul_true (a log_m : Std.U16) :
-    formal.claims.mul_is_polynomial_mul a log_m = RustM.ok true := by
+theorem mul_is_polynomial_mul_true (input : formal.claims.inputs.MulIsPolynomialMul) :
+    formal.claims.mul_is_polynomial_mul input = RustM.ok true := by
+  obtain ⟨a, log_m⟩ := input
   apply ok_true
   unfold formal.claims.mul_is_polynomial_mul
+  simp only []
   step*
   simp only [decide_eq_true_eq]
   apply UScalar.eq_of_val_eq
@@ -232,10 +244,12 @@ theorem mul_is_polynomial_mul_true (a log_m : Std.U16) :
   rw [i1_post, product_post, toPoly_fmul, i4_post, i2_post, i3_post, m_post, get_eq, hi,
     tables_post.exp_pw _ (u16_lt _), pmul_pw _ _ (toPoly_lt _)]
 
-theorem nonzero_has_inverse_true (a : Std.U16) :
-    formal.claims.nonzero_has_inverse a = RustM.ok true := by
+theorem nonzero_has_inverse_true (input : formal.claims.inputs.NonzeroHasInverse) :
+    formal.claims.nonzero_has_inverse input = RustM.ok true := by
+  obtain ⟨a⟩ := input
   apply ok_true
   unfold formal.claims.nonzero_has_inverse
+  simp only []
   simp only [engine.field.GF_MODULUS]
   step*
   have ha : ¬ a = 0#u16 := by assumption
@@ -253,19 +267,23 @@ theorem nonzero_has_inverse_true (a : Std.U16) :
   rw [this]
   exact pw_modulus
 
-theorem mul_distributes_over_xor_true (a b log_m : Std.U16) :
-    formal.claims.mul_distributes_over_xor a b log_m = RustM.ok true := by
+theorem mul_distributes_over_xor_true (input : formal.claims.inputs.MulDistributesOverXor) :
+    formal.claims.mul_distributes_over_xor input = RustM.ok true := by
+  obtain ⟨a, b, log_m⟩ := input
   apply ok_true
   unfold formal.claims.mul_distributes_over_xor
+  simp only []
   step*
   simp only [decide_eq_true_eq]
   apply UScalar.eq_of_val_eq
   rw [sum_post, i_post, UScalar.val_xor, fmul_xor, i3_post, UScalar.val_xor, i1_post, i2_post]
 
-theorem mul_adds_logarithms_true (a log_m log_n : Std.U16) :
-    formal.claims.mul_adds_logarithms a log_m log_n = RustM.ok true := by
+theorem mul_adds_logarithms_true (input : formal.claims.inputs.MulAddsLogarithms) :
+    formal.claims.mul_adds_logarithms input = RustM.ok true := by
+  obtain ⟨a, log_m, log_n⟩ := input
   apply ok_true
   unfold formal.claims.mul_adds_logarithms
+  simp only []
   step*
   simp only [decide_eq_true_eq]
   apply UScalar.eq_of_val_eq
@@ -305,10 +323,12 @@ theorem mul_adds_logarithms_true (a log_m log_n : Std.U16) :
     have : (4294967296 - (y.val - x.val)) / 65536 = 65535 := by omega
     rw [this]; omega
 
-theorem add_mod_and_sub_mod_are_modular_true (a b : Std.U16) :
-    formal.claims.add_mod_and_sub_mod_are_modular a b = RustM.ok true := by
+theorem add_mod_and_sub_mod_are_modular_true (input : formal.claims.inputs.AddModAndSubModAreModular) :
+    formal.claims.add_mod_and_sub_mod_are_modular input = RustM.ok true := by
+  obtain ⟨a, b⟩ := input
   apply ok_true
   unfold formal.claims.add_mod_and_sub_mod_are_modular
+  simp only []
   simp only [engine.field.GF_MODULUS]
   step*
 

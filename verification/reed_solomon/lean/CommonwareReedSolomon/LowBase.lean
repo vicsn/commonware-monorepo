@@ -5,7 +5,7 @@ public import Mathlib.Data.Nat.Log
 
 /-! # The work buffer of the low-rate schedules
 
-What the operations of `formal/model/rate.rs` do to shards of one element each, the chunk size
+What the operations of `formal/environment/model/rate.rs` do to shards of one element each, the chunk size
 `next_power_of_two` and the received flags. `EncodeLow.lean`, `LocatorLow.lean` and
 `DecodeLow.lean` build on these. Checked; nothing here is trusted. -/
 
@@ -17,7 +17,7 @@ open commonware_verification_reed_solomon.algebra commonware_verification_reed_s
 open commonware_verification_reed_solomon.skew commonware_verification_reed_solomon.gf
 open commonware_verification_reed_solomon.novel commonware_verification_reed_solomon.transform
 open commonware_verification_reed_solomon.novel_derivative
-open formal.model.rate.ElementWork.Insts formal.model.rate.Flags.Insts
+open formal.environment.model.rate.ElementWork.Insts formal.environment.model.rate.Flags.Insts
 @[expose] public section
 noncomputable section
 
@@ -97,10 +97,10 @@ abbrev RInst :=
   Commonware_verification_reed_solomonRateScheduleReceived
 
 /-- Whether position `i` holds a received shard. -/
-def flag (f : formal.model.rate.Flags) (i : Nat) : Bool :=
+def flag (f : formal.environment.model.rate.Flags) (i : Nat) : Bool :=
   decide (i < f.data.val.length) && f.data.val[i]!
 
-@[step] theorem received.spec (f : formal.model.rate.Flags) (i : Std.Usize) :
+@[step] theorem received.spec (f : formal.environment.model.rate.Flags) (i : Std.Usize) :
     RInst.received f i ⦃ b => b = flag f i.val ⦄ := by
   show Commonware_verification_reed_solomonRateScheduleReceived.received
     f i ⦃ _ ⦄
@@ -118,18 +118,18 @@ def flag (f : formal.model.rate.Flags) (i : Nat) : Bool :=
 
 /-- The known positions of the low-rate decoding domain `0..stop`: those that hold a received
 shard and the padding `oc..c` of the originals, which holds zeros. -/
-def known (f : formal.model.rate.Flags) (oc c stop : Nat) : Finset Nat :=
+def known (f : formal.environment.model.rate.Flags) (oc c stop : Nat) : Finset Nat :=
   (Finset.range stop).filter (fun i => flag f i = true ∨ (oc ≤ i ∧ i < c))
 
 /-- The erased positions among the `n` of the decoding transform: all that are not known. -/
-def erasedLow (f : formal.model.rate.Flags) (oc c stop n : Nat) : Finset Nat :=
+def erasedLow (f : formal.environment.model.rate.Flags) (oc c stop n : Nat) : Finset Nat :=
   Finset.range n \ known f oc c stop
 
-theorem mem_known (f : formal.model.rate.Flags) (oc c stop i : Nat) :
+theorem mem_known (f : formal.environment.model.rate.Flags) (oc c stop i : Nat) :
     i ∈ known f oc c stop ↔ i < stop ∧ (flag f i = true ∨ (oc ≤ i ∧ i < c)) := by
   simp [known]
 
-theorem mem_erasedLow (f : formal.model.rate.Flags) (oc c stop n i : Nat) :
+theorem mem_erasedLow (f : formal.environment.model.rate.Flags) (oc c stop n i : Nat) :
     i ∈ erasedLow f oc c stop n ↔
       i < n ∧ ¬ (i < stop ∧ (flag f i = true ∨ (oc ≤ i ∧ i < c))) := by
   simp [erasedLow, known]
@@ -137,7 +137,7 @@ theorem mem_erasedLow (f : formal.model.rate.Flags) (oc c stop n i : Nat) :
 /-! ## The work buffer -/
 
 /-- The work buffer of one element per shard. -/
-abbrev Work := formal.model.rate.ElementWork
+abbrev Work := formal.environment.model.rate.ElementWork
 
 /-- The `Work` instance of the element model. -/
 abbrev WInst :=
@@ -174,11 +174,11 @@ theorem SameW.good {e r : Work} (h : SameW e r) (hg : Good e) : Good r := by
 
 theorem zero_range_loop.spec (data : Slice Std.U16) (stop i : Std.Usize)
     (hs : stop.val ≤ data.val.length) :
-    formal.model.rate.zero_range_loop data stop i ⦃ r =>
+    formal.environment.model.rate.zero_range_loop data stop i ⦃ r =>
       r.val.length = data.val.length ∧
       (∀ k, i.val ≤ k → k < stop.val → gs r k = 0) ∧
       ∀ k, (k < i.val ∨ stop.val ≤ k) → gs r k = gs data k ⦄ := by
-  unfold formal.model.rate.zero_range_loop
+  unfold formal.environment.model.rate.zero_range_loop
   split
   · have hlt : i.val < stop.val := by scalar_tac
     step as ⟨s, hs1⟩
@@ -253,11 +253,11 @@ theorem mul.spec (e : Work) (i : Std.Usize) (l : Std.U16) (hg : Good e)
 theorem copy_range_loop.spec (data : Slice Std.U16) (src dest count i : Std.Usize)
     (hi : i.val ≤ count.val) (hsd : src.val + count.val ≤ dest.val)
     (hd : dest.val + count.val ≤ data.val.length) :
-    formal.model.rate.copy_range_loop data src dest count i ⦃ r =>
+    formal.environment.model.rate.copy_range_loop data src dest count i ⦃ r =>
       r.val.length = data.val.length ∧
       (∀ j, i.val ≤ j → j < count.val → gs r (dest.val + j) = gs data (src.val + j)) ∧
       ∀ k, (k < dest.val + i.val ∨ dest.val + count.val ≤ k) → gs r k = gs data k ⦄ := by
-  unfold formal.model.rate.copy_range_loop
+  unfold formal.environment.model.rate.copy_range_loop
   split
   · have hlt : i.val < count.val := by scalar_tac
     step as ⟨i1, hi1⟩

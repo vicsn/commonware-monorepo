@@ -25,11 +25,11 @@ theorem pow_two_exists (n : Nat) (h : n.isPowerOfTwo) : ∃ k, n = 2 ^ k := by
   exact ⟨n.log2, h'.symm⟩
 
 theorem transform_fits.spec (len pos size trunc delta : Std.Usize) :
-    formal.model.reference.transform_fits len pos size trunc delta ⦃ b => b = true →
+    formal.environment.model.reference.transform_fits len pos size trunc delta ⦃ b => b = true →
       (∃ k, k ≤ 16 ∧ size.val = 2 ^ k) ∧ trunc.val ≤ size.val ∧
       pos.val + size.val ≤ len.val ∧ size.val ∣ delta.val ∧
       delta.val + size.val ≤ 65536 ⦄ := by
-  unfold formal.model.reference.transform_fits
+  unfold formal.environment.model.reference.transform_fits
   simp only [engine.field.GF_ORDER]
   step as ⟨b, b_post⟩
   split
@@ -91,9 +91,9 @@ theorem w_gmul (r a b : Std.U16) (h : r.val = gmul a.val b.val) : w r.val = w a.
 theorem novel_basis_term_loop.spec (j : Std.Usize) (x : Std.U16) (exp log : Table)
     (term : Std.U16) (i : Std.Usize) (c : GF) (ht : TableSpec exp log) (hi : i.val ≤ 16)
     (hinv : w term.val = c * pprod j.val x.val i.val) :
-    formal.model.reference.novel_basis_term_loop j x exp log term i ⦃ r =>
+    formal.environment.model.reference.novel_basis_term_loop j x exp log term i ⦃ r =>
       w r.val = c * xb j.val x.val ⦄ := by
-  unfold formal.model.reference.novel_basis_term_loop
+  unfold formal.environment.model.reference.novel_basis_term_loop
   simp only [engine.field.GF_BITS]
   have hnb := numBits_ge
   split
@@ -126,9 +126,9 @@ decreasing_by all_goals scalar_decr_tac
 theorem novel_basis_eval_loop.spec (c : Slice Std.U16) (x : Std.U16) (exp log : Table)
     (sum : Std.U16) (j : Std.Usize) (ht : TableSpec exp log) (hj : j.val ≤ c.val.length)
     (hinv : w sum.val = novEval (gs c) j.val x.val) :
-    formal.model.reference.novel_basis_eval_loop c x exp log sum j ⦃ r =>
+    formal.environment.model.reference.novel_basis_eval_loop c x exp log sum j ⦃ r =>
       w r.val = novEval (gs c) c.val.length x.val ⦄ := by
-  unfold formal.model.reference.novel_basis_eval_loop
+  unfold formal.environment.model.reference.novel_basis_eval_loop
   dsimp only
   split
   · have hlt : j.val < c.val.length := by scalar_tac
@@ -153,9 +153,9 @@ theorem copy_block_loop.spec (data : Slice Std.U16) (pos size : Std.Usize)
     (block : alloc.vec.Vec Std.U16) (i : Std.Usize) (hi : i.val ≤ size.val)
     (hlen : pos.val + size.val ≤ data.val.length) (hb : block.val.length = i.val)
     (hinv : ∀ j < i.val, gv block j = gs data (pos.val + j)) :
-    formal.harness.copy_block_loop data pos size block i ⦃ r =>
+    formal.environment.harness.copy_block_loop data pos size block i ⦃ r =>
       r.val.length = size.val ∧ ∀ j < size.val, gv r j = gs data (pos.val + j) ⦄ := by
-  unfold formal.harness.copy_block_loop
+  unfold formal.environment.harness.copy_block_loop
   split
   · have hlt : i.val < size.val := by scalar_tac
     step as ⟨i1, hi1⟩
@@ -183,9 +183,9 @@ decreasing_by scalar_decr_tac
 
 theorem is_zero_loop.spec (data : Slice Std.U16) (stop : Std.Usize) (zero : Bool)
     (i : Std.Usize) (hend : stop.val ≤ data.val.length) :
-    formal.model.reference.is_zero_loop data stop zero i ⦃ r =>
+    formal.environment.model.reference.is_zero_loop data stop zero i ⦃ r =>
       r = true → zero = true ∧ ∀ k, i.val ≤ k → k < stop.val → gs data k = 0 ⦄ := by
-  unfold formal.model.reference.is_zero_loop
+  unfold formal.environment.model.reference.is_zero_loop
   split
   · have hlt : i.val < stop.val := by scalar_tac
     step as ⟨i1, hi1⟩
@@ -226,12 +226,12 @@ theorem cast_point (i1 : Std.Usize) (p : Std.U16) (n : Nat) (hn : n < 65536)
   rw [hp, UScalar.cast_val_eq, hi]
   exact Nat.mod_eq_of_lt hn
 
-theorem fft_evaluates_novel_basis_true (data : alloc.vec.Vec Std.U16)
-    (pos size trunc delta t : Std.Usize) :
-    formal.claims.fft_evaluates_novel_basis data pos size trunc delta t = RustM.ok true := by
+theorem fft_evaluates_novel_basis_true (input : formal.claims.inputs.FftEvaluatesNovelBasis) :
+    formal.claims.fft_evaluates_novel_basis input = RustM.ok true := by
+  obtain ⟨data, pos, size, trunc, delta, t⟩ := input
   apply ok_true
   unfold formal.claims.fft_evaluates_novel_basis
-  dsimp only
+  simp only [clone.bind_vec_clone_u16]
   step with transform_fits.spec as ⟨b, hb⟩
   split
   · obtain ⟨⟨k, hk, hsize⟩, htr, hlen, hdel, hbound⟩ := hb (by assumption)
@@ -270,13 +270,12 @@ theorem fft_evaluates_novel_basis_true (data : alloc.vec.Vec Std.U16)
         rfl)
   · step*
 
-theorem ifft_interpolates_novel_basis_true (data : alloc.vec.Vec Std.U16)
-    (pos size trunc delta t : Std.Usize) :
-    formal.claims.ifft_interpolates_novel_basis data pos size trunc delta t =
-      RustM.ok true := by
+theorem ifft_interpolates_novel_basis_true (input : formal.claims.inputs.IfftInterpolatesNovelBasis) :
+    formal.claims.ifft_interpolates_novel_basis input = RustM.ok true := by
+  obtain ⟨data, pos, size, trunc, delta, t⟩ := input
   apply ok_true
   unfold formal.claims.ifft_interpolates_novel_basis
-  dsimp only
+  simp only [clone.bind_vec_clone_u16]
   step with transform_fits.spec as ⟨b, hb⟩
   split
   · obtain ⟨⟨k, hk, hsize⟩, htr, hlen, hdel, hbound⟩ := hb (by assumption)

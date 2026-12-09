@@ -1,7 +1,7 @@
 //! Builds production's tables for the claims.
 
 use super::{
-    super::{
+    super::super::{
         engine::{
             field::{
                 Exp, GF_MODULUS, GF_ORDER, GfElement, Log, Mul16Entry, Skew, fill_exp_log,

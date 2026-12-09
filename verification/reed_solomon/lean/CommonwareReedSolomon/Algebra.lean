@@ -168,8 +168,8 @@ theorem mul.gspec (x log_m : Std.U16) (exp log : Table) (h : TableSpec exp log) 
 
 /-- The reference `product` is `gmul`. -/
 @[step] theorem product.spec (a b : Std.U16) (exp log : Table) (h : TableSpec exp log) :
-    formal.model.reference.product a b exp log ⦃ r => r.val = gmul a.val b.val ⦄ := by
-  unfold formal.model.reference.product
+    formal.environment.model.reference.product a b exp log ⦃ r => r.val = gmul a.val b.val ⦄ := by
+  unfold formal.environment.model.reference.product
   step*
   · have hb : b = 0#u16 := by assumption
     subst hb

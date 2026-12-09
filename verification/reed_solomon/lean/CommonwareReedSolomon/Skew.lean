@@ -505,16 +505,18 @@ theorem aget_repeat (n : Std.Usize) (k : Nat) : aget (Array.repeat n 0#u16) k = 
   · simp [Array.repeat, hk]
   · simp [Array.repeat, hk]
 
-@[step] theorem harness_skew.spec (t : formal.harness.Tables) (h : TableSpec t.exp t.log) :
-    formal.harness.skew t ⦃ r =>
+@[step] theorem harness_skew.spec (t : formal.environment.harness.Tables) (h : TableSpec t.exp t.log) :
+    formal.environment.harness.skew t ⦃ r =>
       ∀ m ≤ 15, ∀ q < 2 ^ (15 - m), aget r (idx m q) = get t.log (2 * q) ⦄ := by
-  unfold formal.harness.skew
+  unfold formal.environment.harness.skew
   exact fill_skew.spec _ _ _ h (aget_repeat _ _)
 
-theorem skew_holds_shifted_offsets_true (m j : Std.Usize) :
-    formal.claims.skew_holds_shifted_offsets m j = RustM.ok true := by
+theorem skew_holds_shifted_offsets_true (input : formal.claims.inputs.SkewHoldsShiftedOffsets) :
+    formal.claims.skew_holds_shifted_offsets input = RustM.ok true := by
+  obtain ⟨m, j⟩ := input
   apply ok_true
   unfold formal.claims.skew_holds_shifted_offsets
+  simp only []
   simp only [engine.field.GF_BITS, engine.field.GF_ORDER, engine.field.GF_MODULUS]
   have hnb := numBits_ge
   split

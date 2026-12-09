@@ -4,7 +4,7 @@ public import CommonwareReedSolomon.EncodeHigh
 /-! # The high-rate decoder
 
 Production's `decode_high` (`rate/schedule.rs`), run on shards of one field element each with
-the erasure locator of `formal::model::rate::locator_high`, restores every erased value of the
+the erasure locator of `formal::environment::model::rate::locator_high`, restores every erased value of the
 codeword polynomial when the erased points are at most a chunk: `decode_high.spec`. The claim
 `decode_high_restores_erasures` follows from it and `encode_high.spec`. Checked; nothing here
 is trusted. -/
@@ -24,7 +24,7 @@ open commonware_verification_reed_solomon.high_encode
 open commonware_verification_reed_solomon.walsh commonware_verification_reed_solomon.locator
 open commonware_verification_reed_solomon.locator_field
 open commonware_verification_reed_solomon.fwht
-open formal.model.rate.Flags.Insts
+open formal.environment.model.rate.Flags.Insts
 open Finset
 @[expose] public section
 noncomputable section
@@ -32,11 +32,11 @@ noncomputable section
 /-! ## The received flags -/
 
 /-- The received flags of the element model. -/
-abbrev Flags := formal.model.rate.Flags
+abbrev Flags := formal.environment.model.rate.Flags
 
 /-- How the schedules read the flags. -/
 abbrev FInst :=
-  formal.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+  formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
 
 /-- Whether position `p` holds a received shard. -/
 def recv (fl : Flags) (p : Nat) : Bool := decide (p < fl.data.val.length) && fl.data.val[p]!
@@ -190,10 +190,10 @@ theorem locator_high.spec (er : Slice Std.U16) (O R : Std.Usize) (fl : Flags)
     (hend : 2 ^ mu + O.val ≤ 2 ^ k) (hz : ∀ j, sget er j = 0)
     (hKl : kernel.val.length = 2 ^ k)
     (hK : ∀ j < 2 ^ k, zf kernel j = 2 ^ (16 - k) * wht k (logZ log) j) :
-    formal.model.rate.locator_high er O R fl kernel ⦃ r => r.val.length = 2 ^ k ∧
+    formal.environment.model.rate.locator_high er O R fl kernel ⦃ r => r.val.length = 2 ^ k ∧
       ∀ i < 2 ^ k, zf r i =
         ∑ j ∈ (Er fl O.val R.val (2 ^ mu)).erase i, logZ log (i ^^^ j) ⦄ := by
-  unfold formal.model.rate.locator_high
+  unfold formal.environment.model.rate.locator_high
   step with indicator_high.spec er O R fl mu hch (by omega) hz as ⟨e, er1, he, hl, hv⟩
   step with convolve.spec k er1 kernel e hk (by omega) hKl (by omega) as ⟨r, hrl, hrz⟩
   refine ⟨hrl, fun i hi => ?_⟩
@@ -223,9 +223,9 @@ theorem received_count_high_loop.spec (fl : Flags) (R c stop count i : Std.Usize
     (hi : i.val ≤ stop.val) (hstop : stop.val ≤ 65536)
     (hinv : count.val =
       ((range i.val).filter (fun p => (p < R.val ∨ c.val ≤ p) ∧ recv fl p = true)).card) :
-    formal.model.reference.received_count_high_loop fl R c stop count i ⦃ r => r.val =
+    formal.environment.model.reference.received_count_high_loop fl R c stop count i ⦃ r => r.val =
       ((range stop.val).filter (fun p => (p < R.val ∨ c.val ≤ p) ∧ recv fl p = true)).card ⦄ := by
-  unfold formal.model.reference.received_count_high_loop
+  unfold formal.environment.model.reference.received_count_high_loop
   have hci : count.val ≤ i.val := by
     rw [hinv]
     exact (card_filter_le _ _).trans (by rw [card_range])
@@ -236,7 +236,7 @@ theorem received_count_high_loop.spec (fl : Flags) (R c stop count i : Std.Usize
           (if (i.val < R.val ∨ c.val ≤ i.val) ∧ recv fl i.val = true then 1 else 0) →
         (do
           let i1 ← i + 1#usize
-          formal.model.reference.received_count_high_loop fl R c stop count1 i1) ⦃ r => r.val =
+          formal.environment.model.reference.received_count_high_loop fl R c stop count1 i1) ⦃ r => r.val =
             ((range stop.val).filter
               (fun p => (p < R.val ∨ c.val ≤ p) ∧ recv fl p = true)).card ⦄ := by
       intro count1 h1
@@ -273,9 +273,9 @@ termination_by stop.val - i.val
 decreasing_by all_goals scalar_decr_tac
 
 theorem received_count_high.spec (fl : Flags) (O R c : Std.Usize) (h : c.val + O.val ≤ 65536) :
-    formal.model.reference.received_count_high fl O R c ⦃ r =>
+    formal.environment.model.reference.received_count_high fl O R c ⦃ r =>
       r.val = (Kn fl O.val R.val c.val).card ⦄ := by
-  unfold formal.model.reference.received_count_high
+  unfold formal.environment.model.reference.received_count_high
   step as ⟨e, he⟩
   step with received_count_high_loop.spec fl R c e 0#usize 0#usize (by scalar_tac) (by omega)
     (by simp) as ⟨r, hr⟩
@@ -286,12 +286,12 @@ theorem place_received_high_loop.spec (shards : alloc.vec.Vec Std.U16)
     (orig rcv : Slice Std.U16) (fl : Flags) (R c stop i : Std.Usize)
     (hR : R.val ≤ rcv.val.length) (hRc : R.val ≤ c.val)
     (hO : stop.val ≤ c.val + orig.val.length) (hs : stop.val ≤ shards.val.length) :
-    formal.harness.place_received_high_loop shards orig rcv fl R c stop i ⦃ r =>
+    formal.environment.harness.place_received_high_loop shards orig rcv fl R c stop i ⦃ r =>
       r.val.length = shards.val.length ∧ ∀ p, gv r p =
         if i.val ≤ p ∧ p < stop.val ∧ recv fl p = true ∧ p < R.val then gs rcv p
         else if i.val ≤ p ∧ p < stop.val ∧ recv fl p = true ∧ c.val ≤ p then gs orig (p - c.val)
         else gv shards p ⦄ := by
-  unfold formal.harness.place_received_high_loop
+  unfold formal.environment.harness.place_received_high_loop
   split
   · have hlt : i.val < stop.val := by scalar_tac
     have tail : ∀ s1 : alloc.vec.Vec Std.U16, s1.val.length = shards.val.length →
@@ -301,7 +301,7 @@ theorem place_received_high_loop.spec (shards : alloc.vec.Vec Std.U16)
           else gv shards p) →
         (do
           let i1 ← i + 1#usize
-          formal.harness.place_received_high_loop s1 orig rcv fl R c stop i1) ⦃ r =>
+          formal.environment.harness.place_received_high_loop s1 orig rcv fl R c stop i1) ⦃ r =>
             r.val.length = shards.val.length ∧ ∀ p, gv r p =
               if i.val ≤ p ∧ p < stop.val ∧ recv fl p = true ∧ p < R.val then gs rcv p
               else if i.val ≤ p ∧ p < stop.val ∧ recv fl p = true ∧ c.val ≤ p
@@ -338,7 +338,7 @@ theorem place_received_high_loop.spec (shards : alloc.vec.Vec Std.U16)
         show (do
           let shards1 ← Result.ok (shards.set i value)
           let i1 ← i + 1#usize
-          formal.harness.place_received_high_loop shards1 orig rcv fl R c stop i1) ⦃ _ ⦄
+          formal.environment.harness.place_received_high_loop shards1 orig rcv fl R c stop i1) ⦃ _ ⦄
         simp only [Std.bind_ok]
         refine tail (shards.set i value) (by simp) (fun p => ?_)
         by_cases hp : p = i.val
@@ -356,7 +356,7 @@ theorem place_received_high_loop.spec (shards : alloc.vec.Vec Std.U16)
           show (do
             let shards1 ← Result.ok (shards.set i value)
             let i1 ← i + 1#usize
-            formal.harness.place_received_high_loop shards1 orig rcv fl R c stop i1) ⦃ _ ⦄
+            formal.environment.harness.place_received_high_loop shards1 orig rcv fl R c stop i1) ⦃ _ ⦄
           simp only [Std.bind_ok]
           refine tail (shards.set i value) (by simp) (fun p => ?_)
           by_cases hp : p = i.val
@@ -748,11 +748,11 @@ theorem decode_high.spec (wk : Work) (O R : Std.Usize) (er : Slice Std.U16) (fl 
 theorem place_received_high.spec (shards : alloc.vec.Vec Std.U16) (orig rcv : Slice Std.U16)
     (fl : Flags) (O R c : Std.Usize) (hR : R.val ≤ rcv.val.length) (hRc : R.val ≤ c.val)
     (hO : O.val ≤ orig.val.length) (hs : c.val + O.val ≤ shards.val.length) :
-    formal.harness.place_received_high shards orig rcv fl O R c ⦃ r =>
+    formal.environment.harness.place_received_high shards orig rcv fl O R c ⦃ r =>
       r.val.length = shards.val.length ∧ ∀ p, gv r p =
         if p ∈ Kn fl O.val R.val c.val then (if p < R.val then gs rcv p else gs orig (p - c.val))
         else gv shards p ⦄ := by
-  unfold formal.harness.place_received_high
+  unfold formal.environment.harness.place_received_high
   step as ⟨e, he⟩
   step with place_received_high_loop.spec shards orig rcv fl R c e 0#usize hR hRc (by omega)
     (by omega) as ⟨r, hl, hv⟩
@@ -765,13 +765,12 @@ theorem place_received_high.spec (shards : alloc.vec.Vec Std.U16) (orig rcv : Sl
   · have hr' : recv fl p = false := by simpa using hr
     simp only [hr', Bool.false_eq_true, false_and, and_false, ↓reduceIte]
 
-theorem decode_high_restores_erasures_true (work : alloc.vec.Vec Std.U16)
-    (O R c n : Std.Usize) (flags : alloc.vec.Vec Bool) (shards : alloc.vec.Vec Std.U16)
-    (cr : Bool) (i : Std.Usize) :
-    formal.claims.decode_high_restores_erasures work O R c n flags shards cr i =
-      RustM.ok true := by
+theorem decode_high_restores_erasures_true (input : formal.claims.inputs.DecodeHighRestoresErasures) :
+    formal.claims.decode_high_restores_erasures input = RustM.ok true := by
+  obtain ⟨work, O, R, c, n, flags, shards, cr, i⟩ := input
   apply ok_true
   unfold formal.claims.decode_high_restores_erasures
+  simp only [clone.bind_vec_clone_u16, clone.bind_vec_clone_bool]
   step with high_chunk.spec O R c as ⟨b, hb⟩
   split
   · obtain ⟨mu, hch⟩ := hb (by assumption)

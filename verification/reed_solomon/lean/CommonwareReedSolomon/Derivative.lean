@@ -15,7 +15,7 @@ open commonware_verification_reed_solomon.bits commonware_verification_reed_solo
 open commonware_verification_reed_solomon.gf commonware_verification_reed_solomon.novel
 open commonware_verification_reed_solomon.novel_derivative
 open commonware_verification_reed_solomon.reference commonware_verification_reed_solomon.field
-open commonware_verification_reed_solomon.formal.model.elements.Elements.Insts
+open commonware_verification_reed_solomon.formal.environment.model.elements.Elements.Insts
 open Polynomial Finset
 @[expose] public section
 noncomputable section
@@ -271,27 +271,27 @@ theorem lel_set (l : List Std.U16) (i k : Nat) (x : Std.U16) (hi : i < l.length)
     simp [h, h']
 
 /-- The model's `ShardXor`. -/
-abbrev Inst : engine.transform.ShardXor formal.model.elements.Elements :=
+abbrev Inst : engine.transform.ShardXor formal.environment.model.elements.Elements :=
   Commonware_verification_reed_solomonEngineTransformShardXor
 
 /-- What the schedule leaves alone: the tables and the number of shards. -/
-def Frame (e r : formal.model.elements.Elements) : Prop :=
+def Frame (e r : formal.environment.model.elements.Elements) : Prop :=
   r.exp = e.exp ∧ r.log = e.log ∧ r.data.val.length = e.data.val.length
 
-theorem Frame.refl (e : formal.model.elements.Elements) : Frame e e := ⟨rfl, rfl, rfl⟩
+theorem Frame.refl (e : formal.environment.model.elements.Elements) : Frame e e := ⟨rfl, rfl, rfl⟩
 
-theorem Frame.trans {a b c : formal.model.elements.Elements} (h1 : Frame a b) (h2 : Frame b c) :
+theorem Frame.trans {a b c : formal.environment.model.elements.Elements} (h1 : Frame a b) (h2 : Frame b c) :
     Frame a c :=
   ⟨h2.1.trans h1.1, h2.2.1.trans h1.2.1, h2.2.2.trans h1.2.2⟩
 
 theorem xor_range_loop.spec (data : Slice Std.U16) (x y count i : Std.Usize)
     (hxy : x.val + count.val ≤ y.val) (hy : y.val + count.val ≤ data.val.length)
     (hi : i.val ≤ count.val) :
-    formal.model.elements.xor_range_loop data x y count i ⦃ s =>
+    formal.environment.model.elements.xor_range_loop data x y count i ⦃ s =>
       s.val.length = data.val.length ∧ ∀ k, lel s.val k =
         if x.val + i.val ≤ k ∧ k < x.val + count.val
         then lel data.val k + lel data.val (k - x.val + y.val) else lel data.val k ⦄ := by
-  unfold formal.model.elements.xor_range_loop
+  unfold formal.environment.model.elements.xor_range_loop
   split
   · have hlt : i.val < count.val := by scalar_tac
     step as ⟨i1, hi1⟩
@@ -334,20 +334,20 @@ theorem xor_range_loop.spec (data : Slice Std.U16) (x y count i : Std.Usize)
 termination_by count.val - i.val
 decreasing_by scalar_decr_tac
 
-@[step] theorem shard_count.spec (e : formal.model.elements.Elements) :
+@[step] theorem shard_count.spec (e : formal.environment.model.elements.Elements) :
     Inst.shard_count e ⦃ r => r.val = e.data.val.length ⦄ := by
   dsimp only
   unfold Commonware_verification_reed_solomonEngineTransformShardXor.shard_count
   simp
 
-@[step] theorem xor_within.spec (e : formal.model.elements.Elements) (x y count : Std.Usize)
+@[step] theorem xor_within.spec (e : formal.environment.model.elements.Elements) (x y count : Std.Usize)
     (hxy : x.val + count.val ≤ y.val) (hy : y.val + count.val ≤ e.data.val.length) :
     Inst.xor_within e x y count ⦃ r => Frame e r ∧ ∀ k, lel r.data.val k =
       if x.val ≤ k ∧ k < x.val + count.val
       then lel e.data.val k + lel e.data.val (k - x.val + y.val) else lel e.data.val k ⦄ := by
   dsimp only
   unfold Commonware_verification_reed_solomonEngineTransformShardXor.xor_within
-  simp only [formal.model.elements.xor_range, alloc.vec.Vec.deref_mut]
+  simp only [formal.environment.model.elements.xor_range, alloc.vec.Vec.deref_mut]
   have hspec := xor_range_loop.spec e.data.slice x y count 0#usize hxy hy (by scalar_tac)
   simp [lift]
   apply WP.spec_bind hspec
@@ -359,7 +359,7 @@ decreasing_by scalar_decr_tac
   rw [h0] at hs2
   exact hs2 k
 
-@[step] theorem xor_leaf.spec (e : formal.model.elements.Elements) (base : Std.Usize)
+@[step] theorem xor_leaf.spec (e : formal.environment.model.elements.Elements) (base : Std.Usize)
     (h : base.val + 4 ≤ e.data.val.length) :
     Inst.xor_leaf e base ⦃ r => Frame e r ∧ ∀ k, lel r.data.val k =
       if k = base.val
@@ -414,11 +414,11 @@ decreasing_by scalar_decr_tac
       · simp only [k0, k1, k2, ↓reduceIte]
 
 /-- The coefficients `c` after passes `1..=m`, as the shards of `e`. -/
-def After (c : Nat → GF) (n m : Nat) (e : formal.model.elements.Elements) : Prop :=
+def After (c : Nat → GF) (n m : Nat) (e : formal.environment.model.elements.Elements) : Prop :=
   ∀ k < n, lel e.data.val k = partialDeriv c n m k
 
 /-- One pass, as the XOR of a range that production runs. -/
-theorem pass_post (c : Nat → GF) (n m t q x cnt i : Nat) (e r : formal.model.elements.Elements)
+theorem pass_post (c : Nat → GF) (n m t q x cnt i : Nat) (e r : formal.environment.model.elements.Elements)
     (ht : t < 16) (hi : i = m + 1) (htq : i = 2 ^ t * (2 * q + 1)) (hin : i < n)
     (hx : x = i - 2 ^ t) (hc : cnt = min (2 ^ t) (n - i)) (h : After c n m e)
     (hr : ∀ k, lel r.data.val k = if x ≤ k ∧ k < x + cnt
@@ -440,7 +440,7 @@ theorem pass_post (c : Nat → GF) (n m t q x cnt i : Nat) (e r : formal.model.e
     simp only [hin', hx', ↓reduceIte]
     exact h k hk
 
-@[step] theorem derivative_pass.spec (e : formal.model.elements.Elements) (i : Std.Usize) (c : Nat → GF)
+@[step] theorem derivative_pass.spec (e : formal.environment.model.elements.Elements) (i : Std.Usize) (c : Nat → GF)
     (n m : Nat) (hn : e.data.val.length = n) (hn' : n ≤ 65536) (hi : i.val = m + 1)
     (hin : i.val < n) (h : After c n m e) :
     engine.transform.derivative_pass Inst e i ⦃ r => Frame e r ∧ After c n (m + 1) r ⦄ := by
@@ -477,7 +477,7 @@ theorem pass_post (c : Nat → GF) (n m t q x cnt i : Nat) (e r : formal.model.e
     exact ⟨hr1, pass_post c n m t q i4.val rest.val i.val e r ht hi htq hin (by omega)
       (by omega) h hr2⟩
 
-theorem derivative_blocks_loop.spec (e : formal.model.elements.Elements) (stop base : Std.Usize)
+theorem derivative_blocks_loop.spec (e : formal.environment.model.elements.Elements) (stop base : Std.Usize)
     (c : Nat → GF) (n : Nat) (hn : e.data.val.length = n) (hn' : n ≤ 65536)
     (hstop : stop.val % 4 = 0) (hstop' : stop.val ≤ n) (hbase : base.val % 4 = 0)
     (hle : base.val ≤ stop.val) (h : After c n (base.val - 1) e) :
@@ -523,7 +523,7 @@ theorem derivative_blocks_loop.spec (e : formal.model.elements.Elements) (stop b
 termination_by stop.val - base.val
 decreasing_by scalar_decr_tac
 
-theorem derivative_passes_loop.spec (e : formal.model.elements.Elements) (stop i : Std.Usize)
+theorem derivative_passes_loop.spec (e : formal.environment.model.elements.Elements) (stop i : Std.Usize)
     (c : Nat → GF) (n : Nat) (hn : e.data.val.length = n) (hn' : n ≤ 65536)
     (hstop : stop.val = n) (hi : 1 ≤ i.val) (hle : i.val ≤ n ∨ n = 0)
     (h : After c n (i.val - 1) e) :
@@ -552,7 +552,7 @@ decreasing_by scalar_decr_tac
 
 /-- The schedule from `start`, a multiple of four, on shards that hold the coefficients after the
 passes below `start`: it leaves every coefficient plus its derivative coefficient. -/
-theorem formal_derivative.spec_from (e : formal.model.elements.Elements) (start : Std.Usize)
+theorem formal_derivative.spec_from (e : formal.environment.model.elements.Elements) (start : Std.Usize)
     (c : Nat → GF) (n : Nat) (hn : e.data.val.length = n) (hn' : n ≤ 65536)
     (hstart : start.val % 4 = 0) (hle : start.val ≤ n) (h : After c n (start.val - 1) e) :
     engine.transform.formal_derivative Inst e start ⦃ r =>
@@ -589,11 +589,11 @@ theorem formal_derivative.spec_from (e : formal.model.elements.Elements) (start 
     rw [hr2 k hk, partialDeriv_last]
 
 /-- The coefficients a vector of elements holds. -/
-def coeffs (e : formal.model.elements.Elements) (k : Nat) : GF := lel e.data.val k
+def coeffs (e : formal.environment.model.elements.Elements) (k : Nat) : GF := lel e.data.val k
 
 /-- Production's formal derivative, on at most `2^16` shards of one element each, adds to every
 coefficient its coefficient in the derivative. It leaves the tables and the number of shards. -/
-@[step] theorem formal_derivative.spec (e : formal.model.elements.Elements)
+@[step] theorem formal_derivative.spec (e : formal.environment.model.elements.Elements)
     (hn : e.data.val.length ≤ 65536) :
     engine.transform.formal_derivative Inst e 0#usize ⦃ r =>
       r.exp = e.exp ∧ r.log = e.log ∧ r.data.val.length = e.data.val.length ∧
@@ -669,10 +669,10 @@ theorem not_mem_restBits (n k b : Nat) : b ∉ restBits n k (b + 1) := by
 theorem derivative_coefficient_loop.spec (data : Slice Std.U16) (k : Std.Usize)
     (value : Std.U16) (b : Std.Usize) (hk : k.val < data.val.length)
     (hlen : data.val.length ≤ 65536) (hb : b.val ≤ 16) :
-    formal.model.reference.derivative_coefficient_loop data k value b ⦃ r =>
+    formal.environment.model.reference.derivative_coefficient_loop data k value b ⦃ r =>
       w r.val = w value.val +
         ∑ j ∈ restBits data.val.length k.val b.val, lel data.val (k.val + 2 ^ j) ⦄ := by
-  unfold formal.model.reference.derivative_coefficient_loop
+  unfold formal.environment.model.reference.derivative_coefficient_loop
   simp only [engine.field.GF_BITS]
   have hsize := usize_size_ge
   have hnb := numBits_ge
@@ -745,9 +745,9 @@ decreasing_by all_goals scalar_decr_tac
 /-- The reference is the coefficient plus its coefficient in the derivative. -/
 @[step] theorem derivative_coefficient.spec (data : Slice Std.U16) (k : Std.Usize)
     (hk : k.val < data.val.length) (hlen : data.val.length ≤ 65536) :
-    formal.model.reference.derivative_coefficient data k ⦃ r =>
+    formal.environment.model.reference.derivative_coefficient data k ⦃ r =>
       w r.val = lel data.val k.val + derivCoeff (lel data.val) data.val.length k.val ⦄ := by
-  unfold formal.model.reference.derivative_coefficient
+  unfold formal.environment.model.reference.derivative_coefficient
   step as ⟨value, hvalue⟩
   refine WP.spec_mono (derivative_coefficient_loop.spec data k value 0#usize hk hlen
     (by simp)) ?_
@@ -756,11 +756,12 @@ decreasing_by all_goals scalar_decr_tac
   congr 1
 
 /-- Claim `formal_derivative_is_coefficientwise`. -/
-theorem formal_derivative_is_coefficientwise_true (data : alloc.vec.Vec Std.U16)
-    (k : Std.Usize) :
-    formal.claims.formal_derivative_is_coefficientwise data k = RustM.ok true := by
+theorem formal_derivative_is_coefficientwise_true (input : formal.claims.inputs.FormalDerivativeIsCoefficientwise) :
+    formal.claims.formal_derivative_is_coefficientwise input = RustM.ok true := by
+  obtain ⟨data, k⟩ := input
   apply ok_true
   unfold formal.claims.formal_derivative_is_coefficientwise
+  simp only [clone.bind_vec_clone_u16]
   simp only [engine.field.GF_ORDER]
   split
   · step*

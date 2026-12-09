@@ -36,10 +36,10 @@ No claim added and nothing proved. `engine/transform.rs` (new) holds the schedul
 `Scalar` and `Naive` transforms and of the portable formal derivative as generic functions over
 the traits `ShardXor`, `Butterflies` and `Quads`, with the skew table as a parameter.
 `engine_scalar.rs`, `engine_naive.rs` and `shards.rs` implement the traits on chunks,
-`formal/model/elements.rs` (new) on one element per shard with production's `mul`. `engine/fwht.rs` now
+`formal/environment/model/elements.rs` (new) on one element per shard with production's `mul`. `engine/fwht.rs` now
 depends only on `field.rs` and holds `convolve`, the body of `eval_poly` and
 `eval_poly_short`. The verification crate compiles the three files unchanged; `Gen` contains
-`engine.transform.*`, `engine.fwht.*` and `formal.model.*`. Tests added:
+`engine.transform.*`, `engine.fwht.*` and `formal.environment.model.*`. Tests added:
 `transforms_agree_on_elements_and_chunks`, `formal_derivative_agrees_on_elements_and_chunks`,
 `convolve_is_eval_poly`. Validation run: `just test -p commonware-cryptography reed_solomon`,
 `just check-stability -p commonware-cryptography`, both clippy invocations of the brief,
@@ -72,7 +72,7 @@ theorems lists only `propext`, `Classical.choice`, `Quot.sound`.
 
 Claim added: `formal_derivative_is_coefficientwise` (reference `derivative_coefficient`). It is
 stated on production's `transform::formal_derivative`, extracted unchanged, run on
-`formal::model::Elements` from start 0 on up to 65536 shards: shard `k` ends as input `k` plus
+`formal::environment::model::Elements` from start 0 on up to 65536 shards: shard `k` ends as input `k` plus
 the inputs `k + 2^b` over the clear bits `b` of `k` with `k + 2^b` below the shard count. The
 schedule XORs in place, so this is the polynomial plus its derivative in the basis of the
 additive FFT (`c k + derivCoeff c n k`), not the derivative alone; the two agree at the roots of
@@ -98,7 +98,7 @@ Claims added: `fft_evaluates_novel_basis` and `ifft_interpolates_novel_basis` (r
 `novel_basis_term`, `novel_basis_eval`, `transform_fits`, `is_zero`; harness `copy_block`). They
 are stated on production's `transform::fft` and `transform::ifft`, the schedule of the `Scalar`
 engine with two layers per pass, the odd last layer, truncation and the `GF_MODULUS`
-coefficients, extracted unchanged and run on `formal::model::Elements` with the tables of
+coefficients, extracted unchanged and run on `formal::environment::model::Elements` with the tables of
 `fill_exp_log` and `fill_skew`. Preconditions: `size` a power of two up to 65536,
 `truncated_size <= size`, the block inside the shards, `skew_delta` a multiple of `size` and
 `skew_delta + size <= 65536`; for `ifft` also that the inputs from `truncated_size` on are
@@ -131,7 +131,7 @@ index: `zero`, `clear`, `mul`, `xor_within`, `copy_within`, `fft`, `ifft`,
 `negate_logs` and `locator_direct`, with `next_power_of_two` as a loop.
 `rate/engine_work.rs` (new) implements `Work` for an engine with its `ShardsRefMut` and
 `Received` for `FixedBitSet`; the encoders, the decoders, `eval_erasures`, `eval_walsh` and
-`eval_direct` call the schedules. `formal/model/rate.rs` (new) implements the traits on one
+`eval_direct` call the schedules. `formal/environment/model/rate.rs` (new) implements the traits on one
 element per shard with the schedules of `engine/transform.rs`, and composes the indicators
 with `fwht::convolve` as `rate::eval_locator` does. The verification crate compiles
 `rate/schedule.rs` unchanged; `Gen` contains `rate.schedule.*` and `formal.model_rate.*`.
@@ -154,10 +154,10 @@ Claims added and proved: `encode_low_evaluates_codeword_polynomial` (P20),
 `encode_low_is_linear` (P21) and `decode_low_restores_erasures` (P22, MDS recovery), all for
 production's schedules `encode_low`, `decode_low`, `indicator_low`, `negate_logs` and
 `locator_direct` of `rate/schedule.rs`, extracted unchanged and run on `ElementWork` and
-`Flags` of `formal/model/rate.rs` with tables, skew table and Walsh kernel from production's
+`Flags` of `formal/environment/model/rate.rs` with tables, skew table and Walsh kernel from production's
 generators. No production function, trait or model item changed. Reference definitions
-(`formal/model/reference.rs`): `low_chunk`, `low_size`, `low_encoder_work_count`,
-`is_codeword_polynomial_low`, `received_count_low`. Harness (`formal/harness.rs`):
+(`formal/environment/model/reference.rs`): `low_chunk`, `low_size`, `low_encoder_work_count`,
+`is_codeword_polynomial_low`, `received_count_low`. Harness (`formal/environment/harness.rs`):
 `xor_elements_low`, `place_received_low`, `erasures_low` (the path choice of
 `rate_low::with_erasures`: `locator_direct` for a domain of at most 32 positions, else
 `locator_low` on the kernel of `fill_log_walsh`). Lean: `LowBase.lean` (specifications of the
@@ -190,10 +190,10 @@ root `#check_claims` on all 27 claims.
 Claims added: `encode_high_evaluates_codeword_polynomial` (P17), `encode_high_is_linear` (P18)
 and `decode_high_restores_erasures` (P19), stated over production's `encode_high`,
 `decode_high` and `indicator_high` of `rate/schedule.rs`, extracted unchanged and run on
-`ElementWork` and `Flags` of `formal/model/rate.rs` with tables, skew table and Walsh kernel
+`ElementWork` and `Flags` of `formal/environment/model/rate.rs` with tables, skew table and Walsh kernel
 from production's generators. No production function, trait or model item changed. Reference
-definitions (`formal/model/reference.rs`): `high_chunk`, `high_size`, `high_encoder_work_count`,
-`is_codeword_polynomial_high`, `received_count_high`. Harness (`formal/harness.rs`):
+definitions (`formal/environment/model/reference.rs`): `high_chunk`, `high_size`, `high_encoder_work_count`,
+`is_codeword_polynomial_high`, `received_count_high`. Harness (`formal/environment/harness.rs`):
 `xor_elements_high`, `place_received_high`. Lean: `HighCodeword.lean` (`IsCodeword`,
 `codeword_exists`, `codeword_unique`, `encode_math`, `decode_math`), `EncodeHigh.lean`
 (specifications of the work buffer and of `next_power_of_two`, `encode_high.spec`, the two

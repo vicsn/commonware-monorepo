@@ -21,10 +21,234 @@ set_option maxRecDepth 2048
 
 namespace commonware_verification_reed_solomon
 
-/-- [commonware_verification_reed_solomon::formal::harness::Tables]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/harness.rs', lines 18:0-23:1
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::CantorBasisIsIndependent]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 11:0-16:1
     Visibility: public -/
-structure formal.harness.Tables where
+structure formal.claims.inputs.CantorBasisIsIndependent where
+  a : Std.U16
+  b : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::CantorBasisIsCantor]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 20:0-23:1
+    Visibility: public -/
+structure formal.claims.inputs.CantorBasisIsCantor where
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::ExpIsPowerOfX]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 27:0-30:1
+    Visibility: public -/
+structure formal.claims.inputs.ExpIsPowerOfX where
+  e : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::LogInvertsExp]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 34:0-37:1
+    Visibility: public -/
+structure formal.claims.inputs.LogInvertsExp where
+  e : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::ExpInvertsLog]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 41:0-44:1
+    Visibility: public -/
+structure formal.claims.inputs.ExpInvertsLog where
+  a : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::MulIsPolynomialMul]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 48:0-53:1
+    Visibility: public -/
+structure formal.claims.inputs.MulIsPolynomialMul where
+  a : Std.U16
+  log_m : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::NonzeroHasInverse]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 57:0-60:1
+    Visibility: public -/
+structure formal.claims.inputs.NonzeroHasInverse where
+  a : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::MulDistributesOverXor]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 64:0-71:1
+    Visibility: public -/
+structure formal.claims.inputs.MulDistributesOverXor where
+  a : Std.U16
+  b : Std.U16
+  log_m : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::MulAddsLogarithms]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 75:0-82:1
+    Visibility: public -/
+structure formal.claims.inputs.MulAddsLogarithms where
+  a : Std.U16
+  log_m : Std.U16
+  log_n : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::AddModAndSubModAreModular]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 86:0-91:1
+    Visibility: public -/
+structure formal.claims.inputs.AddModAndSubModAreModular where
+  a : Std.U16
+  b : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::Mul16IsMul]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 95:0-100:1
+    Visibility: public -/
+structure formal.claims.inputs.Mul16IsMul where
+  a : Std.U16
+  log_m : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::ChunkMulIsElementwise]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 104:0-111:1
+    Visibility: public -/
+structure formal.claims.inputs.ChunkMulIsElementwise where
+  chunk : Array Std.U8 64#usize
+  log_m : Std.U16
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::ChunkMulAddIsElementwise]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 115:0-124:1
+    Visibility: public -/
+structure formal.claims.inputs.ChunkMulAddIsElementwise where
+  x : Array Std.U8 64#usize
+  y : Array Std.U8 64#usize
+  log_m : Std.U16
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::SubspacePolynomialIsShift]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 128:0-133:1
+    Visibility: public -/
+structure formal.claims.inputs.SubspacePolynomialIsShift where
+  m : Std.Usize
+  x : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::SkewHoldsShiftedOffsets]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 137:0-142:1
+    Visibility: public -/
+structure formal.claims.inputs.SkewHoldsShiftedOffsets where
+  m : Std.Usize
+  j : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::ConvolveSumsLogarithms]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 146:0-153:1
+    Visibility: public -/
+structure formal.claims.inputs.ConvolveSumsLogarithms where
+  erased : alloc.vec.Vec Bool
+  truncated_size : Std.Usize
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::LocatorMultiplies]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 157:0-166:1
+    Visibility: public -/
+structure formal.claims.inputs.LocatorMultiplies where
+  erased : alloc.vec.Vec Bool
+  truncated_size : Std.Usize
+  i : Std.Usize
+  a : Std.U16
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::FftEvaluatesNovelBasis]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 170:0-183:1
+    Visibility: public -/
+structure formal.claims.inputs.FftEvaluatesNovelBasis where
+  data : alloc.vec.Vec Std.U16
+  pos : Std.Usize
+  size : Std.Usize
+  truncated_size : Std.Usize
+  skew_delta : Std.Usize
+  t : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::IfftInterpolatesNovelBasis]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 187:0-200:1
+    Visibility: public -/
+structure formal.claims.inputs.IfftInterpolatesNovelBasis where
+  data : alloc.vec.Vec Std.U16
+  pos : Std.Usize
+  size : Std.Usize
+  truncated_size : Std.Usize
+  skew_delta : Std.Usize
+  t : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::FormalDerivativeIsCoefficientwise]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 204:0-209:1
+    Visibility: public -/
+structure formal.claims.inputs.FormalDerivativeIsCoefficientwise where
+  data : alloc.vec.Vec Std.U16
+  k : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeHighEvaluatesCodewordPolynomial]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 213:0-228:1
+    Visibility: public -/
+structure formal.claims.inputs.EncodeHighEvaluatesCodewordPolynomial where
+  work : alloc.vec.Vec Std.U16
+  original_count : Std.Usize
+  recovery_count : Std.Usize
+  chunk_size : Std.Usize
+  size : Std.Usize
+  coefficients : alloc.vec.Vec Std.U16
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeHighIsLinear]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 232:0-245:1
+    Visibility: public -/
+structure formal.claims.inputs.EncodeHighIsLinear where
+  a : alloc.vec.Vec Std.U16
+  b : alloc.vec.Vec Std.U16
+  original_count : Std.Usize
+  recovery_count : Std.Usize
+  chunk_size : Std.Usize
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::DecodeHighRestoresErasures]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 249:0-268:1
+    Visibility: public -/
+structure formal.claims.inputs.DecodeHighRestoresErasures where
+  work : alloc.vec.Vec Std.U16
+  original_count : Std.Usize
+  recovery_count : Std.Usize
+  chunk_size : Std.Usize
+  size : Std.Usize
+  received : alloc.vec.Vec Bool
+  shards : alloc.vec.Vec Std.U16
+  compute_recovery : Bool
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeLowEvaluatesCodewordPolynomial]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 272:0-285:1
+    Visibility: public -/
+structure formal.claims.inputs.EncodeLowEvaluatesCodewordPolynomial where
+  work : alloc.vec.Vec Std.U16
+  original_count : Std.Usize
+  recovery_count : Std.Usize
+  chunk_size : Std.Usize
+  coefficients : alloc.vec.Vec Std.U16
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeLowIsLinear]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 289:0-302:1
+    Visibility: public -/
+structure formal.claims.inputs.EncodeLowIsLinear where
+  a : alloc.vec.Vec Std.U16
+  b : alloc.vec.Vec Std.U16
+  original_count : Std.Usize
+  recovery_count : Std.Usize
+  chunk_size : Std.Usize
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::claims::inputs::DecodeLowRestoresErasures]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 306:0-325:1
+    Visibility: public -/
+structure formal.claims.inputs.DecodeLowRestoresErasures where
+  work : alloc.vec.Vec Std.U16
+  original_count : Std.Usize
+  recovery_count : Std.Usize
+  chunk_size : Std.Usize
+  size : Std.Usize
+  received : alloc.vec.Vec Bool
+  shards : alloc.vec.Vec Std.U16
+  compute_recovery : Bool
+  i : Std.Usize
+
+/-- [commonware_verification_reed_solomon::formal::environment::harness::Tables]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 18:0-23:1
+    Visibility: public -/
+structure formal.environment.harness.Tables where
   exp : Array Std.U16 65536#usize
   log : Array Std.U16 65536#usize
 
@@ -44,10 +268,10 @@ structure engine.transform.Quads (Self : Type _) where
   ifft_quad : Self → Std.Usize → Std.Usize → Std.U16 → Std.U16 →
     Std.U16 → RustM Self
 
-/-- [commonware_verification_reed_solomon::formal::model::elements::Elements]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/elements.rs', lines 14:0-21:1
+/-- [commonware_verification_reed_solomon::formal::environment::model::elements::Elements]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/elements.rs', lines 14:0-21:1
     Visibility: public -/
-structure formal.model.elements.Elements where
+structure formal.environment.model.elements.Elements where
   data : alloc.vec.Vec Std.U16
   exp : Array Std.U16 65536#usize
   log : Array Std.U16 65536#usize
@@ -74,11 +298,11 @@ structure rate.schedule.Work (Self : Type _) where
     Self
   formal_derivative : Self → RustM Self
 
-/-- [commonware_verification_reed_solomon::formal::model::rate::ElementWork]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 21:0-26:1
+/-- [commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 21:0-26:1
     Visibility: public -/
-structure formal.model.rate.ElementWork where
-  elements : formal.model.elements.Elements
+structure formal.environment.model.rate.ElementWork where
+  elements : formal.environment.model.elements.Elements
   skew : Array Std.U16 65535#usize
 
 /-- Trait declaration: [commonware_verification_reed_solomon::rate::schedule::Received]
@@ -86,10 +310,10 @@ structure formal.model.rate.ElementWork where
 structure rate.schedule.Received (Self : Type _) where
   received : Self → Std.Usize → RustM Bool
 
-/-- [commonware_verification_reed_solomon::formal::model::rate::Flags]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/model/rate.rs', lines 103:0-106:1
+/-- [commonware_verification_reed_solomon::formal::environment::model::rate::Flags]
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 103:0-106:1
     Visibility: public -/
-structure formal.model.rate.Flags where
+structure formal.environment.model.rate.Flags where
   data : alloc.vec.Vec Bool
 
 end commonware_verification_reed_solomon
