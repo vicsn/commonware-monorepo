@@ -1,0 +1,133 @@
+//! Two independently supplied certificate candidates in one epoch, view and committee.
+//! Each slice index represents one distinct participant. Authenticated shares are
+//! attributable to this participant and to the full statement. Signers can withhold
+//! either share. A Byzantine participant can supply both without a valid history.
+//!
+//! Honest support is projected onto the two candidate issuance attempts in local
+//! order. The live case grants every application and scheduling prerequisite and
+//! omits intervening reservations, which can only close a round-local vote lock.
+//! A crash between the attempts uses the sync, retention and replay decisions.
+//! A finalize receipt additionally needs the subject bound by its notarization.
+//! A proposal ID identifies the complete proposal within this epoch and view.
+
+use super::{
+    replay::model::{Crash, exposes_pair},
+    statement::Statement,
+};
+use crate::{signing::Signing, slot_core::Slot};
+
+/// An authenticated notarize share of this committee member in the current round.
+pub struct NotarizeReceipt {
+    pub subject: u64,
+    pub issued_at: u64,
+}
+
+pub struct Member {
+    pub faulty: bool,
+    pub left: bool,
+    pub right: bool,
+    pub right_first: bool,
+    pub crash: Option<Crash>,
+    pub observed: Option<u64>,
+    pub certified: bool,
+    pub finalize_at: u64,
+    pub notarization_at: u64,
+    /// One slot per member in the same committee as the finalize vote.
+    pub notarize_receipts: Vec<Option<NotarizeReceipt>>,
+}
+
+/// Exclusion drives both candidates. Matching searches the finalizer quorum for
+/// a member whose prior authenticated notarization bound its finalize subject.
+#[derive(Clone, Copy)]
+pub enum Query {
+    Exclusion(Statement, Statement),
+    MatchingNotarization(u64, u32, u32),
+}
+
+fn reserve(state: &mut Signing<(), ()>, request: Statement) -> bool {
+    match request {
+        Statement::Notarize(_) => state.reserve_notarize(true),
+        Statement::Finalize(_) => state.reserve_finalize(true, true, true),
+        Statement::Nullify => state.reserve_nullify().is_some(),
+    }
+}
+
+fn second_issued(member: &Member, first: Statement, second: Statement) -> bool {
+    if let Some(crash) = &member.crash {
+        return exposes_pair(crash, first, second);
+    }
+    let mut state = Signing::new();
+    reserve(&mut state, first) && reserve(&mut state, second)
+}
+
+/// Checks the separately supplied notarization before using it to issue a
+/// finalize share. The transcript orders issuance, admission and local signing.
+fn admitted_before(member: &Member, subject: u64, size: u32, quorum: u32) -> bool {
+    if member.notarize_receipts.len() != size as usize || member.notarization_at >= member.finalize_at {
+        return false;
+    }
+    let mut count = 0u32;
+    let mut i = 0;
+    while i < member.notarize_receipts.len() {
+        if let Some(receipt) = &member.notarize_receipts[i] {
+            if receipt.subject == subject && receipt.issued_at < member.notarization_at {
+                count = count.saturating_add(1);
+            }
+        }
+        i += 1;
+    }
+    count >= quorum
+}
+
+fn supports(member: &Member, query: Query) -> (bool, bool) {
+    match query {
+        Query::Exclusion(left, right) => {
+            if member.faulty || !member.left || !member.right {
+                return (member.left, member.right);
+            }
+            if member.right_first {
+                (second_issued(member, right, left), true)
+            } else {
+                (true, second_issued(member, left, right))
+            }
+        }
+        Query::MatchingNotarization(subject, size, quorum) => {
+            if !member.left || member.faulty {
+                return (member.left, true);
+            }
+            let Some(observed) = member.observed else { return (false, true) };
+            if !admitted_before(member, observed, size, quorum) { return (false, true); }
+            let mut slot = Slot::new();
+            slot.update_certificate(&observed);
+            let mut signing = Signing::<(), ()>::new();
+            let candidate = slot.finalize_candidate(&mut signing, Some(&observed), member.certified);
+            (matches!(candidate, Some(id) if *id == subject), true)
+        }
+    }
+}
+
+fn needs_witness(query: Query) -> bool {
+    matches!(query, Query::MatchingNotarization(..))
+}
+
+/// Returns both support counts and the fault count. For a matching query an
+/// honest signer whose admitted finalize vote binds the observed notarization
+/// establishes the existential witness immediately.
+pub fn counts(members: &[Member], query: Query) -> Option<(u64, u64, u64)> {
+    let mut l = 0;
+    let mut r = 0;
+    let mut f = 0;
+    let mut i = 0;
+    while i < members.len() {
+        let member = &members[i];
+        let (a, b) = supports(member, query);
+        if needs_witness(query) & a & b & !member.faulty {
+            return None;
+        }
+        l += a as u64;
+        r += b as u64;
+        f += member.faulty as u64;
+        i += 1;
+    }
+    Some((l, r, f))
+}

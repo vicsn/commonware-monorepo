@@ -7,3 +7,5 @@ pub mod slot_core;
 pub mod recovery;
 #[path = "mod.rs"]
 pub mod formal;
+#[path = "../../../../utils/src/faults/threshold.rs"]
+pub mod threshold;

@@ -28,7 +28,10 @@
 //! assert_eq!(N3f1::quorum(n_i32), 7);
 //! ```
 
+mod threshold;
+
 use num_traits::ToPrimitive;
+use threshold::{max_faults_3f1, quorum_size};
 
 /// A Byzantine fault tolerance model that defines quorum calculations.
 ///
@@ -63,7 +66,7 @@ pub trait Faults {
             .to_u32()
             .expect("n must be a non-negative integer that fits in u32");
         assert!(n > 0, "n must not be zero");
-        n - Self::max_faults(n)
+        quorum_size(n, Self::max_faults(n))
     }
 }
 
@@ -91,7 +94,7 @@ impl Faults for N3f1 {
             .to_u32()
             .expect("n must be a non-negative integer that fits in u32");
         assert!(n > 0, "n must not be zero");
-        (n - 1) / 3
+        max_faults_3f1(n)
     }
 }
 

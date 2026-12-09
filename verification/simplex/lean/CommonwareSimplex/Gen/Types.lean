@@ -65,15 +65,29 @@ structure slot_core.Slot (P : Type _) where
 structure recovery.JournalWrites where
   «section» : Option Std.U64
 
-/-- [commonware_verification_simplex::formal::replay::model::Entry]
-    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 11:0-16:1
+/-- [commonware_verification_simplex::formal::statement::Statement]
+    Source: '../../consensus/src/simplex/formal/statement.rs', lines 6:0-10:1
     Visibility: public -/
 @[discriminant isize]
-inductive formal.replay.model.Entry where
-| Notarize : formal.replay.model.Entry
-| Nullify : formal.replay.model.Entry
-| Finalize : formal.replay.model.Entry
-| Other : formal.replay.model.Entry
+inductive formal.statement.Statement where
+| Notarize : Std.U64 → formal.statement.Statement
+| Finalize : Std.U64 → formal.statement.Statement
+| Nullify : formal.statement.Statement
+
+/-- [commonware_verification_simplex::formal::quorum_model::Query]
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 42:0-45:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.quorum_model.Query where
+| Exclusion :
+  formal.statement.Statement →
+  formal.statement.Statement →
+  formal.quorum_model.Query
+| MatchingNotarization :
+  Std.U64 →
+  Std.U32 →
+  Std.U32 →
+  formal.quorum_model.Query
 
 /-- [commonware_verification_simplex::formal::replay::model::Crash]
     Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 36:0-42:1
@@ -85,14 +99,38 @@ structure formal.replay.model.Crash where
   floor : Std.U64
   synced : Bool
 
-/-- [commonware_verification_simplex::formal::statement::Statement]
-    Source: '../../consensus/src/simplex/formal/statement.rs', lines 6:0-10:1
+/-- [commonware_verification_simplex::formal::quorum_model::NotarizeReceipt]
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 20:0-23:1
+    Visibility: public -/
+structure formal.quorum_model.NotarizeReceipt where
+  subject : Std.U64
+  issued_at : Std.U64
+
+/-- [commonware_verification_simplex::formal::quorum_model::Member]
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 25:0-37:1
+    Visibility: public -/
+structure formal.quorum_model.Member where
+  faulty : Bool
+  left : Bool
+  right : Bool
+  right_first : Bool
+  crash : Option formal.replay.model.Crash
+  observed : Option Std.U64
+  certified : Bool
+  finalize_at : Std.U64
+  notarization_at : Std.U64
+  notarize_receipts : alloc.vec.Vec (Option
+    formal.quorum_model.NotarizeReceipt)
+
+/-- [commonware_verification_simplex::formal::replay::model::Entry]
+    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 11:0-16:1
     Visibility: public -/
 @[discriminant isize]
-inductive formal.statement.Statement where
-| Notarize : Std.U64 → formal.statement.Statement
-| Finalize : Std.U64 → formal.statement.Statement
-| Nullify : formal.statement.Statement
+inductive formal.replay.model.Entry where
+| Notarize : formal.replay.model.Entry
+| Nullify : formal.replay.model.Entry
+| Finalize : formal.replay.model.Entry
+| Other : formal.replay.model.Entry
 
 /-- [commonware_verification_simplex::formal::signer::model::Request]
     Source: '../../consensus/src/simplex/formal/signer.rs', lines 19:4-29:5
