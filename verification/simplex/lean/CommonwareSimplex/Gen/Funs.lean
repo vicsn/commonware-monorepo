@@ -383,6 +383,21 @@ def slot_core.Slot.update_certificate
           requested_verify := true
         })
 
+/-- [commonware_verification_simplex::parent_span::parent_precedes]:
+    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 3:0-5:1 -/
+def parent_span.parent_precedes
+  (parent : Std.U64) (child : Std.U64) : RustM Bool := do
+  ok (parent < child)
+
+/-- [commonware_verification_simplex::parent_span::skips_view]:
+    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 7:0-9:1 -/
+def parent_span.skips_view
+  (parent : Std.U64) (child : Std.U64) (view : Std.U64) : RustM Bool := do
+  let b ← parent_span.parent_precedes parent view
+  if b
+  then parent_span.parent_precedes view child
+  else ok false
+
 /-- [commonware_verification_simplex::recovery::above_finalized]:
     Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 4:0-6:1 -/
 def recovery.above_finalized
@@ -435,30 +450,6 @@ def recovery.JournalWrites.record_sync
 def recovery.JournalWrites.can_publish
   (self : recovery.JournalWrites) : RustM Bool := do
   ok (core.option.Option.is_none self.section)
-
-/-- [commonware_verification_simplex::formal::statement::incompatible]:
-    Source: '../../consensus/src/simplex/formal/statement.rs', lines 12:0-20:1
-    Visibility: public -/
-def formal.statement.incompatible
-  (left : formal.statement.Statement) (right : formal.statement.Statement) :
-  RustM Bool
-  := do
-  match left with
-  | formal.statement.Statement.Notarize a =>
-    match right with
-    | formal.statement.Statement.Notarize b => ok (a != b)
-    | formal.statement.Statement.Finalize _ => ok false
-    | formal.statement.Statement.Nullify => ok false
-  | formal.statement.Statement.Finalize a =>
-    match right with
-    | formal.statement.Statement.Notarize _ => ok false
-    | formal.statement.Statement.Finalize b => ok (a != b)
-    | formal.statement.Statement.Nullify => ok true
-  | formal.statement.Statement.Nullify =>
-    match right with
-    | formal.statement.Statement.Notarize _ => ok false
-    | formal.statement.Statement.Finalize _ => ok true
-    | formal.statement.Statement.Nullify => ok false
 
 /-- [commonware_verification_simplex::formal::quorum_model::needs_witness]:
     Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 109:0-111:1 -/
@@ -742,45 +733,195 @@ def formal.quorum_model.counts
   := do
   formal.quorum_model.counts_loop members query 0#u64 0#u64 0#u64 0#usize
 
+/-- [commonware_verification_simplex::formal::quorum_model::certified_pair]:
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 138:0-149:1
+    Visibility: public -/
+def formal.quorum_model.certified_pair
+  (n : Std.U32) (members : Slice formal.quorum_model.Member)
+  (left : formal.statement.Statement) (right : formal.statement.Statement) :
+  RustM Bool
+  := do
+  if n = 0#u32
+  then ok false
+  else
+    let i := Slice.len members
+    let i1 ← lift (UScalar.cast .Usize n)
+    if i != i1
+    then ok false
+    else
+      let o ←
+        formal.quorum_model.counts members (formal.quorum_model.Query.Exclusion
+          left right)
+      match o with
+      | none => ok false
+      | some t =>
+        let (l, r, faulty) := t
+        let f ← threshold.max_faults_3f1 n
+        let i2 ← threshold.quorum_size n f
+        let q ← lift (UScalar.cast .U64 i2)
+        let i3 ← lift (UScalar.cast .U64 f)
+        if faulty <= i3
+        then if l >= q
+             then ok (r >= q)
+             else ok false
+        else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::model::compare]:
+    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 33:0-48:1
+    Visibility: public -/
+def formal.ancestry.model.compare
+  (n : Std.U32) (state : formal.ancestry.model.Comparison)
+  (row : formal.ancestry.model.Row) :
+  RustM formal.ancestry.model.Comparison
+  := do
+  match row.left with
+  | none =>
+    match row.right with
+    | none => ok state
+    | some _ => ok { state with equal_prefix := false, same_parent := false }
+  | some left =>
+    match row.right with
+    | none => ok { state with equal_prefix := false, same_parent := false }
+    | some right =>
+      let same ← if state.same_parent
+                   then ok (left = right)
+                   else ok false
+      let admitted ←
+        if state.admitted
+        then
+          if same
+          then ok true
+          else
+            let s := alloc.vec.Vec.deref row.receipts
+            formal.quorum_model.certified_pair n s
+              (formal.statement.Statement.Notarize 0#u64)
+              (formal.statement.Statement.Notarize 1#u64)
+        else ok false
+      if state.equal_prefix
+      then ok { equal_prefix := same, same_parent := true, admitted }
+      else ok { equal_prefix := false, same_parent := true, admitted }
+
+/-- [commonware_verification_simplex::formal::ancestry::model::scan]: loop 0:
+    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 53:4-56:5
+    Visibility: public -/
+@[rust_loop]
+def formal.ancestry.model.scan_loop
+  (n : Std.U32) (rows : Slice formal.ancestry.model.Row)
+  (state : formal.ancestry.model.Comparison) (i : Std.Usize) :
+  RustM formal.ancestry.model.Comparison
+  := do
+  let i1 := Slice.len rows
+  if i < i1
+  then
+    let r ← Slice.index_usize rows i
+    let state1 ← formal.ancestry.model.compare n state r
+    let i2 ← i + 1#usize
+    formal.ancestry.model.scan_loop n rows state1 i2
+  else ok state
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::ancestry::model::scan]:
+    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 50:0-58:1
+    Visibility: public -/
+@[reducible]
+def formal.ancestry.model.scan
+  (n : Std.U32) (rows : Slice formal.ancestry.model.Row) :
+  RustM formal.ancestry.model.Comparison
+  := do
+  formal.ancestry.model.scan_loop n rows
+    { equal_prefix := true, same_parent := true, admitted := true } 0#usize
+
+/-- [commonware_verification_simplex::formal::ancestry::model::admits_skipped_tip]:
+    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 67:0-70:1
+    Visibility: public -/
+def formal.ancestry.model.admits_skipped_tip
+  (n : Std.U32) (tip : Std.U64) (edge : formal.ancestry.model.Edge)
+  (row : formal.ancestry.model.Row) :
+  RustM Bool
+  := do
+  let b ← parent_span.skips_view edge.parent edge.child tip
+  if b
+  then
+    let s := alloc.vec.Vec.deref row.receipts
+    formal.quorum_model.certified_pair n s (formal.statement.Statement.Finalize
+      0#u64) formal.statement.Statement.Nullify
+  else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::finalized_rotating_prefix]:
+    Source: '../../consensus/src/simplex/formal/ancestry.rs', lines 14:0-30:1
+    Visibility: public -/
+def formal.ancestry.finalized_rotating_prefix
+  (n : Std.U32) (before : Slice formal.ancestry.model.Row)
+  (tip : formal.ancestry.model.Row) (right_edge : formal.ancestry.model.Edge) :
+  RustM Bool
+  := do
+  let b := core.option.Option.is_none tip.left
+  if b
+  then ok true
+  else
+    let state ← formal.ancestry.model.scan n before
+    if state.admitted
+    then
+      let b1 := core.option.Option.is_none tip.right
+      if b1
+      then
+        let i := Slice.len before
+        let i1 ← lift (UScalar.cast .U64 i)
+        let o ← lift (U64.checked_add i1 1#u64)
+        match o with
+        | none => ok true
+        | some view =>
+          let b2 ←
+            formal.ancestry.model.admits_skipped_tip n view right_edge tip
+          ok (¬ b2)
+      else
+        let final_state ← formal.ancestry.model.compare n state tip
+        if final_state.admitted
+        then ok final_state.equal_prefix
+        else ok true
+    else ok true
+
+/-- [commonware_verification_simplex::formal::statement::incompatible]:
+    Source: '../../consensus/src/simplex/formal/statement.rs', lines 12:0-20:1
+    Visibility: public -/
+def formal.statement.incompatible
+  (left : formal.statement.Statement) (right : formal.statement.Statement) :
+  RustM Bool
+  := do
+  match left with
+  | formal.statement.Statement.Notarize a =>
+    match right with
+    | formal.statement.Statement.Notarize b => ok (a != b)
+    | formal.statement.Statement.Finalize _ => ok false
+    | formal.statement.Statement.Nullify => ok false
+  | formal.statement.Statement.Finalize a =>
+    match right with
+    | formal.statement.Statement.Notarize _ => ok false
+    | formal.statement.Statement.Finalize b => ok (a != b)
+    | formal.statement.Statement.Nullify => ok true
+  | formal.statement.Statement.Nullify =>
+    match right with
+    | formal.statement.Statement.Notarize _ => ok false
+    | formal.statement.Statement.Finalize _ => ok true
+    | formal.statement.Statement.Nullify => ok false
+
 /-- [commonware_verification_simplex::formal::quorum::certified_quorum_exclusion]:
-    Source: '../../consensus/src/simplex/formal/quorum.rs', lines 11:0-26:1
+    Source: '../../consensus/src/simplex/formal/quorum.rs', lines 11:0-18:1
     Visibility: public -/
 def formal.quorum.certified_quorum_exclusion
   (n : Std.U32) (members : Slice formal.quorum_model.Member)
   (left : formal.statement.Statement) (right : formal.statement.Statement) :
   RustM Bool
   := do
-  if n = 0#u32
-  then ok true
-  else
-    let i := Slice.len members
-    let i1 ← lift (UScalar.cast .Usize n)
-    if i != i1
-    then ok true
-    else
-      let b ← formal.statement.incompatible left right
-      if b
-      then
-        let o ←
-          formal.quorum_model.counts members
-            (formal.quorum_model.Query.Exclusion left right)
-        match o with
-        | none => ok true
-        | some t =>
-          let (l, r, faulty) := t
-          let f ← threshold.max_faults_3f1 n
-          let i2 ← threshold.quorum_size n f
-          let q ← lift (UScalar.cast .U64 i2)
-          let i3 ← lift (UScalar.cast .U64 f)
-          if faulty > i3
-          then ok true
-          else if l < q
-               then ok true
-               else ok (r < q)
-      else ok true
+  let b ← formal.statement.incompatible left right
+  if b
+  then
+    let b1 ← formal.quorum_model.certified_pair n members left right
+    ok (¬ b1)
+  else ok true
 
 /-- [commonware_verification_simplex::formal::quorum::finalization_has_matching_notarization]:
-    Source: '../../consensus/src/simplex/formal/quorum.rs', lines 32:0-43:1
+    Source: '../../consensus/src/simplex/formal/quorum.rs', lines 24:0-35:1
     Visibility: public -/
 def formal.quorum.finalization_has_matching_notarization
   (n : Std.U32) (members : Slice formal.quorum_model.Member)

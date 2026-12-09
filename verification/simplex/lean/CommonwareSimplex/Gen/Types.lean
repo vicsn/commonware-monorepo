@@ -65,30 +65,6 @@ structure slot_core.Slot (P : Type _) where
 structure recovery.JournalWrites where
   «section» : Option Std.U64
 
-/-- [commonware_verification_simplex::formal::statement::Statement]
-    Source: '../../consensus/src/simplex/formal/statement.rs', lines 6:0-10:1
-    Visibility: public -/
-@[discriminant isize]
-inductive formal.statement.Statement where
-| Notarize : Std.U64 → formal.statement.Statement
-| Finalize : Std.U64 → formal.statement.Statement
-| Nullify : formal.statement.Statement
-
-/-- [commonware_verification_simplex::formal::quorum_model::Query]
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 42:0-45:1
-    Visibility: public -/
-@[discriminant isize]
-inductive formal.quorum_model.Query where
-| Exclusion :
-  formal.statement.Statement →
-  formal.statement.Statement →
-  formal.quorum_model.Query
-| MatchingNotarization :
-  Std.U64 →
-  Std.U32 →
-  Std.U32 →
-  formal.quorum_model.Query
-
 /-- [commonware_verification_simplex::formal::replay::model::Crash]
     Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 36:0-42:1
     Visibility: public -/
@@ -122,6 +98,46 @@ structure formal.quorum_model.Member where
   notarize_receipts : alloc.vec.Vec (Option
     formal.quorum_model.NotarizeReceipt)
 
+/-- [commonware_verification_simplex::formal::ancestry::model::Row]
+    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 20:0-24:1
+    Visibility: public -/
+structure formal.ancestry.model.Row where
+  left : Option Std.U64
+  right : Option Std.U64
+  receipts : alloc.vec.Vec formal.quorum_model.Member
+
+/-- [commonware_verification_simplex::formal::ancestry::model::Comparison]
+    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 27:0-31:1
+    Visibility: public -/
+structure formal.ancestry.model.Comparison where
+  equal_prefix : Bool
+  same_parent : Bool
+  admitted : Bool
+
+/-- [commonware_verification_simplex::formal::statement::Statement]
+    Source: '../../consensus/src/simplex/formal/statement.rs', lines 6:0-10:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.statement.Statement where
+| Notarize : Std.U64 → formal.statement.Statement
+| Finalize : Std.U64 → formal.statement.Statement
+| Nullify : formal.statement.Statement
+
+/-- [commonware_verification_simplex::formal::quorum_model::Query]
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 42:0-45:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.quorum_model.Query where
+| Exclusion :
+  formal.statement.Statement →
+  formal.statement.Statement →
+  formal.quorum_model.Query
+| MatchingNotarization :
+  Std.U64 →
+  Std.U32 →
+  Std.U32 →
+  formal.quorum_model.Query
+
 /-- [commonware_verification_simplex::formal::replay::model::Entry]
     Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 11:0-16:1
     Visibility: public -/
@@ -131,6 +147,13 @@ inductive formal.replay.model.Entry where
 | Nullify : formal.replay.model.Entry
 | Finalize : formal.replay.model.Entry
 | Other : formal.replay.model.Entry
+
+/-- [commonware_verification_simplex::formal::ancestry::model::Edge]
+    Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 62:0-65:1
+    Visibility: public -/
+structure formal.ancestry.model.Edge where
+  parent : Std.U64
+  child : Std.U64
 
 /-- [commonware_verification_simplex::formal::signer::model::Request]
     Source: '../../consensus/src/simplex/formal/signer.rs', lines 19:4-29:5

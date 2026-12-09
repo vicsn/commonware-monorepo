@@ -9,6 +9,7 @@ use crate::{
         actors::span::MISSING_SPAN,
         elector::{Elector, Mode as _},
         metrics::{HandoffAbandonedReason, Leader, Timeout, TimeoutReason},
+        parent_span::{parent_precedes, skips_view},
         recovery::above_finalized,
         scheme::Scheme,
         types::{
@@ -1716,7 +1717,7 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
     /// A nullification nullifies all views in the rest of its term.
     fn first_unnullified_view(&self, after: View, before: View) -> Option<View> {
         let mut cursor = after.next();
-        while cursor < before {
+        while skips_view(after.get(), before.get(), cursor.get()) {
             if self.highest_nullification_in_term(cursor).is_none() {
                 return Some(cursor);
             }
@@ -1895,7 +1896,7 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
 
     /// Ensures the parent view strictly precedes the proposal view.
     fn ensure_parent_precedes(view: View, parent: View) -> Result<(), ParentPayloadError> {
-        if view <= parent {
+        if !parent_precedes(parent.get(), view.get()) {
             return Err(ParentPayloadError::ParentNotBeforeProposal {
                 proposal_view: view,
                 parent_view: parent,

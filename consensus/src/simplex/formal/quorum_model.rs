@@ -131,3 +131,19 @@ pub fn counts(members: &[Member], query: Query) -> Option<(u64, u64, u64)> {
     }
     Some((l, r, f))
 }
+
+
+/// Whether both independently supplied candidate certificates have a quorum of
+/// attributable shares under the committee fault bound.
+pub fn certified_pair(n: u32, members: &[Member], left: Statement, right: Statement) -> bool {
+    use crate::threshold::{max_faults_3f1, quorum_size};
+    if n == 0 || members.len() != n as usize {
+        return false;
+    }
+    let Some((l, r, faulty)) = counts(members, Query::Exclusion(left, right)) else {
+        return false;
+    };
+    let f = max_faults_3f1(n);
+    let q = quorum_size(n, f) as u64;
+    faulty <= f as u64 && l >= q && r >= q
+}

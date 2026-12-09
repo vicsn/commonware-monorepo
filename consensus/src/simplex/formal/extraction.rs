@@ -9,3 +9,5 @@ pub mod recovery;
 pub mod formal;
 #[path = "../../../../utils/src/faults/threshold.rs"]
 pub mod threshold;
+#[path = "../parent_span.rs"]
+pub mod parent_span;

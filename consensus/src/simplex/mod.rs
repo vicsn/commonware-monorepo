@@ -692,6 +692,7 @@
 //! consensus certificate for every ancestor view.
 
 pub mod elector;
+mod parent_span;
 mod recovery;
 pub mod scheme;
 pub mod types;

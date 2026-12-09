@@ -14,15 +14,7 @@ pub fn certified_quorum_exclusion(
     left: Statement,
     right: Statement,
 ) -> bool {
-    if n == 0 || members.len() != n as usize || !incompatible(left, right) {
-        return true;
-    }
-    let Some((l, r, faulty)) = counts(members, Query::Exclusion(left, right)) else {
-        return true;
-    };
-    let f = max_faults_3f1(n);
-    let q = quorum_size(n, f) as u64;
-    faulty > f as u64 || l < q || r < q
+    !incompatible(left, right) || !super::quorum_model::certified_pair(n, members, left, right)
 }
 
 /// **Matching notarization.** (Safety.) A finalization quorum includes an

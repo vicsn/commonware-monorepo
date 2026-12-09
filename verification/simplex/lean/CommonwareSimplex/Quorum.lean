@@ -163,31 +163,32 @@ end CommonwareSimplex.CertificateProof
 open CommonwareSimplex.CertificateProof
 namespace commonware_verification_simplex.formal.quorum
 
-theorem certified_quorum_exclusion.holds : claim% certified_quorum_exclusion := by
-  intro n members left right
-  unfold certified_quorum_exclusion
+theorem certified_quorum_exclusion.incompatible_pair (n : U32) (members : Slice quorum_model.Member) (left right : statement.Statement)
+    (h : statement.incompatible left right = .ok true) :
+    quorum_model.certified_pair n members left right = .ok false := by
+  unfold quorum_model.certified_pair
   split
   · rfl
   rename_i nz
-  apply true_of_spec
-  step
-  split
-  · simp
-  rename_i sizeEq
-  have size : members.length = n.val := by scalar_tac
+  by_cases fits : members.length = n.val
+  case neg => simp [lift, fits]
+  obtain ⟨o, hc, bound⟩ := counts_spec members (.Exclusion left right)
+    (by rintro _ _ e; cases e; exact h) (by scalar_tac)
+  obtain ⟨f, q, ef, eq, vf, vq⟩ := threshold_spec n (by scalar_tac)
+  cases o with
+  | none => simp [hc, lift]
+  | some t =>
+    obtain ⟨l,r,faulty⟩ := t
+    specialize bound l r faulty rfl
+    simp [hc, ef, eq, lift]
+    scalar_tac
+
+theorem certified_quorum_exclusion.holds : claim% certified_quorum_exclusion := by
+  intro n members left right
   obtain ⟨b, h⟩ := incompatible_total left right
   cases b
-  · simp [h]
-  · obtain ⟨o, hc, bound⟩ := counts_spec members (.Exclusion left right) (by rintro _ _ he; cases he; exact h) (by scalar_tac)
-    cases o with
-    | none => simp [h, hc]
-    | some t =>
-      obtain ⟨l, r, faulty⟩ := t
-      have bound := bound l r faulty rfl
-      obtain ⟨f, q, ef, eq, vf, vq⟩ := threshold_spec n (by scalar_tac)
-      simp [h, hc, ef, eq]
-      step*
-      scalar_tac
+  · simp [certified_quorum_exclusion, h]
+  · simp [certified_quorum_exclusion, h, certified_quorum_exclusion.incompatible_pair n members left right h]
 
 theorem finalization_has_matching_notarization.holds : claim% finalization_has_matching_notarization := by
   intro n members subject
