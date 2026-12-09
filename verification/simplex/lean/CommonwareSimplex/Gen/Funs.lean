@@ -383,6 +383,61 @@ def slot_core.Slot.update_certificate
           requested_verify := true
         })
 
+/-- [commonware_verification_simplex::collector_rules::has_quorum]:
+    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 4:0-6:1 -/
+def collector_rules.has_quorum
+  (quorum : Std.Usize) (verified : Std.Usize) (additional : Std.Usize) :
+  RustM Bool
+  := do
+  let i ← lift (core.num.Usize.saturating_add verified additional)
+  ok (i >= quorum)
+
+/-- [commonware_verification_simplex::collector_rules::ready_to_construct]:
+    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 12:0-23:1 -/
+def collector_rules.ready_to_construct
+  {T0 : Type _} (coreopsfunctionFnOnceT0TupleBoolInst :
+  core.ops.function.FnOnce T0 Unit Bool) (quorum : Std.Usize)
+  (verified : Std.Usize) (pending : Std.Usize) (subject_known : Bool)
+  (is_batchable : T0) :
+  RustM Bool
+  := do
+  let b ← collector_rules.has_quorum quorum verified 0#usize
+  if b
+  then ok true
+  else
+    if subject_known
+    then
+      if pending != 0#usize
+      then
+        let b1 ←
+          coreopsfunctionFnOnceT0TupleBoolInst.call_once is_batchable ()
+        if b1
+        then collector_rules.has_quorum quorum verified pending
+        else ok true
+      else ok false
+    else ok false
+
+/-- [commonware_verification_simplex::collector_rules::skip_pending]:
+    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 26:0-28:1 -/
+def collector_rules.skip_pending
+  (quorum : Std.Usize) (verified : Std.Usize) : RustM Bool := do
+  collector_rules.has_quorum quorum verified 0#usize
+
+/-- [commonware_verification_simplex::collector_rules::assemble_verified_quorum]:
+    Source: '../../consensus/src/simplex/formal/../collector_rules.rs', lines 32:0-44:1 -/
+def collector_rules.assemble_verified_quorum
+  {T : Type _} {C : Type _} {T2 : Type _} (coreopsfunctionFnOnceT2TupleTCInst :
+  core.ops.function.FnOnce T2 T C) (quorum : Std.Usize) (verified : Std.Usize)
+  (additional : Std.Usize) (inputs : T) (assemble : T2) :
+  RustM (core.result.Result C T)
+  := do
+  let b ← collector_rules.has_quorum quorum verified additional
+  if b
+  then
+    let t ← coreopsfunctionFnOnceT2TupleTCInst.call_once assemble inputs
+    ok (core.result.Result.Ok t)
+  else ok (core.result.Result.Err inputs)
+
 /-- [commonware_verification_simplex::finality::unhealed_nullify]:
     Source: '../../consensus/src/simplex/formal/../finality.rs', lines 4:0-9:1 -/
 def finality.unhealed_nullify
@@ -1010,6 +1065,167 @@ def formal.ancestry.finalized_rotating_prefix
         then ok final_state.equal_prefix
         else ok true
     else ok true
+
+/-- [commonware_verification_simplex::formal::collector::model::collect]: loop 0:
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 30:4-41:5
+    Visibility: public -/
+@[rust_loop]
+def formal.collector.model.collect_loop
+  (deliveries : Slice formal.collector.model.Delivery) (i : Std.Usize)
+  (i1 : Std.Usize) (i2 : Std.Usize) (i3 : Std.Usize) :
+  RustM (Std.Usize × Std.Usize × Std.Usize)
+  := do
+  let i4 := Slice.len deliveries
+  if i3 < i4
+  then
+    let d ← Slice.index_usize deliveries i3
+    let (i5, i6, i7) ←
+      match d with
+      | formal.collector.model.Delivery.Absent => ok (i, i1, i2)
+      | formal.collector.model.Delivery.Verified =>
+        do
+        let i8 ← i + 1#usize
+        ok (i8, i1, i2)
+      | formal.collector.model.Delivery.PendingValid =>
+        do
+        let i8 ← i1 + 1#usize
+        let i9 ← i2 + 1#usize
+        ok (i, i8, i9)
+      | formal.collector.model.Delivery.PendingInvalid =>
+        do
+        let i8 ← i1 + 1#usize
+        ok (i, i8, i2)
+    let i8 ← i3 + 1#usize
+    formal.collector.model.collect_loop deliveries i5 i6 i7 i8
+  else ok (i, i1, i2)
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::collector::model::collect]:
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 23:0-43:1
+    Visibility: public -/
+def formal.collector.model.collect
+  (deliveries : Slice formal.collector.model.Delivery) :
+  RustM formal.collector.model.Votes
+  := do
+  let (i, i1, i2) ←
+    formal.collector.model.collect_loop deliveries 0#usize 0#usize 0#usize
+      0#usize
+  ok { verified := i, pending := i1, valid_pending := i2 }
+
+/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure#1}}::call_once]:
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 65:67-65:74 -/
+def
+  formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
+  (c : formal.collector.model.produces_certificate.closure_1) (_ : Unit) :
+  RustM Unit
+  := do
+  ok ()
+
+/-- Trait implementation: [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure#1}}]
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 65:67-65:74 -/
+@[reducible]
+def
+  formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
+  : core.ops.function.FnOnce
+  formal.collector.model.produces_certificate.closure_1 Unit Unit := {
+  call_once :=
+    formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
+}
+
+/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure}<'_0>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 56:69-56:81 -/
+def
+  formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
+  (c : formal.collector.model.produces_certificate.closure) (_ : Unit) :
+  RustM Bool
+  := do
+  ok c
+
+/-- Trait implementation: [commonware_verification_simplex::formal::collector::model::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::collector::model::produces_certificate::{closure}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 56:69-56:81 -/
+@[reducible]
+def
+  formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
+  : core.ops.function.FnOnce
+  formal.collector.model.produces_certificate.closure Unit Bool := {
+  call_once :=
+    formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
+}
+
+/-- [commonware_verification_simplex::formal::collector::model::produces_certificate]:
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 47:0-66:1
+    Visibility: public -/
+def formal.collector.model.produces_certificate
+  (quorum : Std.Usize) (verified : Std.Usize) (pending : Std.Usize)
+  (valid_pending : Std.Usize) (subject_known : Bool) (batchable : Bool)
+  (optimistic_success : Bool) :
+  RustM Bool
+  := do
+  let b ←
+    collector_rules.ready_to_construct
+      formal.collector.model.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
+      quorum verified pending subject_known batchable
+  if b
+  then
+    let skip_pending ← collector_rules.skip_pending quorum verified
+    let candidates ← if skip_pending
+                       then ok 0#usize
+                       else ok pending
+    let newly_verified ←
+      if skip_pending
+      then ok 0#usize
+      else ok valid_pending
+    let b1 ← collector_rules.has_quorum quorum verified candidates
+    if b1
+    then
+      if optimistic_success
+      then ok true
+      else
+        let r ←
+          collector_rules.assemble_verified_quorum
+            formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
+            quorum verified newly_verified () ()
+        core.result.Result.is_ok r
+    else
+      let r ←
+        collector_rules.assemble_verified_quorum
+          formal.collector.model.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
+          quorum verified newly_verified () ()
+      core.result.Result.is_ok r
+  else ok false
+
+/-- [commonware_verification_simplex::formal::collector::conditional_collector_progress]:
+    Source: '../../consensus/src/simplex/formal/collector.rs', lines 22:0-45:1
+    Visibility: public -/
+def formal.collector.conditional_collector_progress
+  (quorum : Std.Usize) (deliveries : Slice formal.collector.model.Delivery)
+  (subject_known : Bool) (batchable : Bool) (optimistic_success : Bool) :
+  RustM Bool
+  := do
+  let votes ← formal.collector.model.collect deliveries
+  if quorum = 0#usize
+  then ok true
+  else
+    if subject_known
+    then
+      let i ← lift (core.num.Usize.saturating_sub quorum votes.verified)
+      if votes.valid_pending < i
+      then ok true
+      else
+        formal.collector.model.produces_certificate quorum votes.verified
+          votes.pending votes.valid_pending subject_known batchable
+          optimistic_success
+    else
+      if votes.verified < quorum
+      then ok true
+      else
+        let i ← lift (core.num.Usize.saturating_sub quorum votes.verified)
+        if votes.valid_pending < i
+        then ok true
+        else
+          formal.collector.model.produces_certificate quorum votes.verified
+            votes.pending votes.valid_pending subject_known batchable
+            optimistic_success
 
 /-- [commonware_verification_simplex::formal::statement::incompatible]:
     Source: '../../consensus/src/simplex/formal/statement.rs', lines 12:0-20:1

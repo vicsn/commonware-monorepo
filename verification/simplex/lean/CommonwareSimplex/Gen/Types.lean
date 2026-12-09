@@ -164,6 +164,34 @@ structure formal.ancestry.model.Edge where
   parent : Std.U64
   child : Std.U64
 
+/-- [commonware_verification_simplex::formal::collector::model::Delivery]
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 10:0-15:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.collector.model.Delivery where
+| Absent : formal.collector.model.Delivery
+| Verified : formal.collector.model.Delivery
+| PendingValid : formal.collector.model.Delivery
+| PendingInvalid : formal.collector.model.Delivery
+
+/-- [commonware_verification_simplex::formal::collector::model::Votes]
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 17:0-21:1
+    Visibility: public -/
+structure formal.collector.model.Votes where
+  verified : Std.Usize
+  pending : Std.Usize
+  valid_pending : Std.Usize
+
+/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{closure#1}]
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 65:67-65:74 -/
+@[reducible]
+def formal.collector.model.produces_certificate.closure_1 := Unit
+
+/-- [commonware_verification_simplex::formal::collector::model::produces_certificate::{closure}]
+    Source: '../../consensus/src/simplex/formal/collector/model.rs', lines 56:69-56:81 -/
+@[reducible]
+def formal.collector.model.produces_certificate.closure := Bool
+
 /-- [commonware_verification_simplex::formal::signer::model::Request]
     Source: '../../consensus/src/simplex/formal/signer.rs', lines 19:4-29:5
     Visibility: public -/

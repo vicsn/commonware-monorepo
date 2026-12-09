@@ -1,5 +1,6 @@
 use crate::{
     simplex::{
+        collector_rules::{assemble_verified_quorum, has_quorum, ready_to_construct, skip_pending},
         scheme::Scheme,
         types::{
             Attributable, Certificate, Finalization, Kind, Notarization, Notarize, Nullification,
@@ -108,21 +109,16 @@ impl<C, S: CertificateScheme> Certification<C, S> {
         votes.push((context, attestation));
     }
 
-    /// Whether an unfinished kind has a verified quorum, allowing construction
-    /// before proposal selection.
-    const fn has_constructable_quorum(&self) -> bool {
-        matches!(&self.state, State::Incomplete { verified, .. } if verified.len() >= self.quorum)
-    }
-
-    /// Whether to attempt construction: a verified quorum exists, or pending
-    /// votes exist and (for batchable schemes) the buffers together could reach one.
-    fn should_construct(&self) -> bool {
+    /// Whether to process this unfinished phase for the selected subject.
+    fn should_construct(&self, subject_known: bool) -> bool {
         match &self.state {
-            State::Incomplete { pending, verified } => {
-                verified.len() >= self.quorum
-                    || (!pending.is_empty()
-                        && (!S::is_batchable() || verified.len() + pending.len() >= self.quorum))
-            }
+            State::Incomplete { pending, verified } => ready_to_construct(
+                self.quorum,
+                verified.len(),
+                pending.len(),
+                subject_known,
+                S::is_batchable,
+            ),
             State::Complete => false,
         }
     }
@@ -130,7 +126,8 @@ impl<C, S: CertificateScheme> Certification<C, S> {
     /// Processes pending votes and assembles any resulting quorum in one worker.
     /// Pending verification requires one context, retained with every attestation so
     /// proposal changes can filter both buffers. An existing verified quorum skips
-    /// pending votes and can complete before proposal selection.
+    /// pending votes and can complete before proposal selection. The caller
+    /// must check [Self::should_construct] first.
     async fn try_construct<R, D, F, G>(
         &mut self,
         scheme: &Arc<S>,
@@ -148,15 +145,12 @@ impl<C, S: CertificateScheme> Certification<C, S> {
         F: for<'a> Fn(&'a C) -> Subject<'a, D> + Send + 'static,
         G: FnOnce(C, S::Certificate) -> Certificate<S, D> + Send + 'static,
     {
-        if !self.should_construct() {
-            return None;
-        }
         let State::Incomplete { pending, verified } = &mut self.state else {
             unreachable!("complete certification cannot require construction");
         };
 
         // A verified quorum can construct the certificate without processing pending votes.
-        if verified.len() >= self.quorum {
+        if skip_pending(self.quorum, verified.len()) {
             pending.clear();
         }
 
@@ -178,7 +172,7 @@ impl<C, S: CertificateScheme> Certification<C, S> {
             // A candidate quorum can authenticate the certificate without establishing
             // individual vote validity. Failure returns verification results for pending votes.
             // Below quorum, non-batchable schemes verify pending votes directly.
-            let (result, fallback) = if len >= quorum {
+            let (result, fallback) = if has_quorum(quorum, verified.len(), pending.len()) {
                 match scheme.optimistic_assemble::<_, D, _, _>(
                     &mut rng,
                     subject(&context),
@@ -213,20 +207,28 @@ impl<C, S: CertificateScheme> Certification<C, S> {
 
             // A quorum of prior and newly verified votes must assemble. Otherwise retain
             // them with their context so proposal changes can filter them.
-            let certificate = if verified.len() + result.verified.len() >= quorum {
-                let prior = verified.drain(..).map(|(_, attestation)| attestation);
-                let certificate = scheme
-                    .assemble(non_empty![@prior.chain(result.verified)], &strategy)
-                    .expect("verified quorum must assemble");
-                Some(wrap(context, certificate))
-            } else {
-                verified.extend(
-                    result
-                        .verified
-                        .into_iter()
-                        .map(|attestation| (context.clone(), attestation)),
-                );
-                None
+            let certificate = match assemble_verified_quorum(
+                quorum,
+                verified.len(),
+                result.verified.len(),
+                (context, result.verified),
+                |(context, newly_verified)| {
+                    let prior = verified.drain(..).map(|(_, attestation)| attestation);
+                    let certificate = scheme
+                        .assemble(non_empty![@prior.chain(newly_verified)], &strategy)
+                        .expect("verified quorum must assemble");
+                    wrap(context, certificate)
+                },
+            ) {
+                Ok(certificate) => Some(certificate),
+                Err((context, newly_verified)) => {
+                    verified.extend(
+                        newly_verified
+                            .into_iter()
+                            .map(|attestation| (context.clone(), attestation)),
+                    );
+                    None
+                }
             };
             (
                 verified,
@@ -538,9 +540,8 @@ impl<S: Scheme<D>, D: Digest> Verifier<S, D> {
         rng: &mut R,
         strategy: &impl Strategy,
     ) -> Option<Batch<Certificate<S, D>>> {
-        if matches!(self.proposal, ProposalState::Unknown)
-            && !self.notarize.has_constructable_quorum()
-        {
+        let subject_known = !matches!(self.proposal, ProposalState::Unknown);
+        if !self.notarize.should_construct(subject_known) {
             return None;
         }
         self.notarize
@@ -572,6 +573,9 @@ impl<S: Scheme<D>, D: Digest> Verifier<S, D> {
         rng: &mut R,
         strategy: &impl Strategy,
     ) -> Option<Batch<Certificate<S, D>>> {
+        if !self.nullify.should_construct(true) {
+            return None;
+        }
         self.nullify
             .try_construct(
                 &self.scheme,
@@ -598,9 +602,8 @@ impl<S: Scheme<D>, D: Digest> Verifier<S, D> {
         rng: &mut R,
         strategy: &impl Strategy,
     ) -> Option<Batch<Certificate<S, D>>> {
-        if matches!(self.proposal, ProposalState::Unknown)
-            && !self.finalize.has_constructable_quorum()
-        {
+        let subject_known = !matches!(self.proposal, ProposalState::Unknown);
+        if !self.finalize.should_construct(subject_known) {
             return None;
         }
         self.finalize
@@ -996,20 +999,20 @@ mod tests {
             .map(|scheme| create_notarize(scheme, round, View::new(0), 1))
             .collect();
 
-        assert!(!verifier.notarize.should_construct());
+        assert!(!verifier.notarize.should_construct(true));
 
         verifier.set_leader(notarizes[0].signer(), None);
         verifier.add(Vote::Notarize(notarizes[0].clone()), false);
         // Non-batchable schemes verify immediately when pending votes exist
-        assert_eq!(!verifier.notarize.should_construct(), S::is_batchable());
+        assert_eq!(!verifier.notarize.should_construct(true), S::is_batchable());
         assert_eq!(verifier.notarize.pending().len(), 1);
 
         verifier.add(Vote::Notarize(notarizes[1].clone()), false);
-        assert_eq!(!verifier.notarize.should_construct(), S::is_batchable());
+        assert_eq!(!verifier.notarize.should_construct(true), S::is_batchable());
         verifier.add(Vote::Notarize(notarizes[2].clone()), false);
-        assert_eq!(!verifier.notarize.should_construct(), S::is_batchable());
+        assert_eq!(!verifier.notarize.should_construct(true), S::is_batchable());
         verifier.add(Vote::Notarize(notarizes[3].clone()), false);
-        assert!(verifier.notarize.should_construct());
+        assert!(verifier.notarize.should_construct(true));
         assert_eq!(verifier.notarize.pending().len(), 4);
 
         assert_valid(
@@ -1022,7 +1025,7 @@ mod tests {
         assert!(verifier.notarize.is_complete());
         assert!(verifier.notarize.verified().is_empty());
         assert!(verifier.notarize.pending().is_empty());
-        assert!(!verifier.notarize.should_construct());
+        assert!(!verifier.notarize.should_construct(true));
 
         let mut verifier2 = Verifier::<S, Sha256>::new(
             Round::new(Epoch::new(0), View::new(1)),
@@ -1043,7 +1046,7 @@ mod tests {
                 false,
             );
         }
-        assert!(verifier2.notarize.should_construct());
+        assert!(verifier2.notarize.should_construct(true));
 
         let Batch {
             processed,
@@ -1139,11 +1142,11 @@ mod tests {
 
         verifier.add(Vote::Nullify(nullifies[1].clone()), false);
         // Non-batchable schemes verify immediately when pending votes exist
-        assert_eq!(!verifier.nullify.should_construct(), S::is_batchable());
+        assert_eq!(!verifier.nullify.should_construct(true), S::is_batchable());
         verifier.add(Vote::Nullify(nullifies[2].clone()), false);
-        assert_eq!(!verifier.nullify.should_construct(), S::is_batchable());
+        assert_eq!(!verifier.nullify.should_construct(true), S::is_batchable());
         verifier.add(Vote::Nullify(nullifies[3].clone()), false);
-        assert!(verifier.nullify.should_construct());
+        assert!(verifier.nullify.should_construct(true));
         assert_eq!(verifier.nullify.pending().len(), 3);
 
         assert_valid(
@@ -1156,7 +1159,7 @@ mod tests {
         assert!(verifier.nullify.is_complete());
         assert!(verifier.nullify.verified().is_empty());
         assert!(verifier.nullify.pending().is_empty());
-        assert!(!verifier.nullify.should_construct());
+        assert!(!verifier.nullify.should_construct(true));
     }
 
     #[test_async]
@@ -1248,7 +1251,7 @@ mod tests {
             .map(|scheme| create_finalize(scheme, round, View::new(0), 1))
             .collect();
 
-        assert!(!verifier.finalize.should_construct());
+        assert!(!verifier.finalize.should_construct(true));
 
         let leader_notarize = create_notarize(&schemes[0], round, View::new(0), 1);
         verifier.set_leader(finalizes[0].signer(), Some(&leader_notarize));
@@ -1259,11 +1262,11 @@ mod tests {
 
         verifier.add(Vote::Finalize(finalizes[1].clone()), false);
         // Non-batchable schemes verify immediately when pending votes exist
-        assert_eq!(!verifier.finalize.should_construct(), S::is_batchable());
+        assert_eq!(!verifier.finalize.should_construct(true), S::is_batchable());
         verifier.add(Vote::Finalize(finalizes[2].clone()), false);
-        assert_eq!(!verifier.finalize.should_construct(), S::is_batchable());
+        assert_eq!(!verifier.finalize.should_construct(true), S::is_batchable());
         verifier.add(Vote::Finalize(finalizes[3].clone()), false);
-        assert!(verifier.finalize.should_construct());
+        assert!(verifier.finalize.should_construct(true));
 
         assert_valid(
             verifier
@@ -1275,7 +1278,7 @@ mod tests {
         assert!(verifier.finalize.is_complete());
         assert!(verifier.finalize.verified().is_empty());
         assert!(verifier.finalize.pending().is_empty());
-        assert!(!verifier.finalize.should_construct());
+        assert!(!verifier.finalize.should_construct(true));
     }
 
     #[test_async]
@@ -1427,7 +1430,7 @@ mod tests {
         verifier.add(Vote::Notarize(leader_vote), false);
         // Non-batchable schemes verify immediately when pending votes exist
         assert_eq!(
-            !verifier.notarize.should_construct(),
+            !verifier.notarize.should_construct(true),
             S::is_batchable(),
             "Batchable schemes wait for quorum, non-batchable verify immediately"
         );
@@ -1439,7 +1442,7 @@ mod tests {
             );
         }
         assert!(
-            verifier.notarize.should_construct(),
+            verifier.notarize.should_construct(true),
             "Should attempt construction at quorum"
         );
 
@@ -1450,7 +1453,7 @@ mod tests {
                 .unwrap(),
             quorum as usize,
         );
-        assert!(!verifier.notarize.should_construct());
+        assert!(!verifier.notarize.should_construct(true));
     }
 
     #[test_async]
@@ -1748,7 +1751,7 @@ mod tests {
         let leader_notarize = create_notarize(&schemes[0], round, View::new(0), 1);
         verifier.set_leader(leader_notarize.signer(), Some(&leader_notarize));
         assert!(verifier.notarize.pending().is_empty());
-        assert!(!verifier.notarize.should_construct());
+        assert!(!verifier.notarize.should_construct(true));
     }
 
     #[test]
@@ -1777,7 +1780,7 @@ mod tests {
             quorum,
         );
         assert!(verifier.nullify.pending().is_empty());
-        assert!(!verifier.nullify.should_construct());
+        assert!(!verifier.nullify.should_construct(true));
         assert!(
             verifier
                 .try_construct_nullification(&mut rng, &Sequential)
@@ -1814,7 +1817,7 @@ mod tests {
         );
         verifier.set_leader(Participant::new(0), None);
         assert!(verifier.finalize.pending().is_empty());
-        assert!(!verifier.finalize.should_construct());
+        assert!(!verifier.finalize.should_construct(true));
         assert!(
             verifier
                 .try_construct_finalization(&mut rng, &Sequential)
@@ -1864,15 +1867,15 @@ mod tests {
             );
             if is_last {
                 assert!(
-                    verifier.notarize.should_construct(),
+                    verifier.notarize.should_construct(true),
                     "Should attempt construction at exact quorum"
                 );
             } else if S::is_batchable() {
                 // Batchable schemes wait for quorum
-                assert!(!verifier.notarize.should_construct());
+                assert!(!verifier.notarize.should_construct(true));
             } else {
                 // Non-batchable schemes verify immediately when pending votes exist
-                assert!(verifier.notarize.should_construct());
+                assert!(verifier.notarize.should_construct(true));
             }
         }
 
@@ -1885,7 +1888,7 @@ mod tests {
         );
         assert!(verifier.notarize.is_complete());
         assert!(verifier.notarize.verified().is_empty());
-        assert!(!verifier.notarize.should_construct());
+        assert!(!verifier.notarize.should_construct(true));
     }
 
     #[test_async]
@@ -1923,13 +1926,13 @@ mod tests {
             let is_last = i == pending_schemes.len() - 1;
             verifier.add(Vote::Nullify(create_nullify(scheme, round)), false);
             if is_last {
-                assert!(verifier.nullify.should_construct());
+                assert!(verifier.nullify.should_construct(true));
             } else if S::is_batchable() {
                 // Batchable schemes wait for quorum
-                assert!(!verifier.nullify.should_construct());
+                assert!(!verifier.nullify.should_construct(true));
             } else {
                 // Non-batchable schemes verify immediately when pending votes exist
-                assert!(verifier.nullify.should_construct());
+                assert!(verifier.nullify.should_construct(true));
             }
         }
     }
@@ -1974,13 +1977,13 @@ mod tests {
                 false,
             );
             if is_last {
-                assert!(verifier.finalize.should_construct());
+                assert!(verifier.finalize.should_construct(true));
             } else if S::is_batchable() {
                 // Batchable schemes wait for quorum
-                assert!(!verifier.finalize.should_construct());
+                assert!(!verifier.finalize.should_construct(true));
             } else {
                 // Non-batchable schemes verify immediately when pending votes exist
-                assert!(verifier.finalize.should_construct());
+                assert!(verifier.finalize.should_construct(true));
             }
         }
     }
@@ -2029,12 +2032,12 @@ mod tests {
             );
         }
         assert_eq!(verifier.notarize.verified().len(), quorum as usize);
-        assert!(verifier.notarize.should_construct());
+        assert!(verifier.notarize.should_construct(true));
 
         // Additional pending votes are unnecessary for completion.
         let extra_vote = create_notarize(&schemes[quorum as usize], round, View::new(0), 1);
         verifier.add(Vote::Notarize(extra_vote), false);
-        assert!(verifier.notarize.should_construct());
+        assert!(verifier.notarize.should_construct(true));
     }
 
     #[test]
@@ -2077,12 +2080,12 @@ mod tests {
             verifier.add(Vote::Nullify(create_nullify(scheme, round)), true);
         }
         assert_eq!(verifier.nullify.verified().len(), quorum as usize);
-        assert!(verifier.nullify.should_construct());
+        assert!(verifier.nullify.should_construct(true));
 
         // Additional pending votes are unnecessary for completion.
         let extra_nullify = create_nullify(&schemes[quorum as usize], round);
         verifier.add(Vote::Nullify(extra_nullify), false);
-        assert!(verifier.nullify.should_construct());
+        assert!(verifier.nullify.should_construct(true));
     }
 
     #[test]
@@ -2132,12 +2135,12 @@ mod tests {
             );
         }
         assert_eq!(verifier.finalize.verified().len(), quorum as usize);
-        assert!(verifier.finalize.should_construct());
+        assert!(verifier.finalize.should_construct(true));
 
         // Additional pending votes are unnecessary for completion.
         let extra_finalize = create_finalize(&schemes[quorum as usize], round, View::new(0), 1);
         verifier.add(Vote::Finalize(extra_finalize), false);
-        assert!(verifier.finalize.should_construct());
+        assert!(verifier.finalize.should_construct(true));
     }
 
     #[test]
@@ -2165,12 +2168,12 @@ mod tests {
         let mut verifier = Verifier::<_, Sha256>::new(round, schemes[0].clone(), quorum);
         verifier.add(Vote::Nullify(create_nullify(&schemes[0], round)), true);
         verifier.add(Vote::Nullify(create_nullify(&schemes[1], round)), false);
-        assert!(!verifier.nullify.should_construct());
+        assert!(!verifier.nullify.should_construct(true));
         verifier.add(Vote::Nullify(create_nullify(&schemes[2], round)), false);
         let mut invalid = create_nullify(&schemes[3], Round::new(Epoch::zero(), View::new(2)));
         invalid.round = round;
         verifier.add(Vote::Nullify(invalid), false);
-        assert!(verifier.nullify.should_construct());
+        assert!(verifier.nullify.should_construct(true));
 
         let result = verifier
             .try_construct_nullification(&mut rng, &Sequential)
@@ -2181,7 +2184,7 @@ mod tests {
         assert!(result.certificate.is_none());
         assert!(verifier.nullify.pending().is_empty());
         assert_eq!(verifier.nullify.verified().len(), 3);
-        assert!(!verifier.nullify.should_construct());
+        assert!(!verifier.nullify.should_construct(true));
 
         verifier.add(Vote::Nullify(create_nullify(&schemes[4], round)), true);
         let result = verifier

@@ -13,3 +13,5 @@ pub mod threshold;
 pub mod parent_span;
 #[path = "../finality.rs"]
 pub mod finality;
+#[path = "../collector_rules.rs"]
+pub mod collector_rules;

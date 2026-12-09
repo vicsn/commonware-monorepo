@@ -692,9 +692,6 @@
 //! consensus certificate for every ancestor view.
 
 pub mod elector;
-mod finality;
-mod parent_span;
-mod recovery;
 pub mod scheme;
 pub mod types;
 
@@ -821,6 +818,10 @@ cfg_if::cfg_if! {
         use commonware_p2p::Recipients;
 
         mod actors;
+        mod collector_rules;
+        mod finality;
+        mod parent_span;
+        mod recovery;
         pub mod config;
         pub use config::{Config, Floor, ForwardPolicy, SkipBudget, SkipPolicy};
         mod engine;

@@ -12,4 +12,4 @@ description = "Formal statements about Simplex voting and committee quorums, pro
 path = "../../consensus/src/simplex/formal/extraction.rs"
 
 [package.metadata.charon]
-start_from = ["crate::formal::signer", "crate::formal::replay", "crate::formal::quorum", "crate::formal::ancestry", "crate::formal::stable_term"]
+start_from = ["crate::formal::signer", "crate::formal::replay", "crate::formal::quorum", "crate::formal::ancestry", "crate::formal::stable_term", "crate::formal::collector"]

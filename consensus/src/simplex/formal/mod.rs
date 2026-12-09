@@ -6,3 +6,4 @@ pub mod quorum;
 pub mod quorum_model;
 pub mod ancestry;
 pub mod stable_term;
+pub mod collector;
