@@ -135,6 +135,26 @@ def signing.Signing.replay_notarize
   := do
   ok { self with notarized := true }
 
+/-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::replay_nullify]:
+    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 109:4-115:5 -/
+def signing.Signing.replay_nullify
+  {T : Type _} {L : Type _} (self : signing.Signing T L) :
+  RustM (signing.Signing T L)
+  := do
+  let b ← signing.Decision.is_finalize self.decision
+  massert (¬ b)
+  ok { self with decision := (signing.Decision.Nullify none) }
+
+/-- [commonware_verification_simplex::signing::{commonware_verification_simplex::signing::Signing<T, L>}::replay_finalize]:
+    Source: '../../consensus/src/simplex/formal/../actors/voter/signing.rs', lines 118:4-124:5 -/
+def signing.Signing.replay_finalize
+  {T : Type _} {L : Type _} (self : signing.Signing T L) :
+  RustM (signing.Signing T L)
+  := do
+  let b ← signing.Decision.is_nullify self.decision
+  massert (¬ b)
+  ok { self with decision := signing.Decision.Finalize }
+
 /-- [commonware_verification_simplex::slot_core::{commonware_verification_simplex::slot_core::Slot<P>}::new]:
     Source: '../../consensus/src/simplex/formal/../actors/voter/slot_core.rs', lines 46:4-53:5
     Visibility: public -/
@@ -348,6 +368,3726 @@ def slot_core.Slot.update_certificate
           requested_build := true,
           requested_verify := true
         })
+
+/-- [commonware_verification_simplex::recovery::above_finalized]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 4:0-6:1 -/
+def recovery.above_finalized
+  (view : Std.U64) (finalized : Std.U64) : RustM Bool := do
+  ok (view > finalized)
+
+/-- [commonware_verification_simplex::recovery::retention_floor]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 9:0-11:1 -/
+def recovery.retention_floor
+  (finalized : Std.U64) (retention : Std.U64) : RustM Std.U64 := do
+  ok (core.num.U64.saturating_sub finalized retention)
+
+/-- [commonware_verification_simplex::recovery::anchors_floor]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 14:0-16:1 -/
+def recovery.anchors_floor
+  (finalized : Std.U64) (floor : Std.U64) : RustM Bool := do
+  ok (finalized >= floor)
+
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::new]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 24:4-26:5 -/
+def recovery.JournalWrites.new : RustM recovery.JournalWrites := do
+  ok { «section» := none }
+
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::section]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 28:4-30:5 -/
+def recovery.JournalWrites.impl.section
+  (self : recovery.JournalWrites) : RustM (Option Std.U64) := do
+  ok self.section
+
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::record_append]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 32:4-40:5 -/
+def recovery.JournalWrites.record_append
+  (self : recovery.JournalWrites) (view : Std.U64) :
+  RustM recovery.JournalWrites
+  := do
+  match self.section with
+  | none => ok { «section» := (some view) }
+  | some «section» =>
+    massert («section» = view)
+    ok { «section» := self.section }
+
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::record_sync]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 42:4-44:5 -/
+def recovery.JournalWrites.record_sync
+  (self : recovery.JournalWrites) : RustM recovery.JournalWrites := do
+  ok { «section» := none }
+
+/-- [commonware_verification_simplex::recovery::{commonware_verification_simplex::recovery::JournalWrites}::can_publish]:
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 46:4-48:5 -/
+def recovery.JournalWrites.can_publish
+  (self : recovery.JournalWrites) : RustM Bool := do
+  ok (core.option.Option.is_none self.section)
+
+/-- [commonware_verification_simplex::formal::replay::model::replay]:
+    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 18:0-25:1
+    Visibility: public -/
+def formal.replay.model.replay
+  (signing1 : signing.Signing Unit Unit) (entry : formal.replay.model.Entry) :
+  RustM (signing.Signing Unit Unit)
+  := do
+  match entry with
+  | formal.replay.model.Entry.Notarize =>
+    signing.Signing.replay_notarize signing1
+  | formal.replay.model.Entry.Nullify =>
+    signing.Signing.replay_nullify signing1
+  | formal.replay.model.Entry.Finalize =>
+    signing.Signing.replay_finalize signing1
+  | formal.replay.model.Entry.Other => ok signing1
+
+/-- [commonware_verification_simplex::formal::replay::model::recovered_frontier]:
+    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 44:0-50:1
+    Visibility: public -/
+def formal.replay.model.recovered_frontier
+  (anchor : Std.U64) (floor : Std.U64) : RustM Std.U64 := do
+  let b ← recovery.above_finalized anchor floor
+  if b
+  then ok anchor
+  else ok floor
+
+/-- [commonware_verification_simplex::formal::replay::model::reserve]:
+    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 52:0-61:1 -/
+def formal.replay.model.reserve
+  (signing1 : signing.Signing Unit Unit)
+  (candidate : formal.statement.Statement) :
+  RustM (Bool × (signing.Signing Unit Unit))
+  := do
+  match candidate with
+  | formal.statement.Statement.Notarize _ =>
+    signing.Signing.reserve_notarize signing1 true
+  | formal.statement.Statement.Finalize _ =>
+    signing.Signing.reserve_finalize signing1 true true true
+  | formal.statement.Statement.Nullify =>
+    let (o, signing2) ← signing.Signing.reserve_nullify signing1
+    let b := core.option.Option.is_some o
+    ok (b, signing2)
+
+/-- [commonware_verification_simplex::formal::replay::model::exposes_pair]:
+    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 63:0-93:1
+    Visibility: public -/
+def formal.replay.model.exposes_pair
+  (crash : formal.replay.model.Crash) (first : formal.statement.Statement)
+  (candidate : formal.statement.Statement) :
+  RustM Bool
+  := do
+  let live ← signing.Signing.new Unit Unit
+  let (b, _) ← formal.replay.model.reserve live first
+  if b
+  then
+    let writes ← recovery.JournalWrites.new
+    let writes1 ← recovery.JournalWrites.record_append writes crash.view
+    let writes2 ←
+      if crash.synced
+      then recovery.JournalWrites.record_sync writes1
+      else ok writes1
+    let b1 ← recovery.JournalWrites.can_publish writes2
+    if b1
+    then
+      let i ← recovery.retention_floor crash.anchor crash.retention
+      let recovered ←
+        if crash.view >= i
+        then
+          do
+          let b2 ← recovery.above_finalized crash.view crash.floor
+          if b2
+          then
+            let entry ←
+              match first with
+              | formal.statement.Statement.Notarize _ =>
+                ok formal.replay.model.Entry.Notarize
+              | formal.statement.Statement.Finalize _ =>
+                ok formal.replay.model.Entry.Finalize
+              | formal.statement.Statement.Nullify =>
+                ok formal.replay.model.Entry.Nullify
+            formal.replay.model.replay live entry
+          else ok live
+        else ok live
+      let i1 ←
+        formal.replay.model.recovered_frontier crash.anchor crash.floor
+      let b2 ← recovery.above_finalized crash.view i1
+      if b2
+      then
+        let (b3, _) ← formal.replay.model.reserve recovered candidate
+        ok b3
+      else ok false
+    else ok false
+  else ok false
+
+/-- [commonware_verification_simplex::formal::replay::publication_waits_for_sync]:
+    Source: '../../consensus/src/simplex/formal/replay.rs', lines 20:0-24:1
+    Visibility: public -/
+def formal.replay.publication_waits_for_sync
+  (view : Std.U64) : RustM Bool := do
+  let writes ← recovery.JournalWrites.new
+  let writes1 ← recovery.JournalWrites.record_append writes view
+  let b ← recovery.JournalWrites.can_publish writes1
+  ok (¬ b)
+
+/-- [commonware_verification_simplex::formal::replay::sync_releases_publication]:
+    Source: '../../consensus/src/simplex/formal/replay.rs', lines 28:0-40:1
+    Visibility: public -/
+def formal.replay.sync_releases_publication (view : Std.U64) : RustM Bool := do
+  let writes ← recovery.JournalWrites.new
+  let writes1 ← recovery.JournalWrites.record_append writes view
+  let o ← recovery.JournalWrites.impl.section writes1
+  match o with
+  | none => ok false
+  | some «section» =>
+    if «section» != view
+    then ok false
+    else
+      let writes2 ← recovery.JournalWrites.record_sync writes1
+      recovery.JournalWrites.can_publish writes2
+
+/-- [commonware_verification_simplex::formal::replay::pruning_preserves_anchor]:
+    Source: '../../consensus/src/simplex/formal/replay.rs', lines 45:0-48:1
+    Visibility: public -/
+def formal.replay.pruning_preserves_anchor
+  (vote : Std.U64) (finalized : Std.U64) (retention : Std.U64) :
+  RustM Bool
+  := do
+  let floor ← recovery.retention_floor finalized retention
+  if floor <= finalized
+  then
+    if vote >= floor
+    then ok true
+    else let b ← recovery.above_finalized vote finalized
+         ok (¬ b)
+  else ok false
+
+/-- [commonware_verification_simplex::formal::replay::skipped_vote_stays_retired]:
+    Source: '../../consensus/src/simplex/formal/replay.rs', lines 54:0-59:1
+    Visibility: public -/
+def formal.replay.skipped_vote_stays_retired
+  (vote : Std.U64) (floor : Std.U64) (finalized : Std.U64) : RustM Bool := do
+  if finalized < floor
+  then ok true
+  else
+    let b ← recovery.above_finalized vote floor
+    if b
+    then ok true
+    else let b1 ← recovery.above_finalized vote finalized
+         ok (¬ b1)
+
+/-- [commonware_verification_simplex::formal::replay::durable_anchor_survives_floor]:
+    Source: '../../consensus/src/simplex/formal/replay.rs', lines 65:0-73:1
+    Visibility: public -/
+def formal.replay.durable_anchor_survives_floor
+  (anchor : Std.U64) (floor : Std.U64) : RustM Bool := do
+  let recovered ← formal.replay.model.recovered_frontier anchor floor
+  let b ← recovery.anchors_floor anchor floor
+  let durable ← if b
+                  then ok anchor
+                  else ok floor
+  if recovered >= anchor
+  then
+    if recovered >= floor
+    then if durable >= anchor
+         then ok (durable >= floor)
+         else ok false
+    else ok false
+  else ok false
+
+/-- [commonware_verification_simplex::formal::replay::replay_preserves_signing_reservations]:
+    Source: '../../consensus/src/simplex/formal/replay.rs', lines 81:0-111:1
+    Visibility: public -/
+def formal.replay.replay_preserves_signing_reservations
+  (signing1 : signing.Signing Unit Unit) (entry : formal.replay.model.Entry) :
+  RustM Bool
+  := do
+  let (entry1, notarized) ←
+    if signing1.notarized
+    then ok (entry, true)
+    else
+      do
+      let b ←
+        match entry with
+        | formal.replay.model.Entry.Notarize => ok true
+        | formal.replay.model.Entry.Nullify => ok false
+        | formal.replay.model.Entry.Finalize => ok false
+        | formal.replay.model.Entry.Other => ok false
+      ok (entry, b)
+  let b ← signing.Decision.is_nullify signing1.decision
+  let (entry2, nullified) ←
+    if b
+    then ok (entry1, true)
+    else
+      do
+      let b1 ←
+        match entry1 with
+        | formal.replay.model.Entry.Notarize => ok false
+        | formal.replay.model.Entry.Nullify => ok true
+        | formal.replay.model.Entry.Finalize => ok false
+        | formal.replay.model.Entry.Other => ok false
+      ok (entry1, b1)
+  let b1 ← signing.Decision.is_finalize signing1.decision
+  let (entry3, finalized) ←
+    if b1
+    then ok (entry2, true)
+    else
+      do
+      let b2 ←
+        match entry2 with
+        | formal.replay.model.Entry.Notarize => ok false
+        | formal.replay.model.Entry.Nullify => ok false
+        | formal.replay.model.Entry.Finalize => ok true
+        | formal.replay.model.Entry.Other => ok false
+      ok (entry2, b2)
+  if nullified
+  then
+    if finalized
+    then ok true
+    else
+      let signing2 ← formal.replay.model.replay signing1 entry3
+      if notarized
+      then
+        if signing2.notarized
+        then
+          if nullified
+          then
+            let b2 ← signing.Decision.is_nullify signing2.decision
+            if b2
+            then
+              if finalized
+              then
+                let b3 ← signing.Decision.is_finalize signing2.decision
+                if b3
+                then
+                  if notarized
+                  then
+                    let (b4, signing3) ←
+                      signing.Signing.reserve_notarize signing2 true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (b5, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b5
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b6 => if b6
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if finalized
+                        then
+                          let (b5, signing4) ←
+                            signing.Signing.reserve_finalize signing3 true true
+                              true
+                          if b5
+                          then ok false
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              match o with
+                              | none => ok false
+                              | some b6 => if b6
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing4
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                  else
+                    if nullified
+                    then
+                      let (b4, signing3) ←
+                        signing.Signing.reserve_notarize signing2 true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (b5, signing4) ←
+                            signing.Signing.reserve_finalize signing3 true true
+                              true
+                          if b5
+                          then ok false
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              match o with
+                              | none => ok false
+                              | some b6 => if b6
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing4
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                        else
+                          if finalized
+                          then
+                            let (b5, signing4) ←
+                              signing.Signing.reserve_finalize signing3 true
+                                true true
+                            if b5
+                            then ok false
+                            else
+                              if nullified
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing4
+                                match o with
+                                | none => ok false
+                                | some b6 => if b6
+                                             then ok true
+                                             else ok false
+                              else
+                                if finalized
+                                then
+                                  let (o, _) ←
+                                    signing.Signing.reserve_nullify signing4
+                                  ok (core.option.Option.is_none o)
+                                else ok true
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              match o with
+                              | none => ok false
+                              | some b5 => if b5
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing3
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                    else
+                      if nullified
+                      then
+                        let (b4, signing3) ←
+                          signing.Signing.reserve_finalize signing2 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if finalized
+                        then
+                          let (b4, signing3) ←
+                            signing.Signing.reserve_finalize signing2 true true
+                              true
+                          if b4
+                          then ok false
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              match o with
+                              | none => ok false
+                              | some b5 => if b5
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing3
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing2
+                            match o with
+                            | none => ok false
+                            | some b4 => if b4
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing2
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                else ok false
+              else
+                if notarized
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_notarize signing2 true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if finalized
+                        then
+                          let (b4, signing4) ←
+                            signing.Signing.reserve_finalize signing3 true true
+                              true
+                          if b4
+                          then ok false
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              match o with
+                              | none => ok false
+                              | some b5 => if b5
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing4
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b4 => if b4
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                  else
+                    if nullified
+                    then
+                      let (b3, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b3, signing3) ←
+                          signing.Signing.reserve_finalize signing2 true true
+                            true
+                        if b3
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b4 => if b4
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          match o with
+                          | none => ok false
+                          | some b3 => if b3
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing2
+                            ok (core.option.Option.is_none o)
+                          else ok true
+            else ok false
+          else
+            if finalized
+            then
+              let b2 ← signing.Decision.is_finalize signing2.decision
+              if b2
+              then
+                if notarized
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_notarize signing2 true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if finalized
+                        then
+                          let (b4, signing4) ←
+                            signing.Signing.reserve_finalize signing3 true true
+                              true
+                          if b4
+                          then ok false
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              match o with
+                              | none => ok false
+                              | some b5 => if b5
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing4
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b4 => if b4
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                  else
+                    if nullified
+                    then
+                      let (b3, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b3, signing3) ←
+                          signing.Signing.reserve_finalize signing2 true true
+                            true
+                        if b3
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b4 => if b4
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          match o with
+                          | none => ok false
+                          | some b3 => if b3
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing2
+                            ok (core.option.Option.is_none o)
+                          else ok true
+              else ok false
+            else
+              if notarized
+              then
+                let (b2, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b2
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b3, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b3, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b2, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b2
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b3, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b3, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b3
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b4 => if b4
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b3 => if b3
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b2, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b2
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b2, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b2
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b3 => if b3
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        match o with
+                        | none => ok false
+                        | some b2 => if b2
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          ok (core.option.Option.is_none o)
+                        else ok true
+        else ok false
+      else
+        if nullified
+        then
+          let b2 ← signing.Decision.is_nullify signing2.decision
+          if b2
+          then
+            if finalized
+            then
+              let b3 ← signing.Decision.is_finalize signing2.decision
+              if b3
+              then
+                if notarized
+                then
+                  let (b4, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b4
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b5, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b5
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b6 => if b6
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b5, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b5
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b6 => if b6
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b4, signing3) ←
+                      signing.Signing.reserve_notarize signing2 true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (b5, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b5
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b6 => if b6
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if finalized
+                        then
+                          let (b5, signing4) ←
+                            signing.Signing.reserve_finalize signing3 true true
+                              true
+                          if b5
+                          then ok false
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              match o with
+                              | none => ok false
+                              | some b6 => if b6
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing4
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                  else
+                    if nullified
+                    then
+                      let (b4, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing3) ←
+                          signing.Signing.reserve_finalize signing2 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing2
+                            ok (core.option.Option.is_none o)
+                          else ok true
+              else ok false
+            else
+              if notarized
+              then
+                let (b3, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b3
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b3, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          ok (core.option.Option.is_none o)
+                        else ok true
+          else ok false
+        else
+          if finalized
+          then
+            let b2 ← signing.Decision.is_finalize signing2.decision
+            if b2
+            then
+              if notarized
+              then
+                let (b3, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b3
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b3, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          ok (core.option.Option.is_none o)
+                        else ok true
+            else ok false
+          else
+            if notarized
+            then
+              let (b2, signing3) ←
+                signing.Signing.reserve_notarize signing2 true
+              if b2
+              then ok false
+              else
+                if nullified
+                then
+                  let (b3, signing4) ←
+                    signing.Signing.reserve_finalize signing3 true true true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing4
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b3, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+            else
+              if nullified
+              then
+                let (b2, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b2
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b3, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b3, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b2, signing3) ←
+                    signing.Signing.reserve_finalize signing2 true true true
+                  if b2
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b2, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b2
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing2
+                      match o with
+                      | none => ok false
+                      | some b2 => if b2
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        ok (core.option.Option.is_none o)
+                      else ok true
+  else
+    let signing2 ← formal.replay.model.replay signing1 entry3
+    if notarized
+    then
+      if signing2.notarized
+      then
+        if nullified
+        then
+          let b2 ← signing.Decision.is_nullify signing2.decision
+          if b2
+          then
+            if finalized
+            then
+              let b3 ← signing.Decision.is_finalize signing2.decision
+              if b3
+              then
+                if notarized
+                then
+                  let (b4, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b4
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b5, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b5
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b6 => if b6
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b5, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b5
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b6 => if b6
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b4, signing3) ←
+                      signing.Signing.reserve_notarize signing2 true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (b5, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b5
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b6 => if b6
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if finalized
+                        then
+                          let (b5, signing4) ←
+                            signing.Signing.reserve_finalize signing3 true true
+                              true
+                          if b5
+                          then ok false
+                          else
+                            if nullified
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              match o with
+                              | none => ok false
+                              | some b6 => if b6
+                                           then ok true
+                                           else ok false
+                            else
+                              if finalized
+                              then
+                                let (o, _) ←
+                                  signing.Signing.reserve_nullify signing4
+                                ok (core.option.Option.is_none o)
+                              else ok true
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                  else
+                    if nullified
+                    then
+                      let (b4, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing3) ←
+                          signing.Signing.reserve_finalize signing2 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing3
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing2
+                            ok (core.option.Option.is_none o)
+                          else ok true
+              else ok false
+            else
+              if notarized
+              then
+                let (b3, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b3
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b3, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          ok (core.option.Option.is_none o)
+                        else ok true
+          else ok false
+        else
+          if finalized
+          then
+            let b2 ← signing.Decision.is_finalize signing2.decision
+            if b2
+            then
+              if notarized
+              then
+                let (b3, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b3
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b4, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b4
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b5 => if b5
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b3, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          ok (core.option.Option.is_none o)
+                        else ok true
+            else ok false
+          else
+            if notarized
+            then
+              let (b2, signing3) ←
+                signing.Signing.reserve_notarize signing2 true
+              if b2
+              then ok false
+              else
+                if nullified
+                then
+                  let (b3, signing4) ←
+                    signing.Signing.reserve_finalize signing3 true true true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing4
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b3, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+            else
+              if nullified
+              then
+                let (b2, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b2
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b3, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b3, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b3
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b4 => if b4
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b2, signing3) ←
+                    signing.Signing.reserve_finalize signing2 true true true
+                  if b2
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b2, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b2
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b3 => if b3
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing2
+                      match o with
+                      | none => ok false
+                      | some b2 => if b2
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        ok (core.option.Option.is_none o)
+                      else ok true
+      else ok false
+    else
+      if nullified
+      then
+        let b2 ← signing.Decision.is_nullify signing2.decision
+        if b2
+        then
+          if finalized
+          then
+            let b3 ← signing.Decision.is_finalize signing2.decision
+            if b3
+            then
+              if notarized
+              then
+                let (b4, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b4
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b5, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b5
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b6 => if b6
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b5, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b5
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b6 => if b6
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b4, signing3) ←
+                    signing.Signing.reserve_notarize signing2 true
+                  if b4
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (b5, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b5
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b6 => if b6
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if finalized
+                      then
+                        let (b5, signing4) ←
+                          signing.Signing.reserve_finalize signing3 true true
+                            true
+                        if b5
+                        then ok false
+                        else
+                          if nullified
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            match o with
+                            | none => ok false
+                            | some b6 => if b6
+                                         then ok true
+                                         else ok false
+                          else
+                            if finalized
+                            then
+                              let (o, _) ←
+                                signing.Signing.reserve_nullify signing4
+                              ok (core.option.Option.is_none o)
+                            else ok true
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                else
+                  if nullified
+                  then
+                    let (b4, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b4, signing3) ←
+                        signing.Signing.reserve_finalize signing2 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing3
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing2
+                          ok (core.option.Option.is_none o)
+                        else ok true
+            else ok false
+          else
+            if notarized
+            then
+              let (b3, signing3) ←
+                signing.Signing.reserve_notarize signing2 true
+              if b3
+              then ok false
+              else
+                if nullified
+                then
+                  let (b4, signing4) ←
+                    signing.Signing.reserve_finalize signing3 true true true
+                  if b4
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing4
+                      match o with
+                      | none => ok false
+                      | some b5 => if b5
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+            else
+              if nullified
+              then
+                let (b3, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b3
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_finalize signing2 true true true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing2
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        ok (core.option.Option.is_none o)
+                      else ok true
+        else ok false
+      else
+        if finalized
+        then
+          let b2 ← signing.Decision.is_finalize signing2.decision
+          if b2
+          then
+            if notarized
+            then
+              let (b3, signing3) ←
+                signing.Signing.reserve_notarize signing2 true
+              if b3
+              then ok false
+              else
+                if nullified
+                then
+                  let (b4, signing4) ←
+                    signing.Signing.reserve_finalize signing3 true true true
+                  if b4
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing4
+                      match o with
+                      | none => ok false
+                      | some b5 => if b5
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+            else
+              if nullified
+              then
+                let (b3, signing3) ←
+                  signing.Signing.reserve_notarize signing2 true
+                if b3
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (b4, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b4
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b5 => if b5
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if finalized
+                    then
+                      let (b4, signing4) ←
+                        signing.Signing.reserve_finalize signing3 true true
+                          true
+                      if b4
+                      then ok false
+                      else
+                        if nullified
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          match o with
+                          | none => ok false
+                          | some b5 => if b5
+                                       then ok true
+                                       else ok false
+                        else
+                          if finalized
+                          then
+                            let (o, _) ←
+                              signing.Signing.reserve_nullify signing4
+                            ok (core.option.Option.is_none o)
+                          else ok true
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+              else
+                if nullified
+                then
+                  let (b3, signing3) ←
+                    signing.Signing.reserve_finalize signing2 true true true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b3, signing3) ←
+                      signing.Signing.reserve_finalize signing2 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing3
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing2
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing2
+                        ok (core.option.Option.is_none o)
+                      else ok true
+          else ok false
+        else
+          if notarized
+          then
+            let (b2, signing3) ←
+              signing.Signing.reserve_notarize signing2 true
+            if b2
+            then ok false
+            else
+              if nullified
+              then
+                let (b3, signing4) ←
+                  signing.Signing.reserve_finalize signing3 true true true
+                if b3
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (o, _) ← signing.Signing.reserve_nullify signing4
+                    match o with
+                    | none => ok false
+                    | some b4 => if b4
+                                 then ok true
+                                 else ok false
+                  else
+                    if finalized
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing4
+                      ok (core.option.Option.is_none o)
+                    else ok true
+              else
+                if finalized
+                then
+                  let (b3, signing4) ←
+                    signing.Signing.reserve_finalize signing3 true true true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing4
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if nullified
+                  then
+                    let (o, _) ← signing.Signing.reserve_nullify signing3
+                    match o with
+                    | none => ok false
+                    | some b3 => if b3
+                                 then ok true
+                                 else ok false
+                  else
+                    if finalized
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      ok (core.option.Option.is_none o)
+                    else ok true
+          else
+            if nullified
+            then
+              let (b2, signing3) ←
+                signing.Signing.reserve_notarize signing2 true
+              if b2
+              then ok false
+              else
+                if nullified
+                then
+                  let (b3, signing4) ←
+                    signing.Signing.reserve_finalize signing3 true true true
+                  if b3
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing4
+                      match o with
+                      | none => ok false
+                      | some b4 => if b4
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if finalized
+                  then
+                    let (b3, signing4) ←
+                      signing.Signing.reserve_finalize signing3 true true true
+                    if b3
+                    then ok false
+                    else
+                      if nullified
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing4
+                        match o with
+                        | none => ok false
+                        | some b4 => if b4
+                                     then ok true
+                                     else ok false
+                      else
+                        if finalized
+                        then
+                          let (o, _) ←
+                            signing.Signing.reserve_nullify signing4
+                          ok (core.option.Option.is_none o)
+                        else ok true
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+            else
+              if nullified
+              then
+                let (b2, signing3) ←
+                  signing.Signing.reserve_finalize signing2 true true true
+                if b2
+                then ok false
+                else
+                  if nullified
+                  then
+                    let (o, _) ← signing.Signing.reserve_nullify signing3
+                    match o with
+                    | none => ok false
+                    | some b3 => if b3
+                                 then ok true
+                                 else ok false
+                  else
+                    if finalized
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      ok (core.option.Option.is_none o)
+                    else ok true
+              else
+                if finalized
+                then
+                  let (b2, signing3) ←
+                    signing.Signing.reserve_finalize signing2 true true true
+                  if b2
+                  then ok false
+                  else
+                    if nullified
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing3
+                      match o with
+                      | none => ok false
+                      | some b3 => if b3
+                                   then ok true
+                                   else ok false
+                    else
+                      if finalized
+                      then
+                        let (o, _) ← signing.Signing.reserve_nullify signing3
+                        ok (core.option.Option.is_none o)
+                      else ok true
+                else
+                  if nullified
+                  then
+                    let (o, _) ← signing.Signing.reserve_nullify signing2
+                    match o with
+                    | none => ok false
+                    | some b2 => if b2
+                                 then ok true
+                                 else ok false
+                  else
+                    if finalized
+                    then
+                      let (o, _) ← signing.Signing.reserve_nullify signing2
+                      ok (core.option.Option.is_none o)
+                    else ok true
+
+/-- [commonware_verification_simplex::formal::statement::incompatible]:
+    Source: '../../consensus/src/simplex/formal/statement.rs', lines 12:0-20:1
+    Visibility: public -/
+def formal.statement.incompatible
+  (left : formal.statement.Statement) (right : formal.statement.Statement) :
+  RustM Bool
+  := do
+  match left with
+  | formal.statement.Statement.Notarize a =>
+    match right with
+    | formal.statement.Statement.Notarize b => ok (a != b)
+    | formal.statement.Statement.Finalize _ => ok false
+    | formal.statement.Statement.Nullify => ok false
+  | formal.statement.Statement.Finalize a =>
+    match right with
+    | formal.statement.Statement.Notarize _ => ok false
+    | formal.statement.Statement.Finalize b => ok (a != b)
+    | formal.statement.Statement.Nullify => ok true
+  | formal.statement.Statement.Nullify =>
+    match right with
+    | formal.statement.Statement.Notarize _ => ok false
+    | formal.statement.Statement.Finalize _ => ok true
+    | formal.statement.Statement.Nullify => ok false
+
+/-- [commonware_verification_simplex::formal::replay::crash_preserves_vote_discipline]:
+    Source: '../../consensus/src/simplex/formal/replay.rs', lines 118:0-131:1
+    Visibility: public -/
+def formal.replay.crash_preserves_vote_discipline
+  (crash : formal.replay.model.Crash) (first : formal.statement.Statement)
+  (candidate : formal.statement.Statement) :
+  RustM Bool
+  := do
+  let b ← formal.statement.incompatible first candidate
+  let forbidden ←
+    if b
+    then ok true
+    else
+      match first with
+      | formal.statement.Statement.Notarize _ => ok false
+      | formal.statement.Statement.Finalize _ => ok false
+      | formal.statement.Statement.Nullify =>
+        match candidate with
+        | formal.statement.Statement.Notarize _ => ok true
+        | formal.statement.Statement.Finalize _ => ok false
+        | formal.statement.Statement.Nullify => ok false
+  if forbidden
+  then
+    let b1 ← formal.replay.model.exposes_pair crash first candidate
+    ok (¬ b1)
+  else ok true
 
 /-- [commonware_verification_simplex::formal::signer::model::reserve]:
     Source: '../../consensus/src/simplex/formal/signer.rs', lines 39:4-65:5

@@ -13,6 +13,7 @@ use crate::{
             self, HandoffAbandoned, HandoffAbandonedReason, HandoffEvent, HandoffEventKind,
             Outbound, TimeoutReason,
         },
+        recovery::{self, JournalWrites},
         scheme::Scheme,
         types::{
             Activity, Artifact, Certificate, Context, Finalization, Finalize, Notarization,
@@ -166,7 +167,7 @@ pub struct Actor<
     write_buffer: NonZeroUsize,
     page_cache: CacheRef,
     journal: Option<Journal<E, Artifact<S, D>>>,
-    dirty_section: Option<View>,
+    journal_writes: JournalWrites,
 
     mailbox_receiver: mailbox::Receiver<Message<S, D>>,
 
@@ -253,7 +254,7 @@ impl<
                 write_buffer: cfg.write_buffer,
                 page_cache: cfg.page_cache,
                 journal: None,
-                dirty_section: None,
+                journal_writes: JournalWrites::new(),
 
                 mailbox_receiver,
 
@@ -326,13 +327,7 @@ impl<
             })
             .await
             .expect("unable to append to journal");
-            match self.dirty_section {
-                Some(dirty) => assert_eq!(
-                    dirty, view,
-                    "one voter iteration must append to a single journal section"
-                ),
-                None => self.dirty_section = Some(view),
-            }
+            self.journal_writes.record_append(view.get());
         }
         self
     }
@@ -345,9 +340,10 @@ impl<
     /// certification only in the next iteration, so a durable child certification
     /// implies its parent anchor is durable. A single sync coalesces all appends.
     async fn sync_journal(mut self) -> Self {
-        let Some(view) = self.dirty_section else {
+        let Some(section) = self.journal_writes.section() else {
             return self;
         };
+        let view = View::new(section);
         let span = info_span!(
             "simplex.voter.journal.sync",
             epoch = self.state.epoch().traced(),
@@ -358,7 +354,7 @@ impl<
         })
         .await
         .expect("unable to sync journal");
-        self.dirty_section = None;
+        self.journal_writes.record_sync();
         self
     }
 
@@ -982,7 +978,7 @@ impl<
         staged: Staged<S, D>,
     ) {
         assert!(
-            self.dirty_section.is_none(),
+            self.journal_writes.can_publish(),
             "journal must be synced before broadcast"
         );
 
@@ -1115,7 +1111,8 @@ impl<
 
                 // A journaled finalization at or above the floor already anchors later restarts
                 // there, so the configured floor need not be journaled.
-                if matches!(artifact, Artifact::Finalization(_)) && artifact.view() >= replay_floor
+                if matches!(artifact, Artifact::Finalization(_))
+                    && recovery::anchors_floor(artifact.view().get(), replay_floor.get())
                 {
                     floor_finalization = None;
                 }
@@ -1126,7 +1123,7 @@ impl<
                 // same-term view), so the gate would treat it as healed anyway.
                 // If the gate ever stops keying off last_finalized, this skip
                 // must be revisited.
-                if artifact.view() <= replay_floor {
+                if !recovery::above_finalized(artifact.view().get(), replay_floor.get()) {
                     continue;
                 }
 

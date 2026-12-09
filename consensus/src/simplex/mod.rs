@@ -692,6 +692,7 @@
 //! consensus certificate for every ancestor view.
 
 pub mod elector;
+mod recovery;
 pub mod scheme;
 pub mod types;
 
@@ -843,7 +844,10 @@ cfg_if::cfg_if! {
         impl Viewport {
             /// Returns the lowest view retained (genesis is never tracked).
             pub const fn floor(&self) -> View {
-                self.finalized.saturating_sub(self.view_retention)
+                View::new(recovery::retention_floor(
+                    self.finalized.get(),
+                    self.view_retention.get(),
+                ))
             }
 
             /// Returns whether `view` is retained: at or above the activity

@@ -1,0 +1,72 @@
+import CommonwareSimplex.Gen.Funs
+import CommonwareVerification.Check
+
+open Aeneas Aeneas.Std
+open commonware_verification_simplex.recovery
+
+namespace commonware_verification_simplex.formal.replay
+
+theorem publication_waits_for_sync.holds : claim% publication_waits_for_sync := by
+  intro view
+  simp [publication_waits_for_sync, JournalWrites.new, JournalWrites.record_append,
+    JournalWrites.can_publish, core.option.Option.is_none]
+
+theorem sync_releases_publication.holds : claim% sync_releases_publication := by
+  intro view
+  simp [sync_releases_publication, JournalWrites.new, JournalWrites.record_append,
+    JournalWrites.impl.section, JournalWrites.record_sync, JournalWrites.can_publish,
+    core.option.Option.is_none]
+
+theorem pruning_preserves_anchor.holds : claim% pruning_preserves_anchor := by
+  intro vote finalized retention
+  simp [pruning_preserves_anchor, retention_floor, above_finalized]
+  have floor_le : (core.num.U64.saturating_sub finalized retention).val ≤ finalized.val := by
+    change (BitVec.ofNat 64 (max 0 (finalized.val - retention.val))).toNat ≤ finalized.val
+    simp only [BitVec.toNat_ofNat, Nat.zero_le, max_eq_right]
+    exact (Nat.mod_le ..).trans (Nat.sub_le ..)
+  split <;> (try split) <;> (try simp_all) <;> scalar_tac
+
+theorem skipped_vote_stays_retired.holds : claim% skipped_vote_stays_retired := by
+  intro vote floor finalized
+  simp [skipped_vote_stays_retired, above_finalized]
+  scalar_tac
+
+theorem durable_anchor_survives_floor.holds : claim% durable_anchor_survives_floor := by
+  intro anchor floor
+  simp [durable_anchor_survives_floor, model.recovered_frontier, above_finalized, anchors_floor]
+  split_ifs <;> simp (disch := omega) [*] <;> split_ifs <;> simp_all <;> omega
+
+open commonware_verification_simplex.signing
+
+theorem replay_preserves_signing_reservations.holds :
+    claim% replay_preserves_signing_reservations := by
+  rintro ⟨decision, notarized⟩ entry
+  cases decision <;> cases notarized <;> cases entry <;>
+    simp [replay_preserves_signing_reservations, model.replay, Decision.is_pending,
+      Decision.is_nullify, Decision.is_finalize, Signing.reserve_notarize,
+      Signing.can_notarize, Signing.reserve_finalize, Signing.reserve_nullify,
+      Signing.replay_notarize, Signing.replay_nullify, Signing.replay_finalize,
+      core.option.Option.is_none]
+
+open commonware_verification_simplex
+
+set_option maxHeartbeats 1000000 in
+theorem crash_preserves_vote_discipline.holds : claim% crash_preserves_vote_discipline := by
+  rintro ⟨view, anchor, retention, floor, synced⟩ first candidate
+  have retained : (core.num.U64.saturating_sub anchor retention).val ≤ anchor.val := by
+    change (BitVec.ofNat 64 (max 0 (anchor.val - retention.val))).toNat ≤ anchor.val
+    simp only [BitVec.toNat_ofNat, Nat.zero_le, max_eq_right]
+    exact (Nat.mod_le ..).trans (Nat.sub_le ..)
+  cases first <;> cases candidate <;> cases synced <;>
+    simp [crash_preserves_vote_discipline, formal.statement.incompatible, model.exposes_pair,
+      model.reserve, model.recovered_frontier, model.replay, above_finalized, retention_floor,
+      JournalWrites.new, JournalWrites.record_append, JournalWrites.record_sync,
+      JournalWrites.can_publish, Signing.new, Signing.reserve_notarize, Signing.can_notarize,
+      Signing.reserve_finalize, Signing.reserve_nullify, Decision.is_pending, Decision.is_finalize,
+      Decision.is_nullify, Signing.replay_notarize, Signing.replay_nullify,
+      Signing.replay_finalize, core.option.Option.is_some, core.option.Option.is_none] <;>
+    split_ifs <;> simp (disch := omega) [*] <;> split_ifs <;> simp (disch := omega) [*] <;> omega
+
+end commonware_verification_simplex.formal.replay
+
+#check_claims commonware_verification_simplex.formal.replay

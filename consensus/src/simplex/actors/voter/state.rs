@@ -9,6 +9,7 @@ use crate::{
         actors::span::MISSING_SPAN,
         elector::{Elector, Mode as _},
         metrics::{HandoffAbandonedReason, Leader, Timeout, TimeoutReason},
+        recovery::above_finalized,
         scheme::Scheme,
         types::{
             Artifact, Certificate, Context, Finalization, Finalize, Notarization, Notarize,
@@ -547,7 +548,7 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
         view: View,
         reason: TimeoutReason,
     ) -> Option<(bool, Nullify<S>)> {
-        if view != self.view {
+        if view != self.view || !above_finalized(view.get(), self.last_finalized.get()) {
             return None;
         }
         let (is_retry, leader) = {
@@ -721,6 +722,11 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
 
     /// Construct a notarize vote for this view when we're ready to sign.
     pub fn construct_notarize(&mut self, view: View) -> Option<Notarize<S, D>> {
+        // Recovery can omit local vote records at or below a finalized floor.
+        if !above_finalized(view.get(), self.last_finalized.get()) {
+            return None;
+        }
+
         // Certificates can create rounds arbitrarily far ahead. Do not vote
         // until the view is admissible under this node's lookahead policy.
         if !self.admits_outbound(view) {
@@ -764,7 +770,7 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
     /// replace the local certification requirement for finalization.
     pub fn construct_finalize(&mut self, view: View) -> Option<Finalize<S, D>> {
         // We don't need to finalize views that are already finalized.
-        if view <= self.last_finalized {
+        if !above_finalized(view.get(), self.last_finalized.get()) {
             return None;
         }
 
@@ -5059,6 +5065,32 @@ mod tests {
                 state.construct_notarize(View::new(2)).is_none(),
                 "failed-certified parent must block a locally proposed optimistic child"
             );
+        });
+    }
+
+    #[test]
+    fn finalized_floor_retires_notarize_eligibility() {
+        let runtime = deterministic::Runner::default();
+        runtime.start(|mut context| async move {
+            let (
+                Fixture {
+                    verifier, schemes, ..
+                },
+                mut state,
+            ) = setup_state(&mut context, 4, 1, 10, 1, 0);
+            let view = View::new(1);
+            let proposal = Proposal::new(
+                Rnd::new(Epoch::new(1), view),
+                GENESIS_VIEW,
+                Sha256Digest::from([7; 32]),
+            );
+            assert!(state.set_proposal(view, &proposal));
+            assert!(state.verified(view));
+
+            let floor = build_finalization(&verifier, &schemes, &proposal);
+            state.set_floor(Floor::Finalized(floor));
+            assert!(state.views[&view].can_construct_notarize());
+            assert!(state.construct_notarize(view).is_none());
         });
     }
 

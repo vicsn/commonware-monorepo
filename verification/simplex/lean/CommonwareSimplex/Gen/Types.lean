@@ -60,6 +60,40 @@ structure slot_core.Slot (P : Type _) where
   requested_build : Bool
   requested_verify : Bool
 
+/-- [commonware_verification_simplex::recovery::JournalWrites]
+    Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 19:0-21:1 -/
+structure recovery.JournalWrites where
+  «section» : Option Std.U64
+
+/-- [commonware_verification_simplex::formal::replay::model::Entry]
+    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 11:0-16:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.replay.model.Entry where
+| Notarize : formal.replay.model.Entry
+| Nullify : formal.replay.model.Entry
+| Finalize : formal.replay.model.Entry
+| Other : formal.replay.model.Entry
+
+/-- [commonware_verification_simplex::formal::replay::model::Crash]
+    Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 36:0-42:1
+    Visibility: public -/
+structure formal.replay.model.Crash where
+  view : Std.U64
+  anchor : Std.U64
+  retention : Std.U64
+  floor : Std.U64
+  synced : Bool
+
+/-- [commonware_verification_simplex::formal::statement::Statement]
+    Source: '../../consensus/src/simplex/formal/statement.rs', lines 6:0-10:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.statement.Statement where
+| Notarize : Std.U64 → formal.statement.Statement
+| Finalize : Std.U64 → formal.statement.Statement
+| Nullify : formal.statement.Statement
+
 /-- [commonware_verification_simplex::formal::signer::model::Request]
     Source: '../../consensus/src/simplex/formal/signer.rs', lines 19:4-29:5
     Visibility: public -/
