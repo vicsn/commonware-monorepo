@@ -89,8 +89,8 @@ theorem pair_map_inj {α : Type _} (a b : List (Std.Usize × α))
   rw [UScalar.eq_of_val_eq e.1, e.2]
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
 
 theorem reencode_loop1_congr (k m : Std.Usize) (L L' : Slice CS) (sl sl' : Slice (Option Std.Usize))
     (word recs : alloc.vec.Vec Shard) (hkm : k.val + m.val ≤ sl.length)
@@ -144,7 +144,7 @@ theorem reencode_congr (k m : Std.Usize) (L L' : Slice CS) (sl sl' : Slice (Opti
     (alloc.vec.Vec.new _) 0#usize (by simp [hpl]) (by simp) (by simp))
   obtain ⟨r, hr, -⟩ := exists_of_spec (encode_spec hi ci model k m (alloc.vec.Vec.deref word)
     (by scalar_tac))
-  simp only [MB, formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple] at hr
+  simp only [MB, formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple] at hr
   simp only [hw, hr, bind_tc_ok, bind_ok]
   cases r with
   | Err e => rfl
@@ -243,9 +243,9 @@ theorem reorder_perm (L : List CS) (order : List Std.Usize) (R : List CS)
 attribute [local step] codeword_fits_spec collect_spec
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.commitment s = ok (bd s))
   (rt : T → Digest) (hrt : ∀ t, ci.root model.commitment t = ok (rt t))
 
@@ -256,7 +256,7 @@ theorem decode_tot (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tota
     rules.decode (MB hi ci) model total min root chunks ⦃ r =>
       ¬ G root total.val chunks.val → ∃ e, r = .Err e ⦄ := by
   unfold rules.decode
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq]
   step*
   have hr : r = .Ok slots := by assumption
@@ -352,14 +352,14 @@ theorem decode_eq (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < total
   have hgt : total > min := by scalar_tac
   have hpos : min > 0#u16 := by scalar_tac
   unfold rules.decode
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq, massert, hgt, hpos, hm, ite_true, lift, bind_tc_ok, bind_ok]
   have he : ∀ X : Slice CS, 0 < X.val.length → core.slice.Slice.is_empty X = ok false := by
     intro X hX
     simp [core.slice.Slice.is_empty]
     exact List.ne_nil_of_length_pos hX
   have hby : ∀ x : Shard,
-      formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes
+      formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes
         hi ci model x = ok (alloc.vec.Vec.deref x) := fun x => eq_of_spec (basic.bytes_spec hi ci model x)
   have hm0 : L.val[0] ∈ L.val := List.getElem_mem _
   have hm0' : L'.val[0] ∈ L.val := hp.mem_iff.2 (List.getElem_mem _)
@@ -434,17 +434,22 @@ end
 
 /-- `decode_ignores_order` holds: decoding a permutation of the shards gives the same payload, or both
 decodes fail. -/
-theorem decode_ignores_order_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (root : Digest) (chunks : Slice CS) (order : Slice Std.Usize)
+theorem decode_ignores_order_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.DecodeIgnoresOrder)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) :
-    formal.claims.decode_ignores_order hi ci model total min root chunks order = ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+    formal.claims.decode_ignores_order hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, root, chunks, order⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
   apply eq_true_of_spec
   unfold formal.claims.decode_ignores_order
+  dsimp only
+  generalize alloc.vec.Vec.deref chunks = chunks
+  generalize alloc.vec.Vec.deref order = order
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap

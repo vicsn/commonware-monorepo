@@ -16,8 +16,8 @@ open Aeneas Aeneas.Std Result
 namespace commonware_verification_coding.formal.encodespec
 open collect steps modelspec layout decodespec decodemain
 
-theorem encode_loop0_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (m : Std.Usize) (shards recs : alloc.vec.Vec Shard)
+theorem encode_loop0_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (m : Std.Usize) (shards recs : alloc.vec.Vec Shard)
     (j : Std.Usize) (orig : List Shard) (hrec : recs.length = m.val) (hjm : j.val ≤ m.val)
     (hroom : orig.length + m.val < Usize.max)
     (hs : shards.val = orig ++ recs.val.take j.val) :
@@ -33,8 +33,8 @@ theorem encode_loop0_spec {H C T P : Type _} (hi : formal.model.Hash H)
 termination_by m.val - j.val
 decreasing_by all_goals scalar_tac
 
-theorem encode_loop1_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem encode_loop1_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (pv : T → Std.U32 → Option P) (hpv : ∀ t i, ci.prove model.commitment t i = ok (pv t i))
     (n : Std.Usize) (shards : alloc.vec.Vec Shard) (tree : T) (root : Digest)
     (chunks : alloc.vec.Vec (rules.Chunk Shard P)) (i : Std.Usize)
@@ -48,7 +48,7 @@ theorem encode_loop1_spec {H C T P : Type _} (hi : formal.model.Hash H)
           ∀ x : Std.U32, x.val = j → pv tree x = some (p.2.val[j]).proof
       | .Err e => e = .InvalidProof ∧ ∃ j < n.val, ∀ x : Std.U32, x.val = j → pv tree x = none ⦄ := by
   unfold rules.encode_loop1
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.prove, hpv]
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.prove, hpv]
   obtain ⟨hcl, hc⟩ := hc
   have hcl' : chunks.val.length = i.val := hcl
   step*
@@ -127,9 +127,9 @@ theorem canonical_total (len k : Std.Usize) (hk : 0 < k.val) :
 attribute [local step] codeword_fits_spec
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.commitment s = ok (bd s))
   (rt : T → Digest) (hrt : ∀ t, ci.root model.commitment t = ok (rt t))
   (pv : T → Std.U32 → Option P) (hpv : ∀ t i, ci.prove model.commitment t i = ok (pv t i))
@@ -155,7 +155,7 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
         Usize.max / 2 < total.val * canon data.length min.val ∨
         ∀ w ∈ table model, WF w total.val → ¬ Encodes w min.val (canon data.length min.val) data.val) ⦄ := by
   unfold rules.encode
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq, SP, Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload.remaining]
   step*
   have hnv : n.val = total.val := by rw [n_post]; scalar_tac
@@ -227,8 +227,8 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
         have : digests.length = n.val := by show digests.val.length = n.val; omega
         rw [alloc.vec.Vec.len_val]; exact this
       simp only [hdl', bne_self_eq_false, Bool.false_eq_true, ite_false,
-        formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.build,
-        formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.root,
+        formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.build,
+        formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.root,
         hbd, hrt]
       apply WP.spec_bind (Pₘ := fun t => t = bd (alloc.vec.Vec.deref digests)) (by simp)
       rintro _ rfl

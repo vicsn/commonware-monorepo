@@ -1,0 +1,131 @@
+//! The inputs of the claims, one struct per claim (`TwoDecodes` serves the two claims that
+//! compare two decodes), holding everything the claim quantifies over except the model it runs
+//! on.
+
+use super::super::{
+    super::rules::Chunk,
+    attacker::{Codeword, Shards},
+    environment::{harness::CheckedShard, model::Digest},
+};
+
+/// A configuration: `total` shards, of which any `min` suffice.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct Params {
+    /// The number of shards.
+    pub(crate) total: u16,
+    /// The number of shards that suffice to decode.
+    pub(crate) min: u16,
+}
+
+/// The input of [`encoded_shards_check`](super::encoded_shards_check).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct EncodedShardsCheck {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The data encoded.
+    pub(crate) data: Vec<u8>,
+}
+
+/// The input of [`encoded_shards_decode`](super::encoded_shards_decode).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct EncodedShardsDecode {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The data encoded.
+    pub(crate) data: Vec<u8>,
+    /// The indices of the shards checked and decoded, in the order given.
+    pub(crate) indices: Vec<u16>,
+}
+
+/// The input of [`decodes_agree`](super::decodes_agree) and
+/// [`decoding_is_all_or_nothing`](super::decoding_is_all_or_nothing): two sets of shards
+/// checked against one commitment.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct TwoDecodes<P> {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The commitment both sets are checked against.
+    pub(crate) root: Digest,
+    /// The first set.
+    pub(crate) a: Shards<P>,
+    /// The second set.
+    pub(crate) b: Shards<P>,
+}
+
+/// The input of [`decode_commits_canonically`](super::decode_commits_canonically).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct DecodeCommitsCanonically<P> {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The commitment the shards are checked against.
+    pub(crate) root: Digest,
+    /// The shards.
+    pub(crate) chunks: Shards<P>,
+}
+
+/// The input of [`forged_codeword_fails`](super::forged_codeword_fails).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct ForgedCodewordFails {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The values the encoder commits to.
+    pub(crate) values: Codeword,
+    /// The indices of the values opened, checked and decoded.
+    pub(crate) indices: Vec<u16>,
+}
+
+/// The input of [`decode_rejects_other_commitments`](super::decode_rejects_other_commitments).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct DecodeRejectsOtherCommitments<P> {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The commitment decoded under.
+    pub(crate) root: Digest,
+    /// The commitment each shard is checked against, by position.
+    pub(crate) commitments: Vec<Digest>,
+    /// The shards.
+    pub(crate) chunks: Shards<P>,
+}
+
+/// The input of [`check_binds`](super::check_binds).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct CheckBinds<P> {
+    /// The number of shards.
+    pub(crate) total: u16,
+    /// The commitment both shards are checked against.
+    pub(crate) root: Digest,
+    /// The index both shards are checked at.
+    pub(crate) index: u16,
+    /// The first shard.
+    pub(crate) a: Chunk<Vec<u8>, P>,
+    /// The second shard.
+    pub(crate) b: Chunk<Vec<u8>, P>,
+}
+
+/// The input of [`decode_ignores_order`](super::decode_ignores_order).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct DecodeIgnoresOrder {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The commitment decoded under.
+    pub(crate) root: Digest,
+    /// Any checked shards.
+    pub(crate) chunks: Vec<CheckedShard>,
+    /// The order to decode them in a second time, as positions of `chunks`.
+    pub(crate) order: Vec<usize>,
+}
+
+/// The input of [`decode_rejects_duplicates`](super::decode_rejects_duplicates).
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct DecodeRejectsDuplicates {
+    /// The configuration.
+    pub(crate) params: Params,
+    /// The commitment decoded under.
+    pub(crate) root: Digest,
+    /// Any checked shards.
+    pub(crate) chunks: Vec<CheckedShard>,
+    /// The position of one shard of a repeated index.
+    pub(crate) i: usize,
+    /// The position of another shard of that index.
+    pub(crate) j: usize,
+}

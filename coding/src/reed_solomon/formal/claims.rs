@@ -3,19 +3,22 @@
 //! function of this module, and fails if one is missing.
 //!
 //! The code is production's own: `encode`, `check` and `decode` in
-//! [`rules`](super::super::rules), run on the [`Model`] of [`super::model`]. The hash and the
-//! commitment are arbitrary, so the claims that need them to bind name what would break it, in
-//! [`terms`]. The claims that need the erasure code assume its table is maximum distance
+//! [`rules`](super::super::rules), run on the [`Model`] of [`super::environment::model`]. Each
+//! claim takes the model and one struct of [`inputs`]. The hash and the commitment are arbitrary,
+//! so the claims that need them to bind name what would break it, in [`terms`]. The claims that need the erasure code assume its table is maximum distance
 //! separable ([`mds`]).
 
 use super::{
     super::rules::{Chunk, Error, check, decode, encode},
-    harness::{
-        CheckedShard, check_against, check_all, check_at, count_index, digests_of, distinct,
-        indices_of, open_at, permutation, reorder,
+    environment::{
+        harness::{
+            CheckedShard, check_against, check_all, check_at, count_index, digests_of, distinct,
+            indices_of, open_at, permutation, reorder,
+        },
+        model::{Commitment, Digest, Model, code::mds},
     },
-    model::{Commitment, Digest, Hash, Model, mds},
 };
+use crate::formal_hash::Hash;
 use terms::{
     binding_broken, collide, each_checks, foreign, hash_collision, rejects_before_slots, valid,
 };
@@ -27,12 +30,13 @@ use terms::{
 /// succeeds and pins every field of the checked shard, which decode later compares, so a `check`
 /// that hashed other bytes, verified another position or recorded another commitment would break
 /// it.
-pub(crate) fn encoded_shards_check<H: Hash, C: Commitment>(
+pub(crate) fn encoded_shards_check<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    data: &[u8],
+    input: &inputs::EncodedShardsCheck,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let data: &[u8] = &input.data;
     if !valid(total, min) {
         return true;
     }
@@ -50,13 +54,14 @@ pub(crate) fn encoded_shards_check<H: Hash, C: Commitment>(
 /// without which erasure coding buys no availability. Every honest encoding meets its hypothesis,
 /// and it requires `Ok` with the exact bytes, so a decode that always fails, which satisfies every
 /// safety claim here, violates it.
-pub(crate) fn encoded_shards_decode<H: Hash, C: Commitment>(
+pub(crate) fn encoded_shards_decode<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    data: &[u8],
-    indices: &[u16],
+    input: &inputs::EncodedShardsDecode,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let data: &[u8] = &input.data;
+    let indices: &[u16] = &input.indices;
     if !valid(total, min) || !mds(&model.words, total as usize, min as usize) {
         return true;
     }
@@ -82,14 +87,15 @@ pub(crate) fn encoded_shards_decode<H: Hash, C: Commitment>(
 /// different shards sent by a malicious encoder. The shard sets are arbitrary, so a decode that
 /// reconstructed from `min` shards without checking the rest of the codeword against the commitment
 /// would break it without any collision.
-pub(crate) fn decodes_agree<H: Hash, C: Commitment>(
+pub(crate) fn decodes_agree<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    root: &Digest,
-    a: &[Chunk<Vec<u8>, C::Proof>],
-    b: &[Chunk<Vec<u8>, C::Proof>],
+    input: &inputs::TwoDecodes<C::Proof>,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let root = &input.root;
+    let a: &[Chunk<Vec<u8>, C::Proof>] = &input.a;
+    let b: &[Chunk<Vec<u8>, C::Proof>] = &input.b;
     if !valid(total, min) || !mds(&model.words, total as usize, min as usize) {
         return true;
     }
@@ -117,14 +123,15 @@ pub(crate) fn decodes_agree<H: Hash, C: Commitment>(
 /// that some participants decode and others, holding `min` checked shards, cannot: once anyone
 /// decodes, everyone can. It is stronger than [`decodes_agree`], which a decode that fails on some
 /// valid sets of shards still satisfies.
-pub(crate) fn decoding_is_all_or_nothing<H: Hash, C: Commitment>(
+pub(crate) fn decoding_is_all_or_nothing<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    root: &Digest,
-    a: &[Chunk<Vec<u8>, C::Proof>],
-    b: &[Chunk<Vec<u8>, C::Proof>],
+    input: &inputs::TwoDecodes<C::Proof>,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let root = &input.root;
+    let a: &[Chunk<Vec<u8>, C::Proof>] = &input.a;
+    let b: &[Chunk<Vec<u8>, C::Proof>] = &input.b;
     if !valid(total, min) || !mds(&model.words, total as usize, min as usize) {
         return true;
     }
@@ -149,17 +156,18 @@ pub(crate) fn decoding_is_all_or_nothing<H: Hash, C: Commitment>(
 
 /// **A commitment that decodes is the one its data encodes to.** (Safety.) If shards checked
 /// against a commitment decode to some data, the commitment is the one encoding that data returns,
-/// unless the commitment has no opening for a position of that encoding ([`unopened`]). This is the
-/// Unique Commitments guarantee of `Scheme`: a commitment identifies its data, so callers can use
-/// it as the data's name. A commitment to another layout of the same bytes (other padding, width or
+/// unless the commitment has no opening for a position of that encoding
+/// ([`unopened`](terms::unopened)). This is the Unique Commitments guarantee of `Scheme`: a
+/// commitment identifies its data, so callers can use it as the data's name. A commitment to another layout of the same bytes (other padding, width or
 /// positions) would decode under a decode that did not re-encode and rebuild the commitment.
-pub(crate) fn decode_commits_canonically<H: Hash, C: Commitment>(
+pub(crate) fn decode_commits_canonically<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    root: &Digest,
-    chunks: &[Chunk<Vec<u8>, C::Proof>],
+    input: &inputs::DecodeCommitsCanonically<C::Proof>,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let root = &input.root;
+    let chunks: &[Chunk<Vec<u8>, C::Proof>] = &input.chunks;
     if !valid(total, min) || !mds(&model.words, total as usize, min as usize) {
         return true;
     }
@@ -185,13 +193,14 @@ pub(crate) fn decode_commits_canonically<H: Hash, C: Commitment>(
 /// not the canonical one, so that different sets of shards reconstruct different data. Any party
 /// can build such a commitment, and a decode that skipped the comparison of the re-encoded recovery
 /// shards, or the rebuild of the commitment after reconstruction, would accept it.
-pub(crate) fn forged_codeword_fails<H: Hash, C: Commitment>(
+pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    values: &[Vec<u8>],
-    indices: &[u16],
+    input: &inputs::ForgedCodewordFails,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let values: &[Vec<u8>] = &input.values;
+    let indices: &[u16] = &input.indices;
     if !valid(total, min) || !mds(&model.words, total as usize, min as usize) {
         return true;
     }
@@ -218,14 +227,15 @@ pub(crate) fn forged_codeword_fails<H: Hash, C: Commitment>(
 /// mixed into data neither committed to. The shards are arbitrary, so a foreign shard may carry the
 /// same bytes as an honest one; decode must reject it on the commitment it was checked against, not
 /// on its bytes.
-pub(crate) fn decode_rejects_other_commitments<H: Hash, C: Commitment>(
+pub(crate) fn decode_rejects_other_commitments<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    root: &Digest,
-    commitments: &[Digest],
-    chunks: &[Chunk<Vec<u8>, C::Proof>],
+    input: &inputs::DecodeRejectsOtherCommitments<C::Proof>,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let root = &input.root;
+    let commitments: &[Digest] = &input.commitments;
+    let chunks: &[Chunk<Vec<u8>, C::Proof>] = &input.chunks;
     if !valid(total, min) || commitments.len() != chunks.len() {
         return true;
     }
@@ -251,15 +261,15 @@ pub(crate) fn decode_rejects_other_commitments<H: Hash, C: Commitment>(
 /// for one position, both accepted, which decode relies on to treat a checked shard as the
 /// committed one. It pins every field `check` returns, so a `check` that took the digest from the
 /// opening rather than hashing the shard would break it.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn check_binds<H: Hash, C: Commitment>(
+pub(crate) fn check_binds<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    root: &Digest,
-    index: u16,
-    a: &Chunk<Vec<u8>, C::Proof>,
-    b: &Chunk<Vec<u8>, C::Proof>,
+    input: &inputs::CheckBinds<C::Proof>,
 ) -> bool {
+    let total = input.total;
+    let root = &input.root;
+    let index = input.index;
+    let a = &input.a;
+    let b = &input.b;
     let x = match check(model, total, root, index, &a.shard, a.index, &a.proof) {
         Ok(x) => x,
         Err(_) => return true,
@@ -288,14 +298,15 @@ pub(crate) fn check_binds<H: Hash, C: Commitment>(
 /// checked shards although decode takes its width from the first shard it is given, and a decode
 /// that took the first `min` shards given rather than the shards at the first positions would break
 /// it.
-pub(crate) fn decode_ignores_order<H: Hash, C: Commitment>(
+pub(crate) fn decode_ignores_order<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    root: &Digest,
-    chunks: &[CheckedShard],
-    order: &[usize],
+    input: &inputs::DecodeIgnoresOrder,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let root = &input.root;
+    let chunks: &[CheckedShard] = &input.chunks;
+    let order: &[usize] = &input.order;
     if !valid(total, min) || !permutation(order, chunks.len()) {
         return true;
     }
@@ -316,15 +327,16 @@ pub(crate) fn decode_ignores_order<H: Hash, C: Commitment>(
 /// repeating one shard. A list of honest shards with one repeated meets the hypothesis, and a
 /// decode that overwrote the earlier shard at that position would count past `min` with fewer
 /// positions.
-pub(crate) fn decode_rejects_duplicates<H: Hash, C: Commitment>(
+pub(crate) fn decode_rejects_duplicates<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
-    total: u16,
-    min: u16,
-    root: &Digest,
-    chunks: &[CheckedShard],
-    i: usize,
-    j: usize,
+    input: &inputs::DecodeRejectsDuplicates,
 ) -> bool {
+    let total = input.params.total;
+    let min = input.params.min;
+    let root = &input.root;
+    let chunks: &[CheckedShard] = &input.chunks;
+    let i = input.i;
+    let j = input.j;
     if !valid(total, min) {
         return true;
     }
@@ -338,272 +350,7 @@ pub(crate) fn decode_rejects_duplicates<H: Hash, C: Commitment>(
     }
 }
 
-/// What the claims are stated in.
-pub(crate) mod terms {
-    use super::super::{
-        super::rules::{Chunk, Error, MAX_DATA, check, codeword_fits, encode},
-        harness::{CheckedShard, digests_of, shards_of},
-        model::{Commitment, Digest, Hash, Model},
-    };
-
-    /// Whether `0 < min < total`, which every configuration satisfies.
-    pub(crate) fn valid(total: u16, min: u16) -> bool {
-        min > 0 && total > min
-    }
-
-    /// Two different shards with one digest.
-    pub(crate) fn hash_collision<H: Hash, C>(model: &Model<H, C>, a: &[u8], b: &[u8]) -> bool {
-        a != b && model.hasher.hash(a) == model.hasher.hash(b)
-    }
-
-    /// Whether `chunk`'s opening claims `total` positions and opens its index of `root` to the
-    /// digest of its shard.
-    pub(crate) fn opens<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        total: u16,
-        root: &Digest,
-        chunk: &Chunk<Vec<u8>, C::Proof>,
-    ) -> bool {
-        model.commitment.leaves(&chunk.proof) == total as u32
-            && model.commitment.verify(
-                &chunk.proof,
-                chunk.index as u32,
-                &model.hasher.hash(&chunk.shard),
-                root,
-            )
-    }
-
-    /// Whether each of `chunks` is at its own index and, if the commitment accepts the opening it
-    /// carries ([`opens`]), passes `check` there with its own bytes, digest, commitment and index.
-    pub(crate) fn each_checks<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        total: u16,
-        root: &Digest,
-        chunks: &[Chunk<Vec<u8>, C::Proof>],
-    ) -> bool {
-        let mut i = 0;
-        while i < chunks.len() {
-            if !checks_at(model, total, root, i, &chunks[i]) {
-                return false;
-            }
-            i += 1;
-        }
-        true
-    }
-
-    /// Whether `chunk` is at index `i` and, if the commitment accepts its opening, passes
-    /// `check` there with its own bytes, digest, commitment and index.
-    fn checks_at<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        total: u16,
-        root: &Digest,
-        i: usize,
-        chunk: &Chunk<Vec<u8>, C::Proof>,
-    ) -> bool {
-        if chunk.index as usize != i {
-            return false;
-        }
-        if !opens(model, total, root, chunk) {
-            return true;
-        }
-        match check(
-            model,
-            total,
-            root,
-            i as u16,
-            &chunk.shard,
-            chunk.index,
-            &chunk.proof,
-        ) {
-            Ok(checked) => {
-                checked.shard == chunk.shard
-                    && checked.digest == model.hasher.hash(&chunk.shard)
-                    && checked.root == *root
-                    && checked.index == chunk.index
-            }
-            Err(_) => false,
-        }
-    }
-
-    /// Whether encoding `data` fails because the commitment has no opening for one of its
-    /// positions.
-    pub(crate) fn unopened<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        total: u16,
-        min: u16,
-        data: &[u8],
-    ) -> bool {
-        match encode(model, total, min, data) {
-            Err(Error::InvalidProof) => true,
-            _ => false,
-        }
-    }
-
-    /// Two different digest vectors with one commitment.
-    pub(crate) fn root_collision<H, C: Commitment>(
-        model: &Model<H, C>,
-        a: &[Digest],
-        b: &[Digest],
-    ) -> bool {
-        a != b
-            && model.commitment.root(&model.commitment.build(a))
-                == model.commitment.root(&model.commitment.build(b))
-    }
-
-    /// A position at which `a` and `b` hold two different shards with one digest.
-    pub(crate) fn shards_collide<H: Hash, C>(
-        model: &Model<H, C>,
-        a: &[Vec<u8>],
-        b: &[Vec<u8>],
-    ) -> bool {
-        let mut i = 0;
-        while i < a.len() && i < b.len() {
-            if hash_collision(model, &a[i], &b[i]) {
-                return true;
-            }
-            i += 1;
-        }
-        false
-    }
-
-    /// Whether the shards of the encoding of `data` are `values`, or collide with them: the
-    /// digest vectors differ but have one commitment, or a position holds two different shards
-    /// with one digest. Also holds when the encoding is [`unopened`].
-    pub(crate) fn collide_with<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        total: u16,
-        min: u16,
-        data: &[u8],
-        values: &[Vec<u8>],
-    ) -> bool {
-        match encode(model, total, min, data) {
-            Ok((_, chunks)) => {
-                let shards = shards_of(&chunks);
-                shards[..] == values[..]
-                    || root_collision(
-                        model,
-                        &digests_of(model, &shards),
-                        &digests_of(model, values),
-                    )
-                    || shards_collide(model, &shards, values)
-            }
-            Err(Error::InvalidProof) => true,
-            Err(_) => false,
-        }
-    }
-
-    /// Whether the encodings of `x` and `y` are equal or collide: their digest vectors differ but
-    /// have one commitment, or a position holds two different shards with one digest. Also holds
-    /// when either encoding is [`unopened`].
-    pub(crate) fn collide<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        total: u16,
-        min: u16,
-        x: &[u8],
-        y: &[u8],
-    ) -> bool {
-        if unopened(model, total, min, x) {
-            return true;
-        }
-        match encode(model, total, min, y) {
-            Ok((_, chunks)) => collide_with(model, total, min, x, &shards_of(&chunks)),
-            Err(Error::InvalidProof) => true,
-            Err(_) => false,
-        }
-    }
-
-    /// Whether one of `chunks` breaks the binding of `root` to the encoding of `data`: `root` is
-    /// the commitment to that encoding's digests and the chunk's opening verifies for another
-    /// digest at its index, or the chunk's shard differs from that encoding's but has its
-    /// digest. Also holds when the encoding is [`unopened`].
-    pub(crate) fn binding_broken<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        total: u16,
-        min: u16,
-        root: &Digest,
-        data: &[u8],
-        chunks: &[Chunk<Vec<u8>, C::Proof>],
-    ) -> bool {
-        let shards = match encode(model, total, min, data) {
-            Ok((_, encoded)) => shards_of(&encoded),
-            Err(Error::InvalidProof) => return true,
-            Err(_) => return false,
-        };
-        let digests = digests_of(model, &shards);
-        let committed = model.commitment.root(&model.commitment.build(&digests)) == *root;
-        let mut i = 0;
-        while i < chunks.len() {
-            if breaks(model, root, committed, &shards, &digests, &chunks[i]) {
-                return true;
-            }
-            i += 1;
-        }
-        false
-    }
-
-    /// Whether `chunk` opens `root`, the commitment to `digests` if `committed`, to another
-    /// digest than `digests` has at its index, or its shard differs from `shards`' there but
-    /// has its digest.
-    fn breaks<H: Hash, C: Commitment>(
-        model: &Model<H, C>,
-        root: &Digest,
-        committed: bool,
-        shards: &[Vec<u8>],
-        digests: &[Digest],
-        chunk: &Chunk<Vec<u8>, C::Proof>,
-    ) -> bool {
-        let index = chunk.index as usize;
-        if index >= shards.len() || index >= digests.len() {
-            return false;
-        }
-        let digest = model.hasher.hash(&chunk.shard);
-        if digest != digests[index] {
-            committed
-                && model
-                    .commitment
-                    .verify(&chunk.proof, index as u32, &digest, root)
-        } else {
-            chunk.shard != shards[index]
-        }
-    }
-
-    /// The number of `commitments` that are not `root`.
-    pub(crate) fn foreign(root: &Digest, commitments: &[Digest]) -> usize {
-        let mut count = 0;
-        let mut i = 0;
-        while i < commitments.len() {
-            if commitments[i] != *root {
-                count += 1;
-            }
-            i += 1;
-        }
-        count
-    }
-
-    /// Whether decode rejects `chunks` before it indexes them by position: the first is wider
-    /// than any encoding produces, or one was checked against another commitment, has another
-    /// width than the first, or has an index out of range.
-    pub(crate) fn rejects_before_slots(total: u16, root: &Digest, chunks: &[CheckedShard]) -> bool {
-        if chunks.is_empty() {
-            return true;
-        }
-        let width = chunks[0].shard.len();
-        if width > MAX_DATA || !codeword_fits(total as usize, width) {
-            return true;
-        }
-        let mut i = 0;
-        while i < chunks.len() {
-            if rejected(total, root, width, &chunks[i]) {
-                return true;
-            }
-            i += 1;
-        }
-        false
-    }
-
-    /// Whether `chunk` was checked against another commitment than `root`, is not `width` bytes
-    /// wide, or has an index out of range.
-    fn rejected(total: u16, root: &Digest, width: usize, chunk: &CheckedShard) -> bool {
-        chunk.root != *root || chunk.shard.len() != width || chunk.index >= total
-    }
-}
+#[path = "claims/inputs.rs"]
+pub(crate) mod inputs;
+#[path = "claims/terms.rs"]
+pub(crate) mod terms;

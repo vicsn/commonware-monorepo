@@ -2,9 +2,10 @@
 //!
 //! These are the assumptions the claims rest on, so an auditor reads all of this file.
 //!
-//! - Hashing is any function `Hash::hash` from bytes to a 32-byte [`Digest`]. It is not assumed
-//!   collision resistant: a claim that needs two shards with one digest to be equal says so, and
-//!   holds whenever the two shards it names do not collide.
+//! - Hashing is any [`Hash`] of the shared hash model `crate::formal_hash`, from shards to a
+//!   32-byte [`Digest`]. It is not assumed collision resistant: a claim that needs two shards
+//!   with one digest to be equal says so, and holds whenever the two shards it names do not
+//!   collide.
 //! - The commitment is any vector commitment [`Commitment`] over digests (production's BMT is
 //!   one). Nothing is assumed about it: a claim that needs an opening to verify, or a root to
 //!   bind its digests, says so and names the opening or the two digest vectors that would break
@@ -14,7 +15,7 @@
 //!   ([`well_formed`]). Encoding the originals of a codeword returns its recovery shards, and
 //!   recovering from `k` shards returns the first codeword through them; both fail when the
 //!   table has no such codeword. The claims that need it assume the table is maximum distance
-//!   separable ([`mds`]): two codewords that agree on `k` positions agree everywhere.
+//!   separable ([`mds`](code::mds)): two codewords that agree on `k` positions agree everywhere.
 //!
 //! Reed-Solomon over `GF(2^16)^(w/2)` is such a code for every shard width `w`: `k` positions
 //! determine a codeword, and every `k` values lie on one, so every run of production's codec is
@@ -22,16 +23,15 @@
 //! `commonware_cryptography::reed_solomon` is the algebraic assumption of these claims; the tests
 //! compare the table with production's codec, and the algebra is proved separately.
 
-use super::super::rules::{Backend, Payload};
+use super::super::super::rules::Backend;
+use crate::formal_hash::Hash;
+use code::{passes_through, shards_from, starts_with, well_formed};
+
+#[path = "model/code.rs"]
+pub(crate) mod code;
 
 /// A digest.
 pub(crate) type Digest = [u8; 32];
-
-/// A hash function over shards. Nothing is assumed about it.
-pub(crate) trait Hash {
-    /// The digest of `bytes`.
-    fn hash(&self, bytes: &[u8]) -> Digest;
-}
 
 /// A vector commitment over digests. Nothing is assumed about it.
 pub(crate) trait Commitment {
@@ -64,109 +64,7 @@ pub(crate) struct Model<H, C> {
     pub(crate) commitment: C,
 }
 
-/// Whether `word` has `n` shards, all of one width.
-pub(crate) fn well_formed(word: &[Vec<u8>], n: usize) -> bool {
-    if word.len() != n {
-        return false;
-    }
-    let mut i = 0;
-    while i < n {
-        if word[i].len() != word[0].len() {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-/// The number of the first `n` positions at which `a` and `b` hold the same shard.
-pub(crate) fn agreements(a: &[Vec<u8>], b: &[Vec<u8>], n: usize) -> usize {
-    let mut count = 0;
-    let mut i = 0;
-    while i < n {
-        if a[i] == b[i] {
-            count += 1;
-        }
-        i += 1;
-    }
-    count
-}
-
-/// Whether every well-formed codeword of `words` that agrees with `word` on `k` of its `n`
-/// positions agrees with it on all.
-fn determined(words: &[Vec<Vec<u8>>], word: &[Vec<u8>], n: usize, k: usize) -> bool {
-    let mut b = 0;
-    while b < words.len() {
-        if well_formed(&words[b], n) {
-            let count = agreements(word, &words[b], n);
-            if count >= k && count != n {
-                return false;
-            }
-        }
-        b += 1;
-    }
-    true
-}
-
-/// Whether any two well-formed codewords of `n` shards that agree on `k` positions agree on all.
-pub(crate) fn mds(words: &[Vec<Vec<u8>>], n: usize, k: usize) -> bool {
-    let mut a = 0;
-    while a < words.len() {
-        if well_formed(&words[a], n) && !determined(words, &words[a], n, k) {
-            return false;
-        }
-        a += 1;
-    }
-    true
-}
-
-/// Whether `word` has `originals` as its first shards.
-fn starts_with(word: &[Vec<u8>], originals: &[Vec<u8>]) -> bool {
-    let mut i = 0;
-    while i < originals.len() {
-        if word[i] != originals[i] {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-/// Whether `word` holds `shards` at the positions they name, offset by `offset`.
-fn passes_through(word: &[Vec<u8>], offset: usize, shards: &[(usize, Vec<u8>)]) -> bool {
-    let mut i = 0;
-    while i < shards.len() {
-        let position = offset + shards[i].0;
-        if position >= word.len() || word[position] != shards[i].1 {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-/// Shards `from..word.len()` of `word`.
-fn shards_from(word: &[Vec<u8>], from: usize) -> Vec<Vec<u8>> {
-    let mut shards = Vec::new();
-    let mut i = from;
-    while i < word.len() {
-        shards.push(word[i].clone());
-        i += 1;
-    }
-    shards
-}
-
-impl Payload for &[u8] {
-    fn remaining(&self) -> usize {
-        self.len()
-    }
-
-    fn copy_into(self, dst: &mut [u8]) {
-        dst.copy_from_slice(&self[..dst.len()]);
-    }
-}
-
-impl<H: Hash, C: Commitment> Backend for Model<H, C> {
+impl<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment> Backend for Model<H, C> {
     type Shard = Vec<u8>;
     type Digest = Digest;
     type Tree = C::Tree;

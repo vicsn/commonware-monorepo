@@ -51,9 +51,9 @@ theorem fill_known (g : Shard → Digest) (L : List CS) (slots : List (Option St
       injection hcw with hcw; rw [hcw]
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.commitment s = ok (bd s))
   (rt : T → Digest) (hrt : ∀ t, ci.root model.commitment t = ok (rt t))
 
@@ -66,7 +66,7 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
         total.val * sl ≤ Usize.max / 2 ∧ Encodes w min.val sl d.val ∧
         ∀ s : Slice Digest, s.val = w.map (hs f) → rt (bd s) = root ⦄ := by
   unfold rules.decode
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq]
   step*
   · have hr : r = .Ok slots := by assumption

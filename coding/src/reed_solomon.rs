@@ -16,8 +16,8 @@ use thiserror::Error;
 
 mod rules;
 
-#[cfg(test)]
-mod formal;
+#[cfg(any(test, feature = "fuzzing"))]
+pub(crate) mod formal;
 
 // Decode bounds the codeword by the allocation limit, as encoding does.
 const _: () = assert!(rules::MAX_CODEWORD_BYTES == MAX_ALLOCATION_BYTES);

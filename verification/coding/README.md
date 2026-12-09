@@ -13,24 +13,33 @@ commitment). [`reed_solomon.rs`](../../coding/src/reed_solomon.rs) instantiates 
 ## What an auditor reads
 
 Only Rust. Everything added to verify the scheme lives in one module beside the rules,
-[`reed_solomon/formal.rs`](../../coding/src/reed_solomon/formal.rs), compiled only for tests:
+[`reed_solomon/formal.rs`](../../coding/src/reed_solomon/formal.rs), compiled only for tests and
+the `fuzzing` feature. Its files follow the [layout](../README.md#layout-of-a-formal-module):
 
-- [`formal/claims.rs`](../../coding/src/reed_solomon/formal/claims.rs): read all of it. Its `terms`
-  module says what a hash or commitment collision is and what breaking the binding of a commitment
-  is.
-- [`formal/model.rs`](../../coding/src/reed_solomon/formal/model.rs): read all of it. It is the
-  instance of `Backend` the claims run on:
-  - `Hash`: any function from bytes to a 32-byte digest. It is not assumed collision resistant.
+- [`formal/claims.rs`](../../coding/src/reed_solomon/formal/claims.rs): read all of it. Each claim takes the model and one
+  struct of [`claims/inputs.rs`](../../coding/src/reed_solomon/formal/claims/inputs.rs), also read in full;
+  [`claims/terms.rs`](../../coding/src/reed_solomon/formal/claims/terms.rs) says what a hash or commitment collision is and what
+  breaking the binding of a commitment is.
+- [`formal/attacker.rs`](../../coding/src/reed_solomon/formal/attacker.rs): read all of it. The shards an adversary hands out
+  (`Shards`: any bytes, index and opening) and the values a dishonest encoder commits to
+  (`Codeword`).
+- [`formal/environment/model.rs`](../../coding/src/reed_solomon/formal/environment/model.rs): read all of it. It is the instance
+  of `Backend` the claims run on:
+  - the hash: any `Hash` of the shared hash model
+    ([`cryptography/src/formal/environment.rs`](../../cryptography/src/formal/environment.rs))
+    from shards to a 32-byte digest. It is not assumed collision resistant.
   - `Commitment`: any vector commitment over digests (production's BMT is one). Nothing is assumed:
     not that an honest opening verifies, not that a root binds its digests.
   - `Model::words`: the erasure code as a table of codewords of `n` shards of one width. Encoding
     originals returns the recovery shards of the first codeword that starts with them; recovering
     from `k` shards returns the first codeword through them; both fail without one.
-  - `mds`: a decidable check that the table is maximum distance separable (two codewords that agree
-    on `k` positions are equal). Every claim about the code takes it as a premise.
-- [`formal/harness.rs`](../../coding/src/reed_solomon/formal/harness.rs): little review. It checks
-  lists of shards for the claims.
-- [`formal/tests.rs`](../../coding/src/reed_solomon/formal/tests.rs): read as tests; see
+  - `mds`, in [`environment/model/code.rs`](../../coding/src/reed_solomon/formal/environment/model/code.rs) with the other
+    functions on codewords: a decidable check that the table is maximum distance separable (two
+    codewords that agree on `k` positions are equal). Every claim about the code takes it as a
+    premise.
+- [`formal/environment/harness.rs`](../../coding/src/reed_solomon/formal/environment/harness.rs): little review. It checks lists
+  of shards for the claims and feeds a byte slice to `encode`.
+- [`formal/fuzz.rs`](../../coding/src/reed_solomon/formal/fuzz.rs) and [`formal/tests.rs`](../../coding/src/reed_solomon/formal/tests.rs): read as tests; see
   [Tests against production](#tests-against-production).
 
 ## What is proved
@@ -82,12 +91,16 @@ keeps the trusted statement to one decidable predicate on concrete data.
 ## Tests against production
 
 The extraction covers `rules.rs`, not `reed_solomon.rs`: the striped, parallel codec, `H::hash_many`
-and `hash_across`, the BMT and the conversion of errors. The tests in
-[`formal/tests.rs`](../../coding/src/reed_solomon/formal/tests.rs) run every claim with SHA-256, the
-production BMT and tables of production Reed-Solomon codewords (`mds` holds on them), check that the
-model commits exactly like production's `encode` (same root and chunks), and run production's
-`decode` beside the model's on honest and tampered codewords for every set of shards, requiring the
-same result. `minifuzz_claims` runs the claims on random data, configurations and tampering.
+and `hash_across`, the BMT and the conversion of errors. [`formal/fuzz.rs`](../../coding/src/reed_solomon/formal/fuzz.rs) holds
+the production environment (SHA-256, the production BMT and tables of production Reed-Solomon
+codewords, on which `mds` holds), a `Claim` enum with one variant per input, `check`, which runs
+the claims of a `Claim`, and builders of honest inputs. Its `fuzz` runs every claim on an honest
+encoding and a tampered one drawn from the fuzzer's bytes, compares the model's decode with
+production's, and, with the `arbitrary` feature, runs `check` on an arbitrary `Claim`. The tests in
+[`formal/tests.rs`](../../coding/src/reed_solomon/formal/tests.rs) run every claim through `check` on every set of shards, check
+that the model commits exactly like production's `encode` (same root and chunks), and run
+production's `decode` beside the model's on honest and tampered codewords for every set of shards,
+requiring the same result. `minifuzz_claims` runs `fuzz`.
 
 ## What is not proved
 
@@ -102,5 +115,7 @@ same result. `minifuzz_claims` runs the claims on random data, configurations an
 
 `bash verification/coding/check.sh` runs the Rust tests of the module, including `minifuzz_claims`,
 then `verification/prove.sh coding`. `FAST=1` skips the Rust; arguments name Lean targets to build.
+The fuzz target `reed_solomon_formal` of [`coding/fuzz`](../../coding/fuzz) runs `fuzz` under
+libFuzzer (`cargo fuzz run reed_solomon_formal` in `coding/fuzz`).
 `verification/coverage/run.sh coding/` reports which public entrypoints of `commonware-coding`
 reach the production functions the claims cover.

@@ -181,7 +181,7 @@ theorem flat_cons (x : alloc.vec.Vec Std.U8) (l : List (alloc.vec.Vec Std.U8)) :
 theorem flat_append (a b : List (alloc.vec.Vec Std.U8)) : flat (a ++ b) = flat a ++ flat b := by
   simp [flat]
 
-abbrev splitLoop := formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.split_loop
+abbrev splitLoop := formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.split_loop
 
 @[step] theorem split_loop_spec (padded : alloc.vec.Vec Std.U8) (k w : Std.Usize)
     (shards : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (i : Std.Usize) (hi : i.val ≤ k.val)
@@ -190,7 +190,7 @@ abbrev splitLoop := formal.model.Model.Insts.Commonware_verification_codingRules
     splitLoop padded k w shards i ⦃ s =>
       s.length = k.val ∧ (∀ x ∈ s.val, x.length = w.val) ∧ flat s.val = padded.val ⦄ := by
   unfold splitLoop
-  unfold formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.split_loop
+  unfold formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.split_loop
   have hkw : (i.val + 1) * w.val ≤ k.val * w.val ∨ ¬ i.val < k.val := by
     by_cases h : i.val < k.val
     · left; exact Nat.mul_le_mul_right _ h
@@ -221,13 +221,13 @@ abbrev splitLoop := formal.model.Model.Insts.Commonware_verification_codingRules
 termination_by k.val - i.val
 decreasing_by scalar_decr_tac
 
-theorem split_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem split_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (padded : alloc.vec.Vec Std.U8) (k w : Std.Usize) (len : padded.length = k.val * w.val) :
     (MB hi ci).split model padded k w ⦃ s =>
       s.length = k.val ∧ (∀ x ∈ s.val, x.length = w.val) ∧ flat s.val = padded.val ⦄ := by
-  simp only [MB, formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple,
-    formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.split]
+  simp only [MB, formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple,
+    formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.split]
   apply split_loop_spec padded k w _ 0#usize (by simp) len (by simp) (by simp) (by simp [flat])
 
 theorem flat_inj (a b : List (alloc.vec.Vec Std.U8)) (w : Nat) (hw : 0 < w)
@@ -282,8 +282,8 @@ theorem flat_inj (a b : List (alloc.vec.Vec Std.U8)) (w : Nat) (hw : 0 < w)
 termination_by shard.length - p.val
 decreasing_by scalar_decr_tac
 
-@[step] theorem widths_are_loop_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+@[step] theorem widths_are_loop_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (word : Slice (alloc.vec.Vec Std.U8)) (k w i : Std.Usize) (hk : k.val ≤ word.length) :
     rules.widths_are_loop (MB hi ci) model word k w i ⦃ b =>
       (b = true ↔ ∀ j (hj : j < word.length), i.val ≤ j → j < k.val → (word.val[j]'hj).length = w.val) ⦄ := by
@@ -374,8 +374,8 @@ theorem zero_step {α : Type _} (A s : List α) (E w : Nat) (hs : s.length = w) 
   intro l hl
   simp [hl.1]
 
-@[step] theorem byte_at_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+@[step] theorem byte_at_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (word : Slice (alloc.vec.Vec Std.U8)) (k : Nat) (w p : Std.Usize) (hk : k ≤ word.length)
     (hw : ∀ x ∈ word.val.take k, x.length = w.val) (hp : p.val < k * w.val) :
     rules.byte_at (MB hi ci) model word w p ⦃ b => (flat (word.val.take k))[p.val]? = some b ⦄ := by
@@ -421,8 +421,8 @@ def copied (F : List Std.U8) (E : Nat) (o : Option (alloc.vec.Vec Std.U8)) : Pro
   | none => ¬ ∀ x ∈ F.drop E, x = 0#u8
   | some d => d.val = (F.take E).drop 4 ∧ ∀ x ∈ F.drop E, x = 0#u8
 
-@[step] theorem copy_payload_loop_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+@[step] theorem copy_payload_loop_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (word : Slice (alloc.vec.Vec Std.U8)) (k w E : Std.Usize) (data : alloc.vec.Vec Std.U8)
     (i : Std.Usize) (hk : k.val ≤ word.length) (hw : ∀ x ∈ word.val.take k.val, x.length = w.val)
     (hE4 : 4 ≤ E.val) (hEk : E.val ≤ k.val * w.val) (hkw : k.val * w.val ≤ Usize.max)
@@ -547,8 +547,8 @@ theorem err_spec {E : Type _} (Q : alloc.vec.Vec Std.U8 → Prop) (h : ∀ d, ¬
 
 /-- `extract_data` on the model accepts exactly the shards that hold the layout of a payload at its
 canonical width, and returns that payload. -/
-theorem extract_data_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem extract_data_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (word : Slice (alloc.vec.Vec Std.U8)) (k w : Std.Usize) (hk0 : 0 < k.val)
     (hk : k.val ≤ word.length) (fits : k.val * w.val < Usize.max) :
     rules.extract_data (MB hi ci) model word k w ⦃ r =>

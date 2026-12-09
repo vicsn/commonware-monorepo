@@ -4,8 +4,8 @@ public import CommonwareCoding.Gen.Funs
 
 /-! # Shared names and lemmas
 
-Short names for the model's instances, and what its trivial methods return. Checked; nothing here
-is trusted. -/
+Short names for the model's instances, what its trivial methods return, and what `bytes_eq` and
+`collides` of the shared hash model return. Checked; nothing here is trusted. -/
 
 set_option linter.unusedSimpArgs false
 
@@ -15,19 +15,19 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_coding.formal
 
-/-- The model's instance of production's `Backend`. -/
-abbrev MB {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P) :=
-  formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple
-    hi ci
-
-/-- The model's payload instance, a byte slice. -/
-abbrev SP := Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload
-
 /-- A digest of the model. -/
 abbrev Digest := Aeneas.Std.Array Std.U8 32#usize
 
 /-- A shard of the model. -/
 abbrev Shard := alloc.vec.Vec Std.U8
+
+/-- The model's instance of production's `Backend`. -/
+abbrev MB {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P) :=
+  formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple
+    hi ci
+
+/-- The model's payload instance, a byte slice. -/
+abbrev SP := Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload
 
 namespace basic
 
@@ -77,26 +77,26 @@ theorem array_eq_ok (a b : Digest) :
     by_cases hxy : x = y <;> simp [core.cmp.PartialEqU8, liftFun2, hxy]
   · simp [Array.eq_iff]
 
-theorem same_ok {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-    (model : formal.model.Model H C) (a b : Digest) :
+theorem same_ok {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C) (a b : Digest) :
     (MB hi ci).same model a b = ok (decide (a = b)) := by
-  simp only [MB, formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple,
-    formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.same,
+  simp only [MB, formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple,
+    formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.same,
     array_eq_ok]
 
-@[step] theorem same_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (a b : Digest) :
-    formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.same
+@[step] theorem same_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C) (a b : Digest) :
+    formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.same
       hi ci model a b ⦃ r => r = decide (a = b) ⦄ := by
   have := same_ok hi ci model a b
-  simp only [MB, formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple] at this
+  simp only [MB, formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple] at this
   rw [this]; simp
 
-@[step] theorem bytes_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (s : Shard) :
-    formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes
+@[step] theorem bytes_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C) (s : Shard) :
+    formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes
       hi ci model s ⦃ r => r = alloc.vec.Vec.deref s ⦄ := by
-  simp [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes]
+  simp [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.bytes]
 
 @[step] theorem vec_clone_spec (v : alloc.vec.Vec Std.U8) :
     alloc.vec.CloneVec.clone core.clone.CloneU8 v ⦃ r => r = v ⦄ := by
@@ -131,6 +131,72 @@ theorem slice_eq_ok (a b : Slice Std.U8) :
   apply WP.spec_mono this
   intro r hr
   by_cases h : a = b <;> simp_all
+
+/-- A hash that returns on every shard is a function of the shard's bytes. -/
+theorem hash_total {H : Type _} (hi : formal_hash.Hash H Shard Digest) (x : H)
+    (h : ∀ s, ∃ v, hi.hash x s = ok v) :
+    ∃ f : Slice Std.U8 → Digest, ∀ s, hi.hash x s = ok (f (alloc.vec.Vec.deref s)) := by
+  refine ⟨fun s => Classical.choose (h (alloc.vec.Vec.from s.val s.property)), fun s => ?_⟩
+  have e : alloc.vec.Vec.from (alloc.vec.Vec.deref s).val (alloc.vec.Vec.deref s).property = s := by
+    simp
+  simp only [e]
+  exact Classical.choose_spec (h s)
+
+/-- `bytes_eq_loop` from index `i` decides equality, given equal lengths and equal prefixes. -/
+theorem bytes_eq_loop_spec (a b : Slice Std.U8) (i : Std.Usize) (len : a.length = b.length)
+    (le : i.val ≤ a.length) (prefix_eq : a.val.take i.val = b.val.take i.val) :
+    formal_hash.bytes_eq_loop a b i ⦃ r => (r = true ↔ a = b) ⦄ := by
+  unfold formal_hash.bytes_eq_loop
+  step*
+  · have same : i2 = i3 := UScalar.eq_of_val_eq (by simpa using ‹¬(i2 != i3) = true›)
+    have lt : i.val < a.val.length := by scalar_tac
+    have ltb : i.val < b.val.length := by scalar_tac
+    rw [i4_post, List.take_add_one, List.take_add_one, prefix_eq]
+    simp [List.getElem?_eq_getElem lt, List.getElem?_eq_getElem ltb, ← i2_post, ← i3_post,
+      same]
+  · have done : a.length ≤ i.val := by scalar_tac
+    have done' : b.val.length ≤ i.val := by scalar_tac
+    rw [List.take_of_length_le done, List.take_of_length_le done'] at prefix_eq
+    simp only [true_iff]
+    exact Slice.ext a b prefix_eq
+termination_by a.length - i.val
+decreasing_by scalar_decr_tac
+
+theorem spec_exists {α : Type _} {m : Result α} {P : α → Prop} (h : m ⦃ x => P x ⦄) :
+    ∃ x, m = ok x ∧ P x := by
+  cases m <;> simp_all
+
+/-- `bytes_eq` decides equality. -/
+theorem bytes_eq_ok (a b : Slice Std.U8) : formal_hash.bytes_eq a b = ok (decide (a = b)) := by
+  have h : formal_hash.bytes_eq a b ⦃ r => (r = true ↔ a = b) ⦄ := by
+    unfold formal_hash.bytes_eq
+    simp only []
+    split
+    · rename_i differ
+      simp only [WP.spec_ok, Bool.false_eq_true, false_iff]
+      rintro rfl
+      simp at differ
+    · rename_i same
+      exact bytes_eq_loop_spec a b 0#usize
+        (by have := UScalar.eq_of_val_eq (by simpa using same : a.len.val = b.len.val)
+            simpa using congrArg UScalar.val this) (by simp) (by simp)
+  obtain ⟨r, hr, hp⟩ := spec_exists h
+  rw [hr]; cases r <;> simp_all
+
+/-- `collides` compares the digests of two shards under the model's hash. -/
+theorem collides_ok {H : Type _} (hi : formal_hash.Hash H Shard Digest) (x : H)
+    (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash x s = ok (f (alloc.vec.Vec.deref s)))
+    (a b : Shard) :
+    formal_hash.collides hi (Array.Insts.CoreConvertAsRefSlice Std.U8 32#usize) x a b =
+      ok (decide (f (alloc.vec.Vec.deref a) = f (alloc.vec.Vec.deref b))) := by
+  unfold formal_hash.collides formal_hash.same
+  simp only [hf, bind_tc_ok, Std.bind_ok, Array.Insts.CoreConvertAsRefSlice,
+    Array.Insts.CoreConvertAsRefSlice.as_ref, bytes_eq_ok]
+  congr 1
+  apply decide_eq_decide.mpr
+  constructor
+  · intro h; simpa [Slice.eq_iff, Array.eq_iff] using h
+  · intro h; rw [h]
 
 end basic
 end commonware_verification_coding.formal

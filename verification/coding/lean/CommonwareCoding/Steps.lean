@@ -40,8 +40,8 @@ theorem prov_length (L : List CS) (slots : List (Option Std.Usize)) (i : Nat) :
     rw [prov_succ, List.length_append]
     cases sv L slots i <;> simp <;> omega
 
-theorem decode_loop_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (chunks : Slice CS) (k : Std.Usize)
+theorem decode_loop_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (chunks : Slice CS) (k : Std.Usize)
     (slots : alloc.vec.Vec (Option Std.Usize)) (provided : alloc.vec.Vec (Std.Usize × Shard))
     (i : Std.Usize) (hk : k.val ≤ slots.length) (hik : i.val ≤ k.val)
     (hok : ∀ j (hj : j < slots.length) p, slots.val[j] = some p → p.val < chunks.length)
@@ -83,8 +83,8 @@ theorem slice_index_ok {α : Type _} (v : Slice α) (i : Std.Usize) (h : i.val <
     v.index_usize i = ok (v.val[i.val]'h) := by
   simp [Slice.index_usize, h]
 
-theorem reencode_loop0_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (k : Std.Usize) (provided : Slice (Std.Usize × Shard))
+theorem reencode_loop0_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (k : Std.Usize) (provided : Slice (Std.Usize × Shard))
     (word : alloc.vec.Vec Shard) (i : Std.Usize) (hk : k.val ≤ provided.length)
     (hik : i.val ≤ k.val) (hw : word.val = (provided.val.take i.val).map (fun q => q.2)) :
     rules.reencode_loop0 (MB hi ci) k provided word i ⦃ r =>
@@ -164,8 +164,8 @@ decreasing_by all_goals scalar_tac
 theorem deref_inj (a b : Shard) : alloc.vec.Vec.deref a = alloc.vec.Vec.deref b ↔ a = b := by
   rw [Slice.eq_iff, alloc.vec.Vec.eq_iff]; simp
 
-theorem reencode_loop1_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (k m : Std.Usize)
+theorem reencode_loop1_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C) (k m : Std.Usize)
     (chunks : Slice CS) (slots : Slice (Option Std.Usize)) (word recs : alloc.vec.Vec Shard)
     (j : Std.Usize) (hkm : k.val + m.val ≤ slots.length) (hn : k.val + m.val ≤ 65535)
     (hok : ∀ j (hj : j < slots.length) p, slots.val[j] = some p → p.val < chunks.length)
@@ -272,8 +272,8 @@ theorem sv_none (L : List CS) (slots : List (Option Std.Usize)) (i : Nat)
     (hil : i < slots.length) (h : slots[i] = none) : sv L slots i = none := by
   simp [sv, List.getElem?_eq_getElem hil, h]
 
-theorem reconstruct_loop1_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (k m : Std.Usize)
+theorem reconstruct_loop1_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (k m : Std.Usize)
     (chunks : Slice CS) (slots : Slice (Option Std.Usize)) (keep : Std.Usize)
     (known : alloc.vec.Vec (Option Digest)) (recs : alloc.vec.Vec (Std.Usize × Shard))
     (j : Std.Usize) (hkm : k.val + m.val ≤ slots.length) (hn : k.val + m.val ≤ 65535)
@@ -386,8 +386,8 @@ theorem fill_succ (g : Shard → Digest) (ws : List Shard) (ks : List (Option Di
     List.getElem?_eq_getElem hi, List.zipWith_append (by simp; omega)]
   simp
 
-theorem verify_loop0_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (word : Slice Shard) (known : Slice (Option Digest))
+theorem verify_loop0_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (word : Slice Shard) (known : Slice (Option Digest))
     (missing : alloc.vec.Vec Shard) (i : Std.Usize) (hl : known.length ≤ word.length)
     (hik : i.val ≤ known.length)
     (hm : missing.val = missingL (word.val.take i.val) (known.val.take i.val)) :

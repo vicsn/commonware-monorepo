@@ -5,17 +5,24 @@
 //! extracts them to Lean with Aeneas and proves that every function of [`claims`] returns
 //! `true` on every input, for every implementation of its traits whose functions return.
 //!
-//! The module is split by how much review each part needs:
+//! The module is split by how much review each part needs, in the layout every formal module
+//! follows (`verification/README.md`):
 //!
-//! - [`claims`]: the claims, and in [`claims::terms`] what they are stated in, such as what a
-//!   collision is. An auditor reads all of it.
-//! - [`model`]: the instance of production's `Backend` the claims run on: any hash function,
-//!   any vector commitment, and an erasure code given as a table of codewords. These are the
-//!   assumptions the claims rest on, so an auditor reads all of it.
-//! - [`harness`]: plumbing that checks lists of shards for the claims. It adds no assumption.
+//! - [`claims`]: the claims, each taking the model and its input from [`claims::inputs`], and
+//!   in [`claims::terms`] what they are stated in, such as what a collision is. An auditor reads
+//!   all of it.
+//! - [`attacker`]: what the adversary controls, the shards it hands out and the values it
+//!   commits to. An auditor reads all of it.
+//! - [`environment::model`]: the instance of production's `Backend` the claims run on: any hash
+//!   of the shared hash model, any vector commitment, and an erasure code given as a table of
+//!   codewords ([`environment::model::code`]). These are the assumptions the claims rest on, so
+//!   an auditor reads all of it.
+//! - [`environment::harness`]: plumbing that checks lists of shards for the claims. It adds no
+//!   assumption.
 //!
-//! The tests run the claims on SHA-256, production's BMT and tables of production's
-//! Reed-Solomon codewords, and compare the model's decisions with production's decode.
+//! `fuzz` (under tests and the `fuzzing` feature) runs the claims on SHA-256, production's BMT
+//! and tables of production's Reed-Solomon codewords, and compares the model's decisions with
+//! production's decode; the tests run it on fixed inputs.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
 #![allow(
@@ -23,16 +30,20 @@
     clippy::question_mark,
     clippy::manual_map,
     clippy::match_like_matches_macro,
-    clippy::needless_range_loop
+    clippy::needless_range_loop,
+    clippy::ptr_arg
 )]
 
+#[path = "formal/attacker.rs"]
+pub(crate) mod attacker;
 #[path = "formal/claims.rs"]
 pub(crate) mod claims;
-#[path = "formal/harness.rs"]
-pub(crate) mod harness;
-#[path = "formal/model.rs"]
-pub(crate) mod model;
+#[path = "formal/environment.rs"]
+pub(crate) mod environment;
 
+#[cfg(any(test, feature = "fuzzing"))]
+#[path = "formal/fuzz.rs"]
+pub(crate) mod fuzz;
 #[cfg(test)]
 #[path = "formal/tests.rs"]
 mod tests;

@@ -23,9 +23,9 @@ def OnWord (f : Slice Std.U8 → Digest) (root : Digest) (total : Nat) (w : List
   c.root = root ∧ c.index.val < total ∧ w[c.index.val]? = some c.shard ∧ c.digest = hs f c.shard
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.commitment s = ok (bd s))
   (rt : T → Digest) (hrt : ∀ t, ci.root model.commitment t = ok (rt t))
 
@@ -39,10 +39,10 @@ theorem check_at_loop_spec (lv : P → Std.U32) (hlv : ∀ p, ci.leaves model.co
     (checked : alloc.vec.Vec CS) (i : Std.Usize) (hil : i.val ≤ indices.length)
     (hck : ∀ c ∈ checked.val, OnWord f root total.val w c)
     (hidx : checked.val.map (fun c => c.index) = indices.val.take i.val) :
-    formal.harness.check_at_loop hi ci model total root chunks indices checked i ⦃ r =>
+    formal.environment.harness.check_at_loop hi ci model total root chunks indices checked i ⦃ r =>
       ∀ cs, r = some cs → (∀ c ∈ cs.val, OnWord f root total.val w c) ∧
         cs.val.map (fun c => c.index) = indices.val ⦄ := by
-  unfold formal.harness.check_at_loop
+  unfold formal.environment.harness.check_at_loop
   step*
   · have hil' : i.val < indices.val.length := by scalar_tac
     have hiv : index.val = i2.val := by rw [index_post]; scalar_tac
@@ -81,14 +81,16 @@ end
 
 attribute [local step] mds_spec
 
-theorem encoded_shards_decode_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (data : Slice Std.U8) (indices : Slice Std.U16)
+theorem encoded_shards_decode_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.EncodedShardsDecode)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) (hp : ∀ x t i, ∃ v, ci.prove x t i = ok v)
     (hl : ∀ x p, ∃ v, ci.leaves x p = ok v) (hv : ∀ x p i d r, ∃ v, ci.verify x p i d r = ok v) :
-    formal.claims.encoded_shards_decode hi ci model total min data indices = ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+    formal.claims.encoded_shards_decode hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, data, indices⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
   obtain ⟨pv, hpv⟩ : ∃ pv : T → Std.U32 → Option P, ∀ t i, ci.prove model.commitment t i = ok (pv t i) :=
@@ -99,6 +101,9 @@ theorem encoded_shards_decode_true {H C T P : Type _} (hi : formal.model.Hash H)
     ⟨fun p i d r => Classical.choose (hv _ p i d r), fun p i d r => Classical.choose_spec (hv _ p i d r)⟩
   apply eq_true_of_spec
   unfold formal.claims.encoded_shards_decode
+  dsimp only
+  generalize alloc.vec.Vec.deref data = data
+  generalize alloc.vec.Vec.deref indices = indices
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap

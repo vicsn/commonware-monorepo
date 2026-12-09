@@ -18,9 +18,9 @@ namespace commonware_verification_coding.formal.completeness
 open collect steps modelspec layout decodespec decodemain encodespec unique agree
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (lv : P → Std.U32) (hlv : ∀ p, ci.leaves model.commitment p = ok (lv p))
   (vf : P → Std.U32 → Digest → Digest → Bool)
   (hvf : ∀ p i d r, ci.verify model.commitment p i d r = ok (vf p i d r))
@@ -87,14 +87,16 @@ decreasing_by all_goals scalar_tac
 
 end
 
-theorem encoded_shards_check_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (data : Slice Std.U8)
+theorem encoded_shards_check_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.EncodedShardsCheck)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) (hp : ∀ x t i, ∃ v, ci.prove x t i = ok v)
     (hl : ∀ x p, ∃ v, ci.leaves x p = ok v) (hv : ∀ x p i d r, ∃ v, ci.verify x p i d r = ok v) :
-    formal.claims.encoded_shards_check hi ci model total min data = ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+    formal.claims.encoded_shards_check hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, data⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
   obtain ⟨pv, hpv⟩ : ∃ pv : T → Std.U32 → Option P, ∀ t i, ci.prove model.commitment t i = ok (pv t i) :=
@@ -105,6 +107,8 @@ theorem encoded_shards_check_true {H C T P : Type _} (hi : formal.model.Hash H)
     ⟨fun p i d r => Classical.choose (hv _ p i d r), fun p i d r => Classical.choose_spec (hv _ p i d r)⟩
   apply eq_true_of_spec
   unfold formal.claims.encoded_shards_check
+  dsimp only
+  generalize alloc.vec.Vec.deref data = data
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap

@@ -41,7 +41,7 @@ theorem valid_eq (total min : Std.U16) :
     simp [this, h]
 
 /-- Two codewords of the table that both encode `d` at width `sl` are equal. -/
-theorem same_word {H C : Type _} (model : formal.model.Model H C) (n k sl : Nat)
+theorem same_word {H C : Type _} (model : formal.environment.model.Model H C) (n k sl : Nat)
     (hmds : MDS (table model) n k) (hk : k ≤ n) (hsl : 0 < sl)
     (w w' : List Shard) (hw : w ∈ table model) (hw' : w' ∈ table model)
     (hwf : WF w n) (hwf' : WF w' n) (d : List Std.U8)
@@ -73,14 +73,16 @@ theorem eq_true_of_spec {m : Result Bool} (h : m ⦃ r => r = true ⦄) : m = ok
 
 attribute [local step] mds_spec
 
-theorem decode_commits_canonically_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (root : Digest) (chunks : Slice (rules.Chunk Shard P))
+theorem decode_commits_canonically_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.DecodeCommitsCanonically P)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) (hp : ∀ x t i, ∃ v, ci.prove x t i = ok v)
     (hl : ∀ x p, ∃ v, ci.leaves x p = ok v) (hv : ∀ x p i d r, ∃ v, ci.verify x p i d r = ok v) :
-    formal.claims.decode_commits_canonically hi ci model total min root chunks = ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+    formal.claims.decode_commits_canonically hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, root, chunks⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
   obtain ⟨pv, hpv⟩ : ∃ pv : T → Std.U32 → Option P, ∀ t i, ci.prove model.commitment t i = ok (pv t i) :=
@@ -91,6 +93,8 @@ theorem decode_commits_canonically_true {H C T P : Type _} (hi : formal.model.Ha
     ⟨fun p i d r => Classical.choose (hv _ p i d r), fun p i d r => Classical.choose_spec (hv _ p i d r)⟩
   apply eq_true_of_spec
   unfold formal.claims.decode_commits_canonically
+  dsimp only
+  generalize alloc.vec.Vec.deref chunks = chunks
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap

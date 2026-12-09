@@ -73,20 +73,21 @@ theorem slice_index_full {α : Type _} (v : Slice α) :
     core.slice.index.SliceIndexRangeFullSlice.index]
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.commitment s = ok (bd s))
   (rt : T → Digest) (hrt : ∀ t, ci.root model.commitment t = ok (rt t))
 
 include hf in
-theorem hash_collision_eq (a b : Slice Std.U8) :
-    formal.claims.terms.hash_collision hi model a b = ok (decide (a ≠ b ∧ f a = f b)) := by
+theorem hash_collision_eq (a b : Shard) :
+    formal.claims.terms.hash_collision hi model a b =
+      ok (decide (a ≠ b ∧ f (alloc.vec.Vec.deref a) = f (alloc.vec.Vec.deref b))) := by
   unfold formal.claims.terms.hash_collision
-  rw [checkbinds.slice_ne_ok]
+  rw [checkbinds.vec_shared_ne_ok]
   by_cases h : a = b
   · simp [h]
-  · simp [h, hf, basic.array_eq_ok]
+  · simp [h, basic.collides_ok hi model.hasher f hf]
 
 include hbd hrt in
 theorem root_collision_eq (a b : Slice Digest) :
@@ -109,9 +110,9 @@ theorem shards_collide_loop_true (a b : Slice Shard) (i : Std.Usize) (j : Nat) (
     by_cases hc : i.val = j
     · have e1 : v = a.val[j] := by rw [v_post]; simp [hc]
       have e2 : v1 = b.val[j] := by rw [v1_post]; simp [hc]
-      have : decide (alloc.vec.Vec.deref v ≠ alloc.vec.Vec.deref v1 ∧
+      have : decide (v ≠ v1 ∧
           f (alloc.vec.Vec.deref v) = f (alloc.vec.Vec.deref v1)) = true := by
-        simp only [e1, e2, ne_eq, steps.deref_inj, decide_eq_true_eq]
+        simp only [e1, e2, ne_eq, decide_eq_true_eq]
         exact ⟨hne, heq⟩
       rw [this]; step*
     · step*
@@ -162,7 +163,7 @@ theorem collide_with_true (pv : T → Std.U32 → Option P)
       d.val (by simpa using henc) (by simpa using henc')
     subst hww
     show (do
-      let shards ← formal.harness.shards_of (alloc.vec.Vec.deref chunks)
+      let shards ← formal.environment.harness.shards_of (alloc.vec.Vec.deref chunks)
       _) ⦃ r => r = true ⦄
     apply WP.spec_bind (shards_of_spec (alloc.vec.Vec.deref chunks))
     intro shards hshards
@@ -233,9 +234,9 @@ theorem open_at_loop_spec (lv : P → Std.U32) (hlv : ∀ p, ci.leaves model.com
     (checked : alloc.vec.Vec (rules.Checked Digest Shard))
     (hck : ∀ c ∈ checked.val, c.digest = hs f c.shard) (i : Std.Usize)
     (hcl : checked.val.length ≤ i.val) :
-    formal.harness.open_at_loop hi ci model total tree root values indices checked i ⦃ r =>
+    formal.environment.harness.open_at_loop hi ci model total tree root values indices checked i ⦃ r =>
       ∀ cs, r = some cs → ∀ c ∈ cs.val, c.digest = hs f c.shard ⦄ := by
-  unfold formal.harness.open_at_loop
+  unfold formal.environment.harness.open_at_loop
   simp only [hpv]
   step*
   · rw [check_eq hi ci model f hf lv hlv vf hvf]
@@ -322,14 +323,16 @@ theorem checked_digests {P : Type _} (f : Slice Std.U8 → Digest) (lv : P → S
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
   exact (checkP_digest f lv vf _ _ _ _ _ _ _ (hcs j (by simp only [alloc.vec.Vec.length] at hcsl; omega) hj)).1
 
-theorem forged_codeword_fails_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (values : Slice Shard) (indices : Slice Std.U16)
+theorem forged_codeword_fails_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.ForgedCodewordFails)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) (hp : ∀ x t i, ∃ v, ci.prove x t i = ok v)
     (hl : ∀ x p, ∃ v, ci.leaves x p = ok v) (hv : ∀ x p i d r, ∃ v, ci.verify x p i d r = ok v) :
-    formal.claims.forged_codeword_fails hi ci model total min values indices = ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+    formal.claims.forged_codeword_fails hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, values, indices⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
   obtain ⟨pv, hpv⟩ : ∃ pv : T → Std.U32 → Option P, ∀ t i, ci.prove model.commitment t i = ok (pv t i) :=
@@ -340,6 +343,9 @@ theorem forged_codeword_fails_true {H C T P : Type _} (hi : formal.model.Hash H)
     ⟨fun p i d r => Classical.choose (hv _ p i d r), fun p i d r => Classical.choose_spec (hv _ p i d r)⟩
   apply eq_true_of_spec
   unfold formal.claims.forged_codeword_fails
+  dsimp only
+  generalize alloc.vec.Vec.deref values = values
+  generalize alloc.vec.Vec.deref indices = indices
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap
@@ -383,14 +389,16 @@ theorem forged_codeword_fails_true {H C T P : Type _} (hi : formal.model.Hash H)
       exact collide_with_true hi ci model f hf bd hbd rt hrt pv hpv total min hval hmds _ d values w
         hw hwf sl hsl hfit henc hroot hvroot hvl
 
-theorem decodes_agree_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (root : Digest) (a b : Slice (rules.Chunk Shard P))
+theorem decodes_agree_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.TwoDecodes P)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) (hp : ∀ x t i, ∃ v, ci.prove x t i = ok v)
     (hl : ∀ x p, ∃ v, ci.leaves x p = ok v) (hv : ∀ x p i d r, ∃ v, ci.verify x p i d r = ok v) :
-    formal.claims.decodes_agree hi ci model total min root a b = ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+    formal.claims.decodes_agree hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, root, a, b⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
   obtain ⟨pv, hpv⟩ : ∃ pv : T → Std.U32 → Option P, ∀ t i, ci.prove model.commitment t i = ok (pv t i) :=
@@ -401,6 +409,9 @@ theorem decodes_agree_true {H C T P : Type _} (hi : formal.model.Hash H)
     ⟨fun p i d r => Classical.choose (hv _ p i d r), fun p i d r => Classical.choose_spec (hv _ p i d r)⟩
   apply eq_true_of_spec
   unfold formal.claims.decodes_agree
+  dsimp only
+  generalize alloc.vec.Vec.deref a = a
+  generalize alloc.vec.Vec.deref b = b
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap

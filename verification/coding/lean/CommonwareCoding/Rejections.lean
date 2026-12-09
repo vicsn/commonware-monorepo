@@ -20,8 +20,8 @@ open collect modelspec layout unique
 
 /-- What decode returns when `collect` cannot succeed: its errors before `collect`, or the error
 of `collect`. -/
-theorem decode_pre {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
+theorem decode_pre {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C) (total min : Std.U16)
     (h0 : 0 < min.val) (h1 : min.val < total.val) (root : Digest) (chunks : Slice CS)
     (Q : core.result.Result (alloc.vec.Vec Std.U8) (rules.Error Unit) → Prop)
     (hempty : chunks.val = [] → Q (.Err .NotEnoughChunks))
@@ -34,7 +34,7 @@ theorem decode_pre {H C T P : Type _} (hi : formal.model.Hash H)
       rules.collect (MB hi ci) model total root s chunks ⦃ r => ∃ e, r = .Err e ∧ Q (.Err e) ⦄) :
     rules.decode (MB hi ci) model total min root chunks ⦃ Q ⦄ := by
   unfold rules.decode
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq]
   step*
   · apply hempty
@@ -72,8 +72,8 @@ theorem decode_pre {H C T P : Type _} (hi : formal.model.Hash H)
       intro h; exact hb2f (hb2.2 h.2)
 
 /-- `collect` names only an index that occurs twice, whether or not the shards are fine. -/
-theorem collect_loop1_dup {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem collect_loop1_dup {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (total : Std.U16) (root : Digest) (shard_len : Std.Usize) (chunks : Slice CS)
     (slots : alloc.vec.Vec (Option Std.Usize)) (j : Std.Usize)
     (hj : j.val ≤ chunks.length) (hs : Slots chunks.val total.val j.val slots.val) :
@@ -127,8 +127,8 @@ theorem collect_loop1_dup {H C T P : Type _} (hi : formal.model.Hash H)
 termination_by chunks.length - j.val
 decreasing_by scalar_decr_tac
 
-theorem collect_dup {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem collect_dup {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (total : Std.U16) (root : Digest) (shard_len : Std.Usize) (chunks : Slice CS) :
     rules.collect (MB hi ci) model total root shard_len chunks ⦃ r =>
       ∀ x, r = .Err (.DuplicateIndex x) → 2 ≤ chunks.val.countP (fun c => c.index = x) ⦄ := by
@@ -250,12 +250,16 @@ theorem not_nodup_two (L : List CS) (i j : Nat) (hi : i < L.length) (hj : j < L.
   exact this
 
 /-- `decode_rejects_duplicates` holds, for every implementation of the traits. -/
-theorem decode_rejects_duplicates_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (root : Digest) (chunks : Slice CS) (i j : Std.Usize) :
-    formal.claims.decode_rejects_duplicates hi ci model total min root chunks i j = ok true := by
+theorem decode_rejects_duplicates_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.DecodeRejectsDuplicates) :
+    formal.claims.decode_rejects_duplicates hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, root, chunks, i, j⟩
   apply eq_true_of_spec
   unfold formal.claims.decode_rejects_duplicates
+  dsimp only
+  generalize alloc.vec.Vec.deref chunks = chunks
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap
@@ -336,9 +340,9 @@ theorem checkP_root {P : Type _} (f : Slice Std.U8 → Digest) (lv : P → Std.U
     | (injection h with h; rw [← h])
     | (exfalso; injection h)
 
-theorem check_against_spec_loop {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
-    (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+theorem check_against_spec_loop {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
+    (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
     (lv : P → Std.U32) (hlv : ∀ p, ci.leaves model.commitment p = ok (lv p))
     (vf : P → Std.U32 → Digest → Digest → Bool)
     (hvf : ∀ p i d r, ci.verify model.commitment p i d r = ok (vf p i d r))
@@ -348,13 +352,13 @@ theorem check_against_spec_loop {H C T P : Type _} (hi : formal.model.Hash H)
     (hc : checked.val.length = i.val)
     (hr : ∀ p (h1 : p < checked.val.length) (h2 : p < commitments.val.length),
       (checked.val[p]).root = commitments.val[p]) :
-    formal.harness.check_against_loop hi ci model total commitments chunks checked i ⦃ o =>
+    formal.environment.harness.check_against_loop hi ci model total commitments chunks checked i ⦃ o =>
       match o with
       | none => True
       | some cs => cs.val.length = commitments.val.length ∧
           ∀ p (h1 : p < cs.val.length) (h2 : p < commitments.val.length),
             (cs.val[p]).root = commitments.val[p] ⦄ := by
-  unfold formal.harness.check_against_loop
+  unfold formal.environment.harness.check_against_loop
   simp only [check_eq hi ci model f hf lv hlv vf hvf]
   step*
   · simp [checked1_post, hc, i3_post]
@@ -373,20 +377,25 @@ termination_by chunks.length - i.val
 decreasing_by all_goals (simp_all; scalar_tac)
 
 /-- `decode_rejects_other_commitments` holds. -/
-theorem decode_rejects_other_commitments_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (root : Digest) (commitments : Slice Digest) (chunks : Slice (rules.Chunk Shard P))
+theorem decode_rejects_other_commitments_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.DecodeRejectsOtherCommitments P)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hl : ∀ x p, ∃ v, ci.leaves x p = ok v)
     (hv : ∀ x p i d r, ∃ v, ci.verify x p i d r = ok v) :
-    formal.claims.decode_rejects_other_commitments hi ci model total min root commitments chunks =
+    formal.claims.decode_rejects_other_commitments hi ci model input =
       ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+  rcases input with ⟨⟨total, min⟩, root, commitments, chunks⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨lv, hlv⟩ := pure_of_total (ci.leaves model.commitment) (hl _)
   obtain ⟨vf, hvf⟩ : ∃ vf : P → Std.U32 → Digest → Digest → Bool,
       ∀ p i d r, ci.verify model.commitment p i d r = ok (vf p i d r) :=
     ⟨fun p i d r => Classical.choose (hv _ p i d r), fun p i d r => Classical.choose_spec (hv _ p i d r)⟩
   apply eq_true_of_spec
   unfold formal.claims.decode_rejects_other_commitments
+  dsimp only
+  generalize alloc.vec.Vec.deref commitments = commitments
+  generalize alloc.vec.Vec.deref chunks = chunks
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap

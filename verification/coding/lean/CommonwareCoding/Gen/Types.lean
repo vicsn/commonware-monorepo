@@ -21,18 +21,122 @@ set_option maxRecDepth 2048
 
 namespace commonware_verification_coding
 
-/-- Trait declaration: [commonware_verification_coding::rules::Payload]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 59:0-65:1 -/
-structure rules.Payload (Self : Type _) where
-  remaining : Self → RustM Std.Usize
-  copy_into : Self → Slice Std.U8 → RustM (Slice Std.U8)
-
 /-- [commonware_verification_coding::rules::Chunk]
     Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 139:0-143:1 -/
 structure rules.Chunk (S : Type _) (P : Type _) where
   shard : S
   index : Std.U16
   proof : P
+
+/-- [commonware_verification_coding::formal::claims::inputs::Params]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 13:0-18:1 -/
+structure formal.claims.inputs.Params where
+  total : Std.U16
+  min : Std.U16
+
+/-- [commonware_verification_coding::formal::claims::inputs::EncodedShardsCheck]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 22:0-27:1 -/
+structure formal.claims.inputs.EncodedShardsCheck where
+  params : formal.claims.inputs.Params
+  data : alloc.vec.Vec Std.U8
+
+/-- [commonware_verification_coding::formal::claims::inputs::EncodedShardsDecode]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 31:0-38:1 -/
+structure formal.claims.inputs.EncodedShardsDecode where
+  params : formal.claims.inputs.Params
+  data : alloc.vec.Vec Std.U8
+  indices : alloc.vec.Vec Std.U16
+
+/-- [commonware_verification_coding::formal::claims::inputs::TwoDecodes]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 44:0-53:1 -/
+structure formal.claims.inputs.TwoDecodes (P : Type _) where
+  params : formal.claims.inputs.Params
+  root : Array Std.U8 32#usize
+  a : alloc.vec.Vec (rules.Chunk (alloc.vec.Vec Std.U8) P)
+  b : alloc.vec.Vec (rules.Chunk (alloc.vec.Vec Std.U8) P)
+
+/-- [commonware_verification_coding::formal::claims::inputs::DecodeCommitsCanonically]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 57:0-64:1 -/
+structure formal.claims.inputs.DecodeCommitsCanonically (P : Type _) where
+  params : formal.claims.inputs.Params
+  root : Array Std.U8 32#usize
+  chunks : alloc.vec.Vec (rules.Chunk (alloc.vec.Vec Std.U8) P)
+
+/-- [commonware_verification_coding::formal::claims::inputs::ForgedCodewordFails]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 68:0-75:1 -/
+structure formal.claims.inputs.ForgedCodewordFails where
+  params : formal.claims.inputs.Params
+  values : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  indices : alloc.vec.Vec Std.U16
+
+/-- [commonware_verification_coding::formal::claims::inputs::DecodeRejectsOtherCommitments]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 79:0-88:1 -/
+structure formal.claims.inputs.DecodeRejectsOtherCommitments (P : Type _) where
+  params : formal.claims.inputs.Params
+  root : Array Std.U8 32#usize
+  commitments : alloc.vec.Vec (Array Std.U8 32#usize)
+  chunks : alloc.vec.Vec (rules.Chunk (alloc.vec.Vec Std.U8) P)
+
+/-- [commonware_verification_coding::formal::claims::inputs::CheckBinds]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 92:0-103:1 -/
+structure formal.claims.inputs.CheckBinds (P : Type _) where
+  total : Std.U16
+  root : Array Std.U8 32#usize
+  index : Std.U16
+  a : rules.Chunk (alloc.vec.Vec Std.U8) P
+  b : rules.Chunk (alloc.vec.Vec Std.U8) P
+
+/-- [commonware_verification_coding::rules::Checked]
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 147:0-152:1 -/
+structure rules.Checked (D : Type _) (S : Type _) where
+  root : D
+  shard : S
+  index : Std.U16
+  digest : D
+
+/-- [commonware_verification_coding::formal::claims::inputs::DecodeIgnoresOrder]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 107:0-116:1 -/
+structure formal.claims.inputs.DecodeIgnoresOrder where
+  params : formal.claims.inputs.Params
+  root : Array Std.U8 32#usize
+  chunks : alloc.vec.Vec (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
+    Std.U8))
+  order : alloc.vec.Vec Std.Usize
+
+/-- [commonware_verification_coding::formal::claims::inputs::DecodeRejectsDuplicates]
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/inputs.rs', lines 120:0-131:1 -/
+structure formal.claims.inputs.DecodeRejectsDuplicates where
+  params : formal.claims.inputs.Params
+  root : Array Std.U8 32#usize
+  chunks : alloc.vec.Vec (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
+    Std.U8))
+  i : Std.Usize
+  j : Std.Usize
+
+/-- Trait declaration: [commonware_verification_coding::formal_hash::Hash]
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 8:0-14:1
+    Visibility: public -/
+structure formal_hash.Hash (Self : Type _) (I : Type _) (Self_Digest : Type _)
+  where
+  hash : Self → I → RustM Self_Digest
+
+/-- [commonware_verification_coding::formal::environment::model::Model]
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/model.rs', lines 60:0-65:1 -/
+structure formal.environment.model.Model (H : Type _) (C : Type _) where
+  words : alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec Std.U8))
+  hasher : H
+  commitment : C
+
+/-- Trait declaration: [commonware_verification_coding::formal::environment::model::Commitment]
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/model.rs', lines 37:0-57:1 -/
+structure formal.environment.model.Commitment (Self : Type _) (Self_Tree :
+  Type _) (Self_Proof : Type _) where
+  build : Self → Slice (Array Std.U8 32#usize) → RustM Self_Tree
+  root : Self → Self_Tree → RustM (Array Std.U8 32#usize)
+  prove : Self → Self_Tree → Std.U32 → RustM (Option Self_Proof)
+  leaves : Self → Self_Proof → RustM Std.U32
+  verify : Self → Self_Proof → Std.U32 → Array Std.U8 32#usize → Array
+    Std.U8 32#usize → RustM Bool
 
 /-- Trait declaration: [commonware_verification_coding::rules::Backend]
     Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 68:0-136:1 -/
@@ -75,35 +179,17 @@ inductive rules.Error (E : Type _) where
 | InvalidDataLength : Std.Usize → rules.Error E
 | CommitmentMismatch : rules.Error E
 
-/-- [commonware_verification_coding::formal::model::Model]
-    Source: 'src/../../../coding/src/reed_solomon/formal/model.rs', lines 60:0-65:1 -/
-structure formal.model.Model (H : Type _) (C : Type _) where
-  words : alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec Std.U8))
-  hasher : H
-  commitment : C
+/-- Trait declaration: [commonware_verification_coding::rules::Payload]
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 59:0-65:1 -/
+structure rules.Payload (Self : Type _) where
+  remaining : Self → RustM Std.Usize
+  copy_into : Self → Slice Std.U8 → RustM (Slice Std.U8)
 
-/-- Trait declaration: [commonware_verification_coding::formal::model::Commitment]
-    Source: 'src/../../../coding/src/reed_solomon/formal/model.rs', lines 37:0-57:1 -/
-structure formal.model.Commitment (Self : Type _) (Self_Tree : Type _)
-  (Self_Proof : Type _) where
-  build : Self → Slice (Array Std.U8 32#usize) → RustM Self_Tree
-  root : Self → Self_Tree → RustM (Array Std.U8 32#usize)
-  prove : Self → Self_Tree → Std.U32 → RustM (Option Self_Proof)
-  leaves : Self → Self_Proof → RustM Std.U32
-  verify : Self → Self_Proof → Std.U32 → Array Std.U8 32#usize → Array
-    Std.U8 32#usize → RustM Bool
-
-/-- Trait declaration: [commonware_verification_coding::formal::model::Hash]
-    Source: 'src/../../../coding/src/reed_solomon/formal/model.rs', lines 31:0-34:1 -/
-structure formal.model.Hash (Self : Type _) where
-  hash : Self → Slice Std.U8 → RustM (Array Std.U8 32#usize)
-
-/-- [commonware_verification_coding::rules::Checked]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 147:0-152:1 -/
-structure rules.Checked (D : Type _) (S : Type _) where
-  root : D
-  shard : S
-  index : Std.U16
-  digest : D
+/-- [commonware_verification_coding::formal_hash::Collision]
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 17:0-22:1
+    Visibility: public -/
+structure formal_hash.Collision (I : Type _) where
+  a : I
+  b : I
 
 end commonware_verification_coding

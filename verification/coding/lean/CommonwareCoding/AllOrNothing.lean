@@ -18,9 +18,9 @@ namespace commonware_verification_coding.formal.allornothing
 open collect steps modelspec layout decodespec decodemain encodespec unique agree complete correct
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (vf : P → Std.U32 → Digest → Digest → Bool)
   (hvf : ∀ p i d r, ci.verify model.commitment p i d r = ok (vf p i d r))
 
@@ -100,7 +100,7 @@ theorem binding_loop_spec (root : Digest) (chunks : Slice (rules.Chunk Shard P))
           Holds f vf root committed shards.val digests.val chunks.val[j] ⦄ := by
   unfold formal.claims.terms.binding_broken_loop
   have hm : ({ words := model.words, hasher := model.hasher, commitment := model.commitment } :
-      formal.model.Model H C) = model := rfl
+      formal.environment.model.Model H C) = model := rfl
   step*
   · apply WP.spec_bind (breaks_spec hi ci model f hf vf hvf root committed
       (alloc.vec.Vec.deref shards) (alloc.vec.Vec.deref digests) c)
@@ -162,14 +162,16 @@ end
 
 attribute [local step] mds_spec
 
-theorem decoding_is_all_or_nothing_true {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C) (total min : Std.U16)
-    (root : Digest) (a b : Slice (rules.Chunk Shard P))
+theorem decoding_is_all_or_nothing_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P)
+    (model : formal.environment.model.Model H C)
+    (input : formal.claims.inputs.TwoDecodes P)
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) (hp : ∀ x t i, ∃ v, ci.prove x t i = ok v)
     (hl : ∀ x p, ∃ v, ci.leaves x p = ok v) (hv : ∀ x p i d r, ∃ v, ci.verify x p i d r = ok v) :
-    formal.claims.decoding_is_all_or_nothing hi ci model total min root a b = ok true := by
-  obtain ⟨f, hf⟩ := pure_of_total (hi.hash model.hasher) (hh _)
+    formal.claims.decoding_is_all_or_nothing hi ci model input = ok true := by
+  rcases input with ⟨⟨total, min⟩, root, a, b⟩
+  obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
   obtain ⟨pv, hpv⟩ : ∃ pv : T → Std.U32 → Option P, ∀ t i, ci.prove model.commitment t i = ok (pv t i) :=
@@ -180,6 +182,9 @@ theorem decoding_is_all_or_nothing_true {H C T P : Type _} (hi : formal.model.Ha
     ⟨fun p i d r => Classical.choose (hv _ p i d r), fun p i d r => Classical.choose_spec (hv _ p i d r)⟩
   apply eq_true_of_spec
   unfold formal.claims.decoding_is_all_or_nothing
+  dsimp only
+  generalize alloc.vec.Vec.deref a = a
+  generalize alloc.vec.Vec.deref b = b
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap

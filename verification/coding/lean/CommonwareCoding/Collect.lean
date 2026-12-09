@@ -80,8 +80,8 @@ theorem not_nodup_of_countP (L : List CS) (x : Std.U16) (h : 2 ≤ L.countP (fun
     by_cases hc : c.index = x <;> simp [hc]
   omega
 
-theorem collect_loop1_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem collect_loop1_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (total : Std.U16) (root : Digest) (shard_len : Std.Usize) (chunks : Slice CS)
     (slots : alloc.vec.Vec (Option Std.Usize)) (j : Std.Usize)
     (hj : j.val ≤ chunks.length) (hs : Slots chunks.val total.val j.val slots.val)
@@ -208,8 +208,8 @@ theorem collect_loop1_spec {H C T P : Type _} (hi : formal.model.Hash H)
 termination_by chunks.length - j.val
 decreasing_by scalar_decr_tac
 
-theorem collect_spec {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem collect_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (total : Std.U16) (root : Digest) (shard_len : Std.Usize) (chunks : Slice CS) :
     rules.collect (MB hi ci) model total root shard_len chunks ⦃ r => match r with
       | .Ok s => (∀ c ∈ chunks.val, Fine root shard_len.val total.val c) ∧
@@ -231,8 +231,8 @@ theorem collect_spec {H C T P : Type _} (hi : formal.model.Hash H)
   · intro p _ hp; simp at hp
   · simp
 
-theorem collect_mismatch {H C T P : Type _} (hi : formal.model.Hash H)
-    (ci : formal.model.Commitment C T P) (model : formal.model.Model H C)
+theorem collect_mismatch {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (total : Std.U16) (root : Digest) (shard_len : Std.Usize) (chunks : Slice CS)
     (hne : 0 < chunks.length) (hr : (chunks.val[0]'hne).root ≠ root) :
     rules.collect (MB hi ci) model total root shard_len chunks ⦃ r =>

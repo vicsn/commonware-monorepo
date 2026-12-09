@@ -20,9 +20,9 @@ namespace commonware_verification_coding.formal.decodespec
 open collect steps modelspec layout
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.commitment s = ok (bd s))
   (rt : T → Digest) (hrt : ∀ t, ci.root model.commitment t = ok (rt t))
 
@@ -54,8 +54,8 @@ theorem verify_commitment_spec (root : Digest) (word : Slice Shard) (known : Sli
     (le_of_eq hl) (by simp) (by rw [hhashed, ← hmiss]; simp [hs]) (by simp [fill]) (by simp)
   apply WP.spec_bind h2
   intro digests hdig
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.build,
-    formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.root,
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.build,
+    formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.root,
     hbd, hrt, bind_tc_ok]
   have hs_eq : ∀ s : Slice Digest, s.val = fill (hs f) word.val known.val →
       s = alloc.vec.Vec.deref digests := by

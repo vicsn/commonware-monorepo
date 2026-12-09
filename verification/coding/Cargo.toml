@@ -7,3 +7,8 @@ description = "Formal statements about the Reed-Solomon coding scheme, proved in
 
 # Outside the Commonware workspace: Charon builds this crate with its own nightly.
 [workspace]
+
+[features]
+# Mirror `commonware-coding`'s features so `formal.rs` compiles here; never enabled.
+arbitrary = []
+fuzzing = []

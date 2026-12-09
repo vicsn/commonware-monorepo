@@ -48,6 +48,7 @@ arbitrary = [
 	"commonware-utils/arbitrary",
 	"dep:arbitrary",
 ]
+fuzzing = [ "arbitrary" ]
 
 [[bench]]
 name = "coding_scheme_times"

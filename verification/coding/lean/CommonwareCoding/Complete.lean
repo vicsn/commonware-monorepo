@@ -98,9 +98,9 @@ theorem sv_index (L : List CS) (total j : Nat) (slots : List (Option Std.Usize))
   · cases h
 
 section
-variable {H C T P : Type _} (hi : formal.model.Hash H) (ci : formal.model.Commitment C T P)
-  (model : formal.model.Model H C)
-  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f s))
+variable {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest) (ci : formal.environment.model.Commitment C T P)
+  (model : formal.environment.model.Model H C)
+  (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
   (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.commitment s = ok (bd s))
   (rt : T → Digest) (hrt : ∀ t, ci.root model.commitment t = ok (rt t))
 
@@ -123,7 +123,7 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
     exact hwid _ (List.mem_of_getElem? this)
   have hne : 0 < chunks.val.length := by simp only [Slice.length] at hcnt; omega
   unfold rules.decode
-  simp only [formal.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
+  simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq]
   step*
   all_goals have hslen : s.len.val = sl := (by have h1 := hcw c (by rw [c_post]; apply List.getElem_mem); rw [s_post]; simp only [alloc.vec.Vec.length] at h1; simp [h1])

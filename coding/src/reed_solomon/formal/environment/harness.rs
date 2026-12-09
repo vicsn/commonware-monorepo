@@ -1,15 +1,16 @@
 //! Plumbing that runs production's rules for the claims. It adds no assumption.
 
 use super::{
-    super::rules::{Checked, Chunk, check},
-    model::{Commitment, Digest, Hash, Model},
+    super::super::rules::{Checked, Chunk, Payload, check},
+    model::{Commitment, Digest, Model},
 };
+use crate::formal_hash::Hash;
 
 /// A checked shard of the model.
 pub(crate) type CheckedShard = Checked<Digest, Vec<u8>>;
 
 /// Check every chunk against `root` at its own index, or `None` if one fails.
-pub(crate) fn check_all<H: Hash, C: Commitment>(
+pub(crate) fn check_all<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
     root: &Digest,
@@ -38,7 +39,7 @@ pub(crate) fn check_all<H: Hash, C: Commitment>(
 
 /// Check the chunks of `chunks` at `indices`, each requested at its index, or `None` if an index
 /// is out of range or a check fails.
-pub(crate) fn check_at<H: Hash, C: Commitment>(
+pub(crate) fn check_at<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
     root: &Digest,
@@ -72,7 +73,7 @@ pub(crate) fn check_at<H: Hash, C: Commitment>(
 
 /// Check `values` at `indices` against `root`, the commitment of `tree`, each with the opening
 /// `tree` gives, or `None` if an index is out of range, has no opening or fails its check.
-pub(crate) fn open_at<H: Hash, C: Commitment>(
+pub(crate) fn open_at<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
     tree: &C::Tree,
@@ -109,7 +110,7 @@ pub(crate) fn open_at<H: Hash, C: Commitment>(
 
 /// Check each of `chunks` at its own index against the commitment at its position in
 /// `commitments`, or `None` if a check fails.
-pub(crate) fn check_against<H: Hash, C: Commitment>(
+pub(crate) fn check_against<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     total: u16,
     commitments: &[Digest],
@@ -148,7 +149,10 @@ pub(crate) fn shards_of<P>(chunks: &[Chunk<Vec<u8>, P>]) -> Vec<Vec<u8>> {
 }
 
 /// The digest of each of `shards`.
-pub(crate) fn digests_of<H: Hash, C>(model: &Model<H, C>, shards: &[Vec<u8>]) -> Vec<Digest> {
+pub(crate) fn digests_of<H: Hash<Vec<u8>, Digest = Digest>, C>(
+    model: &Model<H, C>,
+    shards: &[Vec<u8>],
+) -> Vec<Digest> {
     let mut digests = Vec::new();
     let mut i = 0;
     while i < shards.len() {
@@ -220,7 +224,7 @@ pub(crate) fn reorder(chunks: &[CheckedShard], order: &[usize]) -> Vec<CheckedSh
 }
 
 /// The number of `chunks` with index `index`.
-pub(crate) fn count_index(chunks: &[CheckedShard], index: u16) -> usize {
+pub(crate) const fn count_index(chunks: &[CheckedShard], index: u16) -> usize {
     let mut count = 0;
     let mut i = 0;
     while i < chunks.len() {
@@ -230,4 +234,14 @@ pub(crate) fn count_index(chunks: &[CheckedShard], index: u16) -> usize {
         i += 1;
     }
     count
+}
+
+impl Payload for &[u8] {
+    fn remaining(&self) -> usize {
+        self.len()
+    }
+
+    fn copy_into(self, dst: &mut [u8]) {
+        dst.copy_from_slice(&self[..dst.len()]);
+    }
 }
