@@ -11,3 +11,5 @@ pub mod formal;
 pub mod threshold;
 #[path = "../parent_span.rs"]
 pub mod parent_span;
+#[path = "../finality.rs"]
+pub mod finality;

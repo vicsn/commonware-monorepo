@@ -8,6 +8,7 @@ use crate::{
         Floor, Lookahead, Viewport,
         actors::span::MISSING_SPAN,
         elector::{Elector, Mode as _},
+        finality,
         metrics::{HandoffAbandonedReason, Leader, Timeout, TimeoutReason},
         parent_span::{parent_precedes, skips_view},
         recovery::above_finalized,
@@ -786,10 +787,11 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
         // comparison suffices for coverage: the nullify vote is at or above
         // term_start(view) and last_finalized < view, so a finalization at or
         // above the nullify vote necessarily lies in the same term.
-        if let Some(nullified) = self
-            .highest_local_nullify_in_term(view)
-            .filter(|nullified| *nullified > self.last_finalized)
-        {
+        if let Some(nullified) = finality::unhealed_nullify(
+            self.highest_local_nullify_in_term(view).map(View::get),
+            self.last_finalized.get(),
+        ) {
+            let nullified = View::new(nullified);
             debug!(%view, %nullified, "withholding finalize vote due to same-term nullify");
             return None;
         }
@@ -1036,7 +1038,7 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
 
     /// Returns whether `parent` has certified or finalized with exactly this payload.
     pub(super) fn parent_certified(&self, (view, payload): (View, D)) -> bool {
-        self.explicit_ancestry_payload(view) == Some(&payload)
+        finality::matches_parent_payload(&payload, self.explicit_ancestry_payload(view))
     }
 
     /// Returns whether we voted to nullify `view`.
@@ -1123,7 +1125,12 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
         preferred: Result<(View, D), View>,
     ) -> bool {
         preferred == Ok(context.parent)
-            || self.parent_payload_for(context.view(), context.parent.0) == Ok(context.parent.1)
+            || finality::matches_parent_payload(
+                &context.parent.1,
+                self.parent_payload_for(context.view(), context.parent.0)
+                    .as_ref()
+                    .ok(),
+            )
     }
 
     /// Records a proposal without applying ancestry checks.
@@ -1875,23 +1882,33 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
         let view = proposal.view();
         self.previous_in_term(view).or_else(|| {
             let previous = view.previous()?;
-            (proposal.parent == previous
+            // Avoid an election for proposals that do not name the predecessor.
+            let local_early_leader = proposal.parent == previous
                 && self
                     .handoff_leader(view)
-                    .is_some_and(|leader| self.is_me(leader))
+                    .is_some_and(|leader| self.is_me(leader));
+            let voted_notarize = local_early_leader
                 && self
                     .views
                     .get(&view)
-                    .is_some_and(|round| round.broadcast_notarize()))
-            .then_some(previous)
+                    .is_some_and(|round| round.broadcast_notarize());
+            finality::handoff_parent(
+                previous.get(),
+                proposal.parent.get(),
+                local_early_leader,
+                voted_notarize,
+            )
+            .map(View::new)
         })
     }
 
     /// Returns true when the proposal's required parent is explicitly
     /// certified (or finalized).
     fn explicit_parent_ready(&self, proposal: &Proposal<D>) -> bool {
-        self.required_certification_parent(proposal)
-            .is_none_or(|parent| self.explicit_ancestry_payload(parent).is_some())
+        let required = self.required_certification_parent(proposal);
+        let explicit_ancestry =
+            required.is_some_and(|parent| self.explicit_ancestry_payload(parent).is_some());
+        finality::explicit_parent_ready(required.is_some(), explicit_ancestry)
     }
 
     /// Ensures the parent view strictly precedes the proposal view.

@@ -83,7 +83,7 @@ structure formal.quorum_model.NotarizeReceipt where
   issued_at : Std.U64
 
 /-- [commonware_verification_simplex::formal::quorum_model::Member]
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 25:0-37:1
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 25:0-39:1
     Visibility: public -/
 structure formal.quorum_model.Member where
   faulty : Bool
@@ -95,6 +95,8 @@ structure formal.quorum_model.Member where
   certified : Bool
   finalize_at : Std.U64
   notarization_at : Std.U64
+  local_early_leader : Bool
+  received_parent_view : Std.U64
   notarize_receipts : alloc.vec.Vec (Option
     formal.quorum_model.NotarizeReceipt)
 
@@ -124,7 +126,7 @@ inductive formal.statement.Statement where
 | Nullify : formal.statement.Statement
 
 /-- [commonware_verification_simplex::formal::quorum_model::Query]
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 42:0-45:1
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 44:0-49:1
     Visibility: public -/
 @[discriminant isize]
 inductive formal.quorum_model.Query where
@@ -133,6 +135,13 @@ inductive formal.quorum_model.Query where
   formal.statement.Statement →
   formal.quorum_model.Query
 | MatchingNotarization :
+  Std.U64 →
+  Std.U32 →
+  Std.U32 →
+  formal.quorum_model.Query
+| StableTerm : Std.U64 → Std.U64 → Std.U64 → formal.quorum_model.Query
+| Handoff :
+  Std.U64 →
   Std.U64 →
   Std.U32 →
   Std.U32 →
@@ -174,5 +183,12 @@ inductive formal.signer.model.Outcome where
 | Nullified : formal.signer.model.Outcome
 | Retried : formal.signer.model.Outcome
 | Finalized : formal.signer.model.Outcome
+
+/-- [commonware_verification_simplex::formal::stable_term::model::Candidate]
+    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 12:0-15:1
+    Visibility: public -/
+structure formal.stable_term.model.Candidate where
+  view : Std.U64
+  members : alloc.vec.Vec formal.quorum_model.Member
 
 end commonware_verification_simplex

@@ -1,0 +1,49 @@
+//! A single fixed term, committee and candidate nullification at view u.
+//! Each candidate supplies both signer sets for the nullification and a
+//! finalization in that term. A successful finalization is available for
+//! healing only after its supporting votes. Visiting the candidates in causal
+//! order permits any later signer to see every admitted earlier frontier.
+//! Other local gates and delayed deliveries can only withhold votes.
+//! Local timeouts apply to the current view; successful certification at a
+//! later view advances the voter past the earlier timeout view.
+
+use super::super::quorum_model::{Member, Query, certified_query};
+
+pub struct Candidate {
+    pub view: u64,
+    pub members: Vec<Member>,
+}
+
+fn advance(n: u32, nullify: u64, end: u64, frontier: u64, candidate: &Candidate) -> u64 {
+    if candidate.view < nullify || candidate.view > end || candidate.view <= frontier {
+        return frontier;
+    }
+    if certified_query(n, &candidate.members, Query::StableTerm { nullify, finalize: candidate.view, frontier }) {
+        candidate.view
+    } else {
+        frontier
+    }
+}
+
+pub fn frontier(n: u32, nullify: u64, end: u64, candidates: &[Candidate]) -> u64 {
+    // Grant all signers the strongest initially available earlier finalization.
+    let mut frontier = nullify.saturating_sub(1);
+    let mut i = 0;
+    while i < candidates.len() {
+        frontier = advance(n, nullify, end, frontier, &candidates[i]);
+        i += 1;
+    }
+    frontier
+}
+
+
+pub fn parent_available(previous: u64, n: u32, parent_receipt: &Member, received_parent_view: u64,
+    explicitly_certified_or_finalized: bool, attempt_at: u64, captured_payload: u64) -> bool {
+    use crate::threshold::{quorum_size, max_faults_3f1};
+    use super::super::quorum_model::admitted_before;
+    explicitly_certified_or_finalized
+        && n != 0
+        && received_parent_view == previous
+        && parent_receipt.finalize_at == attempt_at
+        && admitted_before(parent_receipt, captured_payload, n, quorum_size(n, max_faults_3f1(n)))
+}

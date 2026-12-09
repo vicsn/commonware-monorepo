@@ -383,6 +383,53 @@ def slot_core.Slot.update_certificate
           requested_verify := true
         })
 
+/-- [commonware_verification_simplex::finality::unhealed_nullify]:
+    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 4:0-9:1 -/
+def finality.unhealed_nullify
+  (highest : Option Std.U64) (finalized : Std.U64) :
+  RustM (Option Std.U64)
+  := do
+  match highest with
+  | none => ok none
+  | some view => if view > finalized
+                 then ok highest
+                 else ok none
+
+/-- [commonware_verification_simplex::finality::handoff_parent]:
+    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 12:0-23:1 -/
+def finality.handoff_parent
+  (previous : Std.U64) (parent : Std.U64) (local_early_leader : Bool)
+  (voted_notarize : Bool) :
+  RustM (Option Std.U64)
+  := do
+  if previous = parent
+  then
+    if local_early_leader
+    then if voted_notarize
+         then ok (some previous)
+         else ok none
+    else ok none
+  else ok none
+
+/-- [commonware_verification_simplex::finality::explicit_parent_ready]:
+    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 26:0-28:1 -/
+def finality.explicit_parent_ready
+  (requires_parent : Bool) (explicit_ancestry : Bool) : RustM Bool := do
+  if requires_parent
+  then ok explicit_ancestry
+  else ok true
+
+/-- [commonware_verification_simplex::finality::matches_parent_payload]:
+    Source: '../../consensus/src/simplex/formal/../finality.rs', lines 31:0-36:1 -/
+def finality.matches_parent_payload
+  {D : Type _} (corecmpPartialEqInst : core.cmp.PartialEq D D) (captured : D)
+  (usable : Option D) :
+  RustM Bool
+  := do
+  match usable with
+  | none => ok false
+  | some usable1 => corecmpPartialEqInst.eq usable1 captured
+
 /-- [commonware_verification_simplex::parent_span::parent_precedes]:
     Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 3:0-5:1 -/
 def parent_span.parent_precedes
@@ -451,16 +498,9 @@ def recovery.JournalWrites.can_publish
   (self : recovery.JournalWrites) : RustM Bool := do
   ok (core.option.Option.is_none self.section)
 
-/-- [commonware_verification_simplex::formal::quorum_model::needs_witness]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 109:0-111:1 -/
-def formal.quorum_model.needs_witness
-  (query : formal.quorum_model.Query) : RustM Bool := do
-  match query with
-  | formal.quorum_model.Query.Exclusion _ _ => ok false
-  | formal.quorum_model.Query.MatchingNotarization _ _ _ => ok true
-
 /-- [commonware_verification_simplex::formal::quorum_model::admitted_before]: loop 0:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 71:4-78:5 -/
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 75:4-82:5
+    Visibility: public -/
 @[rust_loop]
 def formal.quorum_model.admitted_before_loop
   (i : Std.U64)
@@ -490,7 +530,8 @@ def formal.quorum_model.admitted_before_loop
 partial_fixpoint
 
 /-- [commonware_verification_simplex::formal::quorum_model::admitted_before]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 65:0-80:1 -/
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 69:0-84:1
+    Visibility: public -/
 def formal.quorum_model.admitted_before
   (member : formal.quorum_model.Member) (subject : Std.U64) (size : Std.U32)
   (quorum : Std.U32) :
@@ -508,6 +549,38 @@ def formal.quorum_model.admitted_before
         formal.quorum_model.admitted_before_loop member.notarization_at
           member.notarize_receipts subject 0#u32 0#usize
       ok (count >= quorum)
+
+/-- [commonware_verification_simplex::formal::quorum_model::has_witness]:
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 145:0-157:1 -/
+def formal.quorum_model.has_witness
+  (member : formal.quorum_model.Member) (query : formal.quorum_model.Query) :
+  RustM Bool
+  := do
+  match query with
+  | formal.quorum_model.Query.Exclusion _ _ => ok false
+  | formal.quorum_model.Query.MatchingNotarization subject size quorum =>
+    let (o, b) ←
+      match member.observed with
+      | none => ok (none, false)
+      | some id =>
+        do
+        let b1 ← if id = subject
+                   then ok true
+                   else ok false
+        ok (member.observed, b1)
+    if b
+    then
+      formal.quorum_model.admitted_before { member with observed := o } subject
+        size quorum
+    else ok false
+  | formal.quorum_model.Query.StableTerm _ _ _ => ok false
+  | formal.quorum_model.Query.Handoff parent payload size quorum =>
+    if member.received_parent_view = parent
+    then
+      if member.certified
+      then formal.quorum_model.admitted_before member payload size quorum
+      else ok false
+    else ok false
 
 /-- [commonware_verification_simplex::formal::replay::model::reserve]:
     Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 52:0-61:1 -/
@@ -604,7 +677,7 @@ def formal.replay.model.exposes_pair
   else ok false
 
 /-- [commonware_verification_simplex::formal::quorum_model::reserve]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 47:0-53:1 -/
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 51:0-57:1 -/
 def formal.quorum_model.reserve
   (state : signing.Signing Unit Unit) (request : formal.statement.Statement) :
   RustM (Bool × (signing.Signing Unit Unit))
@@ -620,7 +693,7 @@ def formal.quorum_model.reserve
     ok (b, state1)
 
 /-- [commonware_verification_simplex::formal::quorum_model::second_issued]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 55:0-61:1 -/
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 59:0-65:1 -/
 def formal.quorum_model.second_issued
   (member : formal.quorum_model.Member) (first : formal.statement.Statement)
   (second : formal.statement.Statement) :
@@ -637,7 +710,7 @@ def formal.quorum_model.second_issued
   | some crash => formal.replay.model.exposes_pair crash first second
 
 /-- [commonware_verification_simplex::formal::quorum_model::supports]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 82:0-107:1 -/
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 86:0-143:1 -/
 def formal.quorum_model.supports
   (member : formal.quorum_model.Member) (query : formal.quorum_model.Query) :
   RustM (Bool × Bool)
@@ -691,9 +764,57 @@ def formal.quorum_model.supports
               else ok (false, true)
           else ok (false, true)
     else ok (member.left, true)
+  | formal.quorum_model.Query.StableTerm nullify finalize frontier =>
+    if member.faulty
+    then ok (member.left, member.right)
+    else
+      if member.left
+      then
+        if member.right
+        then
+          if nullify = finalize
+          then
+            let signing1 ← signing.Signing.new Unit Unit
+            let (_, signing2) ← signing.Signing.reserve_nullify signing1
+            let (b, _) ←
+              signing.Signing.reserve_finalize signing2 true true true
+            ok (true, b)
+          else
+            let o ← finality.unhealed_nullify (some nullify) frontier
+            let blocked := core.option.Option.is_some o
+            ok (true, ¬ blocked)
+        else ok (member.left, member.right)
+      else ok (member.left, member.right)
+  | formal.quorum_model.Query.Handoff parent payload size quorum =>
+    if member.faulty
+    then ok (member.left, member.right)
+    else
+      if member.left
+      then
+        if member.right
+        then
+          let explicit ←
+            if member.certified
+            then
+              if member.received_parent_view = parent
+              then
+                formal.quorum_model.admitted_before member payload size quorum
+              else ok false
+            else ok false
+          let required ←
+            finality.handoff_parent parent parent member.local_early_leader
+              true
+          let b := core.option.Option.is_some required
+          if b
+          then
+            let b1 ← finality.explicit_parent_ready true explicit
+            ok (true, b1)
+          else ok (explicit, true)
+        else ok (member.left, member.right)
+      else ok (member.left, member.right)
 
 /-- [commonware_verification_simplex::formal::quorum_model::counts]: loop 0:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 121:4-133:1
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 167:4-179:1
     Visibility: public -/
 @[rust_loop]
 def formal.quorum_model.counts_loop
@@ -707,7 +828,7 @@ def formal.quorum_model.counts_loop
   then
     let member ← Slice.index_usize members i
     let (a, b) ← formal.quorum_model.supports member query
-    let b1 ← formal.quorum_model.needs_witness query
+    let b1 ← formal.quorum_model.has_witness member query
     if ((b1 && a) && b) && (¬ member.faulty)
     then ok none
     else
@@ -723,7 +844,7 @@ def formal.quorum_model.counts_loop
 partial_fixpoint
 
 /-- [commonware_verification_simplex::formal::quorum_model::counts]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 116:0-133:1
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 162:0-179:1
     Visibility: public -/
 @[reducible]
 def formal.quorum_model.counts
@@ -733,12 +854,12 @@ def formal.quorum_model.counts
   := do
   formal.quorum_model.counts_loop members query 0#u64 0#u64 0#u64 0#usize
 
-/-- [commonware_verification_simplex::formal::quorum_model::certified_pair]:
-    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 138:0-149:1
+/-- [commonware_verification_simplex::formal::quorum_model::certified_query]:
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 188:0-199:1
     Visibility: public -/
-def formal.quorum_model.certified_pair
+def formal.quorum_model.certified_query
   (n : Std.U32) (members : Slice formal.quorum_model.Member)
-  (left : formal.statement.Statement) (right : formal.statement.Statement) :
+  (query : formal.quorum_model.Query) :
   RustM Bool
   := do
   if n = 0#u32
@@ -749,9 +870,7 @@ def formal.quorum_model.certified_pair
     if i != i1
     then ok false
     else
-      let o ←
-        formal.quorum_model.counts members (formal.quorum_model.Query.Exclusion
-          left right)
+      let o ← formal.quorum_model.counts members query
       match o with
       | none => ok false
       | some t =>
@@ -765,6 +884,17 @@ def formal.quorum_model.certified_pair
              then ok (r >= q)
              else ok false
         else ok false
+
+/-- [commonware_verification_simplex::formal::quorum_model::certified_pair]:
+    Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 184:0-186:1
+    Visibility: public -/
+def formal.quorum_model.certified_pair
+  (n : Std.U32) (members : Slice formal.quorum_model.Member)
+  (left : formal.statement.Statement) (right : formal.statement.Statement) :
+  RustM Bool
+  := do
+  formal.quorum_model.certified_query n members
+    (formal.quorum_model.Query.Exclusion left right)
 
 /-- [commonware_verification_simplex::formal::ancestry::model::compare]:
     Source: '../../consensus/src/simplex/formal/ancestry/model.rs', lines 33:0-48:1
@@ -4790,5 +4920,255 @@ def formal.signer.withhold_finalize_on_equivocation
         ok (core.option.Option.is_none o1)
       else ok false
     else ok false
+
+/-- [commonware_verification_simplex::formal::stable_term::model::advance]:
+    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 17:0-26:1 -/
+def formal.stable_term.model.advance
+  (n : Std.U32) (nullify : Std.U64) («end» : Std.U64) (frontier : Std.U64)
+  (candidate : formal.stable_term.model.Candidate) :
+  RustM Std.U64
+  := do
+  if candidate.view < nullify
+  then ok frontier
+  else
+    if candidate.view > «end»
+    then ok frontier
+    else
+      if candidate.view <= frontier
+      then ok frontier
+      else
+        let s := alloc.vec.Vec.deref candidate.members
+        let b ←
+          formal.quorum_model.certified_query n s
+            (formal.quorum_model.Query.StableTerm nullify candidate.view
+            frontier)
+        if b
+        then ok candidate.view
+        else ok frontier
+
+/-- [commonware_verification_simplex::formal::stable_term::model::frontier]: loop 0:
+    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 32:4-35:5
+    Visibility: public -/
+@[rust_loop]
+def formal.stable_term.model.frontier_loop
+  (n : Std.U32) (nullify : Std.U64) («end» : Std.U64)
+  (candidates : Slice formal.stable_term.model.Candidate) (frontier : Std.U64)
+  (i : Std.Usize) :
+  RustM Std.U64
+  := do
+  let i1 := Slice.len candidates
+  if i < i1
+  then
+    let c ← Slice.index_usize candidates i
+    let frontier1 ←
+      formal.stable_term.model.advance n nullify «end» frontier c
+    let i2 ← i + 1#usize
+    formal.stable_term.model.frontier_loop n nullify «end» candidates
+      frontier1 i2
+  else ok frontier
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::stable_term::model::frontier]:
+    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 28:0-37:1
+    Visibility: public -/
+def formal.stable_term.model.frontier
+  (n : Std.U32) (nullify : Std.U64) («end» : Std.U64)
+  (candidates : Slice formal.stable_term.model.Candidate) :
+  RustM Std.U64
+  := do
+  let frontier ← lift (core.num.U64.saturating_sub nullify 1#u64)
+  formal.stable_term.model.frontier_loop n nullify «end» candidates frontier
+    0#usize
+
+/-- [commonware_verification_simplex::formal::stable_term::model::parent_available]:
+    Source: '../../consensus/src/simplex/formal/stable_term/model.rs', lines 40:0-49:1
+    Visibility: public -/
+def formal.stable_term.model.parent_available
+  (previous : Std.U64) (n : Std.U32)
+  (parent_receipt : formal.quorum_model.Member)
+  (received_parent_view : Std.U64) (explicitly_certified_or_finalized : Bool)
+  (attempt_at : Std.U64) (captured_payload : Std.U64) :
+  RustM Bool
+  := do
+  if explicitly_certified_or_finalized
+  then
+    if n != 0#u32
+    then
+      if received_parent_view = previous
+      then
+        if parent_receipt.finalize_at = attempt_at
+        then
+          let i ← threshold.max_faults_3f1 n
+          let i1 ← threshold.quorum_size n i
+          formal.quorum_model.admitted_before parent_receipt captured_payload n
+            i1
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [commonware_verification_simplex::formal::stable_term::stable_term_finalize_heals]:
+    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 15:0-33:1
+    Visibility: public -/
+def formal.stable_term.stable_term_finalize_heals
+  (term_start : Std.U64) (view : Std.U64) (highest_nullify : Std.U64)
+  (before : Std.U64) (after : Std.U64) :
+  RustM Bool
+  := do
+  if term_start > highest_nullify
+  then ok true
+  else
+    if highest_nullify >= view
+    then ok true
+    else
+      if before >= highest_nullify
+      then ok true
+      else
+        if after < highest_nullify
+        then ok true
+        else
+          if after >= view
+          then ok true
+          else
+            let o ← finality.unhealed_nullify (some highest_nullify) before
+            let b := core.option.Option.is_some o
+            if b
+            then
+              let o1 ← finality.unhealed_nullify (some highest_nullify) after
+              ok (core.option.Option.is_none o1)
+            else ok false
+
+/-- [commonware_verification_simplex::formal::stable_term::stable_cover_exclusion]:
+    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 39:0-42:1
+    Visibility: public -/
+def formal.stable_term.stable_cover_exclusion
+  (n : Std.U32) (term_start : Std.U64) (nullify : Std.U64) («end» : Std.U64)
+  (history : Slice formal.stable_term.model.Candidate) :
+  RustM Bool
+  := do
+  if nullify = 0#u64
+  then ok true
+  else
+    if nullify < term_start
+    then ok true
+    else
+      if nullify > «end»
+      then ok true
+      else
+        let i ← formal.stable_term.model.frontier n nullify «end» history
+        ok (i < nullify)
+
+/-- [commonware_verification_simplex::formal::stable_term::handoff_finality_requires_parent]:
+    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 54:0-99:1
+    Visibility: public -/
+def formal.stable_term.handoff_finality_requires_parent
+  (previous : Std.U64) (parent : Std.U64) (local_early_leader : Bool)
+  (voted_notarize : Bool) (n : Std.U32)
+  (parent_receipt : formal.quorum_model.Member)
+  (received_parent_view : Std.U64) (explicitly_certified_or_finalized : Bool)
+  (attempt_at : Std.U64) (preferred_parent_matches : Bool)
+  (captured_payload : Std.U64) (valid_payload_at_recording : Option Std.U64) :
+  RustM Bool
+  := do
+  if previous != parent
+  then ok true
+  else
+    if local_early_leader
+    then
+      if voted_notarize
+      then
+        let (valid_payload_at_recording1, captured_parent_valid) ←
+          if preferred_parent_matches
+          then ok (valid_payload_at_recording, true)
+          else
+            do
+            let b ←
+              match valid_payload_at_recording with
+              | none =>
+                finality.matches_parent_payload core.cmp.PartialEqU64
+                  captured_payload none
+              | some _ =>
+                finality.matches_parent_payload core.cmp.PartialEqU64
+                  captured_payload valid_payload_at_recording
+            ok (valid_payload_at_recording, b)
+        let exact_match ←
+          match valid_payload_at_recording1 with
+          | none => ok false
+          | some valid_payload => ok (valid_payload = captured_payload)
+        if captured_parent_valid
+        then
+          if preferred_parent_matches
+          then
+            let explicit_ancestry ←
+              formal.stable_term.model.parent_available previous n
+                parent_receipt received_parent_view
+                explicitly_certified_or_finalized attempt_at captured_payload
+            let required ←
+              finality.handoff_parent previous parent local_early_leader
+                voted_notarize
+            match required with
+            | none => ok false
+            | some required1 =>
+              if required1 = previous
+              then
+                let b ← finality.explicit_parent_ready true explicit_ancestry
+                ok (b = explicit_ancestry)
+              else ok false
+          else
+            if exact_match
+            then
+              let explicit_ancestry ←
+                formal.stable_term.model.parent_available previous n
+                  parent_receipt received_parent_view
+                  explicitly_certified_or_finalized attempt_at captured_payload
+              let required ←
+                finality.handoff_parent previous parent local_early_leader
+                  voted_notarize
+              match required with
+              | none => ok false
+              | some required1 =>
+                if required1 = previous
+                then
+                  let b ←
+                    finality.explicit_parent_ready true explicit_ancestry
+                  ok (b = explicit_ancestry)
+                else ok false
+            else ok false
+        else
+          let explicit_ancestry ←
+            formal.stable_term.model.parent_available previous n parent_receipt
+              received_parent_view explicitly_certified_or_finalized attempt_at
+              captured_payload
+          let required ←
+            finality.handoff_parent previous parent local_early_leader
+              voted_notarize
+          match required with
+          | none => ok false
+          | some required1 =>
+            if required1 = previous
+            then
+              let b ← finality.explicit_parent_ready true explicit_ancestry
+              ok (b = explicit_ancestry)
+            else ok false
+      else ok true
+    else ok true
+
+/-- [commonware_verification_simplex::formal::stable_term::handoff_finality_has_anchored_signer]:
+    Source: '../../consensus/src/simplex/formal/stable_term.rs', lines 108:0-115:1
+    Visibility: public -/
+def formal.stable_term.handoff_finality_has_anchored_signer
+  (n : Std.U32) (members : Slice formal.quorum_model.Member) (parent : Std.U64)
+  (payload : Std.U64) :
+  RustM Bool
+  := do
+  if n = 0#u32
+  then ok true
+  else
+    let i ← threshold.max_faults_3f1 n
+    let i1 ← threshold.quorum_size n i
+    let b ←
+      formal.quorum_model.certified_query n members
+        (formal.quorum_model.Query.Handoff parent payload n i1)
+    ok (¬ b)
 
 end commonware_verification_simplex

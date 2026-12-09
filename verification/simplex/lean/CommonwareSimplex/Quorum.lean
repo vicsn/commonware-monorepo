@@ -53,7 +53,7 @@ private theorem count_prior_total (atView : U64) (v : alloc.vec.Vec (Option quor
 termination_by v.length - i.val
 decreasing_by all_goals simp only [alloc.vec.Vec.length] at * <;> scalar_tac
 
-private theorem prior_total (m : quorum_model.Member) (s : U64) (size q : U32) :
+theorem prior_total (m : quorum_model.Member) (s : U64) (size q : U32) :
     ∃ b, quorum_model.admitted_before m s size q = .ok b := by
   obtain ⟨count, eqn⟩ := count_prior_total m.notarization_at m.notarize_receipts s 0#u32 0#usize
   unfold quorum_model.admitted_before
@@ -61,9 +61,10 @@ private theorem prior_total (m : quorum_model.Member) (s : U64) (size q : U32) :
   split_ifs <;> simp (disch := omega) [*] <;> omega
 
 private theorem supports_total (member : quorum_model.Member) (query : quorum_model.Query)
-    (safe : ∀ x y, query = .Exclusion x y → statement.incompatible x y = .ok true) :
+    (safe : ∀ x y, query = .Exclusion x y → statement.incompatible x y = .ok true)
+    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) :
     ∃ a b w, quorum_model.supports member query = .ok (a,b) ∧
-      quorum_model.needs_witness query = .ok w ∧
+      quorum_model.has_witness member query = .ok w ∧
       (a = true → b = true → member.faulty = false → w = true) := by
   cases query with
   | Exclusion x y =>
@@ -71,17 +72,38 @@ private theorem supports_total (member : quorum_model.Member) (query : quorum_mo
     have yx := symmetric_conflict x y xy
     cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
       cases ho : member.right_first <;>
-      simp [quorum_model.supports, quorum_model.needs_witness, hl, hr, hf, ho,
+      simp [quorum_model.supports, quorum_model.has_witness, hl, hr, hf, ho,
         no_second member x y xy, no_second member y x yx]
+  | Handoff parent payload size q =>
+    obtain ⟨b, eb⟩ := prior_total member payload size q
+    cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
+      cases he : member.certified <;> cases hp : member.local_early_leader <;>
+      by_cases hv : member.received_parent_view = parent <;> cases b <;>
+      simp [quorum_model.supports, quorum_model.has_witness, hf, hl, hr, he, hp, hv,
+        finality.handoff_parent, finality.explicit_parent_ready, eb, core.option.Option.is_some]
+  | StableTerm u v prior =>
+    have blocks := boundTerm u v prior rfl
+    cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
+      by_cases hv : u = v <;> simp [quorum_model.supports, quorum_model.has_witness,
+        hl, hr, hf, hv, finality.unhealed_nullify, blocks, signing.Signing.new,
+        signing.Signing.reserve_nullify, signing.Signing.reserve_finalize, signing.Decision.is_finalize,
+        signing.Decision.is_pending, signing.Decision.is_nullify, core.option.Option.is_some]
   | MatchingNotarization subject size q =>
     obtain ⟨prior, ep⟩ := prior_total member (member.observed.getD 0#u64) size q
-    cases hf : member.faulty <;> cases hl : member.left <;> cases hn : member.observed <;>
-      cases hc : member.certified <;> cases prior <;> simp [hn] at ep <;>
-      simp [quorum_model.supports, quorum_model.needs_witness, hf, hl, hn, hc, ep, slot_core.Slot.new,
-        slot_core.Slot.update_certificate, slot_core.Slot.finalize_candidate,
-        slot_core.Slot.has_unequivocated_proposal, signing.Signing.new,
-        signing.Signing.reserve_finalize, signing.Decision.is_pending, core.option.Option.is_some] <;>
-      split <;> simp <;> tauto
+    obtain ⟨witness, ew⟩ := prior_total member subject size q
+    cases hn : member.observed with
+    | none =>
+      cases hf : member.faulty <;> cases hl : member.left <;>
+        simp [quorum_model.supports, quorum_model.has_witness, hf, hl, hn]
+    | some id =>
+      simp [hn] at ep
+      cases hf : member.faulty <;> cases hl : member.left <;> cases hc : member.certified <;>
+        by_cases hs : id = subject <;> cases prior <;> cases witness <;>
+        simp_all [quorum_model.supports, quorum_model.has_witness, slot_core.Slot.new,
+          slot_core.Slot.update_certificate, slot_core.Slot.finalize_candidate,
+          slot_core.Slot.has_unequivocated_proposal, signing.Signing.new,
+          signing.Signing.reserve_finalize, signing.Decision.is_pending, core.option.Option.is_some] <;>
+        simp_all [quorum_model.admitted_before]
 
 private theorem increment (x : U64) (b : Bool) (h : x.val < U64.max) :
     ∃ y : U64, x + UScalar.cast_fromBool .U64 b = Result.ok y ∧ y.val = x.val + b.toNat := by
@@ -91,7 +113,8 @@ private theorem increment (x : U64) (b : Bool) (h : x.val < U64.max) :
 
 private theorem counts_loop_spec (members : Slice quorum_model.Member)
     (query : quorum_model.Query)
-    (safe : ∀ x y, query = .Exclusion x y → statement.incompatible x y = .ok true) (fit : members.val.length ≤ U64.max)
+    (safe : ∀ x y, query = .Exclusion x y → statement.incompatible x y = .ok true)
+    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) (fit : members.val.length ≤ U64.max)
     (l r f : U64) (i : Usize) (hi : i.val ≤ members.val.length)
     (hl : l.val ≤ i.val) (hr : r.val ≤ i.val) (hf : f.val ≤ i.val)
     (overlap : l.val + r.val ≤ i.val + f.val) :
@@ -105,7 +128,7 @@ private theorem counts_loop_spec (members : Slice quorum_model.Member)
     have read : members.index_usize i = .ok member := by
       have hs := Slice.index_usize_spec members i hlt
       cases he : members.index_usize i <;> simp_all [member]
-    obtain ⟨a, b, w, hw, ew, witness⟩ := supports_total member query safe
+    obtain ⟨a, b, w, hw, ew, witness⟩ := supports_total member query safe boundTerm
     simp [read, hw, ew]
     split
     next => exact ⟨none, rfl, by simp⟩
@@ -123,7 +146,7 @@ private theorem counts_loop_spec (members : Slice quorum_model.Member)
       have hb : b.toNat ≤ 1 := by cases b <;> decide
       have hc : member.faulty.toNat ≤ 1 := by cases member.faulty <;> decide
       simpa [lift, el, er, ef, ej] using
-        counts_loop_spec members query safe fit l' r' f' j
+        counts_loop_spec members query safe boundTerm fit l' r' f' j
           (by omega) (by omega) (by omega) (by omega) (by omega)
   next guard =>
     have hge : ¬ i.val < members.val.length := guard
@@ -135,13 +158,14 @@ termination_by members.val.length - i.val
 decreasing_by omega
 
 private theorem counts_spec (members : Slice quorum_model.Member) (query : quorum_model.Query)
-    (safe : ∀ x y, query = .Exclusion x y → statement.incompatible x y = .ok true) (fit : members.val.length ≤ U64.max) :
+    (safe : ∀ x y, query = .Exclusion x y → statement.incompatible x y = .ok true)
+    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) (fit : members.val.length ≤ U64.max) :
     ∃ o, quorum_model.counts members query = .ok o ∧
       ∀ x y z, o = some (x, y, z) → x.val + y.val ≤ members.val.length + z.val :=
-  counts_loop_spec members query safe fit 0#u64 0#u64 0#u64 0#usize
+  counts_loop_spec members query safe boundTerm fit 0#u64 0#u64 0#u64 0#usize
     (by simp) (by simp) (by simp) (by simp) (by simp)
 
-private theorem threshold_spec (n : U32) (pos : 0 < n.val) :
+theorem threshold_spec (n : U32) (pos : 0 < n.val) :
     ∃ f q : U32, threshold.max_faults_3f1 n = .ok f ∧ threshold.quorum_size n f = .ok q ∧
       f.val = (n.val - 1) / 3 ∧ q.val = n.val - f.val := by
   have hf : threshold.max_faults_3f1 n ⦃ f => f.val = (n.val - 1) / 3 ⦄ := by
@@ -163,17 +187,18 @@ end CommonwareSimplex.CertificateProof
 open CommonwareSimplex.CertificateProof
 namespace commonware_verification_simplex.formal.quorum
 
-theorem certified_quorum_exclusion.incompatible_pair (n : U32) (members : Slice quorum_model.Member) (left right : statement.Statement)
-    (h : statement.incompatible left right = .ok true) :
-    quorum_model.certified_pair n members left right = .ok false := by
-  unfold quorum_model.certified_pair
+theorem certified_quorum_exclusion.rejected_query (n : U32) (members : Slice quorum_model.Member)
+    (query : quorum_model.Query)
+    (safe : ∀ x y, query = .Exclusion x y → statement.incompatible x y = .ok true)
+    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) :
+    quorum_model.certified_query n members query = .ok false := by
+  unfold quorum_model.certified_query
   split
   · rfl
   rename_i nz
   by_cases fits : members.length = n.val
   case neg => simp [lift, fits]
-  obtain ⟨o, hc, bound⟩ := counts_spec members (.Exclusion left right)
-    (by rintro _ _ e; cases e; exact h) (by scalar_tac)
+  obtain ⟨o, hc, bound⟩ := counts_spec members query safe boundTerm (by scalar_tac)
   obtain ⟨f, q, ef, eq, vf, vq⟩ := threshold_spec n (by scalar_tac)
   cases o with
   | none => simp [hc, lift]
@@ -182,6 +207,12 @@ theorem certified_quorum_exclusion.incompatible_pair (n : U32) (members : Slice 
     specialize bound l r faulty rfl
     simp [hc, ef, eq, lift]
     scalar_tac
+
+theorem certified_quorum_exclusion.incompatible_pair (n : U32) (members : Slice quorum_model.Member)
+    (left right : statement.Statement) (h : statement.incompatible left right = .ok true) :
+    quorum_model.certified_pair n members left right = .ok false :=
+  certified_quorum_exclusion.rejected_query n members (.Exclusion left right)
+    (by rintro _ _ e; cases e; exact h) (by intros; contradiction)
 
 theorem certified_quorum_exclusion.holds : claim% certified_quorum_exclusion := by
   intro n members left right
@@ -203,7 +234,7 @@ theorem finalization_has_matching_notarization.holds : claim% finalization_has_m
   rename_i sizeEq
   have size : members.length = n.val := by scalar_tac
   obtain ⟨f, q, ef, eq, vf, vq⟩ := threshold_spec n (by scalar_tac)
-  obtain ⟨o, hc, bound⟩ := counts_spec members (.MatchingNotarization subject n q) (by intros; contradiction) (by scalar_tac)
+  obtain ⟨o, hc, bound⟩ := counts_spec members (.MatchingNotarization subject n q) (by intros; contradiction) (by intros; contradiction) (by scalar_tac)
   cases o with
   | none => simp [ef, eq, hc]
   | some t =>
