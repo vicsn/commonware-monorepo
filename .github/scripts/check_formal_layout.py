@@ -19,11 +19,11 @@ Rules
 -----
 1. A formal/ directory sits beside a formal.rs that declares its files, and a formal.rs has a
    formal/ directory beside it.
-2. The files of formal/ are named for their role: claims.rs (required), and optionally model.rs,
-   harness.rs, tests.rs and fuzz.rs.
-3. A file that outgrows itself becomes a directory of the same name beside it: model.rs declares
-   the files of model/, which are named for what they hold, such as model/terms.rs (never
-   model_terms.rs).
+2. The files of formal/ are named for their role: claims.rs (required unless environment.rs is
+   the only file), and optionally attacker.rs, environment.rs, fuzz.rs and tests.rs.
+3. A file that outgrows itself becomes a directory of the same name beside it: environment.rs
+   declares the files of environment/, which are named for what they hold, such as
+   environment/model.rs (never environment_model.rs).
 4. Every file is declared by its parent as #[path = "<parent>/<name>.rs"] mod <name>;, so a
    file's name is its module's name. No mod.rs, no undeclared file, and no file module without
    #[path] (the verification crates need it).
@@ -41,7 +41,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROLES = ("claims", "model", "harness", "tests", "fuzz")
+ROLES = ("claims", "attacker", "environment", "fuzz", "tests")
 REQUIRED = ("claims",)
 NAME = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 # Outer attributes, then a file module declaration `mod name;`.
@@ -111,7 +111,8 @@ class Checker:
                     role = next((r for r in ROLES if entry.stem.startswith(r + "_")), None)
                     hint = f"; move it to {role}/{entry.stem[len(role) + 1:]}.rs" if role else ""
                     self.report(entry, f"not a role ({roles}){hint}")
-        if top:
+        # A module with only an environment, such as the shared hash model, has no claims.
+        if top and set(files) != {"environment"}:
             for role in REQUIRED:
                 if role not in files:
                     self.report(directory, f"missing {role}.rs")

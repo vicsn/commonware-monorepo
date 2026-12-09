@@ -39,7 +39,7 @@ what they state, what they assume and what they leave out. What this README says
 
 ## Layout of a formal module
 
-Aeneas names every extracted function after its module path (`formal.model.terms.commit`), so a
+Aeneas names every extracted function after its module path (`formal.environment.model.symbolic.commit`), so a
 formal module's files are also how the proofs name what they prove. Every formal module follows
 the same rules, which `just check-formal-layout` checks:
 
@@ -48,15 +48,27 @@ the same rules, which `just check-formal-layout` checks:
 
    | File | Holds | Review |
    | --- | --- | --- |
-   | `claims.rs` (required) | The claims, and in a nested `terms` module what they are stated in. | All of it. |
-   | `model.rs` | What the claims run on or compare with that production does not compute: symbolic instances, honest structures, reference definitions. | All of it: these are the assumptions. |
-   | `harness.rs` | Plumbing that runs production's code for the claims, adding no assumption. | Little. |
+   | `claims.rs` (required) | The claims, and nothing else: each is `fn claim(env: &E, input: &inputs::Claim) -> bool`, or `fn claim(input: &inputs::Claim) -> bool` when it runs on no trait. | All of it. |
+   | `claims/inputs.rs` | One struct per claim, named for it, holding everything the claim quantifies over except its environment. Fields are owned, and the struct derives `Arbitrary` under `cfg_attr(feature = "arbitrary", ...)`, so the fuzzer drives the claim through the same entry point. | All of it. |
+   | `claims/terms.rs` | What the claims are stated in, such as what a collision is. | All of it. |
+   | `attacker.rs` | What the adversary controls: forged proofs and messages, what it derives, how it schedules. | All of it: it bounds what is quantified over. |
+   | `environment.rs` | Declares `environment/`: what the claims run on. | |
+   | `environment/model.rs` | What the claims run on or compare with that production does not compute: symbolic instances, honest structures, reference definitions. | All of it: these are the assumptions. |
+   | `environment/harness.rs` | Plumbing that runs production's code for the claims, adding no assumption. | Little. |
+   | `environment/extract.rs` | Searches that find what a claim reports, such as a collision, which the claim checks. | None. |
+   | `fuzz.rs` | Glue that runs the claims under a fuzzer: an `Arbitrary` `Claim` enum with one variant per input, `check`, production's environments, and comparisons with production. | As tests. |
    | `tests.rs` | Tests that run the claims on production. | As tests. |
-   | `fuzz.rs` | Glue that runs the claims under a fuzzer. | As tests. |
+
+   The input structs live in `claims/inputs.rs`, not `claims.rs`, because `#check_claims` rejects any constant of the claims namespace that is
+   not a claim. The environment is a separate argument, not a field of the input, because
+   `#check_claims` grants its "returns" hypotheses only for the function fields of an argument,
+   and because a fuzzer runs a claim on a fixed production environment. The hash model that every
+   target shares is `cryptography/src/formal/environment.rs`, reached as `crate::formal_hash`; a
+   formal module with only an `environment`, such as that one, needs no `claims.rs`.
 
 3. A file that outgrows itself becomes a directory of the same name beside it, whose files are
-   named for what they hold: `model.rs` declares `model/terms.rs` and `model/trace.rs`, never
-   `model_terms.rs`.
+   named for what they hold: `environment/model.rs` declares `model/symbolic.rs` and
+   `model/trace.rs`, never `model_trace.rs`.
 4. Every file is declared by its parent as `#[path = "<parent>/<name>.rs"] mod <name>;`, so its
    name is its module's name. The verification crates include `formal.rs` through `#[path]`,
    which is why every declaration needs one.

@@ -8,6 +8,10 @@
 
 extern crate alloc;
 
+// The hash model, at the path production's crates re-export it.
+#[path = "../../../cryptography/src/formal/environment.rs"]
+mod formal_hash;
+
 #[path = "../../../storage/src/merkle/proof/element.rs"]
 mod element;
 
