@@ -549,7 +549,7 @@ pub fn conditional_collector_progress(input: &inputs::ConditionalCollectorProgre
     {
         return true;
     }
-    collector::produces_certificate(
+    collector::attempt(
         quorum,
         votes.verified,
         votes.pending,
@@ -558,4 +558,5 @@ pub fn conditional_collector_progress(input: &inputs::ConditionalCollectorProgre
         batchable,
         optimistic_success,
     )
+    .is_some()
 }

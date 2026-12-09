@@ -1,8 +1,6 @@
 //! The batcher's inputs after sender admission and subject filtering.
 
-use crate::collector_rules::{
-    assemble_verified_quorum, has_quorum, ready_to_construct, skip_pending,
-};
+use crate::collector_rules::{Construction, construct, prepare_pending, ready_to_construct};
 
 /// Each slot in the delivery transcript belongs to one participant in the
 /// ordered committee. The slot records the vote retained for that signer in
@@ -43,9 +41,12 @@ pub fn collect(deliveries: &[Delivery]) -> Votes {
     votes
 }
 
-/// Whether a scheduled attempt returns a certificate given the scheme's
-/// optimistic outcome and the verification-backed assembly contract.
-pub fn produces_certificate(
+/// Evidence that the scheme returned a certificate for the supplied subject.
+pub struct Certificate;
+
+/// Drives the production assembly worker with the scheme contract. Pending
+/// input records how many of the supplied attestations the scheme must verify.
+pub fn attempt(
     quorum: usize,
     verified: usize,
     pending: usize,
@@ -53,15 +54,31 @@ pub fn produces_certificate(
     subject_known: bool,
     batchable: bool,
     optimistic_success: bool,
-) -> bool {
+) -> Option<Certificate> {
     if !ready_to_construct(quorum, verified, pending, subject_known, || batchable) {
-        return false;
+        return None;
     }
-    let skip_pending = skip_pending(quorum, verified);
-    let candidates = if skip_pending { 0 } else { pending };
-    let newly_verified = if skip_pending { 0 } else { valid_pending };
-    if has_quorum(quorum, verified, candidates) && optimistic_success {
-        return true;
+    let pending = prepare_pending(quorum, verified, (pending, valid_pending), |_| (0, 0));
+    match construct(
+        quorum,
+        pending,
+        verified,
+        |verified, pending| (*verified, pending.0),
+        |optimistic, (_, valid), _| {
+            if optimistic && optimistic_success {
+                Ok(Certificate)
+            } else {
+                Err((valid, ()))
+            }
+        },
+        |valid| *valid,
+        |_, _| Certificate,
+    ) {
+        Construction::Optimistic(certificate)
+        | Construction::Verified {
+            result: Ok(certificate),
+            ..
+        } => Some(certificate),
+        Construction::Verified { result: Err(_), .. } => None,
     }
-    assemble_verified_quorum(quorum, verified, newly_verified, (), |()| ()).is_ok()
 }

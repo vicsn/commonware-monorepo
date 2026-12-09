@@ -1,6 +1,6 @@
 use crate::{
     simplex::{
-        collector_rules::{assemble_verified_quorum, has_quorum, ready_to_construct, skip_pending},
+        collector_rules::{Construction, construct, prepare_pending, ready_to_construct},
         scheme::Scheme,
         types::{
             Attributable, Certificate, Finalization, Kind, Notarization, Notarize, Nullification,
@@ -150,15 +150,21 @@ impl<C, S: CertificateScheme> Certification<C, S> {
         };
 
         // A verified quorum can construct the certificate without processing pending votes.
-        if skip_pending(self.quorum, verified.len()) {
-            pending.clear();
-        }
+        let pending = prepare_pending(
+            self.quorum,
+            verified.len(),
+            mem::take(pending),
+            |mut votes| {
+                votes.clear();
+                votes
+            },
+        );
 
         // Move the inputs into one worker for assembly and any fallback verification.
         let processed = pending.len();
         let len = processed + verified.len();
         let quorum = self.quorum;
-        let (pending, mut verified) = (mem::take(pending), mem::take(verified));
+        let verified = mem::take(verified);
         let scheme = Arc::clone(scheme);
         let mut rng = StdRng::from_rng(rng);
         let (votes, result) = offload(len, span(), strategy, move |strategy| {
@@ -169,73 +175,66 @@ impl<C, S: CertificateScheme> Certification<C, S> {
                 .0
                 .clone();
 
-            // A candidate quorum can authenticate the certificate without establishing
-            // individual vote validity. Failure returns verification results for pending votes.
-            // Below quorum, non-batchable schemes verify pending votes directly.
-            let (result, fallback) = if has_quorum(quorum, verified.len(), pending.len()) {
-                match scheme.optimistic_assemble::<_, D, _, _>(
-                    &mut rng,
-                    subject(&context),
-                    pending.into_iter().map(|(_, attestation)| attestation),
-                    verified.iter().map(|(_, attestation)| attestation),
-                    &strategy,
-                ) {
-                    Ok(certificate) => {
-                        return (
-                            Vec::new(),
-                            Batch {
-                                processed,
-                                invalid: Vec::new(),
-                                certificate: Some(wrap(context, certificate)),
-                                fallback: false,
-                            },
-                        );
-                    }
-                    Err(result) => (result, true),
-                }
-            } else {
-                (
-                    scheme.verify_attestations::<_, D, _>(
-                        &mut rng,
-                        subject(&context),
-                        pending.into_iter().map(|(_, attestation)| attestation),
-                        &strategy,
-                    ),
-                    false,
-                )
-            };
-
-            // A quorum of prior and newly verified votes must assemble. Otherwise retain
-            // them with their context so proposal changes can filter them.
-            let certificate = match assemble_verified_quorum(
+            let (verified, invalid, certificate, fallback) = match construct(
                 quorum,
-                verified.len(),
-                result.verified.len(),
-                (context, result.verified),
-                |(context, newly_verified)| {
-                    let prior = verified.drain(..).map(|(_, attestation)| attestation);
-                    let certificate = scheme
+                pending,
+                verified,
+                |verified, pending| (verified.len(), pending.len()),
+                |optimistic, pending, verified| {
+                    let pending = pending.into_iter().map(|(_, attestation)| attestation);
+                    let result = if optimistic {
+                        scheme.optimistic_assemble::<_, D, _, _>(
+                            &mut rng,
+                            subject(&context),
+                            pending,
+                            verified.iter().map(|(_, attestation)| attestation),
+                            &strategy,
+                        )
+                    } else {
+                        Err(scheme.verify_attestations::<_, D, _>(
+                            &mut rng,
+                            subject(&context),
+                            pending,
+                            &strategy,
+                        ))
+                    };
+                    result.map_err(|result| (result.verified, result.invalid))
+                },
+                Vec::len,
+                |verified, newly_verified| {
+                    let prior = verified.into_iter().map(|(_, attestation)| attestation);
+                    scheme
                         .assemble(non_empty![@prior.chain(newly_verified)], &strategy)
-                        .expect("verified quorum must assemble");
-                    wrap(context, certificate)
+                        .expect("verified quorum must assemble")
                 },
             ) {
-                Ok(certificate) => Some(certificate),
-                Err((context, newly_verified)) => {
+                Construction::Optimistic(certificate) => {
+                    (Vec::new(), Vec::new(), Some(certificate), false)
+                }
+                Construction::Verified {
+                    result: Ok(certificate),
+                    invalid,
+                    fallback,
+                } => (Vec::new(), invalid, Some(certificate), fallback),
+                Construction::Verified {
+                    result: Err((mut verified, newly_verified)),
+                    invalid,
+                    fallback,
+                } => {
                     verified.extend(
                         newly_verified
                             .into_iter()
                             .map(|attestation| (context.clone(), attestation)),
                     );
-                    None
+                    (verified, invalid, None, fallback)
                 }
             };
             (
                 verified,
                 Batch {
                     processed,
-                    invalid: result.invalid,
-                    certificate,
+                    invalid,
+                    certificate: certificate.map(|certificate| wrap(context, certificate)),
                     fallback,
                 },
             )

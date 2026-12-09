@@ -444,26 +444,61 @@ def collector_rules.ready_to_construct
       else ok false
     else ok false
 
-/-- [commonware_verification_simplex::collector_rules::skip_pending]:
-    Source: '../../consensus/src/simplex/collector_rules.rs', lines 26:0-28:1 -/
-def collector_rules.skip_pending
-  (quorum : Std.Usize) (verified : Std.Usize) : RustM Bool := do
-  collector_rules.has_quorum quorum verified 0#usize
-
-/-- [commonware_verification_simplex::collector_rules::assemble_verified_quorum]:
-    Source: '../../consensus/src/simplex/collector_rules.rs', lines 32:0-44:1 -/
-def collector_rules.assemble_verified_quorum
-  {T : Type _} {C : Type _} {T2 : Type _} (coreopsfunctionFnOnceT2TupleTCInst :
-  core.ops.function.FnOnce T2 T C) (quorum : Std.Usize) (verified : Std.Usize)
-  (additional : Std.Usize) (inputs : T) (assemble : T2) :
-  RustM (core.result.Result C T)
+/-- [commonware_verification_simplex::collector_rules::prepare_pending]:
+    Source: '../../consensus/src/simplex/collector_rules.rs', lines 26:0-37:1 -/
+def collector_rules.prepare_pending
+  {P : Type _} {T1 : Type _} (coreopsfunctionFnOnceT1TuplePPInst :
+  core.ops.function.FnOnce T1 P P) (quorum : Std.Usize) (verified : Std.Usize)
+  (pending : P) (clear : T1) :
+  RustM P
   := do
-  let b ← collector_rules.has_quorum quorum verified additional
+  let b ← collector_rules.has_quorum quorum verified 0#usize
   if b
-  then
-    let t ← coreopsfunctionFnOnceT2TupleTCInst.call_once assemble inputs
-    ok (core.result.Result.Ok t)
-  else ok (core.result.Result.Err inputs)
+  then coreopsfunctionFnOnceT1TuplePPInst.call_once clear pending
+  else ok pending
+
+/-- [commonware_verification_simplex::collector_rules::construct]:
+    Source: '../../consensus/src/simplex/collector_rules.rs', lines 57:0-82:1 -/
+def collector_rules.construct
+  {P : Type _} {V : Type _} {N : Type _} {C : Type _} {I : Type _} {T5 :
+  Type _} {T6 : Type _} {T7 : Type _} {T8 : Type _}
+  (coreopsfunctionFnOnceT5PairSharedVSharedPPairUsizeUsizeInst :
+  core.ops.function.FnOnce T5 (V × P) (Std.Usize × Std.Usize))
+  (coreopsfunctionFnOnceT6TupleBoolPSharedVResultCPairInst :
+  core.ops.function.FnOnce T6 (Bool × P × V) (core.result.Result C (N × I)))
+  (coreopsfunctionFnOnceT7TupleSharedNUsizeInst : core.ops.function.FnOnce T7 N
+  Std.Usize) (coreopsfunctionFnOnceT8PairCInst : core.ops.function.FnOnce T8 (V
+  × N) C) (quorum : Std.Usize) (pending : P) (verified : V)
+  (count_buffered : T5) (process : T6) (count : T7) (assemble : T8) :
+  RustM (collector_rules.Construction C V N I)
+  := do
+  let (verified_count, pending_count) ←
+    coreopsfunctionFnOnceT5PairSharedVSharedPPairUsizeUsizeInst.call_once
+      count_buffered (verified, pending)
+  let optimistic ←
+    collector_rules.has_quorum quorum verified_count pending_count
+  let r ←
+    coreopsfunctionFnOnceT6TupleBoolPSharedVResultCPairInst.call_once process
+      (optimistic, pending, verified)
+  match r with
+  | core.result.Result.Ok certificate =>
+    ok (collector_rules.Construction.Optimistic certificate)
+  | core.result.Result.Err verification =>
+    let (newly_verified, invalid) := verification
+    let i ←
+      coreopsfunctionFnOnceT7TupleSharedNUsizeInst.call_once count
+        newly_verified
+    let b ← collector_rules.has_quorum quorum verified_count i
+    if b
+    then
+      let t ←
+        coreopsfunctionFnOnceT8PairCInst.call_once assemble (verified,
+          newly_verified)
+      ok (collector_rules.Construction.Verified (core.result.Result.Ok t)
+        invalid optimistic)
+    else
+      ok (collector_rules.Construction.Verified (core.result.Result.Err
+        (verified, newly_verified)) invalid optimistic)
 
 /-- [commonware_verification_simplex::finality::unhealed_nullify]:
     Source: '../../consensus/src/simplex/finality.rs', lines 4:0-9:1 -/
@@ -6067,94 +6102,181 @@ def formal.claims.handoff_finality_has_anchored_signer
         input.payload input.n i1)
     ok (¬ b)
 
-/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure#1}}::call_once]:
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:67-66:74 -/
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(usize, usize), commonware_verification_simplex::formal::environment::model::collector::Certificate> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#5}}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 75:8-75:26 -/
 def
-  formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
-  (c : formal.environment.model.collector.produces_certificate.closure_1)
-  (_ : Unit) :
-  RustM Unit
+  formal.environment.model.collector.attempt.closure_5.Insts.CoreOpsFunctionFnOncePairUsizeUsizeCertificate.call_once
+  (c : formal.environment.model.collector.attempt.closure_5)
+  (tupled_args : (Std.Usize × Std.Usize)) :
+  RustM formal.environment.model.collector.Certificate
   := do
   ok ()
 
-/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<((),), ()> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure#1}}]
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:67-66:74 -/
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(usize, usize), commonware_verification_simplex::formal::environment::model::collector::Certificate> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#5}}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 75:8-75:26 -/
 @[reducible]
 def
-  formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
+  formal.environment.model.collector.attempt.closure_5.Insts.CoreOpsFunctionFnOncePairUsizeUsizeCertificate
   : core.ops.function.FnOnce
-  formal.environment.model.collector.produces_certificate.closure_1 Unit Unit
-  := {
+  formal.environment.model.collector.attempt.closure_5 (Std.Usize × Std.Usize)
+  formal.environment.model.collector.Certificate := {
   call_once :=
-    formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once
+    formal.environment.model.collector.attempt.closure_5.Insts.CoreOpsFunctionFnOncePairUsizeUsizeCertificate.call_once
 }
 
-/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure}<'_0>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 57:69-57:81 -/
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(&'_0 usize,), usize> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#4}}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 74:8-74:22 -/
 def
-  formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
-  (c : formal.environment.model.collector.produces_certificate.closure)
-  (_ : Unit) :
+  formal.environment.model.collector.attempt.closure_4.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeUsize.call_once
+  (c : formal.environment.model.collector.attempt.closure_4)
+  (tupled_args : Std.Usize) :
+  RustM Std.Usize
+  := do
+  ok tupled_args
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(&'_0 usize,), usize> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#4}}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 74:8-74:22 -/
+@[reducible]
+def
+  formal.environment.model.collector.attempt.closure_4.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeUsize
+  : core.ops.function.FnOnce
+  formal.environment.model.collector.attempt.closure_4 Std.Usize Std.Usize := {
+  call_once :=
+    formal.environment.model.collector.attempt.closure_4.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeUsize.call_once
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(bool, (usize, usize), &'_1 usize), core::result::Result<commonware_verification_simplex::formal::environment::model::collector::Certificate, (usize, ())>> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#3}<'_0>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 67:8-73:9 -/
+def
+  formal.environment.model.collector.attempt.closure_3.Insts.CoreOpsFunctionFnOnceTupleBoolPairUsizeUsizeShared1UsizeResultCertificatePairUsizeTuple.call_once
+  (c : formal.environment.model.collector.attempt.closure_3)
+  (tupled_args : (Bool × (Std.Usize × Std.Usize) × Std.Usize)) :
+  RustM (core.result.Result formal.environment.model.collector.Certificate
+    (Std.Usize × Unit))
+  := do
+  let (optimistic, (_, valid), _) := tupled_args
+  if optimistic
+  then
+    if c
+    then ok (core.result.Result.Ok ())
+    else ok (core.result.Result.Err (valid, ()))
+  else ok (core.result.Result.Err (valid, ()))
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(bool, (usize, usize), &'_1 usize), core::result::Result<commonware_verification_simplex::formal::environment::model::collector::Certificate, (usize, ())>> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#3}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 67:8-73:9 -/
+@[reducible]
+def
+  formal.environment.model.collector.attempt.closure_3.Insts.CoreOpsFunctionFnOnceTupleBoolPairUsizeUsizeShared1UsizeResultCertificatePairUsizeTuple
+  : core.ops.function.FnOnce
+  formal.environment.model.collector.attempt.closure_3 (Bool × (Std.Usize ×
+  Std.Usize) × Std.Usize) (core.result.Result
+  formal.environment.model.collector.Certificate (Std.Usize × Unit)) := {
+  call_once :=
+    formal.environment.model.collector.attempt.closure_3.Insts.CoreOpsFunctionFnOnceTupleBoolPairUsizeUsizeShared1UsizeResultCertificatePairUsizeTuple.call_once
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(&'_0 usize, &'_1 (usize, usize)), (usize, usize)> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#2}}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:8-66:50 -/
+def
+  formal.environment.model.collector.attempt.closure_2.Insts.CoreOpsFunctionFnOncePairShared0UsizeShared1PairUsizeUsizePairUsizeUsize.call_once
+  (c : formal.environment.model.collector.attempt.closure_2)
+  (tupled_args : (Std.Usize × (Std.Usize × Std.Usize))) :
+  RustM (Std.Usize × Std.Usize)
+  := do
+  let (verified, (i, _)) := tupled_args
+  ok (verified, i)
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(&'_0 usize, &'_1 (usize, usize)), (usize, usize)> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#2}}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:8-66:50 -/
+@[reducible]
+def
+  formal.environment.model.collector.attempt.closure_2.Insts.CoreOpsFunctionFnOncePairShared0UsizeShared1PairUsizeUsizePairUsizeUsize
+  : core.ops.function.FnOnce
+  formal.environment.model.collector.attempt.closure_2 (Std.Usize × (Std.Usize
+  × Std.Usize)) (Std.Usize × Std.Usize) := {
+  call_once :=
+    formal.environment.model.collector.attempt.closure_2.Insts.CoreOpsFunctionFnOncePairShared0UsizeShared1PairUsizeUsizePairUsizeUsize.call_once
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<((usize, usize),), (usize, usize)> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#1}}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 61:78-61:88 -/
+def
+  formal.environment.model.collector.attempt.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairUsizeUsizePairUsizeUsize.call_once
+  (c : formal.environment.model.collector.attempt.closure_1)
+  (tupled_args : (Std.Usize × Std.Usize)) :
+  RustM (Std.Usize × Std.Usize)
+  := do
+  ok (0#usize, 0#usize)
+
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<((usize, usize),), (usize, usize)> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#1}}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 61:78-61:88 -/
+@[reducible]
+def
+  formal.environment.model.collector.attempt.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairUsizeUsizePairUsizeUsize
+  : core.ops.function.FnOnce
+  formal.environment.model.collector.attempt.closure_1 (Std.Usize × Std.Usize)
+  (Std.Usize × Std.Usize) := {
+  call_once :=
+    formal.environment.model.collector.attempt.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairUsizeUsizePairUsizeUsize.call_once
+}
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure}<'_0>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 58:69-58:81 -/
+def
+  formal.environment.model.collector.attempt.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
+  (c : formal.environment.model.collector.attempt.closure) (_ : Unit) :
   RustM Bool
   := do
   ok c
 
-/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 57:69-57:81 -/
+/-- Trait implementation: [commonware_verification_simplex::formal::environment::model::collector::attempt::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::environment::model::collector::attempt::{closure}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 58:69-58:81 -/
 @[reducible]
 def
-  formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
-  : core.ops.function.FnOnce
-  formal.environment.model.collector.produces_certificate.closure Unit Bool
-  := {
+  formal.environment.model.collector.attempt.closure.Insts.CoreOpsFunctionFnOnceTupleBool
+  : core.ops.function.FnOnce formal.environment.model.collector.attempt.closure
+  Unit Bool := {
   call_once :=
-    formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
+    formal.environment.model.collector.attempt.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
 }
 
-/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate]:
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 48:0-67:1
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt]:
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 49:0-84:1
     Visibility: public -/
-def formal.environment.model.collector.produces_certificate
+def formal.environment.model.collector.attempt
   (quorum : Std.Usize) (verified : Std.Usize) (pending : Std.Usize)
   (valid_pending : Std.Usize) (subject_known : Bool) (batchable : Bool)
   (optimistic_success : Bool) :
-  RustM Bool
+  RustM (Option formal.environment.model.collector.Certificate)
   := do
   let b ←
     collector_rules.ready_to_construct
-      formal.environment.model.collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool
+      formal.environment.model.collector.attempt.closure.Insts.CoreOpsFunctionFnOnceTupleBool
       quorum verified pending subject_known batchable
   if b
   then
-    let skip_pending ← collector_rules.skip_pending quorum verified
-    let candidates ← if skip_pending
-                       then ok 0#usize
-                       else ok pending
-    let newly_verified ←
-      if skip_pending
-      then ok 0#usize
-      else ok valid_pending
-    let b1 ← collector_rules.has_quorum quorum verified candidates
-    if b1
-    then
-      if optimistic_success
-      then ok true
-      else
-        let r ←
-          collector_rules.assemble_verified_quorum
-            formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
-            quorum verified newly_verified () ()
-        core.result.Result.is_ok r
-    else
-      let r ←
-        collector_rules.assemble_verified_quorum
-          formal.environment.model.collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple
-          quorum verified newly_verified () ()
-      core.result.Result.is_ok r
-  else ok false
+    let pending1 ←
+      collector_rules.prepare_pending
+        formal.environment.model.collector.attempt.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairUsizeUsizePairUsizeUsize
+        quorum verified (pending, valid_pending) ()
+    let c ←
+      collector_rules.construct
+        formal.environment.model.collector.attempt.closure_2.Insts.CoreOpsFunctionFnOncePairShared0UsizeShared1PairUsizeUsizePairUsizeUsize
+        formal.environment.model.collector.attempt.closure_3.Insts.CoreOpsFunctionFnOnceTupleBoolPairUsizeUsizeShared1UsizeResultCertificatePairUsizeTuple
+        formal.environment.model.collector.attempt.closure_4.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeUsize
+        formal.environment.model.collector.attempt.closure_5.Insts.CoreOpsFunctionFnOncePairUsizeUsizeCertificate
+        quorum pending1 verified () optimistic_success () ()
+    match c with
+    | collector_rules.Construction.Optimistic certificate =>
+      ok (some certificate)
+    | collector_rules.Construction.Verified r _ _ =>
+      match r with
+      | core.result.Result.Ok certificate => ok (some certificate)
+      | core.result.Result.Err _ => ok none
+  else ok none
 
 /-- [commonware_verification_simplex::formal::environment::model::collector::collect]: loop 0:
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 31:4-42:5
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 29:4-40:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.collector.collect_loop
@@ -6188,7 +6310,7 @@ def formal.environment.model.collector.collect_loop
 partial_fixpoint
 
 /-- [commonware_verification_simplex::formal::environment::model::collector::collect]:
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 24:0-44:1
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 22:0-42:1
     Visibility: public -/
 def formal.environment.model.collector.collect
   (deliveries : Slice formal.environment.model.collector.Delivery) :
@@ -6200,7 +6322,7 @@ def formal.environment.model.collector.collect
   ok { verified := i, pending := i1, valid_pending := i2 }
 
 /-- [commonware_verification_simplex::formal::claims::conditional_collector_progress]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 539:0-561:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 539:0-562:1
     Visibility: public -/
 def formal.claims.conditional_collector_progress
   (input : formal.claims.inputs.ConditionalCollectorProgress) :
@@ -6218,9 +6340,11 @@ def formal.claims.conditional_collector_progress
       if votes.valid_pending < i
       then ok true
       else
-        formal.environment.model.collector.produces_certificate input.quorum
-          votes.verified votes.pending votes.valid_pending input.subject_known
-          input.batchable input.optimistic_success
+        let o ←
+          formal.environment.model.collector.attempt input.quorum
+            votes.verified votes.pending votes.valid_pending
+            input.subject_known input.batchable input.optimistic_success
+        ok (core.option.Option.is_some o)
     else
       if votes.verified < input.quorum
       then ok true
@@ -6230,8 +6354,10 @@ def formal.claims.conditional_collector_progress
         if votes.valid_pending < i
         then ok true
         else
-          formal.environment.model.collector.produces_certificate input.quorum
-            votes.verified votes.pending votes.valid_pending
-            input.subject_known input.batchable input.optimistic_success
+          let o ←
+            formal.environment.model.collector.attempt input.quorum
+              votes.verified votes.pending votes.valid_pending
+              input.subject_known input.batchable input.optimistic_success
+          ok (core.option.Option.is_some o)
 
 end commonware_verification_simplex

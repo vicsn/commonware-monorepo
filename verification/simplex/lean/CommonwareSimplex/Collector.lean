@@ -34,7 +34,7 @@ private theorem sat_sub_val (a b : Usize) :
 private theorem has_quorum_eq (quorum verified additional : Usize) :
     collector_rules.has_quorum quorum verified additional =
       .ok (decide (quorum.val ≤ verified.val + additional.val)) := by
-  simp only [collector_rules.has_quorum, lift, bind_ok, bind_tc_ok, Result.ok.injEq]
+  simp only [collector_rules.has_quorum, lift, bind_ok, Result.ok.injEq]
   apply Bool.eq_iff_iff.mpr
   simp only [decide_eq_true_eq]
   change quorum.val ≤ (core.num.Usize.saturating_add verified additional).val ↔ _
@@ -68,17 +68,36 @@ private theorem count_deliveries (rows : Slice collector.Delivery) (v p valid i 
 termination_by rows.val.length - i.val
 decreasing_by all_goals omega
 
+open collector.attempt in
+private theorem attempt_returns_certificate
+    (quorum verified pending valid : Usize) (known batchable optimistic : Bool)
+    (hvalid : valid.val ≤ pending.val)
+    (hknown : known = true ∨ quorum.val ≤ verified.val)
+    (hquorum : quorum.val ≤ verified.val + valid.val) :
+    collector.attempt quorum verified pending valid known batchable optimistic = .ok (some ()) := by
+  cases known <;> cases batchable <;> cases optimistic <;>
+    simp [collector.attempt,
+      collector_rules.ready_to_construct, collector_rules.prepare_pending, collector_rules.construct,
+      has_quorum_eq,
+      closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once,
+      closure_1.Insts.CoreOpsFunctionFnOnceTuplePairUsizeUsizePairUsizeUsize.call_once,
+      closure_2.Insts.CoreOpsFunctionFnOncePairShared0UsizeShared1PairUsizeUsizePairUsizeUsize.call_once,
+      closure_3.Insts.CoreOpsFunctionFnOnceTupleBoolPairUsizeUsizeShared1UsizeResultCertificatePairUsizeTuple.call_once,
+      closure_4.Insts.CoreOpsFunctionFnOnceTupleShared0UsizeUsize.call_once,
+      closure_5.Insts.CoreOpsFunctionFnOncePairUsizeUsizeCertificate.call_once] <;>
+    (try split_ifs) <;> simp_all <;>
+    (try (split_ifs <;> simp_all))
+  all_goals omega
+
 theorem conditional_collector_progress_true : claim% conditional_collector_progress := by
   rintro ⟨quorum, rows, known, batchable, optimistic⟩
   obtain ⟨v,p,c,he,hc⟩ := count_deliveries rows.deref 0#usize 0#usize 0#usize 0#usize (by simp) (by simp)
-  cases known <;> cases batchable <;> cases optimistic <;>
-    simp [conditional_collector_progress, collector.collect, he, collector.produces_certificate,
-      collector_rules.ready_to_construct, collector_rules.skip_pending, lift, has_quorum_eq,
-      sat_sub_val, collector_rules.assemble_verified_quorum, core.result.Result.is_ok,
-      collector.produces_certificate.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once,
-      collector.produces_certificate.closure_1.Insts.CoreOpsFunctionFnOnceTupleTupleTuple.call_once] <;>
-    (repeat' intro) <;> (try split_ifs) <;> simp_all (config := {maxSteps := 100000}) <;>
-    try (split_ifs <;> simp_all) <;> omega
-  all_goals omega
+  cases known <;>
+    simp [conditional_collector_progress, collector.collect, he, lift, sat_sub_val] <;>
+    (repeat' intro)
+  all_goals
+    rw [attempt_returns_certificate _ _ _ _ _ _ _ hc
+      (by first | exact Or.inl rfl | exact Or.inr (by omega)) (by omega)]
+    simp
 
 end commonware_verification_simplex.formal.claims.proofs

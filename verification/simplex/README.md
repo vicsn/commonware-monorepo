@@ -5,8 +5,9 @@ and [proposal slot](../../consensus/src/simplex/actors/voter/slot_core.rs), the 
 [publication and recovery decisions](../../consensus/src/simplex/recovery.rs), the
 [parent-span](../../consensus/src/simplex/parent_span.rs) and
 [finality](../../consensus/src/simplex/finality.rs) rules, and the batcher's
-[collection rules](../../consensus/src/simplex/collector_rules.rs). The [Lean entry point](lean/CommonwareSimplex.lean)
-checks the extracted claims and their proof dependencies.
+[synchronous construction worker](../../consensus/src/simplex/collector_rules.rs).
+The [Lean entry point](lean/CommonwareSimplex.lean) checks the extracted claims and their
+proof dependencies.
 
 ## What an auditor reads
 
@@ -59,7 +60,9 @@ order, proposer role, application verdict, and parent receipts from the driver.
 The collector claim starts at a scheduled, uncancelled attempt in an incomplete phase with one
 retained delivery slot per committee member. The signature scheme returns the valid pending
 votes on fallback and assembles a quorum of verified votes. Without a known subject, the claim
-requires a preverified quorum.
+requires a preverified quorum. The model supplies the scheme callbacks to the same construction
+worker that processes live notarizes, nullifies, and finalizes. The claim checks for a certificate
+in the worker's result.
 
 ## What is not proved
 

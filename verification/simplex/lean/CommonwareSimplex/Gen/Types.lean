@@ -60,6 +60,18 @@ structure slot_core.Slot (P : Type _) where
   requested_build : Bool
   requested_verify : Bool
 
+/-- [commonware_verification_simplex::collector_rules::Construction]
+    Source: '../../consensus/src/simplex/collector_rules.rs', lines 40:0-47:1 -/
+@[discriminant isize]
+inductive collector_rules.Construction (C : Type _) (V : Type _) (N : Type _)
+  (I : Type _) where
+| Optimistic : C → collector_rules.Construction C V N I
+| Verified :
+  core.result.Result C (V × N) →
+  I →
+  Bool →
+  collector_rules.Construction C V N I
+
 /-- [commonware_verification_simplex::formal::environment::harness::Request]
     Source: '../../consensus/src/simplex/formal/environment/harness.rs', lines 16:0-26:1
     Visibility: public -/
@@ -356,7 +368,7 @@ structure formal.claims.inputs.HandoffFinalityHasAnchoredSigner where
   payload : Std.U64
 
 /-- [commonware_verification_simplex::formal::environment::model::collector::Delivery]
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 11:0-16:1
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 9:0-14:1
     Visibility: public -/
 @[discriminant isize]
 inductive formal.environment.model.collector.Delivery where
@@ -479,18 +491,44 @@ structure formal.environment.model.history.History where
   right : formal.environment.model.history.Head
   equal : Bool
 
-/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure#1}]
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:67-66:74 -/
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#5}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 75:8-75:26 -/
 @[reducible]
-def formal.environment.model.collector.produces_certificate.closure_1 := Unit
+def formal.environment.model.collector.attempt.closure_5 := Unit
 
-/-- [commonware_verification_simplex::formal::environment::model::collector::produces_certificate::{closure}]
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 57:69-57:81 -/
+/-- [commonware_verification_simplex::formal::environment::model::collector::Certificate]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 45:0-45:23
+    Visibility: public -/
 @[reducible]
-def formal.environment.model.collector.produces_certificate.closure := Bool
+def formal.environment.model.collector.Certificate := Unit
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#4}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 74:8-74:22 -/
+@[reducible]
+def formal.environment.model.collector.attempt.closure_4 := Unit
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#3}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 67:8-73:9 -/
+@[reducible]
+def formal.environment.model.collector.attempt.closure_3 := Bool
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#2}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 66:8-66:50 -/
+@[reducible]
+def formal.environment.model.collector.attempt.closure_2 := Unit
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#1}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 61:78-61:88 -/
+@[reducible]
+def formal.environment.model.collector.attempt.closure_1 := Unit
+
+/-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{closure}]
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 58:69-58:81 -/
+@[reducible]
+def formal.environment.model.collector.attempt.closure := Bool
 
 /-- [commonware_verification_simplex::formal::environment::model::collector::Votes]
-    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 18:0-22:1
+    Source: '../../consensus/src/simplex/formal/environment/model/collector.rs', lines 16:0-20:1
     Visibility: public -/
 structure formal.environment.model.collector.Votes where
   verified : Std.Usize

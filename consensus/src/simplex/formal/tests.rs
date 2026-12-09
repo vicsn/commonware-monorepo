@@ -3,7 +3,7 @@
 use super::{
     claims::{self, inputs},
     environment::model::{
-        collector::{Delivery, collect, produces_certificate},
+        collector::{Delivery, attempt, collect},
         history::{Attempt, Build, Header, Round, Shares, Voter, evaluate},
     },
 };
@@ -30,24 +30,30 @@ fn invalid_pending_vote_triggers_fallback_with_valid_quorum() {
         (votes.verified, votes.pending, votes.valid_pending),
         (1, 3, 2)
     );
-    assert!(produces_certificate(
-        3,
-        votes.verified,
-        votes.pending,
-        votes.valid_pending,
-        true,
-        true,
-        false
-    ));
-    assert!(!produces_certificate(
-        4,
-        votes.verified,
-        votes.pending,
-        votes.valid_pending,
-        true,
-        true,
-        false
-    ));
+    assert!(
+        attempt(
+            3,
+            votes.verified,
+            votes.pending,
+            votes.valid_pending,
+            true,
+            true,
+            false
+        )
+        .is_some()
+    );
+    assert!(
+        attempt(
+            4,
+            votes.verified,
+            votes.pending,
+            votes.valid_pending,
+            true,
+            true,
+            false
+        )
+        .is_none()
+    );
 }
 
 fn proposal(parent: u64, old: u64, payload: u64, time: u64, local: bool, finalized: bool) -> Build {
