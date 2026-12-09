@@ -787,9 +787,16 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
         // comparison suffices for coverage: the nullify vote is at or above
         // term_start(view) and last_finalized < view, so a finalization at or
         // above the nullify vote necessarily lies in the same term.
-        if let Some(nullified) = finality::unhealed_nullify(
-            self.highest_local_nullify_in_term(view).map(View::get),
+        if let Some(nullified) = finality::blocking_nullify(
+            view.term_start(self.term_length()).get(),
+            view.get(),
             self.last_finalized.get(),
+            |start, end| {
+                self.nullify_views
+                    .range(View::new(start)..View::new(end))
+                    .next_back()
+                    .map(|view| view.get())
+            },
         ) {
             let nullified = View::new(nullified);
             debug!(%view, %nullified, "withholding finalize vote due to same-term nullify");
@@ -1124,13 +1131,14 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
         context: &Context<D, S::PublicKey>,
         preferred: Result<(View, D), View>,
     ) -> bool {
-        preferred == Ok(context.parent)
-            || finality::matches_parent_payload(
-                &context.parent.1,
+        parent_span::captured_parent_valid(
+            (context.parent.0, &context.parent.1),
+            preferred.ok(),
+            || {
                 self.parent_payload_for(context.view(), context.parent.0)
-                    .as_ref()
-                    .ok(),
-            )
+                    .ok()
+            },
+        )
     }
 
     /// Records a proposal without applying ancestry checks.
@@ -1524,15 +1532,6 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
             .copied()
     }
 
-    /// Returns the highest view below `view` in `view`'s term that we voted to nullify.
-    fn highest_local_nullify_in_term(&self, view: View) -> Option<View> {
-        let term_start = view.term_start(self.term_length());
-        self.nullify_views
-            .range(term_start..view)
-            .next_back()
-            .copied()
-    }
-
     /// Resolves `parent`'s payload under the ancestry rule `child` is
     /// entitled to: optimistic ancestry inside the issuance window, explicit
     /// certification outside it.
@@ -1701,12 +1700,16 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
 
         // Our own pipelined handoff binds the uncertified parent that `find_parent` selects,
         // which `parent_payload` rejects until that parent certifies.
-        self.parent_payload(proposal)
-            .is_ok_and(|payload| payload == *parent_payload)
-            || (self
-                .leader_index(view)
-                .is_some_and(|leader| self.is_me(leader))
-                && self.find_parent(view) == Ok((proposal.parent, *parent_payload)))
+        finality::matches_parent_payload(
+            parent_payload,
+            self.parent_payload(proposal).as_ref().ok(),
+        ) || (self
+            .leader_index(view)
+            .is_some_and(|leader| self.is_me(leader))
+            && parent_span::matches_preferred(
+                (proposal.parent, parent_payload),
+                self.find_parent(view).ok(),
+            ))
     }
 
     fn previous_in_term(&self, view: View) -> Option<View> {
@@ -1886,35 +1889,29 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
     /// parent certifies.
     fn required_certification_parent(&self, proposal: &Proposal<D>) -> Option<View> {
         let view = proposal.view();
-        self.previous_in_term(view).or_else(|| {
-            let previous = view.previous()?;
-            // Avoid an election for proposals that do not name the predecessor.
-            let local_early_leader = proposal.parent == previous
-                && self
-                    .handoff_leader(view)
-                    .is_some_and(|leader| self.is_me(leader));
-            let voted_notarize = local_early_leader
-                && self
-                    .views
-                    .get(&view)
-                    .is_some_and(|round| round.broadcast_notarize());
-            finality::handoff_parent(
-                previous.get(),
-                proposal.parent.get(),
-                local_early_leader,
-                voted_notarize,
-            )
-            .map(View::new)
-        })
+        finality::required_parent(
+            self.previous_in_term(view).map(View::get),
+            view.previous().map(View::get),
+            proposal.parent.get(),
+            || {
+                self.handoff_leader(view)
+                    .is_some_and(|leader| self.is_me(leader))
+                    && self
+                        .views
+                        .get(&view)
+                        .is_some_and(|round| round.broadcast_notarize())
+            },
+        )
+        .map(View::new)
     }
 
     /// Returns true when the proposal's required parent is explicitly
     /// certified (or finalized).
     fn explicit_parent_ready(&self, proposal: &Proposal<D>) -> bool {
-        let required = self.required_certification_parent(proposal);
-        let explicit_ancestry =
-            required.is_some_and(|parent| self.explicit_ancestry_payload(parent).is_some());
-        finality::explicit_parent_ready(required.is_some(), explicit_ancestry)
+        finality::explicit_parent_ready(
+            self.required_certification_parent(proposal).map(View::get),
+            |parent| self.explicit_ancestry_payload(View::new(parent)).is_some(),
+        )
     }
 
     /// Ensures the parent view strictly precedes the proposal view.

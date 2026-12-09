@@ -91,9 +91,57 @@ theorem prior_total (m : quorum.Member) (s : U64) (size q : U32) :
   simp [lift, eqn]
   split_ifs <;> simp (disch := omega) [*] <;> omega
 
+theorem notarize_verified_fresh (localBuild : Bool) :
+    harness.notarize_verified ⟨.Pending none none none, false⟩ localBuild =
+      .ok (true, ⟨.Pending none none none, true⟩) := by
+  cases localBuild <;>
+    simp [harness.notarize_verified, slot_core.Slot.new, slot_core.Slot.try_record_verified,
+      slot_core.Slot.update_vote, slot_core.Slot.mark_verified, slot_core.Slot.notarize_candidate,
+      slot_core.Slot.impl.proposal, slot_core.Slot.impl.status,
+      slot_core.Status.Insts.CoreCmpPartialEqStatus.eq, slot_core.Status.read_discriminant,
+      core.cmp.PartialEq.ne.trait_default, core.cmp.PartialEq.ne.default, BuiltinClone,
+      signing.Signing.reserve_notarize, signing.Signing.can_notarize, signing.Decision.is_nullify,
+      core.option.Option.as_ref, core.option.Option.is_some]
+
+private theorem after_frontier_val (frontier view : U64) (h : frontier.val < view.val) :
+    (core.num.U64.saturating_add frontier 1#u64).val = frontier.val + 1 := by
+  have hview := view.bv.isLt
+  change view.val < 2^64 at hview
+  have hsum : frontier.val + 1 < 2^64 := by omega
+  unfold core.num.U64.saturating_add UScalar.saturating_add
+  change (BitVec.ofNat 64 (min (UScalar.max .U64) (frontier.val + 1))).toNat = _
+  have fit : frontier.val + 1 ≤ UScalar.max .U64 := by scalar_tac
+  rw [min_eq_right fit, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hsum]
+
+theorem blocking_timeout_some (start view frontier vote : U64) (hs : start.val ≤ vote.val)
+    (hv : vote.val < view.val) (hf : frontier.val < vote.val) :
+    harness.blocking_timeout start view frontier (some vote) = .ok (some vote) := by
+  have hafter := after_frontier_val frontier view (by omega)
+  have h₁ : ¬ view.val ≤ start.val := by omega
+  have h₂ : ¬ view.val ≤ frontier.val + 1 := by omega
+  have h₃ : frontier.val + 1 ≤ vote.val := by omega
+  by_cases hstart : frontier.val + 1 < start.val <;>
+    simp [harness.blocking_timeout, finality.blocking_nullify, lift, hafter, hstart,
+      h₁, h₂, h₃, hs, hv,
+      harness.blocking_timeout.closure.Insts.CoreOpsFunctionFnOncePairU64U64OptionU64.call_once]
+
+theorem blocking_timeout_healed (start view frontier vote : U64)
+    (hf : vote.val ≤ frontier.val) (ha : frontier.val < view.val) :
+    harness.blocking_timeout start view frontier (some vote) = .ok none := by
+  have hafter := after_frontier_val frontier view ha
+  have h₁ : ¬ frontier.val + 1 ≤ vote.val := by omega
+  by_cases hstart : frontier.val + 1 < start.val
+  · have h₂ : ¬ start.val ≤ vote.val := by omega
+    simp [harness.blocking_timeout, finality.blocking_nullify, lift, hafter, hstart, h₂,
+      harness.blocking_timeout.closure.Insts.CoreOpsFunctionFnOncePairU64U64OptionU64.call_once]
+  · simp [harness.blocking_timeout, finality.blocking_nullify, lift, hafter, hstart, h₁,
+      harness.blocking_timeout.closure.Insts.CoreOpsFunctionFnOncePairU64U64OptionU64.call_once]
+
+set_option maxHeartbeats 1000000 in
 private theorem supports_total (member : quorum.Member) (query : quorum.Query)
     (safe : ∀ x y, query = .Exclusion x y → terms.incompatible x y = .ok true)
-    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) :
+    (boundTerm : ∀ start u v prior, query = .StableTerm start u v prior →
+      start.val ≤ u.val ∧ u.val ≤ v.val ∧ prior.val < u.val) :
     ∃ a b w, quorum.supports member query = .ok (a,b) ∧
       quorum.has_witness member query = .ok w ∧
       (a = true → b = true → member.faulty = false → w = true) := by
@@ -110,18 +158,32 @@ private theorem supports_total (member : quorum.Member) (query : quorum.Query)
         leftFresh, rightFresh, no_second member x y xy, no_second member y x yx]
   | Handoff parent payload size q =>
     obtain ⟨b, eb⟩ := prior_total member payload size q
+    have rev : (parent = member.received_parent_view) ↔ (member.received_parent_view = parent) := eq_comm
     cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
       cases he : member.certified <;> cases hp : member.local_early_leader <;>
-      by_cases hv : member.received_parent_view = parent <;> cases b <;>
-      simp [quorum.supports, quorum.has_witness, hf, hl, hr, he, hp, hv,
-        finality.handoff_parent, finality.explicit_parent_ready, eb, core.option.Option.is_some]
-  | StableTerm u v prior =>
-    have blocks := boundTerm u v prior rfl
+      cases hc : member.crash <;> by_cases hv : member.received_parent_view = parent <;> cases b <;>
+      simp [quorum.supports, quorum.has_witness, hf, hl, hr, he, hp, hv, hc,
+        rev, eb, core.option.Option.is_some, core.option.Option.as_ref,
+        finality.required_parent, finality.explicit_parent_ready, finality.matches_parent_payload,
+        quorum.supports.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once,
+        quorum.supports.closure_1.Insts.CoreOpsFunctionFnOnceTupleU64Bool.call_once,
+        signing.Signing.new, notarize_verified_fresh, slot_core.Slot.new,
+        slot_core.Slot.replay_notarize, slot_core.Slot.try_record_verified, signing.Signing.replay_notarize]
+  | StableTerm start u v prior =>
+    obtain ⟨starts, earlier, blocks⟩ := boundTerm start u v prior rfl
+    by_cases same : u = v
+    · cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
+        simp [quorum.supports, quorum.has_witness, hl, hr, hf, same, signing.Signing.new,
+          signing.Signing.reserve_nullify, signing.Signing.reserve_finalize, signing.Decision.is_finalize,
+          signing.Decision.is_pending, signing.Decision.is_nullify]
+    have strict : u.val < v.val := by scalar_tac
+    have stops := blocking_timeout_some start v prior u starts strict blocks
     cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
-      by_cases hv : u = v <;> simp [quorum.supports, quorum.has_witness,
-        hl, hr, hf, hv, finality.unhealed_nullify, blocks, signing.Signing.new,
-        signing.Signing.reserve_nullify, signing.Signing.reserve_finalize, signing.Decision.is_finalize,
-        signing.Decision.is_pending, signing.Decision.is_nullify, core.option.Option.is_some]
+      cases hc : member.crash <;>
+      simp [quorum.supports, quorum.has_witness, hl, hr, hf, same, hc, stops, signing.Signing.new,
+        signing.Signing.reserve_nullify, signing.Signing.replay_nullify, signing.Signing.reserve_finalize,
+        signing.Decision.is_finalize, signing.Decision.is_pending, signing.Decision.is_nullify,
+        core.option.Option.is_some]
   | MatchingNotarization subject size q =>
     obtain ⟨prior, ep⟩ := prior_total member (member.observed.getD 0#u64) size q
     obtain ⟨witness, ew⟩ := prior_total member subject size q
@@ -160,7 +222,8 @@ private theorem increment (x : U64) (b : Bool) (h : x.val < U64.max) :
 private theorem counts_loop_spec (members : Slice quorum.Member)
     (query : quorum.Query)
     (safe : ∀ x y, query = .Exclusion x y → terms.incompatible x y = .ok true)
-    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) (fit : members.val.length ≤ U64.max)
+    (boundTerm : ∀ start u v prior, query = .StableTerm start u v prior →
+      start.val ≤ u.val ∧ u.val ≤ v.val ∧ prior.val < u.val) (fit : members.val.length ≤ U64.max)
     (l r f : U64) (i : Usize) (hi : i.val ≤ members.val.length)
     (hl : l.val ≤ i.val) (hr : r.val ≤ i.val) (hf : f.val ≤ i.val)
     (overlap : l.val + r.val ≤ i.val + f.val) :
@@ -205,7 +268,8 @@ decreasing_by omega
 
 private theorem counts_spec (members : Slice quorum.Member) (query : quorum.Query)
     (safe : ∀ x y, query = .Exclusion x y → terms.incompatible x y = .ok true)
-    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) (fit : members.val.length ≤ U64.max) :
+    (boundTerm : ∀ start u v prior, query = .StableTerm start u v prior →
+      start.val ≤ u.val ∧ u.val ≤ v.val ∧ prior.val < u.val) (fit : members.val.length ≤ U64.max) :
     ∃ o, quorum.counts members query = .ok o ∧
       ∀ x y z, o = some (x, y, z) → x.val + y.val ≤ members.val.length + z.val :=
   counts_loop_spec members query safe boundTerm fit 0#u64 0#u64 0#u64 0#usize
@@ -236,7 +300,8 @@ namespace commonware_verification_simplex.formal.claims.proofs
 theorem certified_quorum_exclusion.rejected_query (n : U32) (members : Slice quorum.Member)
     (query : quorum.Query)
     (safe : ∀ x y, query = .Exclusion x y → terms.incompatible x y = .ok true)
-    (boundTerm : ∀ u v prior, query = .StableTerm u v prior → prior.val < u.val) :
+    (boundTerm : ∀ start u v prior, query = .StableTerm start u v prior →
+      start.val ≤ u.val ∧ u.val ≤ v.val ∧ prior.val < u.val) :
     quorum.certified_query n members query = .ok false := by
   unfold quorum.certified_query
   split

@@ -20,13 +20,13 @@ theorem stable_term_finalize_heals_true : claim% stable_term_finalize_heals := b
   split <;> try rfl
   split <;> try rfl
   split <;> try rfl
-  have h : ¬ after < highest := by scalar_tac
-  simp_all [finality.unhealed_nullify, h, core.option.Option.is_some, core.option.Option.is_none]
-  split_ifs <;> simp_all <;> omega
+  rw [blocking_timeout_some termStart view before highest (by scalar_tac) (by scalar_tac) (by scalar_tac)]
+  simp [blocking_timeout_healed termStart view after highest (by scalar_tac) (by scalar_tac),
+    core.option.Option.is_some, core.option.Option.is_none]
 
-private theorem frontier_stays (n : U32) (u hi prior : U64) (history : Slice stable_term.Candidate)
-    (i : Usize) (h : prior.val < u.val) :
-    stable_term.frontier_loop n u hi history prior i = .ok prior := by
+private theorem frontier_stays (n : U32) (start u hi prior : U64) (history : Slice stable_term.Candidate)
+    (i : Usize) (start_le : start.val ≤ u.val) (h : prior.val < u.val) :
+    stable_term.frontier_loop n start u hi history prior i = .ok prior := by
   rw [stable_term.frontier_loop]
   split
   next guard =>
@@ -34,14 +34,17 @@ private theorem frontier_stays (n : U32) (u hi prior : U64) (history : Slice sta
     have read := Slice.index_usize_spec history i hg
     obtain ⟨r, er, _⟩ : ∃ r, history.index_usize i = .ok r ∧ r = history.val[i.val] := by
       cases he : history.index_usize i <;> simp_all
-    have noPair := claims.proofs.certified_quorum_exclusion.rejected_query n r.members.deref
-      (.StableTerm u r.view prior) (by intros; contradiction) (by rintro _ _ _ e; cases e; exact h)
-    have skip : stable_term.advance n u hi prior r = .ok prior := by
-      simp [stable_term.advance, noPair]
+    have skip : stable_term.advance n start u hi prior r = .ok prior := by
+      by_cases admissible : u.val ≤ r.view.val
+      · have noPair := claims.proofs.certified_quorum_exclusion.rejected_query n r.members.deref
+          (.StableTerm start u r.view prior) (by intros; contradiction)
+          (by rintro _ _ _ _ e; cases e; exact ⟨start_le, admissible, h⟩)
+        simp [stable_term.advance, noPair]
+      · simp [stable_term.advance, show r.view.val < u.val by omega]
     have hs := Usize.add_spec (x := i) (y := 1#usize) (by have := Slice.length_ineq history; scalar_tac)
     obtain ⟨j, ej, vj⟩ : ∃ j : Usize, i + 1#usize = Result.ok j ∧ j.val = i.val + 1 := by
       cases he : i + 1#usize <;> simp_all
-    simpa [er, skip, ej] using frontier_stays n u hi prior history j h
+    simpa [er, skip, ej] using frontier_stays n start u hi prior history j start_le h
   next => rfl
 termination_by history.val.length - i.val
 decreasing_by omega
@@ -56,7 +59,9 @@ theorem stable_cover_exclusion_true : claim% stable_cover_exclusion := by
     simp only [BitVec.toNat_ofNat, Nat.zero_le, max_eq_right]
     have := Nat.mod_le (u.val - 1) (2^64)
     scalar_tac
-  simp [stable_term.frontier, lift, frontier_stays n u hi _ history.deref _ lt, lt]
+  simp [stable_term.frontier, lift]
+  intro start_le _
+  simp [frontier_stays n start u hi _ history.deref _ start_le lt, lt]
 
 private theorem available_total (p : U64) (n : U32) (r : quorum.Member) (v : U64)
     (e : Bool) (t payload : U64) : ∃ b, stable_term.parent_available p n r v e t payload = .ok b := by
@@ -71,8 +76,11 @@ theorem handoff_finality_requires_parent_true : claim% handoff_finality_requires
   obtain ⟨b, hb⟩ := available_total previous n r pv explicit attempt payload
   cases leader <;> cases voted <;> cases preferred <;> cases valid <;>
     by_cases h : previous = parent <;>
-    simp [handoff_finality_requires_parent, finality.handoff_parent, finality.explicit_parent_ready,
-      finality.matches_parent_payload, hb, h] <;> try subst parent <;> simp_all
+    simp [handoff_finality_requires_parent, finality.required_parent, finality.explicit_parent_ready,
+      handoff_finality_requires_parent.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once,
+      handoff_finality_requires_parent.closure_1.Insts.CoreOpsFunctionFnOnceTupleU64Bool.call_once,
+      core.option.Option.is_some, finality.matches_parent_payload, hb, h] <;>
+    try subst parent <;> simp_all
 
 theorem handoff_finality_has_anchored_signer_true : claim% handoff_finality_has_anchored_signer := by
   rintro ⟨n, members, parent, payload⟩

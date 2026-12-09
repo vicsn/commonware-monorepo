@@ -1,30 +1,50 @@
 //! Finalize gates shared by the voter and its formal claims.
 
-/// Returns the highest earlier same-term nullify vote if finality has yet to cover it.
-pub(crate) const fn unhealed_nullify(highest: Option<u64>, finalized: u64) -> Option<u64> {
-    match highest {
-        Some(view) if view > finalized => Some(view),
+/// Locates the highest outstanding local timeout in the candidate's term.
+/// The lookup returns the greatest local nullify vote in the half-open range.
+pub(crate) fn blocking_nullify(
+    term_start: u64,
+    view: u64,
+    finalized: u64,
+    latest: impl FnOnce(u64, u64) -> Option<u64>,
+) -> Option<u64> {
+    let after_finality = finalized.saturating_add(1);
+    let start = if term_start > after_finality {
+        term_start
+    } else {
+        after_finality
+    };
+    if start >= view {
+        return None;
+    }
+    latest(start, view)
+}
+
+/// Finds the parent whose explicit ancestry is required for certification or finalization.
+pub(crate) fn required_parent(
+    in_term: Option<u64>,
+    previous: Option<u64>,
+    proposed_parent: u64,
+    local_early_vote: impl FnOnce() -> bool,
+) -> Option<u64> {
+    if in_term.is_some() {
+        return in_term;
+    }
+    match previous {
+        Some(previous) if previous == proposed_parent && local_early_vote() => Some(previous),
         _ => None,
     }
 }
 
-/// Selects the predecessor that a locally led term-start proposal must certify.
-pub(crate) const fn handoff_parent(
-    previous: u64,
-    parent: u64,
-    local_early_leader: bool,
-    voted_notarize: bool,
-) -> Option<u64> {
-    if previous == parent && local_early_leader && voted_notarize {
-        Some(previous)
-    } else {
-        None
+/// Returns whether the required parent has explicit ancestry in the voter.
+pub(crate) fn explicit_parent_ready(
+    required: Option<u64>,
+    explicit_ancestry: impl FnOnce(u64) -> bool,
+) -> bool {
+    match required {
+        Some(parent) => explicit_ancestry(parent),
+        None => true,
     }
-}
-
-/// Returns whether the required parent has explicit ancestry.
-pub(crate) const fn explicit_parent_ready(requires_parent: bool, explicit_ancestry: bool) -> bool {
-    !requires_parent || explicit_ancestry
 }
 
 /// Compares captured parent payload with the payload currently usable at its view.

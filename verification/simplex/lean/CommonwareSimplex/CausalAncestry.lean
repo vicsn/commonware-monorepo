@@ -184,11 +184,19 @@ decreasing_by have := (core.num.U64.saturating_add cursor 1#u64).bv.isLt; scalar
 private theorem admit_spec (h : Head) (v : U64) (p : Build) :
     ∃ x, admit h v p = .ok x ∧ (x = true → h.linked = true ∧ p.header.parent = h.view) := by
   obtain ⟨o, eo⟩ := span_total p.header.parent v h.view (core.num.U64.saturating_add p.header.parent 1#u64)
+  have rev : (h.view = p.header.parent) ↔ (p.header.parent = h.view) := eq_comm
   cases c : h.linked <;> cases k : p.local <;> cases o <;>
+    by_cases parent : p.header.parent = h.view <;>
     simp [admit, parent_span.parent_precedes, parent_span.first_uncovered, lift, eo, c, k,
       parent_span.ordinary_parent, parent_span.resolved_parent,
-      admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once] <;>
-    split_ifs <;> simp_all <;> scalar_tac
+      admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once,
+      admit.closure_2.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once,
+      parent_span.captured_parent_valid, parent_span.matches_preferred,
+      finality.matches_parent_payload, core.option.Option.as_ref,
+      CommonwareSimplex.CertificateProof.notarize_verified_fresh, signing.Signing.new,
+      parent, rev] <;>
+    split_ifs <;> simp_all <;>
+    by_cases payload : h.payload = p.captured_payload <;> simp_all <;> scalar_tac
 
 private theorem demand_spec (h : Head) (v : U64) (o : Option Build) :
     ∃ a, notarize_demand h v o = .ok a ∧ a.vote = .Notarize ∧

@@ -280,3 +280,65 @@ fn durable_vote_can_recover_only_compatible_issuance() {
         Statement::Finalize(2)
     ));
 }
+
+#[test]
+fn issued_or_replayed_votes_keep_their_ancestry_requirements() {
+    use super::environment::model::{
+        quorum::{Member, NotarizeReceipt, Query, counts},
+        replay::Crash,
+    };
+
+    let handoff = Query::Handoff {
+        parent: 4,
+        payload: 42,
+        size: 1,
+        quorum: 1,
+    };
+    for crashed in [false, true] {
+        let mut members = [Member {
+            faulty: false,
+            left: true,
+            right: true,
+            right_first: false,
+            crash: crashed.then_some(Crash {
+                view: 5,
+                anchor: 0,
+                retention: 1,
+                floor: 0,
+                synced: true,
+            }),
+            observed: None,
+            replayed_notarize: None,
+            certified: true,
+            finalize_at: 6,
+            notarization_at: 5,
+            local_early_leader: true,
+            received_parent_view: 3,
+            notarize_receipts: vec![Some(NotarizeReceipt {
+                subject: 42,
+                issued_at: 4,
+            })],
+        }];
+        assert_eq!(counts(&members, handoff), Some((1, 0, 0)));
+        members[0].local_early_leader = false;
+        assert_eq!(counts(&members, handoff), Some((0, 1, 0)));
+        members[0].received_parent_view = 4;
+        assert_eq!(counts(&members, handoff), None);
+        members[0].local_early_leader = true;
+        assert_eq!(counts(&members, handoff), None);
+        members[0].notarize_receipts[0].as_mut().unwrap().subject = 43;
+        assert_eq!(counts(&members, handoff), Some((1, 0, 0)));
+
+        if let Some(crash) = &mut members[0].crash {
+            crash.view = 2;
+        }
+        let stable_term = |frontier| Query::StableTerm {
+            term_start: 1,
+            nullify: 2,
+            finalize: 3,
+            frontier,
+        };
+        assert_eq!(counts(&members, stable_term(1)), Some((1, 0, 0)));
+        assert_eq!(counts(&members, stable_term(2)), Some((1, 1, 0)));
+    }
+}

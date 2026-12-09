@@ -11,7 +11,11 @@
 //! A proposal ID identifies the complete proposal within this epoch and view.
 
 use super::replay::{Crash, exposes_pair, finalize_from_certificate, issues};
-use crate::{formal::claims::terms::Statement, signing::Signing};
+use crate::{
+    formal::{claims::terms::Statement, environment::harness},
+    signing::Signing,
+    slot_core::Slot,
+};
 
 /// An authenticated notarize share of this committee member in the current round.
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -46,6 +50,7 @@ pub enum Query {
     Exclusion(Statement, Statement),
     MatchingNotarization(u64, u32, u32),
     StableTerm {
+        term_start: u64,
         nullify: u64,
         finalize: u64,
         frontier: u64,
@@ -119,15 +124,36 @@ fn supports(member: &Member, query: Query) -> (bool, bool) {
             let explicit = member.certified
                 && member.received_parent_view == parent
                 && admitted_before(member, payload, size, quorum);
-            let required =
-                crate::finality::handoff_parent(parent, parent, member.local_early_leader, true);
-            if required.is_some() {
-                (true, crate::finality::explicit_parent_ready(true, explicit))
+            let mut signing = Signing::<(), ()>::new();
+            // A published local vote above the restart floor is supplied
+            // by replay. A retired child cannot issue the later finalize.
+            if member.crash.is_some() {
+                let _ = Slot::new().replay_notarize(&mut signing, ());
             } else {
-                (explicit, true)
+                harness::notarize_verified(&mut signing, member.local_early_leader);
+            }
+            let required = crate::finality::required_parent(None, Some(parent), parent, || {
+                member.local_early_leader && signing.notarized
+            });
+            if member.local_early_leader {
+                (
+                    signing.notarized,
+                    crate::finality::explicit_parent_ready(required, |view| {
+                        view == member.received_parent_view && explicit
+                    }),
+                )
+            } else {
+                // Peer verification used the certified payload at the named
+                // view. The witness keeps the exact captured payload.
+                let usable = if explicit { Some(payload) } else { None };
+                (
+                    crate::finality::matches_parent_payload(&payload, usable.as_ref()),
+                    true,
+                )
             }
         }
         Query::StableTerm {
+            term_start,
             nullify,
             finalize,
             frontier,
@@ -144,7 +170,21 @@ fn supports(member: &Member, query: Query) -> (bool, bool) {
             // A current-view timeout at the lower view must precede that attempt.
             // Only the weakest blocker is needed: any higher local nullify vote
             // also withholds this finalize vote until covered.
-            let blocked = crate::finality::unhealed_nullify(Some(nullify), frontier).is_some();
+            let mut timeout = Signing::<(), ()>::new();
+            // A replay with an unhealed vote has neither pruned it nor
+            // advanced past it with the configured finalized floor.
+            if member.crash.is_some() {
+                timeout.replay_nullify();
+            } else {
+                timeout.reserve_nullify();
+            }
+            let recorded = if timeout.decision.is_nullify() {
+                Some(nullify)
+            } else {
+                None
+            };
+            let blocked =
+                harness::blocking_timeout(term_start, finalize, frontier, recorded).is_some();
             (true, !blocked)
         }
         Query::MatchingNotarization(subject, size, quorum) => {

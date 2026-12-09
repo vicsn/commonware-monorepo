@@ -449,8 +449,8 @@ pub fn stable_term_finalize_heals(input: &inputs::StableTermFinalizeHeals) -> bo
         return true;
     }
 
-    finality::unhealed_nullify(Some(highest_nullify), before).is_some()
-        && finality::unhealed_nullify(Some(highest_nullify), after).is_none()
+    harness::blocking_timeout(term_start, view, before, Some(highest_nullify)).is_some()
+        && harness::blocking_timeout(term_start, view, after, Some(highest_nullify)).is_none()
 }
 
 /// **Stable-term finalization excludes a covering nullification.** (Safety.)
@@ -466,7 +466,7 @@ pub fn stable_cover_exclusion(input: &inputs::StableCoverExclusion) -> bool {
     nullify == 0
         || nullify < term_start
         || nullify > end
-        || stable_term::frontier(n, nullify, end, history) < nullify
+        || stable_term::frontier(n, term_start, nullify, end, history) < nullify
 }
 
 /// **Handoff finality waits for the predecessor.** (Safety.) A term-start
@@ -520,11 +520,14 @@ pub fn handoff_finality_requires_parent(input: &inputs::HandoffFinalityRequiresP
         attempt_at,
         captured_payload,
     );
-    let required = finality::handoff_parent(previous, parent, local_early_leader, voted_notarize);
+    let required = finality::required_parent(None, Some(previous), parent, || {
+        local_early_leader && voted_notarize
+    });
     match required {
         Some(required) => {
             required == previous
-                && finality::explicit_parent_ready(true, explicit_ancestry) == explicit_ancestry
+                && finality::explicit_parent_ready(Some(required), |_| explicit_ancestry)
+                    == explicit_ancestry
         }
         None => false,
     }

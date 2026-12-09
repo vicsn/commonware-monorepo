@@ -15,7 +15,14 @@ pub struct Candidate {
     pub members: Vec<Member>,
 }
 
-fn advance(n: u32, nullify: u64, end: u64, frontier: u64, candidate: &Candidate) -> u64 {
+fn advance(
+    n: u32,
+    term_start: u64,
+    nullify: u64,
+    end: u64,
+    frontier: u64,
+    candidate: &Candidate,
+) -> u64 {
     if candidate.view < nullify || candidate.view > end || candidate.view <= frontier {
         return frontier;
     }
@@ -23,6 +30,7 @@ fn advance(n: u32, nullify: u64, end: u64, frontier: u64, candidate: &Candidate)
         n,
         &candidate.members,
         Query::StableTerm {
+            term_start,
             nullify,
             finalize: candidate.view,
             frontier,
@@ -34,12 +42,12 @@ fn advance(n: u32, nullify: u64, end: u64, frontier: u64, candidate: &Candidate)
     }
 }
 
-pub fn frontier(n: u32, nullify: u64, end: u64, candidates: &[Candidate]) -> u64 {
+pub fn frontier(n: u32, term_start: u64, nullify: u64, end: u64, candidates: &[Candidate]) -> u64 {
     // Grant all signers the strongest initially available earlier finalization.
     let mut frontier = nullify.saturating_sub(1);
     let mut i = 0;
     while i < candidates.len() {
-        frontier = advance(n, nullify, end, frontier, &candidates[i]);
+        frontier = advance(n, term_start, nullify, end, frontier, &candidates[i]);
         i += 1;
     }
     frontier

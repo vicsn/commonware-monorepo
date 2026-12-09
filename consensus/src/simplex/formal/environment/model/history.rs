@@ -8,6 +8,7 @@
 //! evaluation of later candidate finalizations. Application certification is
 //! granted, and only live ordinary issuance in a single rotating epoch is
 //! evaluated here.
+use super::super::harness;
 use crate::{
     parent_span,
     signing::Signing,
@@ -252,14 +253,26 @@ fn admit(head: Head, view: u64, build: Build) -> bool {
             None
         }
     });
-    if build.local {
-        matches!(parent_span::ordinary_parent((head.view, head.payload), missing),
-            Ok((v, p)) if v == parent && p == build.captured_payload)
+    let usable = match parent_span::resolved_parent(missing, || {
+        if parent == head.view {
+            Some(head.payload)
+        } else {
+            None
+        }
+    }) {
+        Ok(payload) => payload,
+        Err(_) => None,
+    };
+    let bound = if build.local {
+        let preferred = match parent_span::ordinary_parent((head.view, head.payload), missing) {
+            Ok(parent) => Some(parent),
+            Err(_) => None,
+        };
+        parent_span::captured_parent_valid((parent, &build.captured_payload), preferred, || usable)
     } else {
-        matches!(parent_span::resolved_parent(missing, || {
-            if parent == head.view { Some(head.payload) } else { None }
-        }), Ok(Some(p)) if p == build.captured_payload)
-    }
+        crate::finality::matches_parent_payload(&build.captured_payload, usable.as_ref())
+    };
+    bound && harness::notarize_verified(&mut Signing::new(), build.local)
 }
 
 fn notarize_demand(head: Head, view: u64, node: Option<Build>) -> Demand {

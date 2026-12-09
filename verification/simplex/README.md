@@ -64,9 +64,28 @@ That claim consumes its input by value so the reservation runs on the full suppl
 The rotating-history claims start at a common floor. `finalized_rotating_prefix` takes two
 proposed paths and a crossing edge. `causal_rotating_prefix` takes two finite ordinary
 issuance histories, receives their authenticated share origins and local causal times, and
-grants positive application verdicts. Its evaluator can record a quorum finalization after
-an observer loses an admitted path. The stable-term model receives the term bounds, timeout
-order, proposer role, application verdict, and parent receipts from the driver.
+grants positive application verdicts. Each admitted prefix supplies the certified parent and
+the nullification receipts for the intervening views. The model runs the voter's ordinary
+parent selection and skip walk. Local builds use the same captured-parent acceptance as
+`State::proposed`. The peer path resolves the requested parent and checks its bound payload
+as `State::verification_matches` does. Both paths drive the actual proposal slot through the
+corresponding build or verification transition and its notarize selector. The evaluator can
+record a quorum finalization after an observer loses an admitted path.
+
+For stable-term exclusion, quorum receipts determine the maximal earlier healing frontier.
+The candidate timeout is reserved or restored in the production signing state; the voter's
+same-term lookup range excludes covered local votes. The model projects the timeout index
+onto the candidate vote. Ignoring other timeouts and granting all signers the latest
+admitted frontier can only make finalization easier. Term bounds and the current-view
+timeout before any later-view attempt are supplied.
+
+For handoff the parent receipt binds the captured payload and precedes the local action.
+A peer checks that binding on explicit ancestry. An early local leader can issue its
+notarize without that ancestry. Its live vote or matching journal replay sets the local
+notarize reservation, and the same required-parent selection and view-keyed ancestry
+lookup used by `State::construct_finalize` govern its finalize attempt. That gate checks
+ancestry at the required view. The authenticated receipt in the model binds that view to
+the captured payload.
 
 The collector claim starts at a scheduled, uncancelled attempt in an incomplete phase with one
 retained delivery slot per committee member. The signature scheme returns the valid pending
@@ -81,7 +100,7 @@ in the worker's result.
 | --- | --- |
 | End-to-end voter and batcher actors, including scheduling, timeout delivery, and cancellation. | Claims drive the actors' shared synchronous decisions with finite evidence. |
 | Full actor recovery and the journal implementation. | Replay and crash inputs supply authentic journal entries, pruning and sync evidence, and the authenticated startup floor. The signed artifact dispatch, replay ordering, and persistence depend on the actor and journal. |
-| Full `State` eligibility and voting histories. | The round-local proofs run the selectors called by `Round::construct_notarize`, `Round::construct_finalize`, and local notarize replay. The projections supply certification, ancestry and view eligibility. They do not extract the actor's per-view map, scheduling, parent binding, or the signing scheme. |
+| Full `State` eligibility and voting histories. | The round-local proofs run the selectors called by `Round::construct_notarize`, `Round::construct_finalize`, and local notarize replay. The history claims run shared parent binding and finality decisions over modeled reads. Certification, application verdicts, the per-view map and timeout index contents, view eligibility, replay correspondence, and actor scheduling remain inputs or correspondence obligations. |
 | Cryptographic authentication, codecs, networking, and application callbacks. | The claims consume their indicated verdicts, share attribution, proposal IDs, and delivery history. |
 | Stable-term or handoff composition with the causal rotating-history theorem. | The causal model covers ordinary issuance within a single rotating epoch. |
 | Batcher admission, deduplication, and real signature scheme verification and assembly. | Retained votes and scheme outcomes are inputs to the collector model. |

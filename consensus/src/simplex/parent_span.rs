@@ -1,5 +1,28 @@
 //! Structural predicates for proposal parent spans.
 
+use super::finality;
+
+/// Checks a leader's captured parent against the preferred selection.
+pub(super) fn matches_preferred<V: PartialEq, D: PartialEq>(
+    captured: (V, &D),
+    preferred: Option<(V, D)>,
+) -> bool {
+    match preferred {
+        Some((view, payload)) => V::eq(&view, &captured.0) && D::eq(&payload, captured.1),
+        None => false,
+    }
+}
+
+/// Accepts a completed local build on the selected parent or still usable ancestry.
+pub(super) fn captured_parent_valid<V: Copy + PartialEq, D: PartialEq>(
+    captured: (V, &D),
+    preferred: Option<(V, D)>,
+    usable: impl FnOnce() -> Option<D>,
+) -> bool {
+    matches_preferred(captured, preferred)
+        || finality::matches_parent_payload(captured.1, usable().as_ref())
+}
+
 pub(super) const fn parent_precedes(parent: u64, child: u64) -> bool {
     parent < child
 }

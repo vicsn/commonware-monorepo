@@ -9,7 +9,10 @@
 //! same-term coverage, and journal replay separately. A reservation may
 //! be consumed without a signature if this instance has no signing key.
 
-use crate::signing::{Decision, Signing};
+use crate::{
+    signing::{Decision, Signing},
+    slot_core::Slot,
+};
 
 #[derive(Clone, Copy)]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -80,4 +83,34 @@ pub(crate) fn copy_signing(state: &Signing<(), ()>) -> Signing<(), ()> {
         decision,
         notarized: state.notarized,
     }
+}
+
+/// Drives the proposal slot once its parent binding and application verdict
+/// are established. The caller has already matched the authenticated subject.
+pub(crate) fn notarize_verified(signing: &mut Signing<(), ()>, local: bool) -> bool {
+    let mut slot = Slot::new();
+    if local {
+        if let Err(()) = slot.try_record_verified(()) {
+            return false;
+        }
+    } else {
+        slot.update_vote(&());
+        if !slot.mark_verified() {
+            return false;
+        }
+    }
+    slot.notarize_candidate(signing).is_some()
+}
+
+/// Reads the projection of the local timeout index onto one known vote.
+pub(crate) fn blocking_timeout(
+    term_start: u64,
+    view: u64,
+    finalized: u64,
+    recorded: Option<u64>,
+) -> Option<u64> {
+    crate::finality::blocking_nullify(term_start, view, finalized, |start, end| match recorded {
+        Some(vote) if start <= vote && vote < end => Some(vote),
+        _ => None,
+    })
 }
