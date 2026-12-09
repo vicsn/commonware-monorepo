@@ -208,5 +208,75 @@ fn arbitrary_inputs_drive_claims() {
             assert!(check(claim), "claim failed for seed {seed}");
         }
     }
-    assert_eq!(decoded.len(), 20);
+    assert_eq!(decoded.len(), 21);
+}
+
+#[test]
+fn replayed_vote_and_notarization_bind_distinct_subjects() {
+    for notarized in [1, 2] {
+        assert!(claims::vote_subjects_follow_round_evidence(
+            &inputs::VoteSubjectsFollowRoundEvidence {
+                voted: 1,
+                notarized
+            }
+        ));
+    }
+}
+
+#[test]
+fn finalization_receipt_follows_observed_subject_across_replay() {
+    use super::environment::model::quorum::{Member, NotarizeReceipt, Query, counts};
+
+    for replayed_notarize in [None, Some(1), Some(2)] {
+        let members = [Member {
+            faulty: false,
+            left: true,
+            right: true,
+            right_first: false,
+            crash: None,
+            observed: Some(2),
+            replayed_notarize,
+            certified: true,
+            finalize_at: 6,
+            notarization_at: 5,
+            local_early_leader: false,
+            received_parent_view: 0,
+            notarize_receipts: vec![Some(NotarizeReceipt {
+                subject: 2,
+                issued_at: 4,
+            })],
+        }];
+        assert_eq!(
+            counts(&members, Query::MatchingNotarization(1, 1, 1)),
+            Some((0, 1, 0))
+        );
+        assert_eq!(counts(&members, Query::MatchingNotarization(2, 1, 1)), None);
+    }
+}
+
+#[test]
+fn durable_vote_can_recover_only_compatible_issuance() {
+    use super::{
+        claims::terms::Statement,
+        environment::model::replay::{Crash, exposes_pair},
+    };
+
+    let crash = Crash {
+        view: 5,
+        anchor: 2,
+        retention: 1,
+        floor: 2,
+        synced: true,
+    };
+    let first = Statement::Notarize(1);
+    assert!(!exposes_pair(&crash, first, Statement::Notarize(2)));
+    assert!(exposes_pair(&crash, first, Statement::Finalize(2)));
+    assert!(!exposes_pair(
+        &Crash {
+            synced: false,
+            ..crash
+        },
+        first,
+        Statement::Finalize(2)
+    ));
 }

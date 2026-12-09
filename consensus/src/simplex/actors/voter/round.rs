@@ -737,8 +737,10 @@ impl<S: Scheme, D: Digest> Round<S, D> {
 
                 // Our journaled notarize is a durable local verification of its
                 // proposal, which a replayed certificate may already hold.
-                self.proposal.record_verified(notarize.proposal.clone());
-                self.signing.replay_notarize();
+                let restored = self
+                    .proposal
+                    .replay_notarize(&mut self.signing, notarize.proposal.clone());
+                self.proposal.report_verified_result(restored);
             }
             Artifact::Nullify(nullify) => {
                 assert!(
@@ -1985,6 +1987,7 @@ mod tests {
         assert_eq!(round.proposal.status(), ProposalStatus::Unverified);
         assert!(round.broadcast_notarize());
         assert_eq!(round.request_verify(), VerifyRequest::Send);
+        assert_eq!(round.construct_notarize(), None);
         round.certified(true);
         assert_eq!(round.construct_finalize(), Some(&certified));
     }

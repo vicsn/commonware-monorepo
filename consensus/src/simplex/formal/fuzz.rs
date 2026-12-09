@@ -7,6 +7,7 @@ pub enum Claim {
     SignerDiscipline(inputs::SignerDiscipline<(), ()>),
     PermissiveSigning(inputs::PermissiveSigning),
     FinalizeOtherNotarizedSubject(inputs::FinalizeOtherNotarizedSubject),
+    VoteSubjectsFollowRoundEvidence(inputs::VoteSubjectsFollowRoundEvidence),
     WithholdFinalizeOnEquivocation(inputs::WithholdFinalizeOnEquivocation),
     PublicationWaitsForSync(inputs::PublicationWaitsForSync),
     SyncReleasesPublication(inputs::SyncReleasesPublication),
@@ -32,6 +33,9 @@ pub fn check(claim: Claim) -> bool {
         Claim::PermissiveSigning(input) => claims::permissive_signing(&input),
         Claim::FinalizeOtherNotarizedSubject(input) => {
             claims::finalize_other_notarized_subject(&input)
+        }
+        Claim::VoteSubjectsFollowRoundEvidence(input) => {
+            claims::vote_subjects_follow_round_evidence(&input)
         }
         Claim::WithholdFinalizeOnEquivocation(input) => {
             claims::withhold_finalize_on_equivocation(&input)

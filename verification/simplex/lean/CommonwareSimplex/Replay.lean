@@ -67,12 +67,21 @@ theorem crash_preserves_vote_discipline_true : claim% crash_preserves_vote_disci
     exact (Nat.mod_le ..).trans (Nat.sub_le ..)
   cases first <;> cases candidate <;> cases synced <;>
     simp [crash_preserves_vote_discipline, terms.incompatible, replay.exposes_pair,
-      replay.reserve, replay.recovered_frontier, replay.replay, above_finalized, retention_floor,
+      replay.issue, replay.issues, replay.matches_vote,
+      core.option.Option.Insts.CoreOpsTry_traitTry.branch,
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual, replay.recovered_frontier,
+      replay.finalize_from_certificate, core.option.OptionShared0T.copied,
+      slot_core.Slot.new, slot_core.Slot.replay_notarize, slot_core.Slot.try_record_verified,
+      slot_core.Slot.update_certificate, slot_core.Slot.notarize_candidate,
+      slot_core.Slot.finalize_candidate, slot_core.Slot.has_unequivocated_proposal,
+      slot_core.Slot.impl.proposal, slot_core.Slot.impl.status, above_finalized, retention_floor,
       JournalWrites.new, JournalWrites.record_append, JournalWrites.record_sync,
       JournalWrites.can_publish, Signing.new, Signing.reserve_notarize, Signing.can_notarize,
       Signing.reserve_finalize, Signing.reserve_nullify, Decision.is_pending, Decision.is_finalize,
       Decision.is_nullify, Signing.replay_notarize, Signing.replay_nullify,
-      Signing.replay_finalize, core.option.Option.is_some, core.option.Option.is_none] <;>
-    split_ifs <;> simp (disch := omega) [*] <;> split_ifs <;> simp (disch := omega) [*] <;> omega
+      Signing.replay_finalize, core.option.Option.is_some, core.option.Option.is_none,
+      core.option.Option.as_ref, bind_ok] <;>
+    (try split_ifs) <;> simp (disch := omega) [bind_ok, *] <;>
+    (try split_ifs) <;> simp (disch := omega) [bind_ok, *] <;> omega
 
 end commonware_verification_simplex.formal.claims.proofs

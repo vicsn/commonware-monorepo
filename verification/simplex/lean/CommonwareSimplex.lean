@@ -26,6 +26,7 @@ info: checked the claims [causal_rotating_prefix,
  stable_cover_exclusion,
  stable_term_finalize_heals,
  sync_releases_publication,
+ vote_subjects_follow_round_evidence,
  withhold_finalize_on_equivocation]
 of commonware_verification_simplex.formal.claims
 -/

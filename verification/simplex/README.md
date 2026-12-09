@@ -25,6 +25,7 @@ proof dependencies.
 
 | Property | Claims | Kind |
 | --- | --- | --- |
+| Live and replayed votes select the proposal bound by their evidence. | `vote_subjects_follow_round_evidence` | Safety and liveness |
 | Incompatible round-local reservations are excluded. | `signer_discipline`, `withhold_finalize_on_equivocation` | Safety |
 | Compatible vote orders and certificate-first replay permit finalization. | `permissive_signing`, `finalize_other_notarized_subject` | Liveness |
 | Publication waits for journal sync. | `publication_waits_for_sync` | Safety |
@@ -40,9 +41,19 @@ proof dependencies.
 
 The committee models assign each index to one signer in the same epoch and committee. Share
 authentication binds a signer, round, and full statement. A proposal ID binds its parent view
-and payload. Honest attempts pass through production reservation or slot decisions, while
-Byzantine participants can supply shares without those prerequisites. The quorum model checks
-that a matching notarization has enough shares before its admission and the finalize attempt.
+and payload. The exclusion and crash models grant the evidence needed to reach each signing
+attempt, then compare the actual proposal selected by the production slot with the advertised
+share subject. In the crash model the issued vote is the replay input. Only the signing locks
+carry over to the later attempt, whose slot evidence is projected again. A nullify has no proposal
+subject and the inputs fix its round. Byzantine participants can supply shares independently of
+these transitions.
+
+The matching-notarization model supplies the certified proposal independently of the finalization
+subject. It checks that the notarization has enough shares before admission and the finalize
+attempt. It then drives the production finalize selector, with an optional local notarize replayed
+after the certificate, and tests the selected subject against the advertised share. The standalone
+subject claim drives a live and a recovered slot with independently supplied proposal and
+notarization IDs, including differing IDs.
 
 The replay projection assumes that a successful sync is durable, unpruned synced entries replay,
 and an I/O error is fatal. The startup floor authenticates a finalization in the same epoch and
@@ -69,7 +80,8 @@ in the worker's result.
 | Gap | Why |
 | --- | --- |
 | End-to-end voter and batcher actors, including scheduling, timeout delivery, and cancellation. | Claims drive the actors' shared synchronous decisions with finite evidence. |
-| Full actor recovery and the journal implementation. | Replay and crash inputs supply authentic journal entries, pruning and sync evidence, and the authenticated startup floor. |
+| Full actor recovery and the journal implementation. | Replay and crash inputs supply authentic journal entries, pruning and sync evidence, and the authenticated startup floor. The signed artifact dispatch, replay ordering, and persistence depend on the actor and journal. |
+| Full `State` eligibility and voting histories. | The round-local proofs run the selectors called by `Round::construct_notarize`, `Round::construct_finalize`, and local notarize replay. The projections supply certification, ancestry and view eligibility. They do not extract the actor's per-view map, scheduling, parent binding, or the signing scheme. |
 | Cryptographic authentication, codecs, networking, and application callbacks. | The claims consume their indicated verdicts, share attribution, proposal IDs, and delivery history. |
 | Stable-term or handoff composition with the causal rotating-history theorem. | The causal model covers ordinary issuance within a single rotating epoch. |
 | Batcher admission, deduplication, and real signature scheme verification and assembly. | Retained votes and scheme outcomes are inputs to the collector model. |

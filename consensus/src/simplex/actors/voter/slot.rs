@@ -9,7 +9,12 @@ pub(crate) type Slot<D> = slot_core::Slot<Proposal<D>>;
 impl<D: Digest> Slot<D> {
     /// Records a verified proposal if the slot is empty or holds that proposal.
     pub fn record_verified(&mut self, proposal: Proposal<D>) -> bool {
-        match self.try_record_verified(proposal) {
+        let result = self.try_record_verified(proposal);
+        self.report_verified_result(result)
+    }
+
+    pub(crate) fn report_verified_result(&self, result: Result<(), Proposal<D>>) -> bool {
+        match result {
             Ok(()) => true,
             Err(proposal) => {
                 // A certificate for a conflicting proposal may already hold the slot.

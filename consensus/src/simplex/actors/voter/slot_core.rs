@@ -130,6 +130,19 @@ where
         Ok(())
     }
 
+    /// Restores the local notarize lock and the verification of its subject.
+    ///
+    /// The lock is restored even if a conflicting certificate holds the slot.
+    pub(crate) fn replay_notarize<T, L>(
+        &mut self,
+        signing: &mut Signing<T, L>,
+        proposal: P,
+    ) -> Result<(), P> {
+        let restored = self.try_record_verified(proposal);
+        signing.replay_notarize();
+        restored
+    }
+
     pub const fn request_verify(&mut self) -> bool {
         if self.requested_verify {
             return false;

@@ -146,12 +146,51 @@ pub fn finalize_other_notarized_subject(input: &inputs::FinalizeOtherNotarizedSu
     let mut proposal = Slot::new();
     let mut signing = Signing::<(), ()>::new();
     proposal.update_certificate(&notarized);
-    let restored = proposal.try_record_verified(voted);
-    signing.replay_notarize();
+    let restored = proposal.replay_notarize(&mut signing, voted);
 
     matches!(restored, Err(_))
         && signing.notarized
         && matches!(proposal.finalize_candidate(&mut signing, Some(&notarized), true), Some(subject) if *subject == notarized)
+}
+
+/// **Live and replayed votes bind their subjects.** (Safety and liveness.)
+/// With a verified proposal and a free lock, notarize selects that proposal.
+/// With certification, finalize selects the notarization's subject. Replaying
+/// a notarize on an empty slot restores its verified proposal and prevents
+/// signing another notarize. It leaves finalization bound to its notarization,
+/// including when the journaled vote has a different subject.
+pub fn vote_subjects_follow_round_evidence(
+    input: &inputs::VoteSubjectsFollowRoundEvidence,
+) -> bool {
+    use crate::slot_core::{Slot, Status};
+
+    let voted = input.voted;
+    let notarized = input.notarized;
+    let mut live = Slot::new();
+    let mut signing = Signing::<(), ()>::new();
+    let _ = live.try_record_verified(voted);
+    let live_notarize = live.notarize_candidate(&mut signing).copied();
+    let live_finalize = live
+        .finalize_candidate(&mut signing, Some(&notarized), true)
+        .copied();
+
+    let mut recovered = Slot::new();
+    let mut signing = Signing::<(), ()>::new();
+    let _ = recovered.replay_notarize(&mut signing, voted);
+    let restored_subject = recovered.proposal().copied();
+    let duplicate = recovered.notarize_candidate(&mut signing).is_some();
+
+    // Even with an independently supplied slot proposal, the round-local
+    // selector must return the notarization's subject, never the slot's.
+    let recovered_finalize = recovered
+        .finalize_candidate(&mut signing, Some(&notarized), true)
+        .copied();
+    live_notarize == Some(voted)
+        && live_finalize == Some(notarized)
+        && recovered.status() == Status::Verified
+        && restored_subject == Some(voted)
+        && !duplicate
+        && recovered_finalize == Some(notarized)
 }
 
 /// **Withhold finalization after observed equivocation.** (Safety.) A

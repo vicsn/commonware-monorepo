@@ -5519,9 +5519,10 @@ mod tests {
             assert!(state.add_notarization(notarization).0);
             assert!(state.construct_finalize(View::new(1)).is_none());
 
-            // Certification completes the requirement.
+            // Certification completes the requirement without changing the vote subject.
             assert!(state.certified(View::new(1), true).is_some());
-            assert!(state.construct_finalize(View::new(1)).is_some());
+            let vote = state.construct_finalize(View::new(1)).expect("finalize");
+            assert_eq!(vote.proposal, parent);
         });
     }
 
@@ -6272,7 +6273,7 @@ mod tests {
             let local_vote = Notarize::sign(&schemes[0], proposal.clone()).expect("notarize");
 
             let mut state = State::new(
-                context,
+                context.child("state"),
                 Config {
                     scheme: schemes[0].clone(),
                     elector: round_robin(&schemes[0]),
@@ -6322,6 +6323,18 @@ mod tests {
             let candidates = state.certify_candidates().0;
             assert_eq!(candidates.len(), 1);
             assert_eq!(candidates[0].round.view(), view);
+
+            assert!(state.certified(view, true).is_some());
+            let mut finalize = state
+                .construct_finalize(view)
+                .expect("finalize after replay");
+            assert_eq!(finalize.proposal, proposal);
+            assert!(finalize.verify(&mut context, &verifier, &Sequential));
+            finalize.proposal.payload = Sha256Digest::from([43u8; 32]);
+            assert!(!finalize.verify(&mut context, &verifier, &Sequential));
+            finalize.proposal.payload = proposal.payload;
+            finalize.proposal.parent = GENESIS_VIEW;
+            assert!(!finalize.verify(&mut context, &verifier, &Sequential));
         });
     }
 

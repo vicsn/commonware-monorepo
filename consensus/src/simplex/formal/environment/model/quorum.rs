@@ -10,8 +10,8 @@
 //! A finalize receipt additionally needs the subject bound by its notarization.
 //! A proposal ID identifies the complete proposal within this epoch and view.
 
-use super::replay::{Crash, exposes_pair};
-use crate::{formal::claims::terms::Statement, signing::Signing, slot_core::Slot};
+use super::replay::{Crash, exposes_pair, finalize_from_certificate, issues};
+use crate::{formal::claims::terms::Statement, signing::Signing};
 
 /// An authenticated notarize share of this committee member in the current round.
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -28,6 +28,8 @@ pub struct Member {
     pub right_first: bool,
     pub crash: Option<Crash>,
     pub observed: Option<u64>,
+    /// A surviving local notarize subject when projecting certificate-first restart.
+    pub replayed_notarize: Option<u64>,
     pub certified: bool,
     pub finalize_at: u64,
     pub notarization_at: u64,
@@ -56,20 +58,12 @@ pub enum Query {
     },
 }
 
-fn reserve(state: &mut Signing<(), ()>, request: Statement) -> bool {
-    match request {
-        Statement::Notarize(_) => state.reserve_notarize(true),
-        Statement::Finalize(_) => state.reserve_finalize(true, true, true),
-        Statement::Nullify => state.reserve_nullify().is_some(),
-    }
-}
-
 fn second_issued(member: &Member, first: Statement, second: Statement) -> bool {
     if let Some(crash) = &member.crash {
         return exposes_pair(crash, first, second);
     }
     let mut state = Signing::new();
-    reserve(&mut state, first) && reserve(&mut state, second)
+    issues(&mut state, first) && issues(&mut state, second)
 }
 
 /// Checks the separately supplied notarization before using it to issue a
@@ -96,8 +90,13 @@ pub fn admitted_before(member: &Member, subject: u64, size: u32, quorum: u32) ->
 fn supports(member: &Member, query: Query) -> (bool, bool) {
     match query {
         Query::Exclusion(left, right) => {
-            if member.faulty || !member.left || !member.right {
+            if member.faulty {
                 return (member.left, member.right);
+            }
+            let signs_left = member.left && issues(&mut Signing::new(), left);
+            let signs_right = member.right && issues(&mut Signing::new(), right);
+            if !signs_left || !signs_right {
+                return (signs_left, signs_right);
             }
             if member.right_first {
                 (second_issued(member, right, left), true)
@@ -158,12 +157,14 @@ fn supports(member: &Member, query: Query) -> (bool, bool) {
             if !admitted_before(member, observed, size, quorum) {
                 return (false, true);
             }
-            let mut slot = Slot::new();
-            slot.update_certificate(&observed);
-            let mut signing = Signing::<(), ()>::new();
-            let candidate =
-                slot.finalize_candidate(&mut signing, Some(&observed), member.certified);
-            (matches!(candidate, Some(id) if *id == subject), true)
+            let mut signing = Signing::new();
+            let candidate = finalize_from_certificate(
+                &mut signing,
+                observed,
+                member.certified,
+                member.replayed_notarize,
+            );
+            (matches!(candidate, Some(id) if id == subject), true)
         }
     }
 }

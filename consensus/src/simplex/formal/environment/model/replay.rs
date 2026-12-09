@@ -6,7 +6,12 @@
 //! one view. The projection keeps every matching local vote; certificate,
 //! certification and other-view entries have no effect on these reservations.
 
-use crate::signing::Signing;
+use crate::{
+    formal::claims::terms::Statement,
+    recovery::{JournalWrites, above_finalized, retention_floor},
+    signing::Signing,
+    slot_core::Slot,
+};
 
 #[derive(Clone, Copy)]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
@@ -25,11 +30,6 @@ pub(crate) fn replay(signing: &mut Signing<(), ()>, entry: Entry) {
         Entry::Other => {}
     }
 }
-
-use crate::{
-    formal::claims::terms::Statement,
-    recovery::{JournalWrites, above_finalized, retention_floor},
-};
 
 /// A crash after reservation and append. `anchor` is the highest durable
 /// finalization before pruning (zero at genesis). `floor` is the configured
@@ -52,20 +52,67 @@ pub fn recovered_frontier(anchor: u64, floor: u64) -> u64 {
     }
 }
 
-fn reserve(signing: &mut Signing<(), ()>, candidate: Statement) -> bool {
-    // Give each candidate all the application, certificate, and ancestry
-    // evidence needed to reach its signing reservation. The projection of
-    // the production caller binds a successful reservation to this subject.
-    match candidate {
-        Statement::Notarize(_) => signing.reserve_notarize(true),
-        Statement::Finalize(_) => signing.reserve_finalize(true, true, true),
-        Statement::Nullify => signing.reserve_nullify().is_some(),
+/// Drive certificate-first recovery, or a live round with no earlier local
+/// proposal, and return the subject selected for signing.
+pub(super) fn finalize_from_certificate(
+    signing: &mut Signing<(), ()>,
+    certificate: u64,
+    certified: bool,
+    replayed_notarize: Option<u64>,
+) -> Option<u64> {
+    let mut slot = Slot::new();
+    slot.update_certificate(&certificate);
+    if let Some(voted) = replayed_notarize {
+        let _ = slot.replay_notarize(signing, voted);
+    }
+    slot.finalize_candidate(signing, Some(&certificate), certified)
+        .copied()
+}
+
+/// Project an otherwise eligible request at one round. The proposal or
+/// notarization is supplied as evidence, and the vote comes from the value
+/// selected by the same slot methods used by the live Round.
+fn issue(signing: &mut Signing<(), ()>, request: Statement) -> Option<Statement> {
+    match request {
+        Statement::Notarize(proposal) => {
+            let mut slot = Slot::new();
+            let _ = slot.try_record_verified(proposal);
+            let selected = slot.notarize_candidate(signing)?;
+            Some(Statement::Notarize(*selected))
+        }
+        Statement::Finalize(certificate) => {
+            let selected = finalize_from_certificate(signing, certificate, true, None)?;
+            Some(Statement::Finalize(selected))
+        }
+        Statement::Nullify => {
+            signing.reserve_nullify()?;
+            Some(Statement::Nullify)
+        }
+    }
+}
+
+fn matches_vote(vote: Statement, requested: Statement) -> bool {
+    match (vote, requested) {
+        (Statement::Notarize(a), Statement::Notarize(b))
+        | (Statement::Finalize(a), Statement::Finalize(b)) => a == b,
+        (Statement::Nullify, Statement::Nullify) => true,
+        _ => false,
+    }
+}
+
+pub(super) fn issues(signing: &mut Signing<(), ()>, request: Statement) -> bool {
+    match issue(signing, request) {
+        Some(vote) => matches_vote(vote, request),
+        None => false,
     }
 }
 
 pub fn exposes_pair(crash: &Crash, first: Statement, candidate: Statement) -> bool {
     let mut live = Signing::new();
-    if !reserve(&mut live, first) {
+    let Some(issued) = issue(&mut live, first) else {
+        return false;
+    };
+    if !matches_vote(issued, first) {
         return false;
     }
     let mut writes = JournalWrites::new();
@@ -84,13 +131,17 @@ pub fn exposes_pair(crash: &Crash, first: Statement, candidate: Statement) -> bo
     if crash.view >= retention_floor(crash.anchor, crash.retention)
         && above_finalized(crash.view, crash.floor)
     {
-        let entry = match first {
-            Statement::Notarize(_) => Entry::Notarize,
-            Statement::Finalize(_) => Entry::Finalize,
-            Statement::Nullify => Entry::Nullify,
-        };
-        replay(&mut recovered, entry);
+        match issued {
+            Statement::Notarize(proposal) => {
+                let mut slot = Slot::new();
+                let _ = slot.replay_notarize(&mut recovered, proposal);
+            }
+            Statement::Finalize(_) => recovered.replay_finalize(),
+            Statement::Nullify => recovered.replay_nullify(),
+        }
     }
+    // Grant any proposal and certificate events needed to reach the later
+    // attempt. They may change slot evidence but cannot reopen a vote lock.
     above_finalized(crash.view, recovered_frontier(crash.anchor, crash.floor))
-        && reserve(&mut recovered, candidate)
+        && issues(&mut recovered, candidate)
 }

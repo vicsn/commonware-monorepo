@@ -32,6 +32,12 @@ pub struct FinalizeOtherNotarizedSubject {
 }
 
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub struct VoteSubjectsFollowRoundEvidence {
+    pub voted: u64,
+    pub notarized: u64,
+}
+
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct WithholdFinalizeOnEquivocation {
     pub voted: u64,
     pub notarized: u64,

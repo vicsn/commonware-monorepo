@@ -25,15 +25,39 @@ private theorem symmetric_conflict (x y : terms.Statement)
     (h : terms.incompatible x y = .ok true) : terms.incompatible y x = .ok true := by
   cases x <;> cases y <;> simp_all [terms.incompatible] <;> omega
 
+private theorem issues_from_fresh (request : terms.Statement) : ∃ s,
+    (do
+      let signing ← signing.Signing.new Unit Unit
+      replay.issues signing request) = .ok (true, s) := by
+  cases request <;>
+    simp [signing.Signing.new, replay.issues, replay.issue, replay.matches_vote,
+      replay.finalize_from_certificate, core.option.OptionShared0T.copied,
+      core.option.Option.Insts.CoreOpsTry_traitTry.branch,
+      slot_core.Slot.new, slot_core.Slot.try_record_verified, slot_core.Slot.update_certificate,
+      slot_core.Slot.notarize_candidate, slot_core.Slot.finalize_candidate,
+      slot_core.Slot.has_unequivocated_proposal, slot_core.Slot.impl.proposal,
+      slot_core.Slot.impl.status, signing.Signing.reserve_notarize, signing.Signing.can_notarize,
+      signing.Signing.reserve_finalize, signing.Signing.reserve_nullify, signing.Decision.is_pending,
+      signing.Decision.is_nullify, signing.Decision.is_finalize, core.option.Option.is_some,
+      core.option.Option.as_ref]
+
 private theorem no_second (m : quorum.Member) (x y : terms.Statement)
     (h : terms.incompatible x y = .ok true) : quorum.second_issued m x y = .ok false := by
   cases hc : m.crash with
   | none =>
     cases x <;> cases y <;>
-      simp_all [quorum.second_issued, terms.incompatible, quorum.reserve, hc,
+      simp_all [quorum.second_issued, terms.incompatible, replay.issues, replay.issue,
+        replay.matches_vote, core.option.Option.Insts.CoreOpsTry_traitTry.branch,
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual,
+        replay.finalize_from_certificate, core.option.OptionShared0T.copied,
+        slot_core.Slot.new, slot_core.Slot.try_record_verified, slot_core.Slot.update_certificate,
+        slot_core.Slot.notarize_candidate, slot_core.Slot.finalize_candidate,
+        slot_core.Slot.has_unequivocated_proposal, slot_core.Slot.impl.proposal,
+        slot_core.Slot.impl.status,
         signing.Signing.new, signing.Signing.reserve_notarize, signing.Signing.can_notarize,
         signing.Signing.reserve_finalize, signing.Signing.reserve_nullify, signing.Decision.is_pending,
-        signing.Decision.is_nullify, signing.Decision.is_finalize, core.option.Option.is_some]
+        signing.Decision.is_nullify, signing.Decision.is_finalize, core.option.Option.is_some,
+      core.option.Option.as_ref]
   | some c =>
     have H := claims.proofs.crash_preserves_vote_discipline_true ⟨c, x, y⟩
     simp [claims.crash_preserves_vote_discipline, h] at H
@@ -77,10 +101,13 @@ private theorem supports_total (member : quorum.Member) (query : quorum.Query)
   | Exclusion x y =>
     have xy := safe x y rfl
     have yx := symmetric_conflict x y xy
+    obtain ⟨_, leftFresh⟩ := issues_from_fresh x
+    obtain ⟨_, rightFresh⟩ := issues_from_fresh y
+    simp [signing.Signing.new] at leftFresh rightFresh
     cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
       cases ho : member.right_first <;>
-      simp [quorum.supports, quorum.has_witness, hl, hr, hf, ho,
-        no_second member x y xy, no_second member y x yx]
+      simp [quorum.supports, quorum.has_witness, hl, hr, hf, ho, signing.Signing.new,
+        leftFresh, rightFresh, no_second member x y xy, no_second member y x yx]
   | Handoff parent payload size q =>
     obtain ⟨b, eb⟩ := prior_total member payload size q
     cases hf : member.faulty <;> cases hl : member.left <;> cases hr : member.right <;>
@@ -104,12 +131,24 @@ private theorem supports_total (member : quorum.Member) (query : quorum.Query)
         simp [quorum.supports, quorum.has_witness, hf, hl, hn]
     | some id =>
       simp [hn] at ep
+      have select certified replayed : ∃ s,
+          (do
+            let signing ← signing.Signing.new Unit Unit
+            replay.finalize_from_certificate signing id certified replayed) =
+            .ok (if certified then some id else none, s) := by
+        cases certified <;> cases replayed <;>
+          (try (rename_i localSubject; by_cases he : id = localSubject)) <;>
+          simp_all [replay.finalize_from_certificate, slot_core.Slot.new,
+            slot_core.Slot.update_certificate, slot_core.Slot.replay_notarize,
+            slot_core.Slot.try_record_verified, slot_core.Slot.finalize_candidate,
+            slot_core.Slot.has_unequivocated_proposal, core.option.Option.is_some,
+            core.option.OptionShared0T.copied, signing.Signing.new, signing.Signing.replay_notarize,
+            signing.Signing.reserve_finalize, signing.Decision.is_pending]
+      obtain ⟨_, selected⟩ := select member.certified member.replayed_notarize
+      simp [signing.Signing.new] at selected
       cases hf : member.faulty <;> cases hl : member.left <;> cases hc : member.certified <;>
         by_cases hs : id = subject <;> cases prior <;> cases witness <;>
-        simp_all [quorum.supports, quorum.has_witness, slot_core.Slot.new,
-          slot_core.Slot.update_certificate, slot_core.Slot.finalize_candidate,
-          slot_core.Slot.has_unequivocated_proposal, signing.Signing.new,
-          signing.Signing.reserve_finalize, signing.Decision.is_pending, core.option.Option.is_some] <;>
+        simp_all [quorum.supports, quorum.has_witness, signing.Signing.new] <;>
         simp_all [quorum.admitted_before]
 
 private theorem increment (x : U64) (b : Bool) (h : x.val < U64.max) :

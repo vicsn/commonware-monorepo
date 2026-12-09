@@ -17,6 +17,7 @@ namespace commonware_verification_simplex.formal.claims
 theorem signer_discipline.holds : claim% signer_discipline := proofs.signer_discipline_true
 theorem permissive_signing.holds : claim% permissive_signing := proofs.permissive_signing_true
 theorem finalize_other_notarized_subject.holds : claim% finalize_other_notarized_subject := proofs.finalize_other_notarized_subject_true
+theorem vote_subjects_follow_round_evidence.holds : claim% vote_subjects_follow_round_evidence := proofs.vote_subjects_follow_round_evidence_true
 theorem withhold_finalize_on_equivocation.holds : claim% withhold_finalize_on_equivocation := proofs.withhold_finalize_on_equivocation_true
 theorem publication_waits_for_sync.holds : claim% publication_waits_for_sync := proofs.publication_waits_for_sync_true
 theorem sync_releases_publication.holds : claim% sync_releases_publication := proofs.sync_releases_publication_true
