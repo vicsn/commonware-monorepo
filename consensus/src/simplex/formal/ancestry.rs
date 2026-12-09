@@ -28,3 +28,6 @@ pub fn finalized_rotating_prefix(n: u32, before: &[Row], tip: &Row, right_edge: 
     let final_state = compare(n, state, tip);
     !final_state.admitted || final_state.equal_prefix
 }
+
+pub mod history;
+pub mod causal;

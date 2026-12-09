@@ -33,6 +33,33 @@ def core.option.Option.as_ref
   | none => ok none
   | some _ => ok self
 
+/-- [core::option::{impl core::ops::try_trait::Try for core::option::Option<T>}::branch]:
+    Source: '/rustc/library/core/src/option.rs', lines 2875:4-2875:64
+    Name pattern: [core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch]
+    Visibility: public -/
+@[rust_fun
+  "core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch"]
+def core.option.Option.Insts.CoreOpsTry_traitTry.branch
+  {T : Type _} (self : Option T) :
+  RustM (core.ops.control_flow.ControlFlow (Option Never) T)
+  := do
+  match self with
+  | none => ok (core.ops.control_flow.ControlFlow.Break none)
+  | some v => ok (core.ops.control_flow.ControlFlow.Continue v)
+
+/-- [core::option::{impl core::ops::try_trait::FromResidual<core::option::Option<!>> for core::option::Option<T>}::from_residual]:
+    Source: '/rustc/library/core/src/option.rs', lines 2889:4-2889:49
+    Name pattern: [core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<!>>}::from_residual]
+    Visibility: public -/
+@[rust_fun
+  "core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<!>>}::from_residual"]
+def
+  core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+  (T : Type _) (residual : Option Never) : RustM (Option T) := do
+  match residual with
+  | none => ok none
+  | some _ => fail panic
+
 /-- [commonware_verification_simplex::threshold::max_faults_3f1]:
     Source: '../../consensus/src/simplex/formal/../../../../utils/src/faults/threshold.rs', lines 3:0-5:1
     Visibility: public -/
@@ -500,6 +527,69 @@ def parent_span.skips_view
   then parent_span.parent_precedes view child
   else ok false
 
+/-- [commonware_verification_simplex::parent_span::first_uncovered]: loop 0:
+    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 19:4-26:1 -/
+@[rust_loop]
+def parent_span.first_uncovered_loop
+  {T0 : Type _} (coreopsfunctionFnMutT0TupleU64OptionU64Inst :
+  core.ops.function.FnMut T0 Std.U64 (Option Std.U64)) (parent : Std.U64)
+  (child : Std.U64) (covered_until_next : T0) (cursor : Std.U64) :
+  RustM (Option Std.U64)
+  := do
+  let b ← parent_span.skips_view parent child cursor
+  if b
+  then
+    let (o, covered_until_next1) ←
+      coreopsfunctionFnMutT0TupleU64OptionU64Inst.call_mut covered_until_next
+        cursor
+    match o with
+    | none => ok (some cursor)
+    | some next =>
+      if next > cursor
+      then
+        parent_span.first_uncovered_loop
+          coreopsfunctionFnMutT0TupleU64OptionU64Inst parent child
+          covered_until_next1 next
+      else ok (some cursor)
+  else ok none
+partial_fixpoint
+
+/-- [commonware_verification_simplex::parent_span::first_uncovered]:
+    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 13:0-26:1 -/
+def parent_span.first_uncovered
+  {T0 : Type _} (coreopsfunctionFnMutT0TupleU64OptionU64Inst :
+  core.ops.function.FnMut T0 Std.U64 (Option Std.U64)) (parent : Std.U64)
+  (child : Std.U64) (covered_until_next : T0) :
+  RustM (Option Std.U64)
+  := do
+  let cursor ← lift (core.num.U64.saturating_add parent 1#u64)
+  parent_span.first_uncovered_loop coreopsfunctionFnMutT0TupleU64OptionU64Inst
+    parent child covered_until_next cursor
+
+/-- [commonware_verification_simplex::parent_span::ordinary_parent]:
+    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 29:0-34:1 -/
+def parent_span.ordinary_parent
+  {V : Type _} {D : Type _} (candidate : (V × D)) (missing : Option V) :
+  RustM (core.result.Result (V × D) V)
+  := do
+  match missing with
+  | none => ok (core.result.Result.Ok candidate)
+  | some view => ok (core.result.Result.Err view)
+
+/-- [commonware_verification_simplex::parent_span::resolved_parent]:
+    Source: '../../consensus/src/simplex/formal/../parent_span.rs', lines 37:0-45:1 -/
+def parent_span.resolved_parent
+  {V : Type _} {D : Type _} {T2 : Type _}
+  (coreopsfunctionFnOnceT2TupleOptionInst : core.ops.function.FnOnce T2 Unit
+  (Option D)) (missing : Option V) (payload : T2) :
+  RustM (core.result.Result (Option D) V)
+  := do
+  match missing with
+  | none =>
+    let o ← coreopsfunctionFnOnceT2TupleOptionInst.call_once payload ()
+    ok (core.result.Result.Ok o)
+  | some view => ok (core.result.Result.Err view)
+
 /-- [commonware_verification_simplex::recovery::above_finalized]:
     Source: '../../consensus/src/simplex/formal/../recovery.rs', lines 4:0-6:1 -/
 def recovery.above_finalized
@@ -552,6 +642,807 @@ def recovery.JournalWrites.record_sync
 def recovery.JournalWrites.can_publish
   (self : recovery.JournalWrites) : RustM Bool := do
   ok (core.option.Option.is_none self.section)
+
+/-- [commonware_verification_simplex::formal::ancestry::history::advance]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 303:0-341:1 -/
+def formal.ancestry.history.advance
+  (head : formal.ancestry.history.Head) (view : Std.U64)
+  (node : Option formal.ancestry.history.Build) (notarized : Bool)
+  (decided : Bool) («at» : Std.U64) (ready : Option Std.U64) :
+  RustM formal.ancestry.history.Head
+  := do
+  if head.sealed
+  then ok head
+  else
+    match node with
+    | none =>
+      let i ← lift (core.cmp.impls.OrdU64.max head.available «at»)
+      if head.linked
+      then ok { head with available := i, linked := decided }
+      else ok { head with available := i }
+    | some b =>
+      let sealed ← if b.finalized
+                     then ok decided
+                     else ok false
+      if sealed
+      then
+        let b1 := core.option.Option.is_some ready
+        if b1
+        then
+          ok
+            {
+              view,
+              payload := b.header.payload,
+              available := b.notarized_at,
+              sealed,
+              linked := notarized
+            }
+        else
+          ok
+            {
+              view,
+              payload := b.header.payload,
+              available := b.notarized_at,
+              sealed,
+              linked := false
+            }
+      else
+        if notarized
+        then
+          let b1 := core.option.Option.is_some ready
+          if b1
+          then
+            ok
+              {
+                view,
+                payload := b.header.payload,
+                available := b.notarized_at,
+                sealed,
+                linked := notarized
+              }
+          else
+            ok
+              {
+                view,
+                payload := b.header.payload,
+                available := b.notarized_at,
+                sealed,
+                linked := false
+              }
+        else ok { head with linked := false }
+
+/-- [commonware_verification_simplex::formal::ancestry::history::decision]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 282:0-301:1 -/
+def formal.ancestry.history.decision
+  (node : Option formal.ancestry.history.Build) (notarized : Bool)
+  («at» : Std.U64) :
+  RustM formal.ancestry.history.Demand
+  := do
+  match node with
+  | none =>
+    ok
+      {
+        vote := formal.ancestry.history.Vote.Nullify,
+        subject := none,
+        ready := none,
+        collected := «at»
+      }
+  | some b =>
+    if notarized
+    then
+      ok
+        {
+          vote := formal.ancestry.history.Vote.Finalize,
+          subject := (some b.header),
+          ready := (some b.notarized_at),
+          collected := «at»
+        }
+    else
+      ok
+        {
+          vote := formal.ancestry.history.Vote.Finalize,
+          subject := (some b.header),
+          ready := none,
+          collected := «at»
+        }
+
+/-- [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure#1}<'_0, '_1, '_2>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 253:55-255:9 -/
+def
+  formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
+  (c : formal.ancestry.history.admit.closure_1) (_ : Unit) :
+  RustM (Option Std.U64)
+  := do
+  let (i, i1, i2) := c
+  if i = i1
+  then ok (some i2)
+  else ok none
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure#1}<'_0, '_1, '_2>}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 253:55-255:9 -/
+@[reducible]
+def
+  formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64
+  : core.ops.function.FnOnce formal.ancestry.history.admit.closure_1 Unit
+  (Option Std.U64) := {
+  call_once :=
+    formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
+}
+
+/-- [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}::call_mut]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
+def
+  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
+  (c : formal.ancestry.history.admit.closure) (tupled_args : Std.U64) :
+  RustM ((Option Std.U64) × formal.ancestry.history.admit.closure)
+  := do
+  if tupled_args > c
+  then
+    let i ← lift (core.num.U64.saturating_add tupled_args 1#u64)
+    ok (some i, c)
+  else ok (none, c)
+
+/-- [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}::call_once]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
+def
+  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64.call_once
+  (c : formal.ancestry.history.admit.closure) (i : Std.U64) :
+  RustM (Option Std.U64)
+  := do
+  let (o, _) ←
+    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
+      c i
+  ok o
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
+@[reducible]
+def
+  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64
+  : core.ops.function.FnOnce formal.ancestry.history.admit.closure Std.U64
+  (Option Std.U64) := {
+  call_once :=
+    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64.call_once
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::ancestry::history::admit::{closure}<'_0>}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
+@[reducible]
+def
+  formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64
+  : core.ops.function.FnMut formal.ancestry.history.admit.closure Std.U64
+  (Option Std.U64) := {
+  FnOnceInst :=
+    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64
+  call_mut :=
+    formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
+}
+
+/-- [commonware_verification_simplex::formal::ancestry::history::admit]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 235:0-257:1 -/
+def formal.ancestry.history.admit
+  (head : formal.ancestry.history.Head) (view : Std.U64)
+  (build : formal.ancestry.history.Build) :
+  RustM Bool
+  := do
+  if head.linked
+  then
+    let b ← parent_span.parent_precedes build.header.parent view
+    if b
+    then
+      if head.available >= build.at
+      then ok false
+      else
+        let missing ←
+          parent_span.first_uncovered
+            formal.ancestry.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64
+            build.header.parent view head.view
+        if build.local
+        then
+          let r ←
+            parent_span.ordinary_parent (head.view, head.payload) missing
+          match r with
+          | core.result.Result.Ok p =>
+            let (v, p1) := p
+            if v = build.header.parent
+            then if p1 = build.captured_payload
+                 then ok true
+                 else ok false
+            else ok false
+          | core.result.Result.Err _ => ok false
+        else
+          let r ←
+            parent_span.resolved_parent
+              formal.ancestry.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64
+              missing (build.header.parent, head.view, head.payload)
+          match r with
+          | core.result.Result.Ok o =>
+            match o with
+            | none => ok false
+            | some p =>
+              if p = build.captured_payload
+              then ok true
+              else ok false
+          | core.result.Result.Err _ => ok false
+    else ok false
+  else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::history::notarize_demand]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 259:0-280:1 -/
+def formal.ancestry.history.notarize_demand
+  (head : formal.ancestry.history.Head) (view : Std.U64)
+  (node : Option formal.ancestry.history.Build) :
+  RustM formal.ancestry.history.Demand
+  := do
+  match node with
+  | none =>
+    ok
+      {
+        vote := formal.ancestry.history.Vote.Notarize,
+        subject := none,
+        ready := none,
+        collected := 0#u64
+      }
+  | some build =>
+    let b ← formal.ancestry.history.admit head view build
+    if b
+    then
+      ok
+        {
+          vote := formal.ancestry.history.Vote.Notarize,
+          subject := (some build.header),
+          ready := (some build.at),
+          collected := build.notarized_at
+        }
+    else
+      ok
+        {
+          vote := formal.ancestry.history.Vote.Notarize,
+          subject := (some build.header),
+          ready := none,
+          collected := build.notarized_at
+        }
+
+/-- [commonware_verification_simplex::formal::ancestry::history::same_header]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 231:0-233:1 -/
+def formal.ancestry.history.same_header
+  (a : Option formal.ancestry.history.Build)
+  (b : Option formal.ancestry.history.Build) :
+  RustM Bool
+  := do
+  match a with
+  | none => ok false
+  | some x =>
+    match b with
+    | none => ok false
+    | some y =>
+      if x.header.parent = y.header.parent
+      then if x.header.payload = y.header.payload
+           then ok true
+           else ok false
+      else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::history::candidate]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 98:0-108:1 -/
+def formal.ancestry.history.candidate
+  (state : signing.Signing Unit Unit) (vote : formal.ancestry.history.Vote) :
+  RustM (Bool × (signing.Signing Unit Unit))
+  := do
+  match vote with
+  | formal.ancestry.history.Vote.Notarize =>
+    signing.Signing.reserve_notarize state true
+  | formal.ancestry.history.Vote.Finalize =>
+    let slot ← slot_core.Slot.new (BuiltinClone Unit) core.cmp.PartialEqUnit
+    let (_, slot1) ←
+      slot_core.Slot.update_certificate (BuiltinClone Unit)
+        core.cmp.PartialEqUnit slot ()
+    let (o, state1) ←
+      slot_core.Slot.finalize_candidate (BuiltinClone Unit)
+        core.cmp.PartialEqUnit slot1 state (some ()) true
+    let b := core.option.Option.is_some o
+    ok (b, state1)
+  | formal.ancestry.history.Vote.Nullify =>
+    let (o, state1) ← signing.Signing.reserve_nullify state
+    let b := core.option.Option.is_some o
+    ok (b, state1)
+
+/-- [commonware_verification_simplex::formal::ancestry::history::reservations]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 165:0-184:1 -/
+def formal.ancestry.history.reservations
+  (a : formal.ancestry.history.Vote) (b : formal.ancestry.history.Vote)
+  (left : Bool) (right : Bool) (same : Bool) (faulty : Bool)
+  (left_first : Bool) :
+  RustM (Bool × Bool)
+  := do
+  if left
+  then
+    if right
+    then
+      if same
+      then ok (left, right)
+      else
+        if faulty
+        then ok (left, right)
+        else
+          let state ← signing.Signing.new Unit Unit
+          if left_first
+          then
+            let (b1, state1) ← formal.ancestry.history.candidate state a
+            let (b2, _) ← formal.ancestry.history.candidate state1 b
+            ok (b1, b2)
+          else
+            let (r, state1) ← formal.ancestry.history.candidate state b
+            let (b1, _) ← formal.ancestry.history.candidate state1 a
+            ok (b1, r)
+    else ok (left, right)
+  else ok (left, right)
+
+/-- [commonware_verification_simplex::formal::ancestry::history::signed_subject]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 123:0-129:1 -/
+def formal.ancestry.history.signed_subject
+  (expected : Option formal.ancestry.history.Header)
+  (received : Option formal.ancestry.history.Header) :
+  RustM Bool
+  := do
+  match expected with
+  | none => match received with
+            | none => ok true
+            | some _ => ok false
+  | some a =>
+    match received with
+    | none => ok false
+    | some b =>
+      if a.parent = b.parent
+      then ok (a.payload = b.payload)
+      else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::history::matches_receipt]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 110:0-121:1 -/
+def formal.ancestry.history.matches_receipt
+  (d : formal.ancestry.history.Demand)
+  (attempt : formal.ancestry.history.Attempt) :
+  RustM Bool
+  := do
+  match d.subject with
+  | none => ok false
+  | some subject =>
+    match attempt.observed with
+    | none => ok false
+    | some observed =>
+      if observed.parent != subject.parent
+      then ok false
+      else
+        if observed.payload != subject.payload
+        then ok false
+        else
+          let signing1 ← signing.Signing.new Unit Unit
+          let slot ←
+            slot_core.Slot.new core.clone.CloneU64 core.cmp.PartialEqU64
+          let (_, slot1) ←
+            slot_core.Slot.update_certificate core.clone.CloneU64
+              core.cmp.PartialEqU64 slot observed.payload
+          let (o, _) ←
+            slot_core.Slot.finalize_candidate core.clone.CloneU64
+              core.cmp.PartialEqU64 slot1 signing1 (some observed.payload) true
+          match o with
+          | none => ok false
+          | some id => if id = subject.payload
+                       then ok true
+                       else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::history::enabled]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 131:0-148:1 -/
+def formal.ancestry.history.enabled
+  (d : formal.ancestry.history.Demand)
+  (attempt : formal.ancestry.history.Attempt) (faulty : Bool) :
+  RustM Bool
+  := do
+  if attempt.issued >= d.collected
+  then ok false
+  else
+    let b ← formal.ancestry.history.signed_subject d.subject attempt.signed
+    if b
+    then
+      if faulty
+      then ok true
+      else
+        match d.vote with
+        | formal.ancestry.history.Vote.Notarize =>
+          match d.ready with
+          | none => ok false
+          | some t => ok (t <= attempt.issued)
+        | formal.ancestry.history.Vote.Finalize =>
+          match d.ready with
+          | none => ok false
+          | some t =>
+            if t <= attempt.received
+            then
+              if attempt.received < attempt.issued
+              then formal.ancestry.history.matches_receipt d attempt
+              else ok false
+            else ok false
+        | formal.ancestry.history.Vote.Nullify => ok true
+    else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::history::eligible]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 150:0-152:1 -/
+def formal.ancestry.history.eligible
+  (d : formal.ancestry.history.Demand)
+  (attempted : Option formal.ancestry.history.Attempt) (faulty : Bool) :
+  RustM Bool
+  := do
+  match attempted with
+  | none => ok false
+  | some s =>
+    let b ← formal.ancestry.history.enabled d s faulty
+    if b
+    then ok true
+    else ok false
+
+/-- [commonware_verification_simplex::formal::ancestry::history::issued]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 157:0-163:1
+    Visibility: public -/
+def formal.ancestry.history.issued
+  (shares : formal.ancestry.history.Shares)
+  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
+  (same : Bool) (faulty : Bool) :
+  RustM (Bool × Bool)
+  := do
+  let left ← formal.ancestry.history.eligible a shares.left faulty
+  let right ← formal.ancestry.history.eligible b shares.right faulty
+  let left_first ←
+    match shares.left with
+    | none => ok false
+    | some x =>
+      match shares.right with
+      | none => ok false
+      | some y => if x.issued <= y.issued
+                  then ok true
+                  else ok false
+  formal.ancestry.history.reservations a.vote b.vote left right same faulty
+    left_first
+
+/-- [commonware_verification_simplex::formal::ancestry::history::tally]: loop 0:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 199:4-207:5
+    Visibility: public -/
+@[rust_loop]
+def formal.ancestry.history.tally_loop
+  (voters : Slice formal.ancestry.history.Voter)
+  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
+  (same : Bool) (notarize : Bool) (i : Std.U64) (i1 : Std.U64) (i2 : Std.U64)
+  (i3 : Std.Usize) :
+  RustM (Std.U64 × Std.U64 × Std.U64)
+  := do
+  let i4 := Slice.len voters
+  if i3 < i4
+  then
+    let v ← Slice.index_usize voters i3
+    let votes ← if notarize
+                  then ok v.notarize
+                  else ok v.decision
+    let (l, r) ← formal.ancestry.history.issued votes a b same v.faulty
+    let i5 ← lift (UScalar.cast_fromBool .U64 l)
+    let i6 ← i + i5
+    let i7 ← lift (UScalar.cast_fromBool .U64 r)
+    let i8 ← i1 + i7
+    let i9 ← lift (UScalar.cast_fromBool .U64 v.faulty)
+    let i10 ← i2 + i9
+    let i11 ← i3 + 1#usize
+    formal.ancestry.history.tally_loop voters a b same notarize i6 i8 i10 i11
+  else ok (i, i1, i2)
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::ancestry::history::tally]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 192:0-209:1
+    Visibility: public -/
+def formal.ancestry.history.tally
+  (voters : Slice formal.ancestry.history.Voter)
+  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
+  (same : Bool) (notarize : Bool) :
+  RustM formal.ancestry.history.Totals
+  := do
+  let (i, i1, i2) ←
+    formal.ancestry.history.tally_loop voters a b same notarize 0#u64 0#u64
+      0#u64 0#usize
+  ok { left := i, right := i1, faults := i2 }
+
+/-- [commonware_verification_simplex::formal::ancestry::history::certificates]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 211:0-229:1
+    Visibility: public -/
+def formal.ancestry.history.certificates
+  (n : Std.U32) (voters : Slice formal.ancestry.history.Voter)
+  (a : formal.ancestry.history.Demand) (b : formal.ancestry.history.Demand)
+  (same : Bool) (notarize : Bool) :
+  RustM (Bool × Bool)
+  := do
+  if n = 0#u32
+  then ok (false, false)
+  else
+    let i := Slice.len voters
+    let i1 ← lift (UScalar.cast .Usize n)
+    if i != i1
+    then ok (false, false)
+    else
+      let t ← formal.ancestry.history.tally voters a b same notarize
+      let f ← threshold.max_faults_3f1 n
+      let i2 ← threshold.quorum_size n f
+      let q ← lift (UScalar.cast .U64 i2)
+      let i3 ← lift (UScalar.cast .U64 f)
+      if t.faults > i3
+      then ok (false, false)
+      else ok (t.left >= q, t.right >= q)
+
+/-- [commonware_verification_simplex::formal::ancestry::history::step]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 343:0-358:1
+    Visibility: public -/
+def formal.ancestry.history.step
+  (n : Std.U32) (view : Std.U64) (h : formal.ancestry.history.History)
+  (row : formal.ancestry.history.Round) :
+  RustM formal.ancestry.history.History
+  := do
+  let same ← formal.ancestry.history.same_header row.left row.right
+  let a ← formal.ancestry.history.notarize_demand h.left view row.left
+  let b ← formal.ancestry.history.notarize_demand h.right view row.right
+  let s := alloc.vec.Vec.deref row.voters
+  let (ln, rn) ← formal.ancestry.history.certificates n s a b same true
+  let a1 ← formal.ancestry.history.decision row.left ln row.left_decided_at
+  let b1 ← formal.ancestry.history.decision row.right rn row.right_decided_at
+  let same_decision ←
+    if same
+    then ok true
+    else
+      let b2 := core.option.Option.is_none row.left
+      if b2
+      then ok (core.option.Option.is_none row.right)
+      else ok false
+  let s1 := alloc.vec.Vec.deref row.voters
+  let (ld, rd) ←
+    formal.ancestry.history.certificates n s1 a1 b1 same_decision false
+  let left ←
+    formal.ancestry.history.advance h.left view row.left ln ld
+      row.left_decided_at a.ready
+  let right ←
+    formal.ancestry.history.advance h.right view row.right rn rd
+      row.right_decided_at b.ready
+  if h.equal
+  then
+    if h.left.sealed
+    then ok { left, right, equal := true }
+    else
+      if h.right.sealed
+      then ok { left, right, equal := true }
+      else ok { left, right, equal := same_decision }
+  else ok { left, right, equal := false }
+
+/-- [commonware_verification_simplex::formal::ancestry::history::evaluate]: loop 0:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 375:4-381:1
+    Visibility: public -/
+@[rust_loop]
+def formal.ancestry.history.evaluate_loop
+  (n : Std.U32) (rows : Slice formal.ancestry.history.Round)
+  (h : formal.ancestry.history.History) (view : Std.U64) (i : Std.Usize) :
+  RustM (Option formal.ancestry.history.History)
+  := do
+  let i1 := Slice.len rows
+  if i < i1
+  then
+    let o ← lift (U64.checked_add view 1#u64)
+    let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let r ← Slice.index_usize rows i
+      let h1 ← formal.ancestry.history.step n val h r
+      let i2 ← i + 1#usize
+      formal.ancestry.history.evaluate_loop n rows h1 val i2
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+        formal.ancestry.history.History residual
+  else ok (some h)
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::ancestry::history::evaluate]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 360:0-381:1
+    Visibility: public -/
+@[reducible]
+def formal.ancestry.history.evaluate
+  (n : Std.U32) (rows : Slice formal.ancestry.history.Round) (floor : Std.U64)
+  (payload : Std.U64) :
+  RustM (Option formal.ancestry.history.History)
+  := do
+  formal.ancestry.history.evaluate_loop n rows
+    {
+      left :=
+        {
+          view := floor,
+          payload,
+          available := 0#u64,
+          sealed := false,
+          linked := true
+        },
+      right :=
+        {
+          view := floor,
+          payload,
+          available := 0#u64,
+          sealed := false,
+          linked := true
+        },
+      equal := true
+    } floor 0#usize
+
+/-- [commonware_verification_simplex::formal::ancestry::causal::causal_rotating_prefix]:
+    Source: '../../consensus/src/simplex/formal/ancestry/causal.rs', lines 8:0-13:1
+    Visibility: public -/
+def formal.ancestry.causal.causal_rotating_prefix
+  (n : Std.U32) (rows : Slice formal.ancestry.history.Round) (floor : Std.U64)
+  (payload : Std.U64) :
+  RustM Bool
+  := do
+  let o ← formal.ancestry.history.evaluate n rows floor payload
+  match o with
+  | none => ok true
+  | some h =>
+    if h.left.sealed
+    then
+      if h.right.sealed
+      then
+        if h.left.linked
+        then if h.right.linked
+             then ok h.equal
+             else ok false
+        else ok false
+      else ok true
+    else ok true
+
+/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Header}::clone]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 18:9-18:14
+    Visibility: public -/
+def formal.ancestry.history.Header.Insts.CoreCloneClone.clone
+  (self : formal.ancestry.history.Header) :
+  RustM formal.ancestry.history.Header
+  := do
+  ok self
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Header}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 18:9-18:14 -/
+@[reducible]
+def formal.ancestry.history.Header.Insts.CoreCloneClone : core.clone.Clone
+  formal.ancestry.history.Header := {
+  clone := formal.ancestry.history.Header.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Header}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 18:16-18:20 -/
+@[reducible]
+def formal.ancestry.history.Header.Insts.CoreMarkerCopy : core.marker.Copy
+  formal.ancestry.history.Header := {
+  cloneInst := formal.ancestry.history.Header.Insts.CoreCloneClone
+}
+
+/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Build}::clone]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 24:9-24:14
+    Visibility: public -/
+def formal.ancestry.history.Build.Insts.CoreCloneClone.clone
+  (self : formal.ancestry.history.Build) :
+  RustM formal.ancestry.history.Build
+  := do
+  ok self
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Build}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 24:9-24:14 -/
+@[reducible]
+def formal.ancestry.history.Build.Insts.CoreCloneClone : core.clone.Clone
+  formal.ancestry.history.Build := {
+  clone := formal.ancestry.history.Build.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Build}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 24:16-24:20 -/
+@[reducible]
+def formal.ancestry.history.Build.Insts.CoreMarkerCopy : core.marker.Copy
+  formal.ancestry.history.Build := {
+  cloneInst := formal.ancestry.history.Build.Insts.CoreCloneClone
+}
+
+/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Attempt}::clone]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 34:9-34:14
+    Visibility: public -/
+def formal.ancestry.history.Attempt.Insts.CoreCloneClone.clone
+  (self : formal.ancestry.history.Attempt) :
+  RustM formal.ancestry.history.Attempt
+  := do
+  ok self
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Attempt}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 34:9-34:14 -/
+@[reducible]
+def formal.ancestry.history.Attempt.Insts.CoreCloneClone : core.clone.Clone
+  formal.ancestry.history.Attempt := {
+  clone := formal.ancestry.history.Attempt.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Attempt}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 34:16-34:20 -/
+@[reducible]
+def formal.ancestry.history.Attempt.Insts.CoreMarkerCopy : core.marker.Copy
+  formal.ancestry.history.Attempt := {
+  cloneInst := formal.ancestry.history.Attempt.Insts.CoreCloneClone
+}
+
+/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Head}::clone]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 63:9-63:14
+    Visibility: public -/
+def formal.ancestry.history.Head.Insts.CoreCloneClone.clone
+  (self : formal.ancestry.history.Head) :
+  RustM formal.ancestry.history.Head
+  := do
+  ok self
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Head}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 63:9-63:14 -/
+@[reducible]
+def formal.ancestry.history.Head.Insts.CoreCloneClone : core.clone.Clone
+  formal.ancestry.history.Head := {
+  clone := formal.ancestry.history.Head.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Head}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 63:16-63:20 -/
+@[reducible]
+def formal.ancestry.history.Head.Insts.CoreMarkerCopy : core.marker.Copy
+  formal.ancestry.history.Head := {
+  cloneInst := formal.ancestry.history.Head.Insts.CoreCloneClone
+}
+
+/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Vote}::clone]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 82:9-82:14
+    Visibility: public -/
+def formal.ancestry.history.Vote.Insts.CoreCloneClone.clone
+  (self : formal.ancestry.history.Vote) :
+  RustM formal.ancestry.history.Vote
+  := do
+  ok self
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Vote}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 82:9-82:14 -/
+@[reducible]
+def formal.ancestry.history.Vote.Insts.CoreCloneClone : core.clone.Clone
+  formal.ancestry.history.Vote := {
+  clone := formal.ancestry.history.Vote.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Vote}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 82:16-82:20 -/
+@[reducible]
+def formal.ancestry.history.Vote.Insts.CoreMarkerCopy : core.marker.Copy
+  formal.ancestry.history.Vote := {
+  cloneInst := formal.ancestry.history.Vote.Insts.CoreCloneClone
+}
+
+/-- [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Demand}::clone]:
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 89:9-89:14
+    Visibility: public -/
+def formal.ancestry.history.Demand.Insts.CoreCloneClone.clone
+  (self : formal.ancestry.history.Demand) :
+  RustM formal.ancestry.history.Demand
+  := do
+  ok self
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::clone::Clone for commonware_verification_simplex::formal::ancestry::history::Demand}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 89:9-89:14 -/
+@[reducible]
+def formal.ancestry.history.Demand.Insts.CoreCloneClone : core.clone.Clone
+  formal.ancestry.history.Demand := {
+  clone := formal.ancestry.history.Demand.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_simplex::formal::ancestry::history::{impl core::marker::Copy for commonware_verification_simplex::formal::ancestry::history::Demand}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 89:16-89:20 -/
+@[reducible]
+def formal.ancestry.history.Demand.Insts.CoreMarkerCopy : core.marker.Copy
+  formal.ancestry.history.Demand := {
+  cloneInst := formal.ancestry.history.Demand.Insts.CoreCloneClone
+}
 
 /-- [commonware_verification_simplex::formal::quorum_model::admitted_before]: loop 0:
     Source: '../../consensus/src/simplex/formal/quorum_model.rs', lines 75:4-82:5

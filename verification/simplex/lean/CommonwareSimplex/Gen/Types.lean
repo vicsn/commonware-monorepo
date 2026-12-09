@@ -65,6 +65,111 @@ structure slot_core.Slot (P : Type _) where
 structure recovery.JournalWrites where
   «section» : Option Std.U64
 
+/-- [commonware_verification_simplex::formal::ancestry::history::Head]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 64:0-73:1
+    Visibility: public -/
+structure formal.ancestry.history.Head where
+  view : Std.U64
+  payload : Std.U64
+  available : Std.U64
+  sealed : Bool
+  linked : Bool
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Header]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 19:0-22:1
+    Visibility: public -/
+structure formal.ancestry.history.Header where
+  parent : Std.U64
+  payload : Std.U64
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Build]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 25:0-32:1
+    Visibility: public -/
+structure formal.ancestry.history.Build where
+  header : formal.ancestry.history.Header
+  captured_payload : Std.U64
+  «local» : Bool
+  «at» : Std.U64
+  notarized_at : Std.U64
+  finalized : Bool
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Vote]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 83:0-87:1
+    Visibility: public -/
+@[discriminant isize]
+inductive formal.ancestry.history.Vote where
+| Notarize : formal.ancestry.history.Vote
+| Finalize : formal.ancestry.history.Vote
+| Nullify : formal.ancestry.history.Vote
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Demand]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 90:0-95:1
+    Visibility: public -/
+structure formal.ancestry.history.Demand where
+  vote : formal.ancestry.history.Vote
+  subject : Option formal.ancestry.history.Header
+  ready : Option Std.U64
+  collected : Std.U64
+
+/-- [commonware_verification_simplex::formal::ancestry::history::admit::{closure#1}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 253:55-255:9 -/
+def formal.ancestry.history.admit.closure_1 := Std.U64 × Std.U64 × Std.U64
+
+/-- [commonware_verification_simplex::formal::ancestry::history::admit::{closure}]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 242:61-248:5 -/
+@[reducible]
+def formal.ancestry.history.admit.closure := Std.U64
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Totals]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 186:0-190:1
+    Visibility: public -/
+structure formal.ancestry.history.Totals where
+  left : Std.U64
+  right : Std.U64
+  faults : Std.U64
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Attempt]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 35:0-42:1
+    Visibility: public -/
+structure formal.ancestry.history.Attempt where
+  issued : Std.U64
+  signed : Option formal.ancestry.history.Header
+  observed : Option formal.ancestry.history.Header
+  received : Std.U64
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Shares]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 44:0-47:1
+    Visibility: public -/
+structure formal.ancestry.history.Shares where
+  left : Option formal.ancestry.history.Attempt
+  right : Option formal.ancestry.history.Attempt
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Voter]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 49:0-53:1
+    Visibility: public -/
+structure formal.ancestry.history.Voter where
+  faulty : Bool
+  notarize : formal.ancestry.history.Shares
+  decision : formal.ancestry.history.Shares
+
+/-- [commonware_verification_simplex::formal::ancestry::history::History]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 75:0-80:1
+    Visibility: public -/
+structure formal.ancestry.history.History where
+  left : formal.ancestry.history.Head
+  right : formal.ancestry.history.Head
+  equal : Bool
+
+/-- [commonware_verification_simplex::formal::ancestry::history::Round]
+    Source: '../../consensus/src/simplex/formal/ancestry/history.rs', lines 55:0-61:1
+    Visibility: public -/
+structure formal.ancestry.history.Round where
+  left : Option formal.ancestry.history.Build
+  right : Option formal.ancestry.history.Build
+  left_decided_at : Std.U64
+  right_decided_at : Std.U64
+  voters : alloc.vec.Vec formal.ancestry.history.Voter
+
 /-- [commonware_verification_simplex::formal::replay::model::Crash]
     Source: '../../consensus/src/simplex/formal/replay/model.rs', lines 36:0-42:1
     Visibility: public -/

@@ -10,7 +10,7 @@ use crate::{
         elector::{Elector, Mode as _},
         finality,
         metrics::{HandoffAbandonedReason, Leader, Timeout, TimeoutReason},
-        parent_span::{parent_precedes, skips_view},
+        parent_span::{self, parent_precedes},
         recovery::above_finalized,
         scheme::Scheme,
         types::{
@@ -1723,14 +1723,12 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
     ///
     /// A nullification nullifies all views in the rest of its term.
     fn first_unnullified_view(&self, after: View, before: View) -> Option<View> {
-        let mut cursor = after.next();
-        while skips_view(after.get(), before.get(), cursor.get()) {
-            if self.highest_nullification_in_term(cursor).is_none() {
-                return Some(cursor);
-            }
-            cursor = cursor.next_term_start(self.term_length());
-        }
-        None
+        parent_span::first_uncovered(after.get(), before.get(), |cursor| {
+            let view = View::new(cursor);
+            self.highest_nullification_in_term(view)
+                .map(|_| view.next_term_start(self.term_length()).get())
+        })
+        .map(View::new)
     }
 
     /// Returns true if certification for the view was aborted due to finalization.
@@ -1776,23 +1774,25 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
 
         // If there are any missing nullifications, return an error.
         // Any lower certified views would also result in an error.
-        if let Some(missing_view) = self.first_unnullified_view(candidate, view) {
-            // A pipelined handoff may build on the outgoing term's final view before
-            // it certifies. `optimistic_ancestry_payload` serves a directly notarized
-            // view without checking `is_handoff_parent`, so check it here.
-            let parent = view
-                .previous()
-                .expect("non-genesis views must have a previous view");
-            if self.is_handoff_parent(parent)
-                && let Some(payload) = self.optimistic_ancestry_payload(parent)
-            {
-                return Ok((parent, *payload));
-            }
-            return Err(missing_view);
+        let missing = match parent_span::ordinary_parent(
+            (candidate, *payload),
+            self.first_unnullified_view(candidate, view),
+        ) {
+            Ok(parent) => return Ok(parent),
+            Err(missing) => missing,
+        };
+        // A pipelined handoff may build on the outgoing term's final view before
+        // it certifies. `optimistic_ancestry_payload` serves a directly notarized
+        // view without checking `is_handoff_parent`, so check it here.
+        let parent = view
+            .previous()
+            .expect("non-genesis views must have a previous view");
+        if self.is_handoff_parent(parent)
+            && let Some(payload) = self.optimistic_ancestry_payload(parent)
+        {
+            return Ok((parent, *payload));
         }
-
-        // Return the valid parent
-        Ok((candidate, *payload))
+        Err(missing)
     }
 
     /// Returns the payload of the proposal's parent if:
@@ -1807,18 +1807,24 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
     /// Applies the [`Self::parent_payload`] rule to a `(view, parent)` pair, for callers
     /// without a completed proposal.
     fn parent_payload_for(&self, view: View, parent: View) -> Result<D, ParentPayloadError> {
-        self.validate_parent_span(view, parent)?;
+        self.validate_parent_structure(view, parent)?;
 
         // May return `None` if the parent view is not yet either:
         // - notarized and certified
         // - finalized
-        let payload = self.ancestry_payload_for_child(view, parent);
-        payload
-            .copied()
-            .ok_or(ParentPayloadError::ParentNotCertified {
-                proposal_view: view,
-                parent_view: parent,
-            })
+        let payload = parent_span::resolved_parent(
+            self.first_unnullified_view(parent, view),
+            || self.ancestry_payload_for_child(view, parent).copied(),
+        )
+        .map_err(|missing_view| ParentPayloadError::MissingNullification {
+            proposal_view: view,
+            parent_view: parent,
+            missing_view,
+        })?;
+        payload.ok_or(ParentPayloadError::ParentNotCertified {
+            proposal_view: view,
+            parent_view: parent,
+        })
     }
 
     /// Returns whether certification may run for a proposal.
@@ -1923,7 +1929,7 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
     }
 
     /// Validates the structural link between a proposal and its parent view.
-    fn validate_parent_span(&self, view: View, parent: View) -> Result<(), ParentPayloadError> {
+    fn validate_parent_structure(&self, view: View, parent: View) -> Result<(), ParentPayloadError> {
         Self::ensure_parent_precedes(view, parent)?;
 
         // Ignore any requests for outdated parent views.
@@ -1943,6 +1949,11 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
             });
         }
 
+        Ok(())
+    }
+
+    fn validate_parent_span(&self, view: View, parent: View) -> Result<(), ParentPayloadError> {
+        self.validate_parent_structure(view, parent)?;
         // Check that required nullifications exist between the parent and proposal views.
         if let Some(missing_view) = self.first_unnullified_view(parent, view) {
             return Err(ParentPayloadError::MissingNullification {

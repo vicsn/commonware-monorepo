@@ -2,5 +2,6 @@ import CommonwareSimplex.Signer
 import CommonwareSimplex.Replay
 import CommonwareSimplex.Quorum
 import CommonwareSimplex.Ancestry
+import CommonwareSimplex.CausalAncestry
 import CommonwareSimplex.StableTerm
 import CommonwareSimplex.Collector
