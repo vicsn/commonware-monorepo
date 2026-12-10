@@ -101,11 +101,17 @@ pub fn check(claim: &Claim) -> bool {
         Claim::LocatorMultiplies(input) => claims::locator_multiplies(input),
         Claim::FftEvaluatesNovelBasis(input) => claims::fft_evaluates_novel_basis(input),
         Claim::IfftInterpolatesNovelBasis(input) => claims::ifft_interpolates_novel_basis(input),
-        Claim::FormalDerivativeIsCoefficientwise(input) => claims::formal_derivative_is_coefficientwise(input),
-        Claim::EncodeHighEvaluatesCodewordPolynomial(input) => claims::encode_high_evaluates_codeword_polynomial(input),
+        Claim::FormalDerivativeIsCoefficientwise(input) => {
+            claims::formal_derivative_is_coefficientwise(input)
+        }
+        Claim::EncodeHighEvaluatesCodewordPolynomial(input) => {
+            claims::encode_high_evaluates_codeword_polynomial(input)
+        }
         Claim::EncodeHighIsLinear(input) => claims::encode_high_is_linear(input),
         Claim::DecodeHighRestoresErasures(input) => claims::decode_high_restores_erasures(input),
-        Claim::EncodeLowEvaluatesCodewordPolynomial(input) => claims::encode_low_evaluates_codeword_polynomial(input),
+        Claim::EncodeLowEvaluatesCodewordPolynomial(input) => {
+            claims::encode_low_evaluates_codeword_polynomial(input)
+        }
         Claim::EncodeLowIsLinear(input) => claims::encode_low_is_linear(input),
         Claim::DecodeLowRestoresErasures(input) => claims::decode_low_restores_erasures(input),
     }
@@ -177,18 +183,10 @@ pub fn engine_claims(u: &mut Unstructured<'_>) -> arbitrary::Result<Vec<Claim>> 
         Claim::MulIsPolynomialMul(inputs::MulIsPolynomialMul { a, log_m }),
         Claim::NonzeroHasInverse(inputs::NonzeroHasInverse { a }),
         Claim::MulDistributesOverXor(inputs::MulDistributesOverXor { a, b, log_m }),
-        Claim::MulAddsLogarithms(inputs::MulAddsLogarithms {
-            a,
-            log_m,
-            log_n: b,
-        }),
+        Claim::MulAddsLogarithms(inputs::MulAddsLogarithms { a, log_m, log_n: b }),
         Claim::AddModAndSubModAreModular(inputs::AddModAndSubModAreModular { a, b }),
         Claim::Mul16IsMul(inputs::Mul16IsMul { a, log_m }),
-        Claim::ChunkMulIsElementwise(inputs::ChunkMulIsElementwise {
-            chunk: x,
-            log_m,
-            i,
-        }),
+        Claim::ChunkMulIsElementwise(inputs::ChunkMulIsElementwise { chunk: x, log_m, i }),
         Claim::ChunkMulAddIsElementwise(inputs::ChunkMulAddIsElementwise { x, y, log_m, i }),
         Claim::SubspacePolynomialIsShift(inputs::SubspacePolynomialIsShift { m: small_m, x: a }),
         Claim::SkewHoldsShiftedOffsets(inputs::SkewHoldsShiftedOffsets { m, j }),

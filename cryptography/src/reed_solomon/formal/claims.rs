@@ -23,19 +23,21 @@ use super::{
         },
         rate::schedule::{Received as _, decode_high, decode_low, encode_high, encode_low},
     },
-    environment::harness::{
-        copy_block, erasures_low, log_walsh, mul16_entry, place_received_high, place_received_low,
-        skew, tables, xor_elements_high, xor_elements_low,
-    },
-    environment::model::{
-        elements::Elements,
-        rate::{ElementWork, Flags, locator_high},
-        reference::{
-            X, cantor_to_polynomial, derivative_coefficient, element, high_chunk,
-            high_encoder_work_count, high_size, indicator, is_codeword_polynomial_high,
-            is_codeword_polynomial_low, is_zero, locator_product, logarithm_sum, low_chunk,
-            low_encoder_work_count, low_size, novel_basis_eval, polynomial_mul, product,
-            received_count_high, received_count_low, subspace_polynomial, transform_fits,
+    environment::{
+        harness::{
+            copy_block, erasures_low, log_walsh, mul16_entry, place_received_high,
+            place_received_low, skew, tables, xor_elements_high, xor_elements_low,
+        },
+        model::{
+            elements::Elements,
+            rate::{ElementWork, Flags, locator_high},
+            reference::{
+                X, cantor_to_polynomial, derivative_coefficient, element, high_chunk,
+                high_encoder_work_count, high_size, indicator, is_codeword_polynomial_high,
+                is_codeword_polynomial_low, is_zero, locator_product, logarithm_sum, low_chunk,
+                low_encoder_work_count, low_size, novel_basis_eval, polynomial_mul, product,
+                received_count_high, received_count_low, subspace_polynomial, transform_fits,
+            },
         },
     },
 };
@@ -475,8 +477,10 @@ pub fn formal_derivative_is_coefficientwise(
 /// originals or a wrong offset, and garbage after the originals cannot change them. Exactly one
 /// such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the hypothesis
 /// holds for every input and the claim fixes each recovery shard.
-/// Depends 39% on trusted code (statement 6%, assumptions 32%, plumbing 1%) of 693 lines.
-pub fn encode_high_evaluates_codeword_polynomial(input: &inputs::EncodeHighEvaluatesCodewordPolynomial) -> bool {
+/// Depends 40% on trusted code (statement 6%, assumptions 32%, plumbing 2%) of 695 lines.
+pub fn encode_high_evaluates_codeword_polynomial(
+    input: &inputs::EncodeHighEvaluatesCodewordPolynomial,
+) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;
@@ -689,8 +693,10 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
 /// shards that are not values of the codeword, such as a wrong chunk offset or unzeroed padding.
 /// Exactly one such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the
 /// hypothesis holds for every input and the claim fixes each recovery shard.
-/// Depends 39% on trusted code (statement 6%, assumptions 31%, plumbing 2%) of 681 lines.
-pub fn encode_low_evaluates_codeword_polynomial(input: &inputs::EncodeLowEvaluatesCodewordPolynomial) -> bool {
+/// Depends 39% on trusted code (statement 6%, assumptions 31%, plumbing 2%) of 683 lines.
+pub fn encode_low_evaluates_codeword_polynomial(
+    input: &inputs::EncodeLowEvaluatesCodewordPolynomial,
+) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;

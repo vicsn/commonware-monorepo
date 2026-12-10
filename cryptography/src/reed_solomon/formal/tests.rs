@@ -2,8 +2,8 @@
 
 use super::{
     claims::{self, inputs},
-    fuzz,
     environment::model::{elements::Elements, reference::novel_basis_eval},
+    fuzz,
 };
 use crate::reed_solomon::engine::{
     self, Engine, GF_BITS, GF_MODULUS, GF_ORDER, GfElement, Naive, SHARD_CHUNK_BYTES, Scalar,
@@ -45,7 +45,9 @@ fn each_value(mut check: impl FnMut(GfElement)) {
 fn cantor_basis_is_a_basis() {
     each_value(|a| {
         each_value(|b| {
-            assert!(claims::cantor_basis_is_independent(&inputs::CantorBasisIsIndependent { a, b }));
+            assert!(claims::cantor_basis_is_independent(
+                &inputs::CantorBasisIsIndependent { a, b }
+            ));
         });
     });
 }
@@ -53,9 +55,13 @@ fn cantor_basis_is_a_basis() {
 #[test]
 fn cantor_basis_is_cantor() {
     for i in 0..=17 {
-        assert!(claims::cantor_basis_is_cantor(&inputs::CantorBasisIsCantor { i }));
+        assert!(claims::cantor_basis_is_cantor(
+            &inputs::CantorBasisIsCantor { i }
+        ));
     }
-    assert!(claims::cantor_basis_is_cantor(&inputs::CantorBasisIsCantor { i: usize::MAX }));
+    assert!(claims::cantor_basis_is_cantor(
+        &inputs::CantorBasisIsCantor { i: usize::MAX }
+    ));
 }
 
 #[test]
@@ -64,7 +70,9 @@ fn tables_are_inverse_and_list_powers() {
         assert!(claims::exp_is_power_of_x(&inputs::ExpIsPowerOfX { e: a }));
         assert!(claims::log_inverts_exp(&inputs::LogInvertsExp { e: a }));
         assert!(claims::exp_inverts_log(&inputs::ExpInvertsLog { a }));
-        assert!(claims::nonzero_has_inverse(&inputs::NonzeroHasInverse { a }));
+        assert!(claims::nonzero_has_inverse(&inputs::NonzeroHasInverse {
+            a
+        }));
     });
 }
 
@@ -72,9 +80,14 @@ fn tables_are_inverse_and_list_powers() {
 fn mul_is_field_multiplication() {
     each_value(|a| {
         each_value(|log_m| {
-            assert!(claims::mul_is_polynomial_mul(&inputs::MulIsPolynomialMul { a, log_m }));
+            assert!(claims::mul_is_polynomial_mul(&inputs::MulIsPolynomialMul {
+                a,
+                log_m
+            }));
             assert!(claims::mul16_is_mul(&inputs::Mul16IsMul { a, log_m }));
-            assert!(claims::add_mod_and_sub_mod_are_modular(&inputs::AddModAndSubModAreModular { a, b: log_m }));
+            assert!(claims::add_mod_and_sub_mod_are_modular(
+                &inputs::AddModAndSubModAreModular { a, b: log_m }
+            ));
         });
     });
 }
@@ -85,8 +98,14 @@ fn mul_is_linear_and_composes() {
     each_value(|a| {
         each_value(|log_m| {
             for b in [0, a, GF_MODULUS, rng.random()] {
-                assert!(claims::mul_distributes_over_xor(&inputs::MulDistributesOverXor { a, b, log_m }));
-                assert!(claims::mul_adds_logarithms(&inputs::MulAddsLogarithms { a, log_m, log_n: b }));
+                assert!(claims::mul_distributes_over_xor(
+                    &inputs::MulDistributesOverXor { a, b, log_m }
+                ));
+                assert!(claims::mul_adds_logarithms(&inputs::MulAddsLogarithms {
+                    a,
+                    log_m,
+                    log_n: b
+                }));
             }
         });
     });
@@ -101,8 +120,12 @@ fn chunk_operations_are_elementwise() {
         rng.fill_bytes(&mut x);
         rng.fill_bytes(&mut y);
         for i in [0, 1, 15, 31, 32, usize::MAX] {
-            assert!(claims::chunk_mul_is_elementwise(&inputs::ChunkMulIsElementwise { chunk: x, log_m, i }));
-            assert!(claims::chunk_mul_add_is_elementwise(&inputs::ChunkMulAddIsElementwise { x, y, log_m, i }));
+            assert!(claims::chunk_mul_is_elementwise(
+                &inputs::ChunkMulIsElementwise { chunk: x, log_m, i }
+            ));
+            assert!(claims::chunk_mul_add_is_elementwise(
+                &inputs::ChunkMulAddIsElementwise { x, y, log_m, i }
+            ));
         }
     }
 }
@@ -149,10 +172,16 @@ fn skew_table_holds_shifted_offsets() {
 #[test]
 fn subspace_polynomial_is_shift() {
     for m in [0, 1, 2, 7, 10, GF_BITS, usize::MAX] {
-        each_value(|x| assert!(claims::subspace_polynomial_is_shift(&inputs::SubspacePolynomialIsShift { m, x })));
+        each_value(|x| {
+            assert!(claims::subspace_polynomial_is_shift(
+                &inputs::SubspacePolynomialIsShift { m, x }
+            ))
+        });
     }
     for x in [0, 1, 0x8000, GF_MODULUS] {
-        assert!(claims::subspace_polynomial_is_shift(&inputs::SubspacePolynomialIsShift { m: GF_BITS - 1, x }));
+        assert!(claims::subspace_polynomial_is_shift(
+            &inputs::SubspacePolynomialIsShift { m: GF_BITS - 1, x }
+        ));
     }
 }
 
@@ -160,7 +189,9 @@ fn subspace_polynomial_is_shift() {
 fn skew_holds_shifted_offsets() {
     for m in [0, 1, 7, GF_BITS - 2, GF_BITS - 1, GF_BITS, usize::MAX] {
         for j in [0, 1, 2, 256, 0x8000, GF_ORDER - 2, GF_ORDER, usize::MAX] {
-            assert!(claims::skew_holds_shifted_offsets(&inputs::SkewHoldsShiftedOffsets { m, j }));
+            assert!(claims::skew_holds_shifted_offsets(
+                &inputs::SkewHoldsShiftedOffsets { m, j }
+            ));
         }
     }
 }
@@ -189,10 +220,21 @@ fn locator_is_computed_through_logarithms() {
         for truncated_size in [0, 1, n / 2, n.saturating_sub(1), n, n + 1] {
             let erased: Vec<bool> = (0..n).map(|_| rng.random()).collect();
             for i in [0, 1, n / 3, n.saturating_sub(1), n] {
-                assert!(claims::convolve_sums_logarithms(&inputs::ConvolveSumsLogarithms { erased: erased.clone(), truncated_size, i }));
+                assert!(claims::convolve_sums_logarithms(
+                    &inputs::ConvolveSumsLogarithms {
+                        erased: erased.clone(),
+                        truncated_size,
+                        i
+                    }
+                ));
                 each_value(|a| {
                     if n <= 64 || a <= 1 {
-                        assert!(claims::locator_multiplies(&inputs::LocatorMultiplies { erased: erased.clone(), truncated_size, i, a }));
+                        assert!(claims::locator_multiplies(&inputs::LocatorMultiplies {
+                            erased: erased.clone(),
+                            truncated_size,
+                            i,
+                            a
+                        }));
                     }
                 });
             }
@@ -202,8 +244,19 @@ fn locator_is_computed_through_logarithms() {
     for n in [1, 16, 256] {
         for erased in [vec![false; n], vec![true; n]] {
             for i in 0..n.min(16) {
-                assert!(claims::convolve_sums_logarithms(&inputs::ConvolveSumsLogarithms { erased: erased.clone(), truncated_size: n, i }));
-                assert!(claims::locator_multiplies(&inputs::LocatorMultiplies { erased: erased.clone(), truncated_size: n, i, a: 0x1234 }));
+                assert!(claims::convolve_sums_logarithms(
+                    &inputs::ConvolveSumsLogarithms {
+                        erased: erased.clone(),
+                        truncated_size: n,
+                        i
+                    }
+                ));
+                assert!(claims::locator_multiplies(&inputs::LocatorMultiplies {
+                    erased: erased.clone(),
+                    truncated_size: n,
+                    i,
+                    a: 0x1234
+                }));
             }
         }
     }
@@ -238,11 +291,29 @@ fn transforms_evaluate_and_interpolate() {
                 }
 
                 for t in [0, size / 2, size - 1] {
-                    assert!(claims::fft_evaluates_novel_basis(&inputs::FftEvaluatesNovelBasis { data: data.clone(), pos, size, truncated_size, skew_delta, t }));
+                    assert!(claims::fft_evaluates_novel_basis(
+                        &inputs::FftEvaluatesNovelBasis {
+                            data: data.clone(),
+                            pos,
+                            size,
+                            truncated_size,
+                            skew_delta,
+                            t
+                        }
+                    ));
                 }
                 data[pos + truncated_size..pos + size].fill(0);
                 for t in [0, size / 2, size - 1] {
-                    assert!(claims::ifft_interpolates_novel_basis(&inputs::IfftInterpolatesNovelBasis { data: data.clone(), pos, size, truncated_size, skew_delta, t }));
+                    assert!(claims::ifft_interpolates_novel_basis(
+                        &inputs::IfftInterpolatesNovelBasis {
+                            data: data.clone(),
+                            pos,
+                            size,
+                            truncated_size,
+                            skew_delta,
+                            t
+                        }
+                    ));
                 }
             }
         }
@@ -259,8 +330,26 @@ fn transforms_evaluate_and_interpolate() {
         (2, 0, 2, GF_ORDER),
     ] {
         let data = vec![1; len];
-        assert!(claims::fft_evaluates_novel_basis(&inputs::FftEvaluatesNovelBasis { data: data.clone(), pos, size, truncated_size: size, skew_delta, t: 0 }));
-        assert!(claims::ifft_interpolates_novel_basis(&inputs::IfftInterpolatesNovelBasis { data, pos, size, truncated_size: size, skew_delta, t: 0 }));
+        assert!(claims::fft_evaluates_novel_basis(
+            &inputs::FftEvaluatesNovelBasis {
+                data: data.clone(),
+                pos,
+                size,
+                truncated_size: size,
+                skew_delta,
+                t: 0
+            }
+        ));
+        assert!(claims::ifft_interpolates_novel_basis(
+            &inputs::IfftInterpolatesNovelBasis {
+                data,
+                pos,
+                size,
+                truncated_size: size,
+                skew_delta,
+                t: 0
+            }
+        ));
     }
 }
 
@@ -401,12 +490,27 @@ fn formal_derivative_is_coefficientwise() {
             .step_by(step)
             .chain([count.saturating_sub(1), count])
         {
-            assert!(claims::formal_derivative_is_coefficientwise(&inputs::FormalDerivativeIsCoefficientwise { data: data.clone(), k }));
+            assert!(claims::formal_derivative_is_coefficientwise(
+                &inputs::FormalDerivativeIsCoefficientwise {
+                    data: data.clone(),
+                    k
+                }
+            ));
         }
     }
     // More shards than the field has points, and an index past the end.
-    assert!(claims::formal_derivative_is_coefficientwise(&inputs::FormalDerivativeIsCoefficientwise { data: vec![0; GF_ORDER + 1], k: 0 }));
-    assert!(claims::formal_derivative_is_coefficientwise(&inputs::FormalDerivativeIsCoefficientwise { data: vec![1, 2, 3], k: usize::MAX }));
+    assert!(claims::formal_derivative_is_coefficientwise(
+        &inputs::FormalDerivativeIsCoefficientwise {
+            data: vec![0; GF_ORDER + 1],
+            k: 0
+        }
+    ));
+    assert!(claims::formal_derivative_is_coefficientwise(
+        &inputs::FormalDerivativeIsCoefficientwise {
+            data: vec![1, 2, 3],
+            k: usize::MAX
+        }
+    ));
     // Four coefficients: the leaf of one block.
     let mut elements = Elements {
         data: vec![1, 2, 4, 8],
@@ -940,8 +1044,25 @@ mod high_rate_claims {
                 &tables.log,
             ));
             for i in 0..=recovery_count {
-                assert!(claims::encode_high_evaluates_codeword_polynomial(&inputs::EncodeHighEvaluatesCodewordPolynomial { work: work.clone(), original_count, recovery_count, chunk_size, size, coefficients: coefficients.clone(), i }));
-                assert!(claims::encode_high_is_linear(&inputs::EncodeHighIsLinear { a: work.clone(), b: other.clone(), original_count, recovery_count, chunk_size, i }));
+                assert!(claims::encode_high_evaluates_codeword_polynomial(
+                    &inputs::EncodeHighEvaluatesCodewordPolynomial {
+                        work: work.clone(),
+                        original_count,
+                        recovery_count,
+                        chunk_size,
+                        size,
+                        coefficients: coefficients.clone(),
+                        i
+                    }
+                ));
+                assert!(claims::encode_high_is_linear(&inputs::EncodeHighIsLinear {
+                    a: work.clone(),
+                    b: other.clone(),
+                    original_count,
+                    recovery_count,
+                    chunk_size,
+                    i
+                }));
             }
         }
     }
@@ -981,7 +1102,19 @@ mod high_rate_claims {
                 }
                 let shards: Vec<GfElement> = (0..size).map(|_| rng.random()).collect();
                 for i in 0..=size {
-                    assert!(claims::decode_high_restores_erasures(&inputs::DecodeHighRestoresErasures { work: work.clone(), original_count, recovery_count, chunk_size, size, received: received.clone(), shards: shards.clone(), compute_recovery: round % 2 == 0, i }));
+                    assert!(claims::decode_high_restores_erasures(
+                        &inputs::DecodeHighRestoresErasures {
+                            work: work.clone(),
+                            original_count,
+                            recovery_count,
+                            chunk_size,
+                            size,
+                            received: received.clone(),
+                            shards: shards.clone(),
+                            compute_recovery: round % 2 == 0,
+                            i
+                        }
+                    ));
                 }
             }
         }
@@ -1081,8 +1214,24 @@ mod low_rate_claims {
                 &tables.log,
             ));
             for i in 0..=recovery_count {
-                assert!(claims::encode_low_evaluates_codeword_polynomial(&inputs::EncodeLowEvaluatesCodewordPolynomial { work: work.clone(), original_count, recovery_count, chunk_size, coefficients: coefficients.clone(), i }));
-                assert!(claims::encode_low_is_linear(&inputs::EncodeLowIsLinear { a: work.clone(), b: other.clone(), original_count, recovery_count, chunk_size, i }));
+                assert!(claims::encode_low_evaluates_codeword_polynomial(
+                    &inputs::EncodeLowEvaluatesCodewordPolynomial {
+                        work: work.clone(),
+                        original_count,
+                        recovery_count,
+                        chunk_size,
+                        coefficients: coefficients.clone(),
+                        i
+                    }
+                ));
+                assert!(claims::encode_low_is_linear(&inputs::EncodeLowIsLinear {
+                    a: work.clone(),
+                    b: other.clone(),
+                    original_count,
+                    recovery_count,
+                    chunk_size,
+                    i
+                }));
             }
         }
     }
@@ -1135,7 +1284,19 @@ mod low_rate_claims {
                 }
                 let shards: Vec<GfElement> = (0..size).map(|_| rng.random()).collect();
                 for i in 0..=size {
-                    assert!(claims::decode_low_restores_erasures(&inputs::DecodeLowRestoresErasures { work: work.clone(), original_count, recovery_count, chunk_size, size, received: received.clone(), shards: shards.clone(), compute_recovery: round % 2 == 0, i }));
+                    assert!(claims::decode_low_restores_erasures(
+                        &inputs::DecodeLowRestoresErasures {
+                            work: work.clone(),
+                            original_count,
+                            recovery_count,
+                            chunk_size,
+                            size,
+                            received: received.clone(),
+                            shards: shards.clone(),
+                            compute_recovery: round % 2 == 0,
+                            i
+                        }
+                    ));
                 }
             }
         }
