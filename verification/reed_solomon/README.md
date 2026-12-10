@@ -41,7 +41,7 @@ under the `fuzz` feature:
   what the claim quantifies over as owned values; an auditor reads all of it too. The claims
   take no environment: each builds production's tables itself.
 - [`formal/environment/model/reference.rs`](../../cryptography/src/reed_solomon/formal/environment/model/reference.rs): what the claims compare
-  production with, so an auditor reads all of it. `polynomial_mul` multiplies two polynomials
+  production with, so an auditor reads all of it. `times_x` multiplies a polynomial by `x` and `polynomial_mul` multiplies two polynomials
   over GF(2) modulo `GF_POLYNOMIAL` by shifting and reducing, without tables.
   `cantor_to_polynomial` gives the polynomial an element stands for: production stores an element
   as its coordinates in `CANTOR_BASIS`. `element` reads element `i` of a chunk from byte `i` (low)

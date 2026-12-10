@@ -15,9 +15,6 @@ use super::{
     rate::Flags,
 };
 
-/// The polynomial `x`.
-pub const X: GfElement = 2;
-
 /// Multiplies the polynomial `a` by `x` modulo `GF_POLYNOMIAL`.
 pub const fn times_x(a: GfElement) -> GfElement {
     let shifted = (a as usize) << 1;

@@ -145,8 +145,6 @@ theorem cantor_basis_is_cantor_true (input : formal.claims.inputs.CantorBasisIsC
       fmul_self _ _ tables_post _ (by positivity) hblt, i4_post, shl _ (by omega), i3_post]
     exact cantor_square idx.val hi hi0
 
-theorem x_val : formal.environment.model.reference.X.val = 2 := by simp [formal.environment.model.reference.X]
-
 theorem exp_is_power_of_x_true (input : formal.claims.inputs.ExpIsPowerOfX) :
     formal.claims.exp_is_power_of_x input = RustM.ok true := by
   obtain ⟨e⟩ := input
@@ -164,7 +162,7 @@ theorem exp_is_power_of_x_true (input : formal.claims.inputs.ExpIsPowerOfX) :
     have h3 : i3.val = e.val := by rw [i3_post]; simp
     have h1 : i1.val = e.val - 1 := by rw [i1_post]; simp [i_post]
     rw [i5_post, i4_post, get_eq, h3, tables_post.exp_pw _ he, i6_post, previous_post, i2_post,
-      get_eq, h1, tables_post.exp_pw _ (by omega), x_val, pmul_two _ (pw_lt _)]
+      get_eq, h1, tables_post.exp_pw _ (by omega)]
     obtain ⟨k, hk⟩ : ∃ k, e.val = k + 1 := ⟨e.val - 1, by omega⟩
     rw [hk, pw_succ]
     rfl

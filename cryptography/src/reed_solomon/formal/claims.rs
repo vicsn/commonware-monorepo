@@ -37,10 +37,10 @@ use super::{
             elements::Elements,
             rate::{ElementWork, Flags},
             reference::{
-                X, cantor_to_polynomial, derivative_coefficient, element, indicator,
+                cantor_to_polynomial, derivative_coefficient, element, indicator,
                 is_codeword_polynomial_high, is_codeword_polynomial_low, is_zero, locator_product,
                 logarithm_sum, novel_basis_eval, polynomial_mul, product, received_count_high,
-                received_count_low, subspace_polynomial,
+                received_count_low, subspace_polynomial, times_x,
             },
         },
     },
@@ -85,7 +85,7 @@ pub fn cantor_basis_is_cantor(input: &inputs::CantorBasisIsCantor) -> bool {
 /// element, reduces by another polynomial or stores an entry outside the Cantor basis gives wrong
 /// products. It fixes the value of each entry, not only its type, and with `log_inverts_exp` it
 /// proves that `x` generates the multiplicative group, which no claim assumes.
-/// Depends 41% on trusted code (statement 9%, assumptions 32%, plumbing 0%) of 111 lines.
+/// Depends 31% on trusted code (statement 10%, assumptions 21%, plumbing 0%) of 96 lines.
 pub fn exp_is_power_of_x(input: &inputs::ExpIsPowerOfX) -> bool {
     let e = input.e;
     let tables = new_exp_log();
@@ -93,7 +93,7 @@ pub fn exp_is_power_of_x(input: &inputs::ExpIsPowerOfX) -> bool {
         cantor_to_polynomial(tables.exp[0]) == 1
     } else {
         let previous = cantor_to_polynomial(tables.exp[(e - 1) as usize]);
-        cantor_to_polynomial(tables.exp[e as usize]) == polynomial_mul(previous, X)
+        cantor_to_polynomial(tables.exp[e as usize]) == times_x(previous)
     }
 }
 
