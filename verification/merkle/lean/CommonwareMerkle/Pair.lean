@@ -8,7 +8,7 @@ public import CommonwareMerkle.Accepts
 over one `Nodes` in lockstep and record a collision where they agree on a digest but not on its
 inputs. Each side of a run over `Pair` is the run over `nodes` (`Hom`), and a run whose two
 sides end in the same bytes without a recorded collision had the same inputs all the way down
-(`Clean`). From these: the specs of `extract`, `fold_both` and `extract_root`. Checked; nothing
+(`Clean`). From these: the specs of `extract` and `extract_root`. Checked; nothing
 here is trusted.
 -/
 
@@ -625,35 +625,6 @@ theorem pair_recon {a b : Slice Std.U8} {sa sb : List D} (s : List (Both D))
     rw [zipN_found sa sb x (hs ▸ hx)] at hc; cases hc
   exact ⟨v, hv, rfl, hB.1, trace_recon law a s sound _ _ _ _ _ _ hv⟩
 
-/-- Two peak lists of one length that `foldPeaksN` folds are one fold over `Pair`, whose result
-holds both digests, only real collisions, and one if the lists differ in bytes and the digests
-agree. -/
-theorem pair_foldPeaks (b : Slice Std.U8) {la lb : List D} (len : la.length = lb.length)
-    {t : Nat} {fa fb : D} (ha : foldPeaksN law la t = some fa)
-    (hb : foldPeaksN law lb t = some fb) :
-    ∃ v, foldPeaksN (pairLaw law b) (zipN la lb) t = some v ∧ v.a = fa ∧ v.b = fb ∧
-      Sound (fun c => ∀ a b, Collides law a b c) v ∧
-      (Clean law v → la.map (viewF law) = lb.map (viewF law)) := by
-  have hA := side_foldPeaks law (side_a law b b) (zipN la lb) t
-  have hB := side_foldPeaks law (side_b law b b) (zipN la lb) t
-  rw [zipN_a _ _ len, ha] at hA
-  rw [zipN_b _ _ len, hb] at hB
-  obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp hA
-  rw [hv] at hB
-  simp only [Option.map_some, Option.some.injEq] at hB
-  have sound : ∀ x ∈ zipN la lb, Sound (fun c => ∀ a b, Collides law a b c) x :=
-    fun x hx c hc => by rw [zipN_found la lb x hx] at hc; cases hc
-  obtain ⟨hsound, hclean⟩ := trace_foldPeaks law (fun c h => h) _ sound t v hv
-  refine ⟨v, hv, rfl, hB, hsound, fun cl => ?_⟩
-  have all := hclean cl
-  apply List.ext_getElem
-  · simp [len]
-  · intro i h1 h2
-    simp only [List.length_map] at h1 h2
-    have hi : i < (zipN la lb).length := by rw [zipN_length _ _ len]; exact h1
-    have := (all _ (List.getElem_mem hi)).2
-    simpa [zipN] using this
-
 /-- Two accepted proofs of one size at one location have as many digests. -/
 theorem accepts_length {a b : Slice Std.U8} {n : Std.U64} {i : Std.Usize} {location : Std.U64}
     {da db : Slice D} {ra rb : D} (acca : Accepts law n i location a da ra)
@@ -799,31 +770,6 @@ same digest of a peak through openings that `reconN` accepts in full. -/
       apply tr.2
       refine ⟨?_, same⟩
       cases hf : w.found <;> simp_all
-
-/-- `fold_both` folds two peak lists of equal length as `fold_peaks` does, when it folds
-both, and finds a collision if the lists differ in bytes and the folds agree. -/
-theorem fold_both.spec (toFold : Std.Usize) (pa pb : Slice D) (fa fb : D)
-    (len : pa.length = pb.length)
-    (ha : foldPeaksN law pa.val toFold.val = some fa)
-    (hb : foldPeaksN law pb.val toFold.val = some fb) :
-    fold_both H A nodes toFold pa pb ⦃ r => ∃ found, r = some found ∧
-      (∀ c, found = some c → ∀ a b, Collides law a b c) ∧
-      (pa.val.map (viewF law) ≠ pb.val.map (viewF law) → viewF law fa = viewF law fb →
-        found ≠ none) ⦄ := by
-  unfold fold_both
-  step*
-  all_goals
-    obtain ⟨v, hv, hz⟩ := o_post1 len
-    obtain rfl : peaks = v := by simp_all
-    have hd : (alloc.vec.Vec.deref peaks).val = zipN pa.val pb.val := by
-      simp [alloc.vec.Vec.deref, hz]
-    rw [hd] at o1_post
-    obtain ⟨w, hw, rfl, rfl, wsound, wclean⟩ := pair_foldPeaks law s len ha hb
-    rw [hw] at o1_post
-  · simp_all
-  · obtain rfl : folded = w := by simp_all
-    refine ⟨o2, rfl, fun c hc a b => wsound c (by cases hf : folded.found <;> simp_all) a b,
-      fun hne same hnone => hne (wclean ⟨by cases hf : folded.found <;> simp_all, same⟩)⟩
 
 /-- `extract_root` finds a collision for two proofs that differ in the element or the size and
 are accepted with roots of the same bytes. -/

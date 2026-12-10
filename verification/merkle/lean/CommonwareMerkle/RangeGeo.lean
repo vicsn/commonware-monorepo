@@ -4,7 +4,8 @@ public import CommonwareMerkle.RangeOpen
 
 /-! # Where the peaks lie
 
-Facts about valid peak lists, and where `range_layout` puts the peak that holds a location. -/
+Facts about valid peak lists: which peak holds a location, and that only one peak overlaps a
+range of one location. -/
 
 set_option linter.unusedSimpArgs false
 
@@ -129,36 +130,5 @@ theorem one_overlap (peaks : List element.Peak) (n s : Nat) (v : ValidFrom peaks
     have hmono := validFrom_mono peaks 0 n v first (first + 1) hf hf1 (by omega)
     omega
   exact ⟨hl1, hf, hh, by omega, hlt, hx⟩
-
-/-- Among valid peaks, `range_layout` of the locations from `location` to the leaf count puts
-the peak that holds `location` first. -/
-theorem range_layout_holds (peaks : Slice element.Peak) (location n : Std.U64)
-    (hv : ValidFrom peaks.val 0 n.val) (kk : Nat) (hk : kk < peaks.length)
-    (hold : HoldsLoc peaks.val[kk] location.val) :
-    range.range_layout peaks 0#usize false location n ⦃ o =>
-      ∃ l, o = some l ∧ l.first.val = kk ⦄ := by
-  have gk := validFrom_get peaks.val 0 n.val hv kk hk
-  have hlen : peaks.length = peaks.val.length := rfl
-  unfold range.range_layout
-  step*
-  all_goals
-    have hf : first.val = kk := by
-      by_contra hne
-      rcases Nat.lt_or_gt_of_ne hne with lt | gt
-      · have m := validFrom_mono peaks.val 0 n.val hv first.val kk (by omega) hk lt
-        have g := validFrom_get peaks.val 0 n.val hv first.val (by omega)
-        have := Nat.two_pow_pos (peaks.val[first.val]'(by omega)).height.val
-        simp only [HoldsLoc] at hold
-        exact first_post3 (by omega) ⟨g.2.1, by omega, by omega⟩
-      · have h2 := first_post2 kk hk (Nat.zero_le _) gt
-        simp only [HoldsLoc, EndsBefore] at h2 hold
-        omega
-  · exfalso
-    have h0 : last.val = kk := by rw [← hf, ‹first = last›]
-    have h3 := last_post3 (by omega)
-    simp only [h0] at h3
-    have := Nat.two_pow_pos peaks.val[kk].height.val
-    omega
-  · exact ⟨_, rfl, hf⟩
 
 end commonware_verification_merkle.formal

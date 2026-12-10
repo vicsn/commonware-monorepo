@@ -701,7 +701,7 @@ def formal.claims.completeness
   else ok true
 
 /-- [commonware_verification_merkle::formal::environment::extract::both]: loop 0:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 171:4-178:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 168:4-175:5 -/
 @[rust_loop]
 def formal.environment.extract.both_loop
   {D : Type _} (pa : Slice D) (pb : Slice D)
@@ -723,7 +723,7 @@ def formal.environment.extract.both_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::environment::extract::both]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 165:0-180:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 162:0-177:1 -/
 def formal.environment.extract.both
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D) (pa : Slice D)
   (pb : Slice D) :
@@ -740,7 +740,7 @@ def formal.environment.extract.both
     ok (some out)
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::peaks]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 158:4-160:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 155:4-157:5 -/
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth.peaks
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -752,7 +752,7 @@ def
   elementNodesInst.peaks self.nodes leaves
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::backward]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 154:4-156:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 151:4-153:5 -/
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth.backward
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -764,7 +764,7 @@ def
   elementNodesInst.backward self.nodes
 
 /-- [commonware_verification_merkle::formal::environment::extract::either]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 75:0-80:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 72:0-77:1 -/
 def formal.environment.extract.either
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
   (first : formal.environment.extract.Found D)
@@ -776,7 +776,7 @@ def formal.environment.extract.either
   | formal.environment.extract.Found.Collision _ => ok first
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::commit]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 140:4-152:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 137:4-149:5 -/
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth.commit
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -815,7 +815,7 @@ def
     ok { a, b, found }
 
 /-- [commonware_verification_merkle::formal::environment::extract::differs]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 37:0-39:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 34:0-36:1 -/
 def formal.environment.extract.differs
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
   Std.U8)) (da : D) (db : D) (la : D) (ra : D) (lb : D) (rb : D) :
@@ -833,7 +833,7 @@ def formal.environment.extract.differs
   else ok false
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::fold]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 128:4-138:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 125:4-135:5 -/
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth.fold
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -870,7 +870,7 @@ def
     ok { a, b, found }
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::node_digest]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 111:4-126:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 108:4-123:5 -/
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth.node_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -908,7 +908,7 @@ def
     ok { a, b, found }
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::leaf_digest]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 100:4-109:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 97:4-106:5 -/
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth.leaf_digest
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -939,7 +939,7 @@ def
     else ok { a, b, found := formal.environment.extract.Found.Nothing }
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::children]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 96:4-98:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 93:4-95:5 -/
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth.children
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
@@ -952,7 +952,7 @@ def
   elementNodesInst.children self.nodes position height
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl core::clone::Clone for commonware_verification_merkle::formal::environment::extract::Found<D>}::clone]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 42:9-42:14
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 39:9-39:14
     Visibility: public -/
 def formal.environment.extract.Found.Insts.CoreCloneClone.clone
   {D : Type _} (corecloneCloneInst : core.clone.Clone D)
@@ -969,7 +969,7 @@ def formal.environment.extract.Found.Insts.CoreCloneClone.clone
     ok (formal.environment.extract.Found.Collision c)
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl core::clone::Clone for commonware_verification_merkle::formal::environment::extract::Both<D>}::clone]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 53:9-53:14
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 50:9-50:14
     Visibility: public -/
 def formal.environment.extract.Both.Insts.CoreCloneClone.clone
   {D : Type _} (corecloneCloneInst : core.clone.Clone D)
@@ -984,7 +984,7 @@ def formal.environment.extract.Both.Insts.CoreCloneClone.clone
   ok { a := t, b := t1, found := f }
 
 /-- Trait implementation: [commonware_verification_merkle::formal::environment::extract::{impl core::clone::Clone for commonware_verification_merkle::formal::environment::extract::Both<D>}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 53:9-53:14 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 50:9-50:14 -/
 @[reducible]
 def formal.environment.extract.Both.Insts.CoreCloneClone {D : Type _}
   (corecloneCloneInst : core.clone.Clone D) : core.clone.Clone
@@ -994,7 +994,7 @@ def formal.environment.extract.Both.Insts.CoreCloneClone {D : Type _}
 }
 
 /-- Trait implementation: [commonware_verification_merkle::formal::environment::extract::{impl core::marker::Copy for commonware_verification_merkle::formal::environment::extract::Both<D>}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 53:16-53:20 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 50:16-50:20 -/
 @[reducible]
 def formal.environment.extract.Both.Insts.CoreMarkerCopy {D : Type _}
   (coremarkerCopyInst : core.marker.Copy D) : core.marker.Copy
@@ -1004,7 +1004,7 @@ def formal.environment.extract.Both.Insts.CoreMarkerCopy {D : Type _}
 }
 
 /-- Trait implementation: [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 90:0-161:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 87:0-158:1 -/
 @[reducible]
 def
   formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth
@@ -1039,7 +1039,7 @@ def
 }
 
 /-- [commonware_verification_merkle::formal::environment::extract::collision]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 83:0-88:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 80:0-85:1 -/
 def formal.environment.extract.collision
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
   (found : formal.environment.extract.Found D) :
@@ -1050,7 +1050,7 @@ def formal.environment.extract.collision
   | formal.environment.extract.Found.Collision collision => ok (some collision)
 
 /-- [commonware_verification_merkle::formal::environment::extract::extract]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 186:0-219:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 183:0-216:1 -/
 def formal.environment.extract.extract
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1447,7 +1447,7 @@ def element.root_digest
   | core.result.Result.Err _ => ok r
 
 /-- [commonware_verification_merkle::formal::environment::extract::extract_root]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 249:0-287:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 224:0-262:1 -/
 def formal.environment.extract.extract_root
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -2019,16 +2019,15 @@ def formal.claims.single_range
         | core.result.Result.Err _ => ok false
       | core.result.Result.Err _ => ok true
 
-/-- [commonware_verification_merkle::formal::environment::extract::without]: loop 0:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 424:4-429:5 -/
+/-- [commonware_verification_merkle::formal::environment::extract::push_without]: loop 0:
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 397:4-402:5 -/
 @[rust_loop]
-def formal.environment.extract.without_loop
-  {D : Type _} (list : Slice D) («at» : Std.Usize) (out : alloc.vec.Vec D)
-  (i : Std.Usize) :
+def formal.environment.extract.push_without_loop
+  {D : Type _} (list : Slice D) (i : Std.Usize) («end» : Std.Usize)
+  («at» : Std.Usize) (out : alloc.vec.Vec D) :
   RustM (alloc.vec.Vec D)
   := do
-  let i1 := Slice.len list
-  if i < i1
+  if i < «end»
   then
     let out1 ←
       if i != «at»
@@ -2036,24 +2035,24 @@ def formal.environment.extract.without_loop
            let t ← Slice.index_usize list i
            alloc.vec.Vec.push out t
       else ok out
-    let i2 ← i + 1#usize
-    formal.environment.extract.without_loop list «at» out1 i2
+    let i1 ← i + 1#usize
+    formal.environment.extract.push_without_loop list i1 «end» «at» out1
   else ok out
 partial_fixpoint
 
-/-- [commonware_verification_merkle::formal::environment::extract::without]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 421:0-431:1 -/
+/-- [commonware_verification_merkle::formal::environment::extract::push_without]:
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 396:0-403:1 -/
 @[reducible]
-def formal.environment.extract.without
+def formal.environment.extract.push_without
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D) (list : Slice D)
-  («at» : Std.Usize) :
+  (i : Std.Usize) («end» : Std.Usize) («at» : Std.Usize)
+  (out : alloc.vec.Vec D) :
   RustM (alloc.vec.Vec D)
   := do
-  formal.environment.extract.without_loop list «at» (alloc.vec.Vec.new D)
-    0#usize
+  formal.environment.extract.push_without_loop list i «end» «at» out
 
 /-- [commonware_verification_merkle::formal::environment::extract::recut]: loop 0:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 410:4-413:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 385:4-388:5 -/
 @[rust_loop]
 def formal.environment.extract.recut_loop0
   {Clause0_Digest : Type _} (list : alloc.vec.Vec Clause0_Digest)
@@ -2074,7 +2073,7 @@ def formal.environment.extract.recut_loop0
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::environment::extract::recut]: loop 1:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 410:4-413:5 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 385:4-388:5 -/
 @[rust_loop]
 def formal.environment.extract.recut_loop1
   {Clause0_Digest : Type _} (list : alloc.vec.Vec Clause0_Digest)
@@ -2095,7 +2094,7 @@ def formal.environment.extract.recut_loop1
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::environment::extract::recut]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 382:0-418:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 357:0-393:1 -/
 def formal.environment.extract.recut
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (listed : range.Listed Clause0_Digest)
@@ -2165,7 +2164,7 @@ def formal.environment.extract.recut
             else ok (some out)
 
 /-- [commonware_verification_merkle::formal::environment::extract::open_range]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 295:0-375:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 270:0-350:1 -/
 def formal.environment.extract.open_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2247,7 +2246,7 @@ def formal.environment.extract.open_range
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::environment::extract::single_of_range]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 439:0-520:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 411:0-493:1 -/
 def formal.environment.extract.single_of_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2302,14 +2301,16 @@ def formal.environment.extract.single_of_range
                     then ok 1#usize
                     else ok 0#usize
                   let s1 := alloc.vec.Vec.deref list
-                  let i6 ← leading + layout.first
-                  let i7 ← i6 - layout.folded
+                  let i6 := alloc.vec.Vec.len list
+                  let i7 ← leading + layout.first
+                  let i8 ← i7 - layout.folded
                   let out ←
-                    formal.environment.extract.without
-                      elementNodesInst.coremarkerCopyInst s1 i7
-                  let i8 := Slice.len elements
-                  let i9 ← lift (UScalar.cast .U64 i8)
-                  let i10 ← start + i9
+                    formal.environment.extract.push_without
+                      elementNodesInst.coremarkerCopyInst s1 0#usize i6 i8
+                      (alloc.vec.Vec.new Clause0_Digest)
+                  let i9 := Slice.len elements
+                  let i10 ← lift (UScalar.cast .U64 i9)
+                  let i11 ← start + i10
                   let s2 ←
                     core.slice.index.Slice.index
                       (core.slice.index.SliceIndexRangeFromUsizeSlice
@@ -2319,7 +2320,7 @@ def formal.environment.extract.single_of_range
                     range.rebuild_peaks elementNodesInst
                       coreconvertAsRefESliceU8Inst nodes s3 listed.first
                       layout.first
-                      { start, «end» := i10, elements, siblings := s2 }
+                      { start, «end» := i11, elements, siblings := s2 }
                       0#usize false unused (alloc.vec.Vec.new Clause0_Digest)
                   match r1 with
                   | core.result.Result.Ok cursor =>
@@ -2331,7 +2332,7 @@ def formal.environment.extract.single_of_range
                       formal.environment.extract.open_range elementNodesInst
                         coreconvertAsRefESliceU8Inst nodes p.position 
                         p.height p.start location
-                        { start, «end» := i10, elements, siblings := s2 }
+                        { start, «end» := i11, elements, siblings := s2 }
                         cursor out
                     match o3 with
                     | none => ok none
@@ -2340,7 +2341,7 @@ def formal.environment.extract.single_of_range
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::environment::extract::extract_range]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 528:0-556:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 501:0-529:1 -/
 def formal.environment.extract.extract_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2806,7 +2807,7 @@ def multi.multi_root
       ok (some t)
 
 /-- [commonware_verification_merkle::formal::environment::extract::open_multi]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 563:0-636:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 536:0-609:1 -/
 def formal.environment.extract.open_multi
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2888,38 +2889,151 @@ def formal.environment.extract.open_multi
                 location inputs mid hi out1
 partial_fixpoint
 
-/-- [commonware_verification_merkle::formal::environment::extract::fold_both]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 224:0-241:1 -/
-def formal.environment.extract.fold_both
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
-  (to_fold : Std.Usize) (pa : Slice Clause0_Digest) (pb : Slice Clause0_Digest)
-  :
-  RustM (Option (Option (formal.claims.terms.Collision Clause0_Digest)))
+/-- [commonware_verification_merkle::formal::environment::extract::single_of_multi]:
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 616:0-674:1 -/
+def formal.environment.extract.single_of_multi
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (nodes : N) (location : Std.U64)
+  (leaves : Std.U64) (inactive : Std.Usize)
+  (inputs : multi.Multi E Clause0_Digest) :
+  RustM (Option (alloc.vec.Vec Clause0_Digest))
   := do
   let o ←
-    formal.environment.extract.both elementNodesInst.coremarkerCopyInst pa pb
+    multi.multi_list elementNodesInst coreconvertAsRefESliceU8Inst
+      coreconvertAsRefClause0_DigestSliceU8Inst nodes leaves inputs
   match o with
   | none => ok none
-  | some peaks =>
-    let s ← lift (Array.to_slice (Std.Array.empty Std.U8))
-    let s1 := alloc.vec.Vec.deref peaks
-    let o1 ←
-      element.fold_peaks
-        (formal.environment.extract.Pair.Insts.Commonware_verification_merkleElementNodesBoth
-        elementNodesInst coreconvertAsRefClause0_DigestSliceU8Inst)
-        { nodes, b := s } to_fold s1
+  | some list =>
+    let o1 ← elementNodesInst.peaks nodes leaves
     match o1 with
     | none => ok none
-    | some folded =>
-      let o2 ←
-        formal.environment.extract.collision
-          elementNodesInst.coremarkerCopyInst folded.found
-      ok (some o2)
+    | some peaks =>
+      if location >= leaves
+      then ok none
+      else
+        let s := alloc.vec.Vec.deref peaks
+        let b ← elementNodesInst.backward nodes
+        let i ← location + 1#u64
+        let o2 ← range.range_layout s inactive b location i
+        match o2 with
+        | none => ok none
+        | some layout =>
+          let tail ← layout.last + layout.listed_after
+          if layout.folded > 0#usize
+          then
+            let t ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                Clause0_Digest) list 0#usize
+            let s1 := alloc.vec.Vec.deref list
+            let o3 ←
+              element.fold_from elementNodesInst nodes t s1 1#usize
+                layout.folded
+            match o3 with
+            | none => ok none
+            | some acc =>
+              let out ←
+                alloc.vec.Vec.push (alloc.vec.Vec.new Clause0_Digest) acc
+              let s2 := alloc.vec.Vec.deref list
+              let out1 ←
+                formal.environment.extract.push_without
+                  elementNodesInst.coremarkerCopyInst s2 layout.folded tail
+                  layout.first out
+              let i1 := alloc.vec.Vec.len list
+              if tail < i1
+              then
+                let s3 := alloc.vec.Vec.deref list
+                let t1 ← element.bag_back elementNodesInst nodes s3 tail
+                let out2 ← alloc.vec.Vec.push out1 t1
+                let peak ←
+                  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                    element.Peak) peaks layout.first
+                let i2 ← 1#u64 <<< peak.height
+                let «end» ← peak.start + i2
+                let i3 := Slice.len inputs.locations
+                let lo ← multi.split inputs.locations 0#usize i3 peak.start
+                let i4 := Slice.len inputs.locations
+                let hi ← multi.split inputs.locations 0#usize i4 «end»
+                let (b1, out3) ←
+                  formal.environment.extract.open_multi elementNodesInst
+                    coreconvertAsRefESliceU8Inst
+                    coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                    peak.position peak.height peak.start location inputs lo hi
+                    out2
+                if b1
+                then ok (some out3)
+                else ok none
+              else
+                let peak ←
+                  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                    element.Peak) peaks layout.first
+                let i2 ← 1#u64 <<< peak.height
+                let «end» ← peak.start + i2
+                let i3 := Slice.len inputs.locations
+                let lo ← multi.split inputs.locations 0#usize i3 peak.start
+                let i4 := Slice.len inputs.locations
+                let hi ← multi.split inputs.locations 0#usize i4 «end»
+                let (b1, out2) ←
+                  formal.environment.extract.open_multi elementNodesInst
+                    coreconvertAsRefESliceU8Inst
+                    coreconvertAsRefClause0_DigestSliceU8Inst nodes
+                    peak.position peak.height peak.start location inputs lo hi
+                    out1
+                if b1
+                then ok (some out2)
+                else ok none
+          else
+            let s1 := alloc.vec.Vec.deref list
+            let out ←
+              formal.environment.extract.push_without
+                elementNodesInst.coremarkerCopyInst s1 layout.folded tail
+                layout.first (alloc.vec.Vec.new Clause0_Digest)
+            let i1 := alloc.vec.Vec.len list
+            if tail < i1
+            then
+              let s2 := alloc.vec.Vec.deref list
+              let t ← element.bag_back elementNodesInst nodes s2 tail
+              let out1 ← alloc.vec.Vec.push out t
+              let peak ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  element.Peak) peaks layout.first
+              let i2 ← 1#u64 <<< peak.height
+              let «end» ← peak.start + i2
+              let i3 := Slice.len inputs.locations
+              let lo ← multi.split inputs.locations 0#usize i3 peak.start
+              let i4 := Slice.len inputs.locations
+              let hi ← multi.split inputs.locations 0#usize i4 «end»
+              let (b1, out2) ←
+                formal.environment.extract.open_multi elementNodesInst
+                  coreconvertAsRefESliceU8Inst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes peak.position
+                  peak.height peak.start location inputs lo hi out1
+              if b1
+              then ok (some out2)
+              else ok none
+            else
+              let peak ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  element.Peak) peaks layout.first
+              let i2 ← 1#u64 <<< peak.height
+              let «end» ← peak.start + i2
+              let i3 := Slice.len inputs.locations
+              let lo ← multi.split inputs.locations 0#usize i3 peak.start
+              let i4 := Slice.len inputs.locations
+              let hi ← multi.split inputs.locations 0#usize i4 «end»
+              let (b1, out1) ←
+                formal.environment.extract.open_multi elementNodesInst
+                  coreconvertAsRefESliceU8Inst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes peak.position
+                  peak.height peak.start location inputs lo hi out
+              if b1
+              then ok (some out1)
+              else ok none
 
 /-- [commonware_verification_merkle::formal::environment::extract::extract_multi]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 643:0-739:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 681:0-705:1 -/
 def formal.environment.extract.extract_multi
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2932,106 +3046,24 @@ def formal.environment.extract.extract_multi
   RustM (Option (formal.claims.terms.Collision Clause0_Digest))
   := do
   let o ←
-    multi.multi_list elementNodesInst coreconvertAsRefESliceU8Inst
-      coreconvertAsRefClause0_DigestSliceU8Inst nodes na a
+    formal.environment.extract.single_of_multi elementNodesInst
+      coreconvertAsRefESliceU8Inst coreconvertAsRefClause0_DigestSliceU8Inst
+      nodes location na ia a
   match o with
   | none => ok none
-  | some list =>
+  | some digests =>
     let o1 ←
-      multi.multi_list elementNodesInst coreconvertAsRefESliceU8Inst
-        coreconvertAsRefClause0_DigestSliceU8Inst nodes nb b
+      formal.environment.extract.single_of_multi elementNodesInst
+        coreconvertAsRefESliceU8Inst coreconvertAsRefClause0_DigestSliceU8Inst
+        nodes location nb ib b
     match o1 with
     | none => ok none
-    | some list1 =>
-      let s := alloc.vec.Vec.deref list
-      let o2 ← element.fold_peaks elementNodesInst nodes ia s
-      match o2 with
-      | none => ok none
-      | some folded =>
-        let s1 := alloc.vec.Vec.deref list1
-        let o3 ← element.fold_peaks elementNodesInst nodes ib s1
-        match o3 with
-        | none => ok none
-        | some folded1 =>
-          if na = nb
-          then
-            if ia = ib
-            then
-              let b1 ←
-                formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst
-                  folded folded1
-              if b1
-              then
-                let s2 := alloc.vec.Vec.deref list
-                let s3 := alloc.vec.Vec.deref list1
-                let o4 ←
-                  formal.environment.extract.fold_both elementNodesInst
-                    coreconvertAsRefClause0_DigestSliceU8Inst nodes ia s2 s3
-                match o4 with
-                | none => ok none
-                | some o5 =>
-                  match o5 with
-                  | none =>
-                    let o6 ← elementNodesInst.peaks nodes na
-                    match o6 with
-                    | none => ok none
-                    | some peaks =>
-                      let s4 := alloc.vec.Vec.deref peaks
-                      let o7 ←
-                        range.range_layout s4 0#usize false location na
-                      match o7 with
-                      | none => ok none
-                      | some layout =>
-                        let peak ←
-                          alloc.vec.Vec.index
-                            (core.slice.index.SliceIndexUsizeSlice
-                            element.Peak) peaks layout.first
-                        let i ← 1#u64 <<< peak.height
-                        let «end» ← peak.start + i
-                        let i1 := Slice.len a.locations
-                        let alo ←
-                          multi.split a.locations 0#usize i1 peak.start
-                        let i2 := Slice.len a.locations
-                        let ahi ← multi.split a.locations 0#usize i2 «end»
-                        let i3 := Slice.len b.locations
-                        let blo ←
-                          multi.split b.locations 0#usize i3 peak.start
-                        let i4 := Slice.len b.locations
-                        let bhi ← multi.split b.locations 0#usize i4 «end»
-                        let (b2, path_a) ←
-                          formal.environment.extract.open_multi
-                            elementNodesInst coreconvertAsRefESliceU8Inst
-                            coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                            peak.position peak.height peak.start location a alo
-                            ahi (alloc.vec.Vec.new Clause0_Digest)
-                        if b2
-                        then
-                          let (b3, path_b) ←
-                            formal.environment.extract.open_multi
-                              elementNodesInst coreconvertAsRefESliceU8Inst
-                              coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                              peak.position peak.height peak.start location b
-                              blo bhi (alloc.vec.Vec.new Clause0_Digest)
-                          if b3
-                          then
-                            let s5 := alloc.vec.Vec.deref path_a
-                            let s6 := alloc.vec.Vec.deref path_b
-                            formal.environment.extract.extract elementNodesInst
-                              coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                              peak.position peak.height peak.start location ea
-                              s5 eb s6
-                          else ok none
-                        else ok none
-                  | some _ => ok o5
-              else
-                ok (some (formal.claims.terms.Collision.Commit na ia folded nb
-                  ib folded1))
-            else
-              ok (some (formal.claims.terms.Collision.Commit na ia folded nb ib
-                folded1))
-          else
-            ok (some (formal.claims.terms.Collision.Commit na ia folded nb ib
-              folded1))
+    | some digests1 =>
+      let s := alloc.vec.Vec.deref digests
+      let s1 := alloc.vec.Vec.deref digests1
+      formal.environment.extract.extract_root elementNodesInst
+        coreconvertAsRefClause0_DigestSliceU8Inst nodes location ea na ia s
+        location eb nb ib s1
 
 /-- [commonware_verification_merkle::formal::claims::multi_binding]:
     Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 323:0-395:1 -/
@@ -3313,7 +3345,7 @@ def formal.claims.multi_completeness
           else ok true
 
 /-- Trait implementation: [commonware_verification_merkle::formal::environment::extract::{impl core::clone::Clone for commonware_verification_merkle::formal::environment::extract::Found<D>}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 42:9-42:14 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 39:9-39:14 -/
 @[reducible]
 def formal.environment.extract.Found.Insts.CoreCloneClone {D : Type _}
   (corecloneCloneInst : core.clone.Clone D) : core.clone.Clone
@@ -3323,7 +3355,7 @@ def formal.environment.extract.Found.Insts.CoreCloneClone {D : Type _}
 }
 
 /-- Trait implementation: [commonware_verification_merkle::formal::environment::extract::{impl core::marker::Copy for commonware_verification_merkle::formal::environment::extract::Found<D>}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 42:16-42:20 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 39:16-39:20 -/
 @[reducible]
 def formal.environment.extract.Found.Insts.CoreMarkerCopy {D : Type _}
   (coremarkerCopyInst : core.marker.Copy D) : core.marker.Copy

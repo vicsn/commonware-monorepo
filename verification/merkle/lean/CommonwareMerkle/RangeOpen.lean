@@ -122,29 +122,6 @@ theorem openN_recon (s e : Nat) (els : List E) (sibs : List D) (loc : Nat) (hs :
         congr 2
         omega
 
-/-- What `open_range` returns for a subtree that `rebuildN` rebuilds and that holds a location the
-proof opens: an opening from which `reconN` computes the same digest, read in full. -/
-theorem openN_opened (s e : Nat) (els : List E) (sibs : List D) (loc : Nat) (hs : s ≤ loc)
-    (he : loc < e) (hl : loc - s < els.length) (p : Std.U64) (n f c : Nat) (d : D) (c' : Nat)
-    (hf : f ≤ loc) (hlt : loc < f + 2 ^ n)
-    (hr : rebuildN law ae s e els sibs p n f c = some (d, c'))
-    (o : Option Std.Usize) (out path : List D) (hout : out = [])
-    (post : (openN law ae s e els sibs loc p n f c = none ∧ o = none) ∨
-      ∃ l, ∃ cu : Std.Usize, openN law ae s e els sibs loc p n f c = some (l, cu.val) ∧
-        o = some cu ∧ path = out ++ l ∧ l.length = n) :
-    o ≠ none ∧
-      reconN law (elemF ae els[loc - s]) path p n (loc - f) 0 = some (d, path.length) := by
-  obtain ⟨l, hop, hlen, hrec⟩ := openN_recon law ae s e els sibs loc hs he hl n p f c d c' hf hlt hr
-  rcases post with ⟨h, -⟩ | ⟨l', cu, h, ho, hp, -⟩
-  · rw [hop] at h; cases h
-  · rw [hop] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, -⟩ := h
-    subst hout hp
-    refine ⟨by simp [ho], ?_⟩
-    have := hrec [] []
-    simpa [hlen] using this
-
 set_option maxHeartbeats 4000000 in
 include law ae in
 /-- `open_range` computes `openN` and appends its digests to `out`. -/

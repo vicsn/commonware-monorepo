@@ -189,28 +189,6 @@ theorem openMN_recon (inputs : multi.Multi E D) (loc k : Nat) (hk : k < inputs.e
         congr 2
         omega
 
-/-- What `open_multi` returns for a subtree that `rebuildMN` rebuilds and that holds a location
-the proof selects: an opening from which `reconN` computes the same digest, read in full. -/
-theorem openMN_opened (inputs : multi.Multi E D) (loc k : Nat)
-    (hk : k < inputs.elements.val.length) (p : Std.U64) (n f lo hi : Nat) (d : D)
-    (sel : SelectsAt inputs loc lo hi k) (hf : f ≤ loc) (hlt : loc < f + 2 ^ n)
-    (hr : rebuildMN law ae inputs p n f lo hi = some d)
-    (o : Bool) (out path : List D) (hout : out = [])
-    (post : (openMN law ae inputs loc p n f lo hi = none ∧ o = false) ∨
-      ∃ l, openMN law ae inputs loc p n f lo hi = some l ∧ o = true ∧ path = out ++ l ∧
-        l.length = n) :
-    o = true ∧
-      reconN law (elemF ae inputs.elements.val[k]) path p n (loc - f) 0 = some (d, path.length) := by
-  obtain ⟨l, hop, hlen, hrec⟩ := openMN_recon law ae inputs loc k hk n p f lo hi d sel hf hlt hr
-  rcases post with ⟨h, -⟩ | ⟨l', h, ho, hp, -⟩
-  · rw [hop] at h; cases h
-  · rw [hop] at h
-    simp only [Option.some.injEq] at h
-    subst h hout hp
-    refine ⟨ho, ?_⟩
-    have := hrec [] []
-    simpa [hlen] using this
-
 set_option maxHeartbeats 4000000 in
 include law ae in
 /-- `open_multi` computes `openMN` and appends its digests to `out`. -/

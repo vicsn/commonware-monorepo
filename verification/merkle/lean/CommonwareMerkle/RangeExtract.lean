@@ -104,6 +104,7 @@ theorem single_of_range.spec (location n s : Std.U64) (i : Std.Usize) (els : Sli
     rcases Usize.bounds_eq with h | h <;> rw [h] <;>
       simp [U32.max, U64.max, U32.numBits, U64.numBits]
 
+  have hpw := push_without_whole (D := D) H.coremarkerCopyInst
   unfold single_of_range
   step
   subst_vars
@@ -116,6 +117,7 @@ theorem single_of_range.spec (location n s : Std.U64) (i : Std.Usize) (els : Sli
   all_goals first
     | ((try simp only [u64_max_val, u64_rmax] at *); scalar_tac; done)
     | (exfalso; simp only [u64_max_val, u64_rmax] at *; scalar_tac; done)
+    | (simp only [len_val, Slice.length, deref_val]; done)
     | skip
   -- The layout and the re-cut list.
   all_goals
@@ -123,13 +125,13 @@ theorem single_of_range.spec (location n s : Std.U64) (i : Std.Usize) (els : Sli
     have elist := o2_post.symm.trans ‹o2 = some list›
     simp only [Option.some.injEq] at elist
     subst elist
-    have e10 : i10.val = s.val + els.length := by rw [i10_post, i9_post, hc]
+    have e10 : i11.val = s.val + els.length := by rw [i11_post, i10_post, hc]
     have eτ : tail.val = kk + 1 + afterN (backwardF law) i.val kk pk.val.length := by
       rw [tail_post, o1_post1, o1_post3, hdl]
     rw [o1_post2] at o2_post1 o2_post5
     rw [o1_post2, eτ, vec_length] at o2_post2
     simp only [e10, s2_post, deref_val, kk_post] at r1_post
-    have e7 : i7.val = leadN (cutN (backwardF law) i.val kk) +
+    have e7 : i8.val = leadN (cutN (backwardF law) i.val kk) +
         (kk - cutN (backwardF law) i.val kk) := by
       simp only [leadN]; split_ifs <;> scalar_tac
     have hol : out.val.length ≤ 66 := by
@@ -156,7 +158,7 @@ theorem single_of_range.spec (location n s : Std.U64) (i : Std.Usize) (els : Sli
   all_goals
     subst p_post
     simp only [e10, s2_post, kk_post, ← ecj] at o3_post
-    obtain ⟨lp0, hsome, -⟩ := openN_recon law ae s.val (s.val + els.length) els.val
+    obtain ⟨lp0, hsome, hlp0, hrec0⟩ := openN_recon law ae s.val (s.val + els.length) els.val
       (digests.val.drop L.head.val) location.val inr.1 (by omega) inr.2 _ _ _ cj dk.2 ck
       hp.2.1 (by omega) o2_post4
     rcases o3_post with ⟨hno, hn⟩ | ⟨lp, cu, hop, hcu, hout1, hlp⟩
@@ -167,11 +169,13 @@ theorem single_of_range.spec (location n s : Std.U64) (i : Std.Usize) (els : Sli
   all_goals
     refine ⟨out1, rfl, ?_, hloc, ?_⟩
     · rw [hout1, List.length_append, hlp]; omega
-    · exact single_accepts law ae n i location lay hlay _ _ pk.val.length kk _ f dk.2 lbef laft ltf
-        hck o2_post1 o2_post2 o2_post5 s.val (s.val + els.length) els.val
-        (digests.val.drop L.head.val) inr.1 (by omega) inr.2 (by rw [lhei, lsta]; exact hp) cj ck
-        (by rw [lpos, lhei, lsta]; exact o2_post4) lp cu.val
-        (by rw [lpos, lhei, lsta]; exact hop) out1.deref
+    · obtain rfl : lp0 = lp := by
+        rw [hsome] at hop
+        simp only [Option.some.injEq, Prod.mk.injEq] at hop
+        exact hop.1
+      exact single_accepts law n i location lay hlay _ _ pk.val.length kk _ f dk.2 lbef laft ltf
+        hck o2_post1 o2_post2 o2_post5 (by rw [lhei, lsta]; exact hp) _ lp0
+        (by rw [lhei]; exact hlp0) (by rw [lpos, lhei, lsta]; exact hrec0) out1.deref
         (by rw [deref_val, hout1, out_post, deref_val, e7])
 
 set_option maxHeartbeats 4000000 in

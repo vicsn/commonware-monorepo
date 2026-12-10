@@ -48,34 +48,6 @@ theorem k_bounds (peaks : List element.Peak) (n s cnt first last k loc : Nat)
       have := Nat.two_pow_pos peaks[last].height.val
       omega
 
-include law ae in
-/-- Where a listed range proof puts the peak that holds a location it opens. -/
-theorem listing_geo (n : Std.U64) (i : Std.Usize) (s : Std.U64) (els : Slice E)
-    (digests : Slice D) (L : range.Listed D)
-    (hL : Listing law ae n i s (UScalar.cast .U64 els.len) els digests L)
-    (peaks : alloc.vec.Vec element.Peak) (hp : peaksF law n = some peaks)
-    (loc k : Nat) (hloc : s.val ≤ loc ∧ loc - s.val < els.length) (hk : k < peaks.length)
-    (hold : HoldsLoc peaks.val[k] loc) :
-    L.folded.val ≤ L.first.val ∧ L.first.val ≤ k ∧ k < L.tail.val ∧
-      L.tail.val ≤ peaks.length ∧
-      (backwardF law = true → L.folded.val ≤ i.val ∧ i.val ≤ L.tail.val) ∧
-      (backwardF law = false → L.tail.val = peaks.length) := by
-  obtain ⟨pk, last, ds, hp', h64, hv, hc0, hsn, hel, hi, hfl, hll, heb, -, hmid, hlast, hfold,
-    htail, htf, hhead, hhd, hrb, hlist⟩ := hL
-  rw [hp] at hp'
-  have e := Option.some.inj hp'
-  subst e
-  have hc := cast_len_u64 els
-  have kb := k_bounds peaks.val n.val s.val (UScalar.cast .U64 els.len).val L.first.val last k loc
-    hv hll heb hlast (by omega) hk hold
-  simp only [vec_length] at *
-  refine ⟨?_, kb.1, ?_, ?_, ?_, ?_⟩
-  · rw [hfold]; split_ifs <;> omega
-  · rw [htail]; split_ifs <;> omega
-  · rw [htail]; split_ifs <;> omega
-  · intro b; rw [hfold, htail, if_pos b, if_pos b]; omega
-  · intro b; rw [htail, if_neg (by simp [b])]; omega
-
 set_option maxHeartbeats 4000000 in
 include law ae in
 /-- `recut` of a listed range proof, cut at `c` and `τ` around the peak `k` that holds a

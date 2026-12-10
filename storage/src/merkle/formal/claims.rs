@@ -229,7 +229,7 @@ where
 /// root, against `verify_range_inclusion` itself. The ranges may start and end anywhere, so the
 /// location may sit in different peaks of different layouts, and a `range_root` that did not tie
 /// each element to its position would break it.
-/// Depends 47% on trusted code (statement 10%, assumptions 0%, plumbing 37%) of 1046 lines.
+/// Depends 47% on trusted code (statement 10%, assumptions 0%, plumbing 37%) of 1044 lines.
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::RangeBinding<N::Digest, E>,
@@ -319,7 +319,7 @@ where
 /// location through `verify_multi_inclusion`, including one proof that lists a location twice with
 /// two elements (take `input.a` and `input.b` to be the same proof). The positions are the
 /// adversary's, so a `multi_root` that trusted them to place an element would break it.
-/// Depends 54% on trusted code (statement 12%, assumptions 1%, plumbing 41%) of 799 lines.
+/// Depends 46% on trusted code (statement 11%, assumptions 1%, plumbing 34%) of 908 lines.
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiBinding<N::Digest, E>,

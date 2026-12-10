@@ -23,52 +23,79 @@ open environment.extract
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
 
-/-- The loop of `without` copies every entry but the one at `k`. -/
-@[step] theorem without_loop.spec (list : Slice D) (k : Std.Usize) (out : alloc.vec.Vec D)
-    (i : Std.Usize) (le : i.val ≤ list.length)
-    (sofar : out.val = list.val.take (min k.val i.val) ++
-      (list.val.drop (k.val + 1)).take (i.val - (k.val + 1))) :
-    without_loop list k out i ⦃ r =>
-      r.val = list.val.take k.val ++ list.val.drop (k.val + 1) ⦄ := by
-  have hlen := congrArg List.length sofar
-  simp only [List.length_append, List.length_take, List.length_drop] at hlen
-  unfold without_loop
+/-- The loop of `push_without` appends `list[i..e]` without the entry at `k`. -/
+@[step] theorem push_without_loop.spec (list : Slice D) (i e k : Std.Usize)
+    (out : alloc.vec.Vec D) (le : e.val ≤ list.length) (fits : out.val.length ≤ i.val) :
+    push_without_loop list i e k out ⦃ r => r.val = out.val ++
+      (list.val.drop i.val).take (min k.val e.val - i.val) ++
+      (list.val.drop (max i.val (k.val + 1))).take (e.val - max i.val (k.val + 1)) ⦄ := by
+  unfold push_without_loop
   step*
   · split
     · have hik : i.val ≠ k.val := by
         intro h
         exact (by simpa using ‹(i != k) = true› : ¬i = k) (UScalar.eq_of_val_eq h)
       step*
-      rw [out1_post, sofar, i2_post]
+      · rw [out1_post, List.length_append, i1_post]; simp only [List.length_cons, List.length_nil]
+        omega
       have lt : i.val < list.val.length := by scalar_tac
+      have hie : i.val < e.val := by scalar_tac
+      rw [r_post, out1_post, i1_post, x_post]
       rcases Nat.lt_or_gt_of_ne hik with h | h
-      · rw [show min k.val (i.val + 1) = i.val + 1 by omega, show min k.val i.val = i.val by omega,
-          show i.val + 1 - (k.val + 1) = 0 by omega, show i.val - (k.val + 1) = 0 by omega,
-          List.take_add_one]
-        simp [lt, x_post]
-      · rw [show min k.val (i.val + 1) = k.val by omega, show min k.val i.val = k.val by omega,
-          show i.val + 1 - (k.val + 1) = (i.val - (k.val + 1)) + 1 by omega, List.take_add_one,
-          List.getElem?_drop, show k.val + 1 + (i.val - (k.val + 1)) = i.val by omega]
-        simp [lt, x_post]
+      · rw [show min k.val e.val - i.val = (min k.val e.val - (i.val + 1)) + 1 by omega,
+          show max (i.val + 1) (k.val + 1) = k.val + 1 by omega,
+          show max i.val (k.val + 1) = k.val + 1 by omega, List.drop_eq_getElem_cons lt]
+        simp only [List.take_succ_cons, List.take_zero, List.append_assoc, List.cons_append,
+          List.nil_append, List.append_nil]
+      · rw [show min k.val e.val - i.val = 0 by omega,
+          show min k.val e.val - (i.val + 1) = 0 by omega,
+          show max (i.val + 1) (k.val + 1) = i.val + 1 by omega,
+          show max i.val (k.val + 1) = i.val by omega,
+          show e.val - i.val = (e.val - (i.val + 1)) + 1 by omega, List.drop_eq_getElem_cons lt]
+        simp only [List.take_succ_cons, List.take_zero, List.append_assoc, List.cons_append,
+          List.nil_append, List.append_nil]
     · have hik : i.val = k.val := by simpa using ‹¬(i != k) = true›
       step*
-      all_goals rw [sofar, i2_post]
-      all_goals rw [show min k.val (i.val + 1) = k.val by omega, show min k.val i.val = k.val by omega,
-        show i.val + 1 - (k.val + 1) = 0 by omega, show i.val - (k.val + 1) = 0 by omega]
-  · have hil : i.val = list.val.length := by scalar_tac
-    rw [sofar, hil]
-    congr 1
-    · rw [← List.take_eq_take_min]
-    · rw [List.take_of_length_le (by simp)]
-termination_by list.length - i.val
+      rw [r_post, i1_post]
+      rw [show min k.val e.val - i.val = 0 by omega,
+        show min k.val e.val - (i.val + 1) = 0 by omega,
+        show max (i.val + 1) (k.val + 1) = k.val + 1 by omega,
+        show max i.val (k.val + 1) = k.val + 1 by omega]
+      simp
+  · rw [show min k.val e.val - i.val = 0 by scalar_tac,
+      show e.val - max i.val (k.val + 1) = 0 by scalar_tac]
+    simp
+termination_by e.val - i.val
 decreasing_by all_goals scalar_decr_tac
 
-/-- `without` drops the entry at `k`. -/
-@[step] theorem without.spec (C : core.marker.Copy D) (list : Slice D) (k : Std.Usize) :
-    without C list k ⦃ r => r.val = list.val.take k.val ++ list.val.drop (k.val + 1) ⦄ := by
-  unfold without
+/-- `push_without` appends `list[i..e]` without the entry at `k`. -/
+@[step] theorem push_without.spec (C : core.marker.Copy D) (list : Slice D) (i e k : Std.Usize)
+    (out : alloc.vec.Vec D) (le : e.val ≤ list.length) (fits : out.val.length ≤ i.val) :
+    push_without C list i e k out ⦃ r => r.val = out.val ++
+      (list.val.drop i.val).take (min k.val e.val - i.val) ++
+      (list.val.drop (max i.val (k.val + 1))).take (e.val - max i.val (k.val + 1)) ⦄ := by
+  unfold push_without
   step*
-  simp [alloc.vec.Vec.new]
+
+/-- A whole list pushed without its entry at `k`. -/
+theorem without_all (l : List D) (k : Nat) :
+    ([] : List D) ++ (l.drop 0).take (min k l.length - 0) ++
+      (l.drop (max 0 (k + 1))).take (l.length - max 0 (k + 1)) = l.take k ++ l.drop (k + 1) := by
+  rw [Nat.zero_max, List.nil_append, List.drop_zero, Nat.sub_zero,
+    List.take_of_length_le (l := l.drop (k + 1)) (by simp)]
+  congr 1
+  exact List.take_eq_take_min.symm
+
+/-- `push_without` of a whole list into an empty one drops the entry at `k`. -/
+theorem push_without_whole (C : core.marker.Copy D) (list : Slice D) (e k : Std.Usize)
+    (he : e.val = list.length) :
+    push_without C list 0#usize e k (alloc.vec.Vec.new D) ⦃ r =>
+      r.val = list.val.take k.val ++ list.val.drop (k.val + 1) ⦄ := by
+  apply Std.WP.spec_mono (push_without.spec C list 0#usize e k (alloc.vec.Vec.new D)
+    (by omega) (by simp [alloc.vec.Vec.new]))
+  intro r hr
+  rw [hr, ← without_all list.val k.val, he]
+  simp [alloc.vec.Vec.new, Slice.length]
 
 /-- Peaks before the one at `k` that a proof of one location in it folds into the leading
 accumulator. -/
@@ -197,10 +224,8 @@ theorem single_layout_of (n : Std.U64) (i : Std.Usize) (location : Std.U64)
   obtain ⟨x, hx, l, rfl, rest⟩ := spec_exists key
   exact ⟨l, layoutF_of law hx, rest⟩
 
-variable {AE : core.convert.AsRef E (Slice Std.U8)} (ae : ∀ e, ∃ s, AE.as_ref e = ok s)
-
-/-- The digests of a re-cut peak list without the opened peak, followed by the opening that
-`openN` gives of that peak, are a single-element proof that folds as the list does. -/
+/-- The digests of a re-cut peak list without the opened peak, followed by an opening of that
+peak, are a single-element proof that folds as the list does. -/
 theorem single_accepts (n : Std.U64) (i : Std.Usize) (location : Std.U64)
     (lay : element.Layout) (hlay : layoutF law n i location = some lay)
     (c a len kk : Nat) (out : List D) (f d : D)
@@ -210,23 +235,14 @@ theorem single_accepts (n : Std.U64) (i : Std.Usize) (location : Std.U64)
     (hfo : foldPeaksN law out (foldCountN c i.val) = some f)
     (hlen : out.length = leadN c + (kk + 1 + a - c) + (if kk + 1 + a < len then 1 else 0))
     (hat : out[leadN c + (kk - c)]? = some d)
-    (s e : Nat) (els : List E) (sibs : List D) (hs : s ≤ location.val) (he : location.val < e)
-    (hl : location.val - s < els.length)
     (hh : lay.height.val < 64 ∧ lay.start.val ≤ location.val ∧
       location.val - lay.start.val < 2 ^ lay.height.val)
-    (cj ck : Nat) (hr : rebuildN law ae s e els sibs lay.position lay.height.val lay.start.val cj =
-      some (d, ck))
-    (lp : List D) (cu : Nat)
-    (hop : openN law ae s e els sibs location.val lay.position lay.height.val lay.start.val cj =
-      some (lp, cu))
+    (e : Slice Std.U8) (lp : List D) (hlen' : lp.length = lay.height.val)
+    (hrec : ∀ pre post, reconN law e (pre ++ lp ++ post) lay.position lay.height.val
+      (location.val - lay.start.val) pre.length = some (d, pre.length + lay.height.val))
     (ds : Slice D) (hds : ds.val = out.take (leadN c + (kk - c)) ++
       out.drop (leadN c + (kk - c) + 1) ++ lp) :
-    Accepts law n i location (elemF ae els[location.val - s]) ds (commitF law n i f) := by
-  obtain ⟨l, hop', hlen', hrec⟩ := openN_recon law ae s e els sibs location.val hs he hl
-    lay.height.val lay.position lay.start.val cj d ck hh.2.1 (by omega) hr
-  rw [hop] at hop'
-  simp only [Option.some.injEq, Prod.mk.injEq] at hop'
-  obtain ⟨rfl, -⟩ := hop'
+    Accepts law n i location e ds (commitF law n i f) := by
   generalize hk : leadN c + (kk - c) = k at *
   have hkl : k < out.length := by
     rw [hlen, ← hk]; simp only [leadN]; split_ifs <;> omega
