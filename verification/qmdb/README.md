@@ -63,7 +63,7 @@ is handwritten and trusted, like the Aeneas library's models: see
 
 | Property | Claims | Kind |
 | --- | --- | --- |
-| The floor a walk reaches lies in `floor..=tip`, at most at the walk's end and at or below every active update it did not decide, and no call overflows | `walk_keeps_floor` | Safety |
+| The floor a walk reaches lies in `floor..=tip`, at most at the walk's end and at or below every active update it did not decide, no call overflows, and when every active update lies below the end the walk decides exactly the first `Walk::reachable` of them unless a policy stops it | `walk_keeps_floor` | Safety |
 | A cursor visits exactly the values `Values` yields, in order, and writes the inline value back | `chain_visits` | Safety |
 | A cursor update replaces one value and keeps the rest of the chain | `update_replaces` | Safety |
 | A cursor insert past the last value appends and keeps the rest of the chain | `insert_appends` | Safety |
@@ -80,9 +80,12 @@ and an honest prover always finds an update that proves it absent (liveness).
 or above the floor, stopping where `reach` returns `false` or a policy stops at any index, and
 `exhaust` once no active update remains below the end. The walk rewrites each decided update at the
 tip or deletes its key, so by `walk_keeps_floor` no active update lies below the new floor, which
-replay from the floor, pruning and sync rely on. `Walk.lean` proves what each method guarantees
-from any walk state, and `WalkFloor.lean` composes those lemmas by induction over the driver's
-loop.
+replay from the floor, pruning and sync rely on. On a window whose active updates all lie below
+the end, as `store::Db::walk` reads them, the walk decides exactly what `Walk::reachable` counts
+before it reads them, which the assertions `store::Db::walk` makes on `reach` rely on, given that
+`fill_from` reads at most as many candidates as the walk has entries. `Walk.lean`
+proves what each method guarantees from any walk state, `WalkFloor.lean` composes those lemmas by
+induction over the driver's loop, and `WalkReach.lean` relates the loop to `Walk::reachable`.
 
 ## The chain of a translated key
 

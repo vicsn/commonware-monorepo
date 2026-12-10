@@ -7,7 +7,9 @@
 //! `claims` (with `claims::terms`), `environment::harness` and `walk.rs`.
 //!
 //! The claim `claims::walk_keeps_floor` gives the floor invariant: the floor a walk reaches lies
-//! in `floor..=tip` and at or below every active update it did not decide.
+//! in `floor..=tip` and at or below every active update it did not decide. When the active updates
+//! all lie below the walk's end, it also says the walk decides exactly the updates
+//! `Walk::reachable` counts, unless a policy stops it sooner.
 //! `environment::harness::drive` calls the methods as the drivers in `any`'s batch and in
 //! `store` do, which is not proved:
 //!

@@ -1,12 +1,12 @@
 import CommonwareVerification.Check
-import CommonwareQmdb.WalkFloor
+import CommonwareQmdb.WalkReach
 import CommonwareQmdb.Index
 import CommonwareQmdb.Exclusion
 
 /-! # The theorems that `#check_claims` requires
 
 `<claim>.holds` for each claim of `formal::claims`, `index_formal::claims` and
-`ordered::formal::claims`, from the proofs in `WalkFloor.lean`, `Index.lean` and
+`ordered::formal::claims`, from the proofs in `WalkReach.lean`, `Index.lean` and
 `Exclusion.lean`. Checked; nothing here is trusted. Like `Check.lean`, which it imports, this
 file is not a module.
 -/

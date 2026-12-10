@@ -1498,6 +1498,53 @@ def formal.claims.terms.ascends
       else formal.claims.terms.ascends values i5
 partial_fixpoint
 
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reachable]: loop 0:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 59:8-70:5 -/
+@[rust_loop]
+def walk.Walk.reachable_loop
+  (i : Std.Usize) (candidates : Slice Std.U64) (floor : Std.U64)
+  (skips : Std.U64) (count : Std.Usize) :
+  RustM Std.Usize
+  := do
+  let i1 := Slice.len candidates
+  if count < i1
+  then
+    if count < i
+    then
+      let loc ← Slice.index_usize candidates count
+      let gap ← loc - floor
+      if gap > skips
+      then ok count
+      else
+        let skips1 ← skips - gap
+        let floor1 ← loc + 1#u64
+        let count1 ← count + 1#usize
+        walk.Walk.reachable_loop i candidates floor1 skips1 count1
+    else ok count
+  else ok count
+partial_fixpoint
+
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reachable]:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 56:4-70:5 -/
+@[reducible]
+def walk.Walk.reachable
+  (self : walk.Walk) (candidates : Slice Std.U64) : RustM Std.Usize := do
+  walk.Walk.reachable_loop self.entries candidates self.floor self.skips
+    0#usize
+
+/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::new]:
+    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 23:4-31:5 -/
+def walk.Walk.new
+  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
+  RustM walk.Walk
+  := do
+  let i ← lift (core.num.U64.saturating_add floor skips)
+  let i1 ← lift (UScalar.cast .U64 entries)
+  let reach ← lift (core.num.U64.saturating_add i i1)
+  if reach < tip
+  then ok { floor, «end» := reach, entries, skips }
+  else ok { floor, «end» := tip, entries, skips }
+
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::exhaust]:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-83:5 -/
 def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
@@ -1528,19 +1575,6 @@ def walk.Walk.reach
   else
     let i ← self.skips - gap
     ok (true, { self with floor := loc, skips := i })
-
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::new]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 23:4-31:5 -/
-def walk.Walk.new
-  (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64) :
-  RustM walk.Walk
-  := do
-  let i ← lift (core.num.U64.saturating_add floor skips)
-  let i1 ← lift (UScalar.cast .U64 entries)
-  let reach ← lift (core.num.U64.saturating_add i i1)
-  if reach < tip
-  then ok { floor, «end» := reach, entries, skips }
-  else ok { floor, «end» := tip, entries, skips }
 
 /-- [commonware_verification_qmdb::formal::environment::harness::drive]: loop 0:
     Source: 'src/../../../storage/src/qmdb/floor/formal/environment/harness.rs', lines 21:4-33:1 -/
@@ -1586,7 +1620,7 @@ def formal.environment.harness.drive
   formal.environment.harness.drive_loop active stop walk1 0#usize
 
 /-- [commonware_verification_qmdb::formal::claims::walk_keeps_floor]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 29:0-42:1 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 33:0-50:1 -/
 def formal.claims.walk_keeps_floor
   (input : formal.claims.inputs.WalkKeepsFloor) : RustM Bool := do
   let active := alloc.vec.Vec.deref input.active
@@ -1613,10 +1647,73 @@ def formal.claims.walk_keeps_floor
               then
                 let i1 := Slice.len active
                 if decided = i1
-                then ok true
+                then
+                  if b1
+                  then
+                    let w ←
+                      walk.Walk.new input.floor input.tip input.entries
+                        input.skips
+                    let reachable ← walk.Walk.reachable w active
+                    if decided <= reachable
+                    then
+                      let i2 ←
+                        lift (core.cmp.impls.OrdUsize.min reachable input.stop)
+                      ok (decided >= i2)
+                    else ok false
+                  else
+                    let i2 := Slice.len active
+                    let i3 ← i2 - 1#usize
+                    let i4 ← Slice.index_usize active i3
+                    if i4 >= walk1.end
+                    then ok true
+                    else
+                      let w ←
+                        walk.Walk.new input.floor input.tip input.entries
+                          input.skips
+                      let reachable ← walk.Walk.reachable w active
+                      if decided <= reachable
+                      then
+                        let i5 ←
+                          lift (core.cmp.impls.OrdUsize.min reachable
+                            input.stop)
+                        ok (decided >= i5)
+                      else ok false
                 else
                   let i2 ← Slice.index_usize active decided
-                  ok (i2 >= walk1.floor)
+                  if i2 >= walk1.floor
+                  then
+                    if b1
+                    then
+                      let w ←
+                        walk.Walk.new input.floor input.tip input.entries
+                          input.skips
+                      let reachable ← walk.Walk.reachable w active
+                      if decided <= reachable
+                      then
+                        let i3 ←
+                          lift (core.cmp.impls.OrdUsize.min reachable
+                            input.stop)
+                        ok (decided >= i3)
+                      else ok false
+                    else
+                      let i3 := Slice.len active
+                      let i4 ← i3 - 1#usize
+                      let i5 ← Slice.index_usize active i4
+                      if i5 >= walk1.end
+                      then ok true
+                      else
+                        let w ←
+                          walk.Walk.new input.floor input.tip input.entries
+                            input.skips
+                        let reachable ← walk.Walk.reachable w active
+                        if decided <= reachable
+                        then
+                          let i6 ←
+                            lift (core.cmp.impls.OrdUsize.min reachable
+                              input.stop)
+                          ok (decided >= i6)
+                        else ok false
+                  else ok false
               else ok false
             else ok false
           else ok false
@@ -1640,48 +1737,78 @@ def formal.claims.walk_keeps_floor
                 then
                   let i2 := Slice.len active
                   if decided = i2
-                  then ok true
+                  then
+                    if b1
+                    then
+                      let w ←
+                        walk.Walk.new input.floor input.tip input.entries
+                          input.skips
+                      let reachable ← walk.Walk.reachable w active
+                      if decided <= reachable
+                      then
+                        let i3 ←
+                          lift (core.cmp.impls.OrdUsize.min reachable
+                            input.stop)
+                        ok (decided >= i3)
+                      else ok false
+                    else
+                      let i3 := Slice.len active
+                      let i4 ← i3 - 1#usize
+                      let i5 ← Slice.index_usize active i4
+                      if i5 >= walk1.end
+                      then ok true
+                      else
+                        let w ←
+                          walk.Walk.new input.floor input.tip input.entries
+                            input.skips
+                        let reachable ← walk.Walk.reachable w active
+                        if decided <= reachable
+                        then
+                          let i6 ←
+                            lift (core.cmp.impls.OrdUsize.min reachable
+                              input.stop)
+                          ok (decided >= i6)
+                        else ok false
                   else
                     let i3 ← Slice.index_usize active decided
-                    ok (i3 >= walk1.floor)
+                    if i3 >= walk1.floor
+                    then
+                      if b1
+                      then
+                        let w ←
+                          walk.Walk.new input.floor input.tip input.entries
+                            input.skips
+                        let reachable ← walk.Walk.reachable w active
+                        if decided <= reachable
+                        then
+                          let i4 ←
+                            lift (core.cmp.impls.OrdUsize.min reachable
+                              input.stop)
+                          ok (decided >= i4)
+                        else ok false
+                      else
+                        let i4 := Slice.len active
+                        let i5 ← i4 - 1#usize
+                        let i6 ← Slice.index_usize active i5
+                        if i6 >= walk1.end
+                        then ok true
+                        else
+                          let w ←
+                            walk.Walk.new input.floor input.tip input.entries
+                              input.skips
+                          let reachable ← walk.Walk.reachable w active
+                          if decided <= reachable
+                          then
+                            let i7 ←
+                              lift (core.cmp.impls.OrdUsize.min reachable
+                                input.stop)
+                            ok (decided >= i7)
+                          else ok false
+                    else ok false
                 else ok false
               else ok false
             else ok false
           else ok false
     else ok true
-
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reachable]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 59:8-70:5 -/
-@[rust_loop]
-def walk.Walk.reachable_loop
-  (i : Std.Usize) (candidates : Slice Std.U64) (floor : Std.U64)
-  (skips : Std.U64) (count : Std.Usize) :
-  RustM Std.Usize
-  := do
-  let i1 := Slice.len candidates
-  if count < i1
-  then
-    if count < i
-    then
-      let loc ← Slice.index_usize candidates count
-      let gap ← loc - floor
-      if gap > skips
-      then ok count
-      else
-        let skips1 ← skips - gap
-        let floor1 ← loc + 1#u64
-        let count1 ← count + 1#usize
-        walk.Walk.reachable_loop i candidates floor1 skips1 count1
-    else ok count
-  else ok count
-partial_fixpoint
-
-/-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reachable]:
-    Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 56:4-70:5 -/
-@[reducible]
-def walk.Walk.reachable
-  (self : walk.Walk) (candidates : Slice Std.U64) : RustM Std.Usize := do
-  walk.Walk.reachable_loop self.entries candidates self.floor self.skips
-    0#usize
 
 end commonware_verification_qmdb
