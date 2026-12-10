@@ -201,7 +201,7 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
     | (exfalso; simp only [vec_length, u64_max_val, u64_rmax] at *; scalar_tac)
     | ((try simp only [vec_length, u64_max_val, u64_rmax] at *); scalar_tac)
     | skip
-  -- The inputs `rebuild_peaks` and `walk_range` read.
+  -- The inputs `rebuild_peaks` and `open_range` read.
   all_goals try (
     have e14 : i14.val = sa.val + ea.length := by rw [i14_post, i13_post, hca']
     simp only [e14, s4_post, deref_val, hkk] at r2_post)

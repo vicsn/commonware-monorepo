@@ -198,7 +198,7 @@ inductive element.Error where
 | MissingElements : element.Error
 
 /-- [commonware_verification_merkle::formal::environment::extract::Found]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 56:0-61:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 40:0-45:1 -/
 @[discriminant isize]
 inductive formal.environment.extract.Found (D : Type _) where
 | Nothing : formal.environment.extract.Found D
@@ -207,14 +207,14 @@ inductive formal.environment.extract.Found (D : Type _) where
   formal.environment.extract.Found D
 
 /-- [commonware_verification_merkle::formal::environment::extract::Both]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 67:0-74:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 51:0-58:1 -/
 structure formal.environment.extract.Both (D : Type _) where
   a : D
   b : D
   found : formal.environment.extract.Found D
 
 /-- [commonware_verification_merkle::formal::environment::extract::Pair]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 80:0-85:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 64:0-69:1 -/
 structure formal.environment.extract.Pair (N : Type _) where
   nodes : N
   b : Slice Std.U8
@@ -252,20 +252,6 @@ structure multi.Multi (E : Type _) (D : Type _) where
   elements : Slice E
   positions : Slice Std.U64
   digests : Slice D
-
-/-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 798:73-800:9 -/
-def formal.environment.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
-  (Clause0_Digest : Type _) :=
-  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest
-
-/-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 764:73-766:9 -/
-def formal.environment.extract.walk_multi.closure (N : Type _) (E : Type _)
-  (Clause0_Digest : Type _) :=
-  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::inputs::Parts]
     Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 15:0-24:1

@@ -300,7 +300,7 @@ where
 /// location through `verify_multi_inclusion`, including one proof that lists a location twice with
 /// two elements (take `input.a` and `input.b` to be the same proof). The positions are the
 /// adversary's, so a `multi_root` that trusted them to place an element would break it.
-/// Depends 62% on trusted code (statement 13%, assumptions 1%, plumbing 48%) of 752 lines.
+/// Depends 58% on trusted code (statement 13%, assumptions 1%, plumbing 44%) of 772 lines.
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiBinding<N::Digest, E>,
@@ -366,7 +366,7 @@ where
             if !same(&ra, &rb) {
                 return true;
             }
-            match extract_multi(nodes, location, na, ia, &inputs_a, nb, ib, &inputs_b) {
+            match extract_multi(nodes, location, a, b, na, ia, &inputs_a, nb, ib, &inputs_b) {
                 None => false,
                 Some(collision) => is_collision(nodes, a, b, collision),
             }

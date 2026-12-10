@@ -194,16 +194,6 @@ def witnessN (inputs : multi.Multi E D) (p : Nat) : Option D :=
     have : ¬index.val < inputs.digests.length := by scalar_tac
     simp [this]
 
-include law in
-@[step] theorem listed_equal.spec (C : core.marker.Copy D) (inputs : multi.Multi E D)
-    (p : Std.U64) (d : D) (sib : Bool) :
-    listed_equal C A inputs p d sib ⦃ r => r = (if sib then
-      (match witnessN inputs p.val with
-        | some w => decide (viewF law w = viewF law d)
-        | none => false) else true) ⦄ := by
-  unfold listed_equal
-  step*
-
 /-- The search stops at the first peak from `k` on that holds `location`. -/
 @[step] theorem holding_peak.spec (peaks : Slice element.Peak) (location : Std.U64)
     (k : Std.Usize) (le : k.val ≤ peaks.length) :

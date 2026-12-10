@@ -4,9 +4,11 @@
 //! [`extract_range`] two range proofs and [`extract_multi`] two multi-proofs, and each returns
 //! where their computations first agree on different inputs. Where the two computations take
 //! the same steps, production's own code runs both at once over [`Pair`], whose hash operations
-//! record the collision. No review is needed: a claim returns
-//! `true` only if `is_collision` accepts what they return, and Lean proves that the claims return
-//! `true`.
+//! record the collision. Two range proofs or multi-proofs take different steps inside a peak, so
+//! [`open_range`] and [`open_multi`] first turn each into an opening of the peak at the location,
+//! made of the digests production rebuilds for the subtrees off the path. No review is needed: a
+//! claim returns `true` only if `is_collision` accepts what they return, and Lean proves that the
+//! claims return `true`.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
 #![allow(
@@ -19,7 +21,7 @@
 use super::super::{
     super::proof::{
         element::{Nodes, Peak, fold_peaks, reconstruct, root_digest, root_folded},
-        multi::{Multi, child, digests_equal, multi_list, split, witness},
+        multi::{Multi, child, multi_list, split},
         range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
     },
     claims::terms::Collision,
@@ -31,24 +33,6 @@ use alloc::vec::Vec;
 /// agree, all compared by bytes.
 fn differs<D: AsRef<[u8]>>(da: &D, db: &D, la: &D, ra: &D, lb: &D, rb: &D) -> bool {
     same(da, db) && !(same(la, lb) && same(ra, rb))
-}
-
-/// `below` if a collision was found there, otherwise the collision at this node if `here`.
-fn lowest<D>(
-    below: Option<Collision<D>>,
-    here: bool,
-    collision: impl FnOnce() -> Collision<D>,
-) -> Option<Collision<D>> {
-    match below {
-        Some(found) => Some(found),
-        None => {
-            if here {
-                Some(collision())
-            } else {
-                None
-            }
-        }
-    }
 }
 
 /// The lowest collision found among the hash operations of two computations, if any.
@@ -644,161 +628,83 @@ where
     )
 }
 
-/// One step of [`walk_multi`]: the digests both multi-proofs give for a subtree, and the lowest
-/// collision found on the way up.
-type MultiWalk<D> = (D, D, Option<Collision<D>>);
-
-/// Whether a subtree's rebuilt `digest` passes the check that `child` makes when its sibling
-/// also holds selected elements: the proof lists the subtree's digest, and it is equal.
-fn listed_equal<E, D: Copy + AsRef<[u8]>>(
-    inputs: &Multi<'_, E, D>,
-    position: u64,
-    digest: &D,
-    sibling_selected: bool,
-) -> bool {
-    if !sibling_selected {
-        return true;
-    }
-    match witness(inputs, position) {
-        Some(listed) => digests_equal(&listed, digest),
-        None => false,
-    }
-}
-
-/// Rebuilds the subtree at `position` with `2^height` leaves, the first at location `first`, from
-/// two multi-proofs, as `rebuild_multi` does for each: `a` from its selected elements
-/// `alo..ahi` and `b` from `blo..bhi`, which both hold `location`. Returns `None` if a proof is
-/// rejected. The walk records the lowest node or leaf where the two proofs agree on the digest
-/// but not on the inputs, which is a collision.
+/// Walks one multi-proof from the subtree at `position` with `2^height` leaves, the first at
+/// location `first`, that holds the selected elements `lo..hi`, down to its leaf at `location`,
+/// and appends to `out` the digests that `child` gives the subtrees off the path, in the order
+/// `reconstruct` reads them. Returns whether the proof gives them all.
 #[allow(clippy::too_many_arguments)]
-fn walk_multi<N: Nodes, E: AsRef<[u8]>>(
+fn open_multi<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     position: u64,
     height: u32,
     first: u64,
     location: u64,
-    a: &Multi<'_, E, N::Digest>,
-    alo: usize,
-    ahi: usize,
-    b: &Multi<'_, E, N::Digest>,
-    blo: usize,
-    bhi: usize,
-) -> Option<MultiWalk<N::Digest>>
+    inputs: &Multi<'_, E, N::Digest>,
+    lo: usize,
+    hi: usize,
+    out: &mut Vec<N::Digest>,
+) -> bool
 where
     N::Digest: AsRef<[u8]>,
 {
-    if height >= 64 || alo >= ahi || ahi > a.elements.len() || blo >= bhi || bhi > b.elements.len()
-    {
-        return None;
+    if height >= 64 {
+        return false;
     }
     if height == 0 {
-        if ahi - alo != 1 || bhi - blo != 1 {
-            return None;
-        }
-        let ea = a.elements[alo].as_ref();
-        let eb = b.elements[blo].as_ref();
-        let da = nodes.leaf_digest(position, ea);
-        let db = nodes.leaf_digest(position, eb);
-        let found = if !bytes_eq(ea, eb) && same(&da, &db) {
-            Some(Collision::Leaf(position))
-        } else {
-            None
-        };
-        return Some((da, db, found));
+        return true;
     }
     let (left, right) = nodes.children(position, height);
     let half = 1u64 << (height - 1);
     if half > u64::MAX - first {
-        return None;
+        return false;
     }
-    let amid = split(a.locations, alo, ahi, first + half);
-    let bmid = split(b.locations, blo, bhi, first + half);
+    let mid = split(inputs.locations, lo, hi, first + half);
     if location < first || location - first < half {
-        let (la, lb, found) = match walk_multi(
+        if !open_multi(
             nodes,
             left,
             height - 1,
             first,
             location,
-            a,
-            alo,
-            amid,
-            b,
-            blo,
-            bmid,
+            inputs,
+            lo,
+            mid,
+            out,
         ) {
-            Some(result) => result,
-            None => return None,
-        };
-        if !listed_equal(a, left, &la, amid < ahi) || !listed_equal(b, left, &lb, bmid < bhi) {
-            return None;
+            return false;
         }
-        let ra = match child(
+        match child(
             nodes,
             right,
             height - 1,
             first + half,
-            a,
-            amid,
-            ahi,
-            alo < amid,
+            inputs,
+            mid,
+            hi,
+            lo < mid,
         ) {
-            Some(digest) => digest,
-            None => return None,
-        };
-        let rb = match child(
-            nodes,
-            right,
-            height - 1,
-            first + half,
-            b,
-            bmid,
-            bhi,
-            blo < bmid,
-        ) {
-            Some(digest) => digest,
-            None => return None,
-        };
-        let da = nodes.node_digest(position, &la, &ra);
-        let db = nodes.node_digest(position, &lb, &rb);
-        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
-            Collision::Node(position, la, ra, lb, rb)
-        });
-        Some((da, db, found))
+            Some(digest) => {
+                out.push(digest);
+                true
+            }
+            None => false,
+        }
     } else {
-        let la = match child(nodes, left, height - 1, first, a, alo, amid, amid < ahi) {
-            Some(digest) => digest,
-            None => return None,
-        };
-        let lb = match child(nodes, left, height - 1, first, b, blo, bmid, bmid < bhi) {
-            Some(digest) => digest,
-            None => return None,
-        };
-        let (ra, rb, found) = match walk_multi(
+        match child(nodes, left, height - 1, first, inputs, lo, mid, mid < hi) {
+            Some(digest) => out.push(digest),
+            None => return false,
+        }
+        open_multi(
             nodes,
             right,
             height - 1,
             first + half,
             location,
-            a,
-            amid,
-            ahi,
-            b,
-            bmid,
-            bhi,
-        ) {
-            Some(result) => result,
-            None => return None,
-        };
-        if !listed_equal(a, right, &ra, alo < amid) || !listed_equal(b, right, &rb, blo < bmid) {
-            return None;
-        }
-        let da = nodes.node_digest(position, &la, &ra);
-        let db = nodes.node_digest(position, &lb, &rb);
-        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
-            Collision::Node(position, la, ra, lb, rb)
-        });
-        Some((da, db, found))
+            inputs,
+            mid,
+            hi,
+            out,
+        )
     }
 }
 
@@ -817,11 +723,14 @@ fn holding_peak(peaks: &[Peak], location: u64, k: usize) -> usize {
 
 /// Searches two multi-proofs that both select `location`, `a` in a structure with `na` leaves
 /// and `ia` inactive peaks and `b` with `nb` and `ib`, for where they first agree on different
-/// inputs.
+/// inputs: the commitment to the size, the folding of the peaks, or the peak that holds
+/// `location`, where the proofs give the elements `ea` and `eb`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn extract_multi<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     location: u64,
+    ea: &[u8],
+    eb: &[u8],
     na: u64,
     ia: usize,
     a: &Multi<'_, E, N::Digest>,
@@ -858,7 +767,7 @@ where
         Some(Some(collision)) => return Some(collision),
         Some(None) => {}
     }
-    // The peak lists agree, so the peak that holds `location` does: walk into it.
+    // The peak lists agree, so the peak that holds `location` does: open it in both.
     let peaks = match nodes.peaks(na) {
         Some(peaks) => peaks,
         None => return None,
@@ -873,7 +782,8 @@ where
     let ahi = split(a.locations, 0, a.locations.len(), end);
     let blo = split(b.locations, 0, b.locations.len(), peak.start);
     let bhi = split(b.locations, 0, b.locations.len(), end);
-    match walk_multi(
+    let mut path_a = Vec::new();
+    if !open_multi(
         nodes,
         peak.position,
         peak.height,
@@ -882,11 +792,33 @@ where
         a,
         alo,
         ahi,
+        &mut path_a,
+    ) {
+        return None;
+    }
+    let mut path_b = Vec::new();
+    if !open_multi(
+        nodes,
+        peak.position,
+        peak.height,
+        peak.start,
+        location,
         b,
         blo,
         bhi,
+        &mut path_b,
     ) {
-        None => None,
-        Some((_, _, found)) => found,
+        return None;
     }
+    extract(
+        nodes,
+        peak.position,
+        peak.height,
+        peak.start,
+        location,
+        ea,
+        &path_a,
+        eb,
+        &path_b,
+    )
 }

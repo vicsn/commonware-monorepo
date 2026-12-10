@@ -56,9 +56,11 @@ theorem multi_binding_true (law : Lawful H A nodes) {AE : core.convert.AsRef E (
     rw [← this, i13_post]
   have ea_eq : a = elemF ae (ea.val[ka.val]'(by scalar_tac)) := by rw [a_post, t_post]
   have eb_eq : b = elemF ae (eb.val[kb.val]'(by scalar_tac)) := by rw [b_post, t1_post]
+  have differ : elemF ae (ea.val[ka.val]'(by scalar_tac)) ≠ elemF ae (eb.val[kb.val]'(by scalar_tac)) := by
+    rw [← ea_eq, ← eb_eq]; exact fun h => ‹¬b1 = true› (b1_post.mpr h)
+  rw [ea_eq, eb_eq]
   step with extract_multi.spec law ae location na nb ia ib _ _ LA LB fa fb hLA hLB hfa hfb
-    (b2_post.mp ‹_›) ka.val kb.val hka hkb
-    (fun h1 h2 => by rw [← ea_eq, ← eb_eq]; exact fun h => ‹¬b1 = true› (b1_post.mpr h))
+    (b2_post.mp ‹_›) ka.val kb.val hka hkb (fun h1 h2 => differ) (by scalar_tac) (by scalar_tac)
   obtain ⟨c, hc, coll⟩ := o2_post (by scalar_tac) (by scalar_tac)
   rw [hc]
   simp only

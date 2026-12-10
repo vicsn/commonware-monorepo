@@ -1,7 +1,6 @@
 module
 
-public import CommonwareMerkle.MultiWalk
-public import CommonwareMerkle.MultiPeaks
+public import CommonwareMerkle.MultiOpen
 public import CommonwareMerkle.Pair
 
 /-! # Two multi-proofs that select a location with different elements under one root collide -/
@@ -63,8 +62,10 @@ theorem extract_multi.spec (location na nb : Std.U64) (ia ib : Std.Usize)
     (ka kb : Nat)
     (hka : ∃ h : ka < a.locations.length, (a.locations.val[ka]'h).val = location.val)
     (hkb : ∃ h : kb < b.locations.length, (b.locations.val[kb]'h).val = location.val)
-    (differ : ∀ h1 h2, elemF ae (a.elements.val[ka]'h1) ≠ elemF ae (b.elements.val[kb]'h2)) :
-    extract_multi H AE A nodes location na ia a nb ib b ⦃ r => ∀ h1 h2, ∃ c, r = some c ∧
+    (differ : ∀ h1 h2, elemF ae (a.elements.val[ka]'h1) ≠ elemF ae (b.elements.val[kb]'h2))
+    (hea : ka < a.elements.val.length) (heb : kb < b.elements.val.length) :
+    extract_multi H AE A nodes location (elemF ae (a.elements.val[ka]'hea))
+        (elemF ae (b.elements.val[kb]'heb)) na ia a nb ib b ⦃ r => ∀ h1 h2, ∃ c, r = some c ∧
       Collides law (elemF ae (a.elements.val[ka]'h1)) (elemF ae (b.elements.val[kb]'h2)) c ⦄ := by
   unfold extract_multi
   step*
@@ -178,9 +179,7 @@ theorem extract_multi.spec (location na nb : Std.U64) (ia ib : Std.Usize)
           (Nat.zero_le _) (le_refl _) (Nat.zero_le _) hkb1).mpr (by rw [hkb2]; omega)
       · rw [bhi_post]
         exact (splitN_bounds b.locations.val 0 b.locations.length _ (Nat.zero_le _)).2
-    step with walk_multi.spec law ae peak.position peak.height peak.start location a alo ahi b
-      blo bhi ka kb shA shB ⟨hholds.2.1, by omega⟩
-    -- The walked digests are the listed ones.
+    -- The digests the proofs rebuild for the peak are the listed ones.
     have z0 : ∀ (l : List Std.U64) (s : Sorted l) (n : Nat), n ≤ l.length → splitN l 0 n 0 = 0 := by
       intro l s n hn
       have bd := splitN_bounds l 0 n 0 (Nat.zero_le _)
@@ -202,25 +201,35 @@ theorem extract_multi.spec (location na nb : Std.U64) (ia ib : Std.Usize)
     have rA := rA (by have := shA.1; have := shA.2.1; omega)
     have rB := rB (by have := shB.1; have := shB.2.1; omega)
     simp only [Nat.sub_zero] at gA gB
-    rcases o7 with _ | ⟨da, db, found⟩
-    · simp only at o7_post
-      rcases o7_post with h | h
-      · rw [rA] at h; cases h
-      · rw [rB] at h; cases h
-    · obtain ⟨ha, hb, hc1, hc2⟩ := o7_post
-      rw [rA] at ha
-      rw [rB] at hb
-      cases ha
-      cases hb
-      have hv' : viewF law dA = viewF law dB := by
-        have := congrArg (fun l => l[kk]?) hviews
-        simp only [List.getElem?_map, gA, gB, Option.map_some] at this
-        exact Option.some.inj this
-      step*
-      intro h1 h2
-      cases found with
-      | some c => exact ⟨c, rfl, hc1 c rfl⟩
-      | none => exact absurd rfl (hc2 (differ h1 h2) hv')
-
+    have hv' : viewF law dA = viewF law dB := by
+      have := congrArg (fun l => l[kk]?) hviews
+      simp only [List.getElem?_map, gA, gB, Option.map_some] at this
+      exact Option.some.inj this
+    -- Both openings are accepted with those digests, so `extract` finds a collision in the peak.
+    have hnew : (alloc.vec.Vec.new D).val = [] := rfl
+    have hus : 200 < Usize.max := by
+      rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
+    have room : (alloc.vec.Vec.new D).val.length + peak.height.val < Usize.max := by
+      rw [hnew]
+      simp only [List.length_nil]
+      have := hholds.1
+      omega
+    step with open_multi.spec law ae peak.position peak.height peak.start location a alo ahi
+      (alloc.vec.Vec.new D) room
+    obtain ⟨oa, recA⟩ := openMN_opened law ae a location.val ka hea _ _ _ _ _ _ shA hholds.2.1
+      (by have := hholds.2.2; omega) rA _ _ path_a.val hnew b2_post
+    rw [if_pos oa]
+    step with open_multi.spec law ae peak.position peak.height peak.start location b blo bhi
+      (alloc.vec.Vec.new D) room
+    obtain ⟨ob, recB⟩ := openMN_opened law ae b location.val kb heb _ _ _ _ _ _ shB hholds.2.1
+      (by have := hholds.2.2; omega) rB _ _ path_b.val hnew b3_post
+    rw [if_pos ob]
+    step*
+    have hne := r_post1 (differ hea heb) hholds.1 hholds.2.1 hholds.2.2 _ _
+      (by simp only [Slice.length, deref_val]; exact recA)
+      (by simp only [Slice.length, deref_val]; exact recB) hv'
+    cases hr : r with
+    | none => exact absurd hr hne
+    | some c => exact ⟨c, rfl, r_post c hr⟩
 
 end commonware_verification_merkle.formal
