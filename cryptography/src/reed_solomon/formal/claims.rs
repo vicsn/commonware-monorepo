@@ -415,14 +415,16 @@ pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool
 /// **The IFFT interpolates in the novel basis.** (Safety.) For a block that production's
 /// `transform_fits` accepts, which is what `Engine::ifft` asserts, and that is aligned in the skew
 /// table (`skew_delta` is a multiple of `size` and at most `GF_ORDER - size`): if the inputs from
-/// `truncated_size` on are zero, the output block holds the
-/// coefficients of a polynomial in the novel basis whose value at the point `skew_delta + t` is
-/// input `t`, for every `t` of the block. Stated for the schedule of the `Scalar` engine on one
-/// element per shard. The encoders turn the originals into coefficients with it and the decoders
-/// turn the scaled shards into coefficients. Both zero the inputs past `truncated_size` first, so
-/// honest runs meet the hypothesis, and the claim fixes the output by every input it must
-/// reproduce.
-/// Depends 34% on trusted code (statement 7%, assumptions 27%, plumbing 0%) of 430 lines.
+/// `truncated_size` on are zero, production's `fft` of the whole output block of `ifft` returns
+/// input `t`, for every `t` of the block. The `fft` of a block is the list of values of the
+/// polynomial with these coefficients (`fft_evaluates_novel_basis`), so with that claim this one
+/// says that the output block of `ifft` holds the coefficients of a polynomial in the novel basis
+/// whose value at the point `skew_delta + t` is input `t`. Alone it says only that the two
+/// transforms are inverse. Stated for the schedule of the `Scalar` engine on one element per
+/// shard. The encoders turn the originals into coefficients with it and the decoders turn the
+/// scaled shards into coefficients. Both zero the inputs past `truncated_size` first, so honest
+/// runs meet the hypothesis, and the claim fixes the output by every input it must reproduce.
+/// Depends 23% on trusted code (statement 6%, assumptions 17%, plumbing 0%) of 458 lines.
 pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis) -> bool {
     let data = &input.data;
     let pos = input.pos;
@@ -439,16 +441,14 @@ pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis)
     } else {
         let tables = new_exp_log();
         let skew = new_skew(&tables.exp, &tables.log);
-        let value = data[pos + t];
         let mut shards = Elements {
             data: data.clone(),
             exp: &tables.exp,
             log: &tables.log,
         };
         ifft(&mut shards, &skew, pos, size, truncated_size, skew_delta);
-        let coefficients = &shards.data[pos..pos + size];
-        let x = (skew_delta + t) as GfElement;
-        novel_basis_eval(coefficients, x, &tables.exp, &tables.log) == value
+        fft(&mut shards, &skew, pos, size, size, skew_delta);
+        shards.data[pos + t] == data[pos + t]
     }
 }
 

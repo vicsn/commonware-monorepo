@@ -2282,7 +2282,7 @@ def
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::ifft_interpolates_novel_basis]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 426:0-453:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 428:0-453:1
     Visibility: public -/
 def formal.claims.ifft_interpolates_novel_basis
   (input : formal.claims.inputs.IfftInterpolatesNovelBasis) : RustM Bool := do
@@ -2313,10 +2313,6 @@ def formal.claims.ifft_interpolates_novel_basis
     then
       let tables ← engine.field.new_exp_log
       let skew ← engine.field.new_skew tables.exp tables.log
-      let i3 ← input.pos + input.t
-      let value ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
-          input.data i3
       let v ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.data
       let e ←
         engine.transform.ifft
@@ -2324,15 +2320,18 @@ def formal.claims.ifft_interpolates_novel_basis
           formal.environment.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
           { data := v, exp := tables.exp, log := tables.log } skew input.pos
           input.size input.truncated_size input.skew_delta
-      let coefficients ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexRangeUsizeSlice
-          Std.U16) e.data { start := input.pos, «end» := i2 }
-      let i4 ← input.skew_delta + input.t
-      let x ← lift (UScalar.cast .U16 i4)
+      let e1 ←
+        engine.transform.fft
+          formal.environment.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads
+          e skew input.pos input.size input.size input.skew_delta
+      let i3 ← input.pos + input.t
+      let i4 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
+          e1.data i3
       let i5 ←
-        formal.environment.model.reference.novel_basis_eval coefficients x
-          tables.exp tables.log
-      ok (i5 = value)
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
+          input.data i3
+      ok (i4 = i5)
     else ok true
   else ok true
 

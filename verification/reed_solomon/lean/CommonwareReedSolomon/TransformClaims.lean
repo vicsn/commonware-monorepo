@@ -356,8 +356,6 @@ theorem ifft_interpolates_novel_basis_true (input : formal.claims.inputs.IfftInt
           · have hz := hb1 (by assumption)
             step as ⟨tables, htab⟩
             step as ⟨skew, hsk⟩
-            step as ⟨i3, hi3⟩
-            step as ⟨value, hvalue⟩
             step with ifft.spec { data := data, exp := tables.exp, log := tables.log } skew pos size
               trunc delta k htab hsk hk hsize htr hlen' hdel hbound (by
                 intro u hu1 hu2
@@ -367,23 +365,21 @@ theorem ifft_interpolates_novel_basis_true (input : formal.claims.inputs.IfftInt
             have hlen2 : pos.val + size.val ≤ e.data.val.length := by
               rw [hse.1]
               exact hlen'
-            step with block_index.spec e.data pos i2 (by omega) (by omega) as ⟨coefs, hcl, hcv⟩
-            rw [hi2, Nat.add_sub_cancel_left] at hcl hcv
+            step with fft.spec e skew pos size size delta k (hse.tables htab)
+              (by rw [hse.2.2]; exact hsk) hk hsize (le_refl _) hlen2 hdel hbound
+              as ⟨e1, hse1, hfe1, hve1⟩
+            step as ⟨i3, hi3⟩
+            have hlen3 : i3.val < e1.data.val.length := by
+              rw [hse1.1]
+              omega
             step as ⟨i4, hi4⟩
-            step as ⟨x, hx⟩
-            step with novel_basis_eval_loop.spec coefs x tables.exp tables.log 0#u16 0#usize
-              htab (by simp) (by simp [novEval]) as ⟨i5, hi5⟩
+            step as ⟨i5, hi5⟩
             simp only [decide_eq_true_eq]
             apply UScalar.eq_of_val_eq
             apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-            have hxv : x.val = delta.val + t.val := cast_point i4 x _ (by omega) hi4 hx
-            rw [hi5, hvalue, gv_index data _ (by omega), hi3, hxv, hcl]
-            have h := hve t.val htt
-            rw [← show g { data := data, exp := tables.exp, log := tables.log } (pos.val + t.val) =
-              gv data (pos.val + t.val) from rfl, ← h]
-            exact novEval_congr _ _ _ _ (fun j hj => by
-              rw [hcv j hj]
-              rfl)
+            rw [hi4, hi5, gv_index e1.data _ hlen3, gv_index data _ (by omega), hi3]
+            exact fft_ifft { data := data, exp := tables.exp, log := tables.log } e e1 pos.val
+              size.val delta.val hve hve1 t.val htt
           · step*
         · simp only [hts, decide_false]
           step*
