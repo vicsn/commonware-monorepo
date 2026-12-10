@@ -1749,57 +1749,47 @@ def walk.Walk.new
   else ok { floor, «end» := tip, entries, skips }
 
 /-- [commonware_verification_qmdb::formal::environment::harness::drive]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/environment/harness.rs', lines 22:4-34:5 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/environment/harness.rs', lines 21:4-33:1 -/
 @[rust_loop]
 def formal.environment.harness.drive_loop
   (active : Slice Std.U64) (stop : Std.Usize) (walk1 : walk.Walk)
-  (decided : Std.Usize) (running : Bool) :
+  (decided : Std.Usize) :
   RustM (walk.Walk × Std.Usize)
   := do
-  if running
+  if walk1.entries > 0#usize
   then
-    if walk1.entries > 0#usize
-    then
-      let i := Slice.len active
-      if decided >= i
-      then
-        let walk2 ← walk.Walk.exhaust walk1
-        formal.environment.harness.drive_loop active stop walk2 decided false
+    let i := Slice.len active
+    if decided >= i
+    then let walk2 ← walk.Walk.exhaust walk1
+         ok (walk2, decided)
+    else
+      let i1 ← Slice.index_usize active decided
+      if i1 >= walk1.end
+      then let walk2 ← walk.Walk.exhaust walk1
+           ok (walk2, decided)
       else
-        let i1 ← Slice.index_usize active decided
-        if i1 >= walk1.end
+        let (b, walk2) ← walk.Walk.reach walk1 i1
+        if b
         then
-          let walk2 ← walk.Walk.exhaust walk1
-          formal.environment.harness.drive_loop active stop walk2 decided false
-        else
-          let (b, walk2) ← walk.Walk.reach walk1 i1
-          if b
-          then
-            if decided = stop
-            then
-              formal.environment.harness.drive_loop active stop walk2 decided
-                false
-            else
-              let walk3 ← walk.Walk.decide walk2
-              let decided1 ← decided + 1#usize
-              formal.environment.harness.drive_loop active stop walk3 decided1
-                running
+          if decided = stop
+          then ok (walk2, decided)
           else
-            formal.environment.harness.drive_loop active stop walk2 decided
-              false
-    else ok (walk1, decided)
+            let walk3 ← walk.Walk.decide walk2
+            let decided1 ← decided + 1#usize
+            formal.environment.harness.drive_loop active stop walk3 decided1
+        else ok (walk2, decided)
   else ok (walk1, decided)
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::formal::environment::harness::drive]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/environment/harness.rs', lines 11:0-36:1 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/environment/harness.rs', lines 11:0-33:1 -/
 def formal.environment.harness.drive
   (floor : Std.U64) (tip : Std.U64) (entries : Std.Usize) (skips : Std.U64)
   (active : Slice Std.U64) (stop : Std.Usize) :
   RustM (walk.Walk × Std.Usize)
   := do
   let walk1 ← walk.Walk.new floor tip entries skips
-  formal.environment.harness.drive_loop active stop walk1 0#usize true
+  formal.environment.harness.drive_loop active stop walk1 0#usize
 
 /-- [commonware_verification_qmdb::formal::claims::walk_keeps_floor]:
     Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 28:0-41:1 -/

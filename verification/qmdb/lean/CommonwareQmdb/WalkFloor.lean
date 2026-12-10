@@ -130,24 +130,19 @@ theorem atLeast_of_first {l : List Std.U64} (hasc : Asc l 0) {d b : Nat} (hd : d
 
 theorem u64_le_max (x : Std.U64) : x.val ≤ U64.max := by scalar_tac
 
-theorem drive_loop_stop (active : Slice Std.U64) (stop : Std.Usize) (w : walk.Walk)
-    (d : Std.Usize) : formal.environment.harness.drive_loop active stop w d false = ok (w, d) := by
-  rw [formal.environment.harness.drive_loop]; simp
-
 theorem drive_loop_spec (active : Slice Std.U64) (stop : Std.Usize) (f0 tip : Std.U64)
-    (hasc : Asc active.val 0) (w : walk.Walk) (decided : Std.Usize) (running : Bool)
+    (hasc : Asc active.val 0) (w : walk.Walk) (decided : Std.Usize)
     (h1 : f0.val ≤ w.floor.val) (h2 : w.floor.val ≤ w.«end».val) (h3 : w.«end».val ≤ tip.val)
     (h4 : decided.val ≤ active.val.length) (h5 : AtLeast active.val decided.val w.floor.val) :
-    formal.environment.harness.drive_loop active stop w decided running ⦃ r =>
+    formal.environment.harness.drive_loop active stop w decided ⦃ r =>
       f0.val ≤ r.1.floor.val ∧ r.1.floor.val ≤ r.1.«end».val ∧ r.1.«end».val ≤ tip.val ∧
       r.2.val ≤ active.val.length ∧ AtLeast active.val r.2.val r.1.floor.val ⦄ := by
   rw [formal.environment.harness.drive_loop]
-  simp only [drive_loop_stop]
-  split
-  · subst ‹running = true›
-    split
-    · split
-      · -- no active update remains: exhaust
+  · by_cases hE : w.entries > 0#usize
+    · simp only [hE, ↓reduceIte]
+      by_cases hD : decided ≥ active.len
+      · simp only [hD, ↓reduceIte]
+        -- no active update remains: exhaust
         step as ⟨walk2, p1, p2, p3, p4⟩
         have hl : active.val.length ≤ decided.val := by
           have := ‹decided ≥ active.len›; simp only [Slice.len] at this; scalar_tac
@@ -155,7 +150,8 @@ theorem drive_loop_spec (active : Slice Std.U64) (stop : Std.Usize) (f0 tip : St
         have p3' := (UScalar.le_equiv _ _).1 p3
         have p4' := (UScalar.le_equiv _ _).1 p4
         exact ⟨by omega, by omega, by omega, h4, fun j hj hij => by omega⟩
-      · step as ⟨i1, i1_post⟩
+      · simp only [hD, ↓reduceIte]
+        step as ⟨i1, i1_post⟩
         have hlt : decided.val < active.val.length := by
           have := ‹¬decided ≥ active.len›; simp only [Slice.len] at this; scalar_tac
         have e1 : active.val[decided.val]'hlt = i1 := i1_post.symm
@@ -198,7 +194,7 @@ theorem drive_loop_spec (active : Slice Std.U64) (stop : Std.Usize) (f0 tip : St
               step with walk_decide_spec walk2 hent hfl as ⟨walk3, d1, d2, d3⟩
               step as ⟨decided1, d4⟩
               have d2' : walk3.«end».val = w.«end».val := by rw [d2, q1]
-              step with drive_loop_spec active stop f0 tip hasc walk3 decided1 true
+              step with drive_loop_spec active stop f0 tip hasc walk3 decided1
                 (by omega) (by omega) (by omega) (by omega)
                 (by
                   intro j hj hij
@@ -208,10 +204,7 @@ theorem drive_loop_spec (active : Slice Std.U64) (stop : Std.Usize) (f0 tip : St
                   rw [e1] at this
                   omega)
               exact ⟨r_post, r_post1, r_post2, r_post3, r_post4⟩
-    · simp only [WP.spec_ok]; exact ⟨h1, h2, h3, h4, h5⟩
-  · simp only [WP.spec_ok]; exact ⟨h1, h2, h3, h4, h5⟩
-termination_by (if running then active.val.length - decided.val + 1 else 0)
-decreasing_by all_goals (simp only [‹running = true›, ↓reduceIte]; have := d4; simp at this; omega)
+    · simp only [hE, ↓reduceIte, WP.spec_ok]; exact ⟨h1, h2, h3, h4, h5⟩
 
 theorem walk_keeps_floor_true (input : claims.inputs.WalkKeepsFloor) :
     claims.walk_keeps_floor input ⦃ r => r = true ⦄ := by
@@ -234,7 +227,7 @@ theorem walk_keeps_floor_true (input : claims.inputs.WalkKeepsFloor) :
         have hf1 : walk1.floor.val = floor.val := by rw [n1]
         have hn2 := (UScalar.le_equiv _ _).1 n2
         have hn3 := (UScalar.le_equiv _ _).1 n3
-        step with drive_loop_spec active stop floor tip hasc walk1 0#usize true
+        step with drive_loop_spec active stop floor tip hasc walk1 0#usize
           (by omega) (by omega) (by omega) (by simp) (by simpa [hf1] using hal) as
           ⟨walk2, decided, r1, r2, r3, r4, r5⟩
         have c1 : floor ≤ walk2.floor := (UScalar.le_equiv _ _).2 r1

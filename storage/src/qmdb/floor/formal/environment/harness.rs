@@ -18,19 +18,16 @@ pub(crate) const fn drive(
 ) -> (Walk, usize) {
     let mut walk = Walk::new(floor, tip, entries, skips);
     let mut decided = 0;
-    let mut running = true;
-    while running && walk.entries > 0 {
+    while walk.entries > 0 {
         if decided >= active.len() || active[decided] >= walk.end {
             walk.exhaust();
-            running = false;
-        } else if !walk.reach(active[decided]) {
-            running = false;
-        } else if decided == stop {
-            running = false;
-        } else {
-            walk.decide();
-            decided += 1;
+            return (walk, decided);
         }
+        if !walk.reach(active[decided]) || decided == stop {
+            return (walk, decided);
+        }
+        walk.decide();
+        decided += 1;
     }
     (walk, decided)
 }
