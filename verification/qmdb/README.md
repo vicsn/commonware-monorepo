@@ -41,7 +41,7 @@ claims compare production with production or with terms stated in `claims/terms.
   [`claims/terms.rs`](../../storage/src/index/formal/claims/terms.rs): read in full.
   [`environment/harness.rs`](../../storage/src/index/formal/environment/harness.rs) holds one
   chain in the maps `Slot` and `Chains` and loops the cursor and iterator over it; it needs
-  little review.
+  little review. The claims take the metrics the cursor updates as their environment.
 - [`current/ordered/formal.rs`](../../storage/src/qmdb/current/ordered/formal.rs),
   [`claims.rs`](../../storage/src/qmdb/current/ordered/formal/claims.rs),
   [`claims/inputs.rs`](../../storage/src/qmdb/current/ordered/formal/claims/inputs.rs) and
@@ -88,8 +88,9 @@ loop.
 The index keys QMDB's snapshot on lossy translated keys, so different keys can share one chain of
 locations: the inline value in the map and the overflow values. The claims range over every chain,
 so over every way an adversary makes keys collide, and over every number of steps a caller takes
-before it updates or inserts. They compare production's cursor with production's iterator, so no
-model of the chain is needed. So whatever keys collide, `Values` yields every location of the
+before it updates or inserts, and over every metrics (`Tally + Copy`) the cursor updates whose
+methods return, production's `Metrics` included. They compare production's cursor with
+production's iterator, so no model of the chain is needed. So whatever keys collide, `Values` yields every location of the
 chain (`chain_visits`), and whichever value a caller updates (`update_replaces`) or appends
 (`insert_appends`), the rest of the chain is kept.
 

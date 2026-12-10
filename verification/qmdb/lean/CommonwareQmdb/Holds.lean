@@ -27,16 +27,16 @@ end commonware_verification_qmdb.formal
 namespace commonware_verification_qmdb.index_formal.claims
 
 theorem chain_visits.holds : claim% chain_visits := by
-  intro input
-  exact ok_true (chain_visits_true input)
+  intro M tally copy env input _ _ _
+  exact ok_true (chain_visits_true tally copy env input)
 
 theorem update_replaces.holds : claim% update_replaces := by
-  intro input
-  exact ok_true (update_replaces_true input)
+  intro M tally copy env input _ _ _
+  exact ok_true (update_replaces_true tally copy env input)
 
 theorem insert_appends.holds : claim% insert_appends := by
-  intro input
-  exact ok_true (insert_appends_true input)
+  intro M tally copy env input added _ _
+  exact ok_true (insert_appends_true tally copy env added input)
 
 end commonware_verification_qmdb.index_formal.claims
 

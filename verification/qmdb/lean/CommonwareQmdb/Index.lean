@@ -20,8 +20,11 @@ namespace commonware_verification_qmdb.index_formal
 open claims.terms environment.harness
 attribute [local step] vec_clone_spec visit_spec values_spec
 
+universe u
+variable {M : Type u} (TI : chain.Tally M) (CI : core.marker.Copy M) (env : M)
+
 theorem chain_visits_true (input : claims.inputs.Chain) :
-    claims.chain_visits input ⦃ r => r = true ⦄ := by
+    claims.chain_visits TI CI env input ⦃ r => r = true ⦄ := by
   obtain ⟨head, chain⟩ := input
   unfold claims.chain_visits
   dsimp only
@@ -52,7 +55,7 @@ theorem chain_visits_true (input : claims.inputs.Chain) :
   simp [deref_val, walked_post, back1_post, back_post, expected_post, cl_post]
 
 theorem update_replaces_true (input : claims.inputs.UpdateReplaces) :
-    claims.update_replaces input ⦃ r => r = true ⦄ := by
+    claims.update_replaces TI CI env input ⦃ r => r = true ⦄ := by
   obtain ⟨⟨head, chain⟩, steps, new⟩ := input
   unfold claims.update_replaces
   dsimp only
@@ -90,8 +93,9 @@ theorem update_replaces_true (input : claims.inputs.UpdateReplaces) :
   try simp only [deref_val] at expected_post
   simp [v_post, heq, back_post, expected_post, i2_post, cl_post]
 
-theorem insert_appends_true (input : claims.inputs.InsertAppends) :
-    claims.insert_appends input ⦃ r => r = true ⦄ := by
+theorem insert_appends_true (hadd : ∀ m, ∃ v, TI.item_added m = ok v)
+    (input : claims.inputs.InsertAppends) :
+    claims.insert_appends TI CI env input ⦃ r => r = true ⦄ := by
   obtain ⟨⟨head, chain⟩, new⟩ := input
   unfold claims.insert_appends
   dsimp only

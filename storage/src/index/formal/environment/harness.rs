@@ -49,24 +49,14 @@ impl OverflowMap<(), u64> for Chains {
     }
 }
 
-/// Metrics that count nothing.
-pub(crate) struct Uncounted;
-
-impl Tally for Uncounted {
-    fn item_added(&self) {}
-
-    fn item_removed(&self) {}
-
-    fn key_removed(&self) {}
-}
-
-/// The values a [`Cursor`] visits on the chain of `head` and `chain`, from its first `next()`
-/// until it returns `None`, followed by the inline value the cursor writes back.
-pub(crate) fn visit(head: u64, chain: Vec<u64>) -> Vec<u64> {
+/// The values a [`Cursor`] with the metrics `tally` visits on the chain of `head` and `chain`,
+/// from its first `next()` until it returns `None`, followed by the inline value the cursor
+/// writes back.
+pub(crate) fn visit<M: Tally>(tally: M, head: u64, chain: Vec<u64>) -> Vec<u64> {
     let mut overflow = Chains(chain);
     let mut seen = Vec::new();
     {
-        let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, Uncounted);
+        let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
         let mut walking = true;
         while walking {
             match cursor.next() {
@@ -97,15 +87,21 @@ pub(crate) fn values(head: Option<&u64>, overflow: &Chains) -> Vec<u64> {
     seen
 }
 
-/// The chain a [`Cursor`] on the chain of `head` and `chain` leaves after `next()` returns a value
-/// `steps` times, `update(new)` replaces the last of them and `finish()` writes the chain back:
-/// its inline value, if the entry remains, and its overflow values. `steps` must be at least one
-/// and at most the number of values, or `update` panics.
-pub(crate) fn updated(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> (Option<u64>, Chains) {
+/// The chain a [`Cursor`] with the metrics `tally` on the chain of `head` and `chain` leaves after
+/// `next()` returns a value `steps` times, `update(new)` replaces the last of them and `finish()`
+/// writes the chain back: its inline value, if the entry remains, and its overflow values. `steps`
+/// must be at least one and at most the number of values, or `update` panics.
+pub(crate) fn updated<M: Tally>(
+    tally: M,
+    head: u64,
+    chain: Vec<u64>,
+    steps: usize,
+    new: u64,
+) -> (Option<u64>, Chains) {
     let mut overflow = Chains(chain);
     let mut written = None;
     {
-        let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, Uncounted);
+        let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
         let mut stepped = 0;
         while stepped < steps {
             match cursor.next() {
@@ -123,14 +119,19 @@ pub(crate) fn updated(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> (Op
     (written, overflow)
 }
 
-/// The chain a [`Cursor`] on the chain of `head` and `chain` leaves after `next()` returns
-/// `None`, `insert(new)` appends `new` and `finish()` writes the chain back: its inline value, if
-/// the entry remains, and its overflow values.
-pub(crate) fn appended(head: u64, chain: Vec<u64>, new: u64) -> (Option<u64>, Chains) {
+/// The chain a [`Cursor`] with the metrics `tally` on the chain of `head` and `chain` leaves after
+/// `next()` returns `None`, `insert(new)` appends `new` and `finish()` writes the chain back: its
+/// inline value, if the entry remains, and its overflow values.
+pub(crate) fn appended<M: Tally>(
+    tally: M,
+    head: u64,
+    chain: Vec<u64>,
+    new: u64,
+) -> (Option<u64>, Chains) {
     let mut overflow = Chains(chain);
     let mut written = None;
     {
-        let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, Uncounted);
+        let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
         let mut walking = true;
         while walking {
             match cursor.next() {
