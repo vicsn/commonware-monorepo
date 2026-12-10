@@ -70,8 +70,6 @@ theorem succ_eq_next (n : Std.Usize) (h : n.val < Usize.max) :
 structure PTrace where
   /-- Every term the attacker knows, in the order it learned them. -/
   known : List Term
-  /-- Every message sent. -/
-  network : List Message
   /-- Every event. -/
   events : List Event
   /-- Every session. -/
@@ -83,8 +81,7 @@ structure PTrace where
 
 /-- The lists of an extracted `Trace`. -/
 def rep (w : Trace) : PTrace :=
-  ⟨w.known.val, w.network.val, w.events.val, w.sessions.val,
-    w.finished.val, w.fresh⟩
+  ⟨w.known.val, w.events.val, w.sessions.val, w.finished.val, w.fresh⟩
 
 /-- The fields of a message, which the attacker learns when it is sent. -/
 def fields : Message → List Term
@@ -92,9 +89,9 @@ def fields : Message → List Term
   | .SynAck m => [m.epk, m.sig, m.confirmation]
   | .Ack c => [c]
 
-/-- Send `m`: the attacker learns its fields, and a step may read it. -/
+/-- Send `m`: the attacker learns its fields. -/
 def psend (p : PTrace) (m : Message) : PTrace :=
-  { p with known := p.known ++ fields m, network := p.network ++ [m] }
+  { p with known := p.known ++ fields m }
 
 /-- The term that a recipe computes from the terms in `known`. -/
 def pderive (known : List Term) : Recipe → Option Term
@@ -136,6 +133,18 @@ def pderive (known : List Term) : Recipe → Option Term
     | some t, some l => some (.Code t l)
     | _, _ => none
 
+/-- The `Syn` that a recipe builds from the terms in `known`. -/
+def pderiveSyn (known : List Term) (r : SynRecipe) : Option (rules.Syn Term Term) :=
+  match pderive known r.epk, pderive known r.sig with
+  | some e, some g => some ⟨r.time_ms, e, g⟩
+  | _, _ => none
+
+/-- The `SynAck` that a recipe builds from the terms in `known`. -/
+def pderiveSynAck (known : List Term) (r : SynAckRecipe) : Option (rules.SynAck Term Term Term) :=
+  match pderive known r.epk, pderive known r.sig, pderive known r.confirmation with
+  | some e, some g, some c => some ⟨r.time_ms, e, g, c⟩
+  | _, _, _ => none
+
 theorem known_ok (k : Slice Term) (n : Std.Usize) :
     (if n < Slice.len k then do
         let t ← Slice.index_usize k n
@@ -161,6 +170,17 @@ theorem derive_ok (k : Slice Term) (r : Recipe) :
     | (rename_i h; exact absurd rfl (h _ _ rfl))
     | (rename_i h; exact absurd rfl (h _))
 
+theorem derive_syn_ok (k : Slice Term) (r : SynRecipe) :
+    formal.attacker.derive_syn k r = RustM.ok (pderiveSyn k.val r) := by
+  simp only [formal.attacker.derive_syn, derive_ok, bind_ok, pderiveSyn]
+  rcases pderive k.val r.epk with _ | e <;> rcases pderive k.val r.sig with _ | g <;> rfl
+
+theorem derive_syn_ack_ok (k : Slice Term) (r : SynAckRecipe) :
+    formal.attacker.derive_syn_ack k r = RustM.ok (pderiveSynAck k.val r) := by
+  simp only [formal.attacker.derive_syn_ack, derive_ok, bind_ok, pderiveSynAck]
+  rcases pderive k.val r.epk with _ | e <;> rcases pderive k.val r.sig with _ | g <;>
+    rcases pderive k.val r.confirmation with _ | c <;> rfl
+
 /-! ## The peers' steps -/
 
 /-- The public identity of a participant. -/
@@ -181,11 +201,11 @@ def pdial (p : PTrace) (dialer listener ns : Std.U64) (early : Bool) (now st en 
         sig := .Signature (.Key dialer)
           (dialSigned early (start ns early) now dialer (ident listener) x) })
 
-/-- A listener answers the `Syn` at position `syn`. -/
+/-- A listener answers the `Syn` that `syn` builds. -/
 def plisten (p : PTrace) (listener dialer ns : Std.U64) (early : Bool) (now st en : Std.U64)
-    (syn : Std.Usize) : PTrace :=
-  match p.network[syn.val]? with
-  | some (.Syn msg) =>
+    (syn : SynRecipe) : PTrace :=
+  match pderiveSyn p.known syn with
+  | some msg =>
     let y := p.fresh
     let q := { p with fresh := next y }
     match listenStart early (start ns early) now ⟨st, en⟩ listener (ident dialer) y msg with
@@ -194,13 +214,13 @@ def plisten (p : PTrace) (listener dialer ns : Std.U64) (early : Bool) (now st e
         events := q.events ++ [.ListenAnswered listener dialer t]
         sessions := q.sessions ++ [.Listener listener dialer t] } (.SynAck a)
     | .Err _ => q
-  | _ => p
+  | none => p
 
-/-- A dialer finishes session `s` with the `SynAck` at position `h`. -/
-def pfinishDial (p : PTrace) (s h : Std.Usize) : PTrace :=
+/-- A dialer finishes session `s` with the `SynAck` that `h` builds. -/
+def pfinishDial (p : PTrace) (s : Std.Usize) (h : SynAckRecipe) : PTrace :=
   if s ∈ p.finished then p else
-  match p.network[h.val]?, p.sessions[s.val]? with
-  | some (.SynAck msg), some (.Dialer d l x t st en) =>
+  match pderiveSynAck p.known h, p.sessions[s.val]? with
+  | some msg, some (.Dialer d l x t st en) =>
     let q := { p with finished := p.finished ++ [s] }
     match dialEnd x t (ident l) ⟨st, en⟩ msg with
     | .Ok (ack, agreed) =>
@@ -208,11 +228,11 @@ def pfinishDial (p : PTrace) (s h : Std.Usize) : PTrace :=
     | .Err _ => q
   | _, _ => p
 
-/-- A listener finishes session `s` with the `Ack` at position `h`. -/
-def pfinishListen (p : PTrace) (s h : Std.Usize) : PTrace :=
+/-- A listener finishes session `s` with the confirmation that `h` builds. -/
+def pfinishListen (p : PTrace) (s : Std.Usize) (h : Recipe) : PTrace :=
   if s ∈ p.finished then p else
-  match p.network[h.val]?, p.sessions[s.val]? with
-  | some (.Ack c), some (.Listener l d t) =>
+  match pderive p.known h, p.sessions[s.val]? with
+  | some c, some (.Listener l d t) =>
     let q := { p with finished := p.finished ++ [s] }
     match listenEnd t c with
     | .some agreed => { q with events := q.events ++ [.ListenFinished l d agreed] }
@@ -239,25 +259,13 @@ def pstep (p : PTrace) : Action → PTrace
   | .CompromiseKey q =>
     { p with events := p.events ++ [.KeyCompromised q], known := p.known ++ [.Key q] }
   | .CompromiseSession s => pcompromise p s
-  | .SendSyn t e g =>
-    match pderive p.known e, pderive p.known g with
-    | some e, some g => psend p (.Syn ⟨t, e, g⟩)
-    | _, _ => p
-  | .SendSynAck t e g c =>
-    match pderive p.known e, pderive p.known g, pderive p.known c with
-    | some e, some g, some c => psend p (.SynAck ⟨t, e, g, c⟩)
-    | _, _, _ => p
-  | .SendAck c =>
-    match pderive p.known c with
-    | some c => psend p (.Ack c)
-    | none => p
   | .Dial ⟨d, l, ns, e, now, st, en⟩ => pdial p d l ns e now st en
   | .Listen ⟨l, d, ns, e, now, st, en, syn⟩ => plisten p l d ns e now st en syn
   | .FinishDial s h => pfinishDial p s h
   | .FinishListen s h => pfinishListen p s h
 
 /-- The state before any action. -/
-def empty : PTrace := ⟨[], [], [], [], [], 0#usize⟩
+def empty : PTrace := ⟨[], [], [], [], 0#usize⟩
 
 /-- The state after `actions`. -/
 def prun (actions : List Action) : PTrace := actions.foldl pstep empty
@@ -267,7 +275,7 @@ def prun (actions : List Action) : PTrace := actions.foldl pstep empty
 /-- Every list of `w` and its fresh counter have room for one more action: three more known
 terms, and one more entry in each other list. -/
 def Room (w : Trace) : Prop :=
-  w.known.val.length + 3 ≤ Usize.max ∧ w.network.val.length < Usize.max ∧
+  w.known.val.length + 3 ≤ Usize.max ∧
     w.events.val.length < Usize.max ∧ w.sessions.val.length < Usize.max ∧
     w.finished.val.length < Usize.max ∧ w.fresh.val < Usize.max
 
@@ -299,30 +307,28 @@ theorem draw_trace_ok (w : Trace) (h : w.fresh.val < Usize.max) :
     formal.environment.model.trace.draw w = RustM.ok (w.fresh, { w with fresh := next w.fresh }) := by
   simp [formal.environment.model.trace.draw, succ_eq_next _ h]
 
-theorem send_ok (w : Trace) (hk : w.known.val.length + 3 ≤ Usize.max)
-    (hn : w.network.val.length < Usize.max) (m : Message) :
+theorem send_ok (w : Trace) (hk : w.known.val.length + 3 ≤ Usize.max) (m : Message) :
     ∃ w', formal.environment.model.trace.send w m = RustM.ok w' ∧ rep w' = psend (rep w) m := by
-  obtain ⟨v, hv, hvv⟩ := vec_push_ok w.network m hn
   cases m with
   | Syn msg =>
     obtain ⟨k1, hk1, hkk1⟩ := vec_push_ok w.known msg.epk (by omega)
     obtain ⟨k2, hk2, hkk2⟩ := vec_push_ok k1 msg.sig (by rw [hkk1]; simp; omega)
-    simp [formal.environment.model.trace.send, clone_ok, hk1, hk2, hv, rep, psend, fields, hkk1, hkk2, hvv]
+    simp [formal.environment.model.trace.send, clone_ok, hk1, hk2, rep, psend, fields, hkk1, hkk2]
   | SynAck msg =>
     obtain ⟨k1, hk1, hkk1⟩ := vec_push_ok w.known msg.epk (by omega)
     obtain ⟨k2, hk2, hkk2⟩ := vec_push_ok k1 msg.sig (by rw [hkk1]; simp; omega)
     obtain ⟨k3, hk3, hkk3⟩ := vec_push_ok k2 msg.confirmation (by rw [hkk2, hkk1]; simp; omega)
-    simp [formal.environment.model.trace.send, clone_ok, hk1, hk2, hk3, hv, rep, psend, fields, hkk1, hkk2,
-      hkk3, hvv]
+    simp [formal.environment.model.trace.send, clone_ok, hk1, hk2, hk3, rep, psend, fields, hkk1, hkk2,
+      hkk3]
   | Ack c =>
     obtain ⟨k1, hk1, hkk1⟩ := vec_push_ok w.known c (by omega)
-    simp [formal.environment.model.trace.send, clone_ok, hk1, hv, rep, psend, fields, hkk1, hvv]
+    simp [formal.environment.model.trace.send, clone_ok, hk1, rep, psend, fields, hkk1]
 
 theorem dial_ok (w : Trace) (room : Room w) (d l ns : Std.U64) (e : Bool)
     (now st en : Std.U64) :
     ∃ w', formal.environment.model.trace.dial w ⟨d, l, ns, e, now, st, en⟩ = RustM.ok w' ∧
       rep w' = pdial (rep w) d l ns e now st en := by
-  obtain ⟨hk, hn, he, hs, -, hx⟩ := room
+  obtain ⟨hk, he, hs, -, hx⟩ := room
   simp only [formal.environment.model.trace.dial, formal.environment.model.symbolic.identity, draw_trace_ok w hx, bind_ok,
     start_ok, dial_start_eq, clone_ok]
   obtain ⟨v, hv, hvv⟩ := vec_push_ok w.events
@@ -330,156 +336,113 @@ theorem dial_ok (w : Trace) (room : Room w) (d l ns : Std.U64) (e : Bool)
   obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.sessions
     (Session.Dialer d l w.fresh (dialKept e (start ns e) now d (ident l) w.fresh) st en) hs
   obtain ⟨w', hw', hr⟩ := send_ok { w with fresh := next w.fresh, events := v, sessions := v1 }
-    hk hn (Message.Syn ⟨now, .Ephemeral w.fresh 0#u64,
+    hk (Message.Syn ⟨now, .Ephemeral w.fresh 0#u64,
       .Signature (.Key d) (dialSigned e (start ns e) now d (ident l) w.fresh)⟩)
   refine ⟨w', by simp [hv, hv1, hw'], ?_⟩
   rw [hr]
   simp [rep, pdial, hvv, hvv1]
 
-@[simp] theorem copy_syn_ok (m : rules.Syn Term Term) :
-    formal.environment.model.trace.copy_syn m = RustM.ok m := by
-  simp [formal.environment.model.trace.copy_syn]
-
-@[simp] theorem copy_syn_ack_ok (m : rules.SynAck Term Term Term) :
-    formal.environment.model.trace.copy_syn_ack m = RustM.ok m := by
-  simp [formal.environment.model.trace.copy_syn_ack]
-
 theorem listen_ok (w : Trace) (room : Room w) (l d ns : Std.U64) (e : Bool)
-    (now st en : Std.U64) (syn : Std.Usize) :
+    (now st en : Std.U64) (syn : SynRecipe) :
     ∃ w', formal.environment.model.trace.listen w ⟨l, d, ns, e, now, st, en, syn⟩ = RustM.ok w' ∧
       rep w' = plisten (rep w) l d ns e now st en syn := by
-  obtain ⟨hk, hn, he, hs, -, hx⟩ := room
+  obtain ⟨hk, he, hs, -, hx⟩ := room
   unfold formal.environment.model.trace.listen plisten
-  by_cases hsyn : syn.val < w.network.val.length
-  · have hlt : ¬ syn ≥ alloc.vec.Vec.len w.network := by scalar_tac
-    simp only [hlt, ↓reduceIte, vec_index_ok _ _ hsyn, bind_ok]
-    have hget : (rep w).network[syn.val]? = some (w.network.val[syn.val]) :=
-      List.getElem?_eq_getElem hsyn
-    rw [hget]
-    generalize w.network.val[syn.val] = m
-    cases m with
-    | Syn msg =>
-      simp only [copy_syn_ok, formal.environment.model.symbolic.identity, draw_trace_ok w hx, start_ok, bind_ok,
-        listen_start_eq]
-      simp only [ident]
-      rcases hr : listenStart e (start ns e) now ⟨st, en⟩ l (.Identity (.Key d)) w.fresh msg with
-        ⟨t, a⟩ | r
-      · obtain ⟨v, hv, hvv⟩ := vec_push_ok w.events (Event.ListenAnswered l d t) he
-        obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.sessions (Session.Listener l d t) hs
-        obtain ⟨w', hw', hr'⟩ := send_ok
-          { w with fresh := next w.fresh, events := v, sessions := v1 } hk hn (.SynAck a)
-        refine ⟨w', by simp [clone_ok, hv, hv1, hw', hr], ?_⟩
-        rw [hr']
-        simp [rep, hvv, hvv1, hr]
-      · simp [rep, hr]
-    | SynAck _ => simp
-    | Ack _ => simp
-  · have hge : syn ≥ alloc.vec.Vec.len w.network := by scalar_tac
-    have hnone : (rep w).network[syn.val]? = none :=
-      List.getElem?_eq_none (Nat.le_of_not_lt hsyn)
-    simp [hge, hnone]
+  simp only [derive_syn_ok, deref_val, bind_ok]
+  have hkn : (rep w).known = w.known.val := rfl
+  rw [hkn]
+  rcases hm : pderiveSyn w.known.val syn with _ | msg
+  · simp
+  · simp only [formal.environment.model.symbolic.identity, draw_trace_ok w hx, start_ok, bind_ok,
+      listen_start_eq]
+    simp only [ident]
+    rcases hr : listenStart e (start ns e) now ⟨st, en⟩ l (.Identity (.Key d)) w.fresh msg with
+      ⟨t, a⟩ | r
+    · obtain ⟨v, hv, hvv⟩ := vec_push_ok w.events (Event.ListenAnswered l d t) he
+      obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.sessions (Session.Listener l d t) hs
+      obtain ⟨w', hw', hr'⟩ := send_ok
+        { w with fresh := next w.fresh, events := v, sessions := v1 } hk (.SynAck a)
+      refine ⟨w', by simp [clone_ok, hv, hv1, hw', hr], ?_⟩
+      rw [hr']
+      simp [rep, hvv, hvv1, hr]
+    · simp [rep, hr]
 
-theorem finish_dial_ok (w : Trace) (room : Room w) (s h : Std.Usize) :
+theorem finish_dial_ok (w : Trace) (room : Room w) (s : Std.Usize) (h : SynAckRecipe) :
     ∃ w', formal.environment.model.trace.finish_dial w s h = RustM.ok w' ∧
       rep w' = pfinishDial (rep w) s h := by
-  obtain ⟨hk, hn, he, -, hf, -⟩ := room
+  obtain ⟨hk, he, -, hf, -⟩ := room
   unfold formal.environment.model.trace.finish_dial pfinishDial
-  by_cases hh : h.val < w.network.val.length
-  · by_cases hs : s.val < w.sessions.val.length
-    · have hh' : ¬ h ≥ alloc.vec.Vec.len w.network := by scalar_tac
-      have hs' : ¬ s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
-      simp only [hh', hs', ↓reduceIte, taken_ok, deref_val, bind_ok]
-      by_cases ht : s ∈ w.finished.val
+  by_cases hs : s.val < w.sessions.val.length
+  · have hs' : ¬ s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
+    simp only [hs', ↓reduceIte, taken_ok, deref_val, bind_ok]
+    by_cases ht : s ∈ w.finished.val
+    · simp [ht, rep]
+    · have hgs : (rep w).sessions[s.val]? = some (w.sessions.val[s.val]) :=
+        List.getElem?_eq_getElem hs
+      have hft : s ∉ (rep w).finished := ht
+      have hkn : (rep w).known = w.known.val := rfl
+      simp only [hft, ↓reduceIte, derive_syn_ack_ok, deref_val, bind_ok]
+      rw [hgs, hkn]
+      rcases hm : pderiveSynAck w.known.val h with _ | msg
       · simp [ht, rep]
-      · simp only [vec_index_ok _ _ hh]
-        have hgm : (rep w).network[h.val]? = some (w.network.val[h.val]) :=
-          List.getElem?_eq_getElem hh
-        have hgs : (rep w).sessions[s.val]? = some (w.sessions.val[s.val]) :=
-          List.getElem?_eq_getElem hs
-        have hft : s ∉ (rep w).finished := ht
-        simp only [hft, ↓reduceIte]
-        rw [hgm, hgs]
-        generalize w.network.val[h.val] = m
-        cases m with
-        | SynAck msg =>
-          simp only [copy_syn_ack_ok, bind_ok, vec_index_ok _ _ hs]
-          generalize w.sessions.val[s.val] = q
-          cases q with
-          | Dialer d l x t st en =>
-            obtain ⟨v, hv, hvv⟩ := vec_push_ok w.finished s hf
-            rcases hr : dialEnd x t (ident l) ⟨st, en⟩ msg with ⟨ack, agreed⟩ | r
-            · obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.events (Event.DialFinished d l agreed) he
-              obtain ⟨w', hw', hr'⟩ := send_ok { w with events := v1, finished := v } hk hn
-                (.Ack ack)
-              refine ⟨w', by simp [ht, clone_ok, hv, formal.environment.model.symbolic.identity, dial_end_eq, hr, hv1,
-                hw'], ?_⟩
-              rw [hr']
-              dsimp only
-              rw [hr]
-              simp [rep, hvv, hvv1]
-            · simp [ht, clone_ok, hv, formal.environment.model.symbolic.identity, dial_end_eq, hr, rep, hvv]
-          | Listener _ _ _ => simp
-        | Syn _ => simp
-        | Ack _ => simp
-    · have hle : w.sessions.val.length ≤ s.val := Nat.le_of_not_lt hs
-      have hnone : (rep w).sessions[s.val]? = none := List.getElem?_eq_none hle
-      have hge : s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
-      have hh' : ¬ h ≥ alloc.vec.Vec.len w.network := by scalar_tac
-      by_cases ht : s ∈ (rep w).finished <;> simp [ht, hge, hh', hnone]
-  · have hle : w.network.val.length ≤ h.val := Nat.le_of_not_lt hh
-    have hnone : (rep w).network[h.val]? = none := List.getElem?_eq_none hle
-    have hge : h ≥ alloc.vec.Vec.len w.network := by scalar_tac
+      · simp only [vec_index_ok _ _ hs, bind_ok]
+        generalize w.sessions.val[s.val] = q
+        cases q with
+        | Dialer d l x t st en =>
+          obtain ⟨v, hv, hvv⟩ := vec_push_ok w.finished s hf
+          rcases hr : dialEnd x t (ident l) ⟨st, en⟩ msg with ⟨ack, agreed⟩ | r
+          · obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.events (Event.DialFinished d l agreed) he
+            obtain ⟨w', hw', hr'⟩ := send_ok { w with events := v1, finished := v } hk (.Ack ack)
+            refine ⟨w', by simp [ht, clone_ok, hv, formal.environment.model.symbolic.identity, dial_end_eq, hr, hv1,
+              hw'], ?_⟩
+            rw [hr']
+            dsimp only
+            rw [hr]
+            simp [rep, hvv, hvv1]
+          · simp [ht, clone_ok, hv, formal.environment.model.symbolic.identity, dial_end_eq, hr, rep, hvv]
+        | Listener _ _ _ => simp [ht, rep]
+  · have hle : w.sessions.val.length ≤ s.val := Nat.le_of_not_lt hs
+    have hnone : (rep w).sessions[s.val]? = none := List.getElem?_eq_none hle
+    have hge : s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
     by_cases ht : s ∈ (rep w).finished <;> simp [ht, hge, hnone]
 
-theorem finish_listen_ok (w : Trace) (room : Room w) (s h : Std.Usize) :
+theorem finish_listen_ok (w : Trace) (room : Room w) (s : Std.Usize) (h : Recipe) :
     ∃ w', formal.environment.model.trace.finish_listen w s h = RustM.ok w' ∧
       rep w' = pfinishListen (rep w) s h := by
-  obtain ⟨-, -, he, -, hf, -⟩ := room
+  obtain ⟨-, he, -, hf, -⟩ := room
   unfold formal.environment.model.trace.finish_listen pfinishListen
-  by_cases hh : h.val < w.network.val.length
-  · by_cases hs : s.val < w.sessions.val.length
-    · have hh' : ¬ h ≥ alloc.vec.Vec.len w.network := by scalar_tac
-      have hs' : ¬ s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
-      simp only [hh', hs', ↓reduceIte, taken_ok, deref_val, bind_ok]
-      by_cases ht : s ∈ w.finished.val
+  by_cases hs : s.val < w.sessions.val.length
+  · have hs' : ¬ s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
+    simp only [hs', ↓reduceIte, taken_ok, deref_val, bind_ok]
+    by_cases ht : s ∈ w.finished.val
+    · simp [ht, rep]
+    · have hgs : (rep w).sessions[s.val]? = some (w.sessions.val[s.val]) :=
+        List.getElem?_eq_getElem hs
+      have hft : s ∉ (rep w).finished := ht
+      have hkn : (rep w).known = w.known.val := rfl
+      simp only [hft, ↓reduceIte, derive_ok, deref_val, bind_ok]
+      rw [hgs, hkn]
+      rcases hm : pderive w.known.val h with _ | c
       · simp [ht, rep]
-      · simp only [vec_index_ok _ _ hh]
-        have hgm : (rep w).network[h.val]? = some (w.network.val[h.val]) :=
-          List.getElem?_eq_getElem hh
-        have hgs : (rep w).sessions[s.val]? = some (w.sessions.val[s.val]) :=
-          List.getElem?_eq_getElem hs
-        have hft : s ∉ (rep w).finished := ht
-        simp only [hft, ↓reduceIte]
-        rw [hgm, hgs]
-        generalize w.network.val[h.val] = m
-        cases m with
-        | Ack c =>
-          simp only [clone_ok, bind_ok, vec_index_ok _ _ hs]
-          generalize w.sessions.val[s.val] = q
-          cases q with
-          | Listener l d t =>
-            obtain ⟨v, hv, hvv⟩ := vec_push_ok w.finished s hf
-            rcases hr : listenEnd t c with _ | agreed
-            · simp [ht, hv, listen_end_eq, hr, rep, hvv]
-            · obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.events (Event.ListenFinished l d agreed) he
-              simp [ht, hv, listen_end_eq, hr, hv1, rep, hvv, hvv1]
-          | Dialer _ _ _ _ _ _ => simp
-        | Syn _ => simp
-        | SynAck _ => simp
-    · have hle : w.sessions.val.length ≤ s.val := Nat.le_of_not_lt hs
-      have hnone : (rep w).sessions[s.val]? = none := List.getElem?_eq_none hle
-      have hge : s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
-      have hh' : ¬ h ≥ alloc.vec.Vec.len w.network := by scalar_tac
-      by_cases ht : s ∈ (rep w).finished <;> simp [ht, hge, hh', hnone]
-  · have hle : w.network.val.length ≤ h.val := Nat.le_of_not_lt hh
-    have hnone : (rep w).network[h.val]? = none := List.getElem?_eq_none hle
-    have hge : h ≥ alloc.vec.Vec.len w.network := by scalar_tac
+      · simp only [vec_index_ok _ _ hs, bind_ok]
+        generalize w.sessions.val[s.val] = q
+        cases q with
+        | Listener l d t =>
+          obtain ⟨v, hv, hvv⟩ := vec_push_ok w.finished s hf
+          rcases hr : listenEnd t c with _ | agreed
+          · simp [ht, hv, listen_end_eq, hr, rep, hvv, clone_ok]
+          · obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.events (Event.ListenFinished l d agreed) he
+            simp [ht, hv, listen_end_eq, hr, hv1, rep, hvv, hvv1, clone_ok]
+        | Dialer _ _ _ _ _ _ => simp [ht, rep]
+  · have hle : w.sessions.val.length ≤ s.val := Nat.le_of_not_lt hs
+    have hnone : (rep w).sessions[s.val]? = none := List.getElem?_eq_none hle
+    have hge : s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
     by_cases ht : s ∈ (rep w).finished <;> simp [ht, hge, hnone]
 
 theorem compromise_ok (w : Trace) (room : Room w) (s : Std.Usize) :
     ∃ w', formal.environment.model.trace.compromise_session w s = RustM.ok w' ∧
       rep w' = pcompromise (rep w) s := by
-  obtain ⟨hk, -, he, -, -, -⟩ := room
+  obtain ⟨hk, he, -, -, -⟩ := room
   unfold formal.environment.model.trace.compromise_session pcompromise
   by_cases hs : s.val < w.sessions.val.length
   · have hs' : ¬ s ≥ alloc.vec.Vec.len w.sessions := by scalar_tac
@@ -510,7 +473,7 @@ theorem compromise_ok (w : Trace) (room : Room w) (s : Std.Usize) :
 theorem step_ok (w : Trace) (room : Room w) (a : Action) :
     ∃ w', formal.environment.model.trace.step w a = RustM.ok w' ∧ rep w' = pstep (rep w) a := by
   have room' := room
-  obtain ⟨hk, hn, he, -, -, hx⟩ := room'
+  obtain ⟨hk, he, -, -, hx⟩ := room'
   cases a with
   | Fresh =>
     obtain ⟨v, hv, hvv⟩ := vec_push_ok w.known (Term.Fresh w.fresh) (by omega)
@@ -520,24 +483,6 @@ theorem step_ok (w : Trace) (room : Room w) (a : Action) :
     obtain ⟨v1, hv1, hvv1⟩ := vec_push_ok w.known (Term.Key q) (by omega)
     simp [formal.environment.model.trace.step, hv, hv1, rep, pstep, hvv, hvv1]
   | CompromiseSession s => exact compromise_ok w room s
-  | SendSyn t e g =>
-    simp only [formal.environment.model.trace.step, derive_ok, bind_ok, pstep, deref_val]
-    rcases he' : pderive (rep w).known e with _ | e' <;>
-      rcases hg : pderive (rep w).known g with _ | g'
-    all_goals try simp_all [rep]
-    exact send_ok w hk hn _
-  | SendSynAck t e g c =>
-    simp only [formal.environment.model.trace.step, derive_ok, bind_ok, pstep, deref_val]
-    rcases he' : pderive (rep w).known e with _ | e' <;>
-      rcases hg : pderive (rep w).known g with _ | g' <;>
-      rcases hc : pderive (rep w).known c with _ | c'
-    all_goals try simp_all [rep]
-    exact send_ok w hk hn _
-  | SendAck c =>
-    simp only [formal.environment.model.trace.step, derive_ok, bind_ok, pstep, deref_val]
-    rcases hc : pderive (rep w).known c with _ | c'
-    all_goals try simp_all [rep]
-    exact send_ok w hk hn _
   | Dial a =>
     obtain ⟨d, l, ns, e, now, st, en⟩ := a
     exact dial_ok w room d l ns e now st en
@@ -552,7 +497,7 @@ theorem step_ok (w : Trace) (room : Room w) (a : Action) :
 /-- `q` has at most three more known terms than `p`, at most one more entry in each other list,
 and at most one more fresh value. -/
 def Grow (p q : PTrace) : Prop :=
-  q.known.length ≤ p.known.length + 3 ∧ q.network.length ≤ p.network.length + 1 ∧
+  q.known.length ≤ p.known.length + 3 ∧
     q.events.length ≤ p.events.length + 1 ∧ q.sessions.length ≤ p.sessions.length + 1 ∧
     q.finished.length ≤ p.finished.length + 1 ∧ (q.fresh = p.fresh ∨ q.fresh = next p.fresh)
 
@@ -564,23 +509,23 @@ theorem pstep_grow (p : PTrace) (a : Action) : Grow p (pstep p a) := by
 /-- `p` has at most `3 * k` known terms, and every other list of `p` and its fresh counter are
 at most `k`. -/
 def Bounded (p : PTrace) (k : Nat) : Prop :=
-  p.known.length ≤ 3 * k ∧ p.network.length ≤ k ∧ p.events.length ≤ k ∧
+  p.known.length ≤ 3 * k ∧ p.events.length ≤ k ∧
     p.sessions.length ≤ k ∧ p.finished.length ≤ k ∧ p.fresh.val ≤ k
 
 theorem bounded_step (p : PTrace) (a : Action) (k : Nat) (h : Bounded p k)
     (hk : k < Usize.max) : Bounded (pstep p a) (k + 1) := by
-  obtain ⟨g1, g2, g3, g4, g5, g6⟩ := pstep_grow p a
-  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := h
-  refine ⟨by omega, by omega, by omega, by omega, by omega, ?_⟩
+  obtain ⟨g1, g3, g4, g5, g6⟩ := pstep_grow p a
+  obtain ⟨b1, b3, b4, b5, b6⟩ := h
+  refine ⟨by omega, by omega, by omega, by omega, ?_⟩
   rcases g6 with g6 | g6 <;> rw [g6]
   · omega
   · rw [next_val _ (by omega)]; omega
 
 theorem room_of_bounded (w : Trace) (k : Nat) (h : Bounded (rep w) k)
     (hk : 3 * k + 3 ≤ Usize.max) : Room w := by
-  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := h
-  simp only [rep] at b1 b2 b3 b4 b5 b6
-  exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
+  obtain ⟨b1, b3, b4, b5, b6⟩ := h
+  simp only [rep] at b1 b3 b4 b5 b6
+  exact ⟨by omega, by omega, by omega, by omega, by omega⟩
 
 theorem prun_take_succ (l : List Action) (i : Nat) (h : i < l.length) :
     prun (l.take (i + 1)) = pstep (prun (l.take i)) l[i] := by

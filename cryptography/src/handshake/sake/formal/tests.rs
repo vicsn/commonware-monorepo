@@ -5,7 +5,9 @@ use super::{
         Context as Ctx, dial_start, listen_start,
         rules::{self, Context, Syn, Terms, Window},
     },
-    attacker::{Action, Dial, Listen, Recipe, Unbound, derive, man_in_the_middle},
+    attacker::{
+        Action, Dial, Listen, Recipe, SynAckRecipe, SynRecipe, Unbound, derive, man_in_the_middle,
+    },
     claims::{self, inputs},
     environment::model::{
         instance::{Draw, Hashed, Keyed, Native, Signer},
@@ -32,7 +34,7 @@ const fn dial(dialer: u64, listener: u64) -> Action {
     })
 }
 
-const fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
+const fn listen(listener: u64, dialer: u64, syn: SynRecipe) -> Action {
     Action::Listen(Listen {
         listener,
         dialer,
@@ -43,6 +45,37 @@ const fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
         end: 100,
         syn,
     })
+}
+
+/// The `Syn` whose key and signature are the `i`-th and next known terms, at 10 ms.
+const fn syn_at(i: usize) -> SynRecipe {
+    SynRecipe {
+        time_ms: 10,
+        epk: Recipe::Known(i),
+        sig: Recipe::Known(i + 1),
+    }
+}
+
+/// The dialer of session `session` reads the `SynAck` whose fields are the `i`-th and next two
+/// known terms, at 20 ms.
+const fn finish_dial(session: usize, i: usize) -> Action {
+    Action::FinishDial {
+        session,
+        syn_ack: SynAckRecipe {
+            time_ms: 20,
+            epk: Recipe::Known(i),
+            sig: Recipe::Known(i + 1),
+            confirmation: Recipe::Known(i + 2),
+        },
+    }
+}
+
+/// The listener of session `session` reads the `i`-th known term as the dialer's confirmation.
+const fn finish_listen(session: usize, i: usize) -> Action {
+    Action::FinishListen {
+        session,
+        ack: Recipe::Known(i),
+    }
 }
 
 /// An honest dialer 1 and listener 2 in namespace 7, each inside the other's window.
@@ -77,12 +110,9 @@ fn finishes(trace: &Trace) -> Vec<(bool, Term)> {
 fn honest_run_finishes_with_one_transcript() {
     let trace = execute(&[
         dial(1, 2),
-        listen(2, 1, 0),
-        Action::FinishDial {
-            session: 0,
-            syn_ack: 1,
-        },
-        Action::FinishListen { session: 1, ack: 2 },
+        listen(2, 1, syn_at(0)),
+        finish_dial(0, 2),
+        finish_listen(1, 5),
     ]);
     let finished = finishes(&trace);
     assert_eq!(finished.len(), 2);
@@ -97,17 +127,11 @@ fn listener_rejects_wrong_dialer_and_session_finishes_once() {
     let trace = execute(&[
         dial(1, 2),
         // The listener expects participant 3, so the signature of 1 does not verify.
-        listen(2, 3, 0),
-        listen(2, 1, 0),
-        Action::FinishDial {
-            session: 0,
-            syn_ack: 1,
-        },
+        listen(2, 3, syn_at(0)),
+        listen(2, 1, syn_at(0)),
+        finish_dial(0, 2),
         // A second finish from the same session is refused.
-        Action::FinishDial {
-            session: 0,
-            syn_ack: 1,
-        },
+        finish_dial(0, 2),
     ]);
     let finished = finishes(&trace);
     assert_eq!(finished.len(), 1);
@@ -115,14 +139,7 @@ fn listener_rejects_wrong_dialer_and_session_finishes_once() {
 
 #[test]
 fn attacker_learns_transcript_only_through_a_leak() {
-    let mut actions = vec![
-        dial(1, 2),
-        listen(2, 1, 0),
-        Action::FinishDial {
-            session: 0,
-            syn_ack: 1,
-        },
-    ];
+    let mut actions = vec![dial(1, 2), listen(2, 1, syn_at(0)), finish_dial(0, 2)];
     let trace = execute(&actions);
     let transcript = finishes(&trace)[0].1.clone();
     // The listener's signature, the fourth known term, reveals what it signs, but that is not the
@@ -147,26 +164,22 @@ fn attacker_learns_transcript_only_through_a_leak() {
 fn claims_hold_on_small_runs() {
     let honest = [
         dial(1, 2),
-        listen(2, 1, 0),
-        Action::FinishDial {
-            session: 0,
-            syn_ack: 1,
-        },
-        Action::FinishListen { session: 1, ack: 2 },
+        listen(2, 1, syn_at(0)),
+        finish_dial(0, 2),
+        finish_listen(1, 5),
     ];
     let leaky = [
         Action::CompromiseKey(2),
         dial(1, 2),
         Action::Fresh,
-        Action::SendSynAck {
-            time_ms: 20,
-            epk: Recipe::Ephemeral(Box::new(Recipe::Known(2))),
-            sig: Recipe::Known(1),
-            confirmation: Recipe::Known(1),
-        },
         Action::FinishDial {
             session: 0,
-            syn_ack: 1,
+            syn_ack: SynAckRecipe {
+                time_ms: 20,
+                epk: Recipe::Ephemeral(Box::new(Recipe::Known(2))),
+                sig: Recipe::Known(1),
+                confirmation: Recipe::Known(1),
+            },
         },
         Action::CompromiseSession(0),
     ];
@@ -174,21 +187,23 @@ fn claims_hold_on_small_runs() {
     // point of small order, which the dialer rejects.
     let malleable = [
         dial(1, 2),
-        Action::SendSyn {
-            time_ms: 10,
-            epk: Recipe::Encode(Box::new(Recipe::Known(0)), 1),
-            sig: Recipe::Known(1),
-        },
-        listen(2, 1, 1),
-        Action::SendSynAck {
-            time_ms: 20,
-            epk: Recipe::LowOrder(0),
-            sig: Recipe::Known(1),
-            confirmation: Recipe::Known(1),
-        },
+        listen(
+            2,
+            1,
+            SynRecipe {
+                time_ms: 10,
+                epk: Recipe::Encode(Box::new(Recipe::Known(0)), 1),
+                sig: Recipe::Known(1),
+            },
+        ),
         Action::FinishDial {
             session: 0,
-            syn_ack: 2,
+            syn_ack: SynAckRecipe {
+                time_ms: 20,
+                epk: Recipe::LowOrder(0),
+                sig: Recipe::Known(1),
+                confirmation: Recipe::Known(1),
+            },
         },
     ];
     let trace = execute(&malleable);
@@ -793,21 +808,18 @@ fn attacker_builds_terms_and_messages() {
     // A replayed `Syn` gets a second answer, and a forged `Ack` and `Syn` are refused.
     let actions = [
         dial(1, 2),
-        listen(2, 1, 0),
-        Action::SendSyn {
-            time_ms: 10,
-            epk: Recipe::Known(0),
-            sig: Recipe::Known(1),
-        },
-        listen(2, 1, 2),
-        Action::SendAck(Recipe::Known(4)),
-        Action::FinishListen { session: 1, ack: 4 },
-        Action::SendSyn {
-            time_ms: 10,
-            epk: Recipe::Known(0),
-            sig: Recipe::Known(4),
-        },
-        listen(2, 1, 5),
+        listen(2, 1, syn_at(0)),
+        listen(2, 1, syn_at(0)),
+        finish_listen(1, 4),
+        listen(
+            2,
+            1,
+            SynRecipe {
+                time_ms: 10,
+                epk: Recipe::Known(0),
+                sig: Recipe::Known(4),
+            },
+        ),
         // The listener's failed finish took session 1, so only session 2 leaks.
         Action::CompromiseSession(1),
         Action::CompromiseSession(2),

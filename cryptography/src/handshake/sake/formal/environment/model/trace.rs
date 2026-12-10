@@ -1,19 +1,18 @@
 //! Runs of production's steps on the symbolic instance against the attacker. The claims about
 //! runs are stated over what a run records, so an auditor reads it.
 //!
-//! A run executes a [`Schedule`] of [`Action`]s. The attacker chooses every action: who dials or listens to
-//! whom, in which namespace and version, every clock value and window, which message on the
-//! network a step reads, and when keys and kept state leak. It also sends messages that it builds
-//! from what it knows.
+//! A run executes a [`Schedule`] of [`Action`]s. The attacker chooses every action: who dials or
+//! listens to whom, in which namespace and version, every clock value and window, every message a
+//! step reads, which it builds from what it knows, and when keys and kept state leak.
 //!
-//! A run records its [`Trace`]: what the attacker knows, the network, the events and the
-//! sessions. The attacker knows every field of every message sent, by the peers and by itself,
-//! and every value that leaked or that it drew, in the order they appeared. The network holds the messages that a
-//! step may read. Events hold what the peers logged and when a compromise happened; an event's
-//! position in the list is its time. Sessions hold what a peer keeps between its steps. A peer's
-//! last step takes its session, as production's `dial_end` and `listen_end` take `DialState` and
-//! `ListenState` by value, so a session finishes at most once and a later compromise finds
-//! nothing: taking a session appends it to the finished sessions.
+//! A run records its [`Trace`]: what the attacker knows, the events and the sessions. The attacker
+//! knows every field of every message sent and every value that leaked or that it drew, in the
+//! order they appeared, so it can replay or recombine any message a peer sent. Events hold what the
+//! peers logged and when a compromise happened; an event's position in the list is its time.
+//! Sessions hold what a peer keeps between its steps. A peer's last step takes its session, as
+//! production's `dial_end` and `listen_end` take `DialState` and `ListenState` by value, so a
+//! session finishes at most once and a later compromise finds nothing: taking a session appends it
+//! to the finished sessions.
 //!
 //! [`Schedule`]: super::super::super::attacker::Schedule
 //!
@@ -26,13 +25,15 @@
 use super::{
     super::super::{
         super::rules::{self, Context, Syn, SynAck, Window},
-        attacker::{Action, Dial, Listen, derive},
+        attacker::{
+            Action, Dial, Listen, Recipe, SynAckRecipe, derive, derive_syn, derive_syn_ack,
+        },
     },
     instance::{Draw, Native, Signer},
     symbolic::{self, Term},
 };
 
-/// A message on the network.
+/// A message that a peer sends.
 pub(crate) enum Message {
     /// A dialer's first message.
     Syn(Syn<Term, Term>),
@@ -102,8 +103,6 @@ pub(crate) enum Session {
 pub(crate) struct Trace {
     /// Every term the attacker knows, in the order it learned them.
     pub(crate) known: Vec<Term>,
-    /// Every message sent, in order.
-    pub(crate) network: Vec<Message>,
     /// Every logged event, in order.
     pub(crate) events: Vec<Event>,
     /// What the peers keep, by the order in which their first steps ran.
@@ -114,26 +113,7 @@ pub(crate) struct Trace {
     pub(crate) fresh: usize,
 }
 
-/// A copy of a `Syn`.
-fn copy_syn(msg: &Syn<Term, Term>) -> Syn<Term, Term> {
-    Syn {
-        time_ms: msg.time_ms,
-        epk: msg.epk.clone(),
-        sig: msg.sig.clone(),
-    }
-}
-
-/// A copy of a `SynAck`.
-fn copy_syn_ack(msg: &SynAck<Term, Term, Term>) -> SynAck<Term, Term, Term> {
-    SynAck {
-        time_ms: msg.time_ms,
-        epk: msg.epk.clone(),
-        sig: msg.sig.clone(),
-        confirmation: msg.confirmation.clone(),
-    }
-}
-
-/// Send `message`: the attacker learns each of its fields, and a step may read it.
+/// Send `message`: the attacker learns each of its fields.
 fn send(trace: &mut Trace, message: Message) {
     match &message {
         Message::Syn(msg) => {
@@ -147,7 +127,6 @@ fn send(trace: &mut Trace, message: Message) {
         }
         Message::Ack(confirmation) => trace.known.push(confirmation.clone()),
     }
-    trace.network.push(message);
 }
 
 /// Draw the next fresh value.
@@ -193,12 +172,9 @@ fn dial(trace: &mut Trace, action: &Dial) {
 /// A listener answers: it reads a `Syn`, runs `listen_start`, and if it accepts, logs the answer,
 /// keeps its session and sends the `SynAck`.
 fn listen(trace: &mut Trace, action: &Listen) {
-    if action.syn >= trace.network.len() {
-        return;
-    }
-    let msg = match &trace.network[action.syn] {
-        Message::Syn(msg) => copy_syn(msg),
-        _ => return,
+    let msg = match derive_syn(&trace.known, &action.syn) {
+        Some(msg) => msg,
+        None => return,
     };
     let signer = Signer(action.listener);
     let peer = symbolic::identity(action.dialer);
@@ -244,16 +220,13 @@ fn taken(finished: &[usize], session: usize, i: usize) -> bool {
 
 /// A dialer finishes: it reads a `SynAck`, takes its session and runs `dial_end`. If it accepts,
 /// it logs the finish and sends the `Ack`.
-fn finish_dial(trace: &mut Trace, session: usize, syn_ack: usize) {
-    if syn_ack >= trace.network.len()
-        || session >= trace.sessions.len()
-        || taken(&trace.finished, session, 0)
-    {
+fn finish_dial(trace: &mut Trace, session: usize, syn_ack: &SynAckRecipe) {
+    if session >= trace.sessions.len() || taken(&trace.finished, session, 0) {
         return;
     }
-    let msg = match &trace.network[syn_ack] {
-        Message::SynAck(msg) => copy_syn_ack(msg),
-        _ => return,
+    let msg = match derive_syn_ack(&trace.known, syn_ack) {
+        Some(msg) => msg,
+        None => return,
     };
     let (dialer, listener, secret, transcript, start, end) = match &trace.sessions[session] {
         Session::Dialer {
@@ -290,16 +263,13 @@ fn finish_dial(trace: &mut Trace, session: usize, syn_ack: usize) {
 
 /// A listener finishes: it reads an `Ack`, takes its session and runs `listen_end`. If it accepts,
 /// it logs the finish.
-fn finish_listen(trace: &mut Trace, session: usize, ack: usize) {
-    if ack >= trace.network.len()
-        || session >= trace.sessions.len()
-        || taken(&trace.finished, session, 0)
-    {
+fn finish_listen(trace: &mut Trace, session: usize, ack: &Recipe) {
+    if session >= trace.sessions.len() || taken(&trace.finished, session, 0) {
         return;
     }
-    let confirmation = match &trace.network[ack] {
-        Message::Ack(confirmation) => confirmation.clone(),
-        _ => return,
+    let confirmation = match derive(&trace.known, ack) {
+        Some(confirmation) => confirmation,
+        None => return,
     };
     let (listener, dialer, transcript) = match &trace.sessions[session] {
         Session::Listener {
@@ -355,49 +325,10 @@ fn step(trace: &mut Trace, action: &Action) {
             trace.known.push(Term::Key(*p));
         }
         Action::CompromiseSession(s) => compromise_session(trace, *s),
-        Action::SendSyn { time_ms, epk, sig } => {
-            if let (Some(epk), Some(sig)) = (derive(&trace.known, epk), derive(&trace.known, sig)) {
-                send(
-                    trace,
-                    Message::Syn(Syn {
-                        time_ms: *time_ms,
-                        epk,
-                        sig,
-                    }),
-                );
-            }
-        }
-        Action::SendSynAck {
-            time_ms,
-            epk,
-            sig,
-            confirmation,
-        } => {
-            if let (Some(epk), Some(sig), Some(confirmation)) = (
-                derive(&trace.known, epk),
-                derive(&trace.known, sig),
-                derive(&trace.known, confirmation),
-            ) {
-                send(
-                    trace,
-                    Message::SynAck(SynAck {
-                        time_ms: *time_ms,
-                        epk,
-                        sig,
-                        confirmation,
-                    }),
-                );
-            }
-        }
-        Action::SendAck(confirmation) => {
-            if let Some(confirmation) = derive(&trace.known, confirmation) {
-                send(trace, Message::Ack(confirmation));
-            }
-        }
         Action::Dial(action) => dial(trace, action),
         Action::Listen(action) => listen(trace, action),
-        Action::FinishDial { session, syn_ack } => finish_dial(trace, *session, *syn_ack),
-        Action::FinishListen { session, ack } => finish_listen(trace, *session, *ack),
+        Action::FinishDial { session, syn_ack } => finish_dial(trace, *session, syn_ack),
+        Action::FinishListen { session, ack } => finish_listen(trace, *session, ack),
     }
 }
 
@@ -405,7 +336,6 @@ fn step(trace: &mut Trace, action: &Action) {
 pub(crate) fn execute(actions: &[Action]) -> Trace {
     let mut trace = Trace {
         known: Vec::new(),
-        network: Vec::new(),
         events: Vec::new(),
         sessions: Vec::new(),
         finished: Vec::new(),

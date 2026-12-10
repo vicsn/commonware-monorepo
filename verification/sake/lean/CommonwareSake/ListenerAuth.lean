@@ -30,15 +30,14 @@ def ListenersStarted (p : PTrace) : Prop :=
 
 /-- A listener that answers, answers a dialer that started with it, unless the dialer's key
 leaked. -/
-theorem listen_started (p : PTrace) (inv : Inv p) (sent : Sent p) (msg : rules.Syn Term Term)
-    (hm : Message.Syn msg ∈ p.network) (e : Bool) (ns now : Std.U64) (w : rules.Window)
+theorem listen_started (p : PTrace) (inv : Inv p) (r : SynRecipe) (msg : rules.Syn Term Term)
+    (hm : pderiveSyn p.known r = some msg) (e : Bool) (ns now : Std.U64) (w : rules.Window)
     (l d : Std.U64) (y : Std.Usize) (agreed : Term) (a : rules.SynAck Term Term Term)
     (hr : listenStart e (start ns e) now w l (ident d) y msg = .Ok (agreed, a)) :
     Started p.events l d agreed := by
   obtain ⟨rfl, -, hv⟩ := listenStart_ok hr
   have hsig := verifies_ident hv
-  have hsafe : Safe p.events msg.sig :=
-    inv.safe msg.sig (sent _ hm _ (by simp [fields])) _ (mem_parts_self _)
+  have hsafe : Safe p.events msg.sig := derive_syn_safe inv hm _ (mem_parts_self _)
   rcases hsafe.2 d _ hsig with c | ⟨e', ns', now', l', x', hst, heq⟩ |
       ⟨e', ns', now', d', y', msgL, -, heq⟩
   · exact .inl c
@@ -63,8 +62,8 @@ theorem listenEnd_some {t c agreed : Term} (h : listenEnd t c = .some agreed) : 
 step that accepted. -/
 theorem listener_session_step (p : PTrace) (a : Action) (l d : Std.U64) (t : Term)
     (h : Session.Listener l d t ∈ (pstep p a).sessions) :
-    Session.Listener l d t ∈ p.sessions ∨ ∃ msg e ns now w y a',
-      Message.Syn msg ∈ p.network ∧
+    Session.Listener l d t ∈ p.sessions ∨ ∃ r msg e ns now w y a',
+      pderiveSyn p.known r = some msg ∧
       listenStart e (start ns e) now w l (ident d) y msg = .Ok (t, a') := by
   cases a with
   | Listen a =>
@@ -77,7 +76,7 @@ theorem listener_session_step (p : PTrace) (a : Action) (l d : Std.U64) (t : Ter
         simp only [List.mem_append, List.mem_singleton, Session.Listener.injEq] at h
         rcases h with h | ⟨rfl, rfl, rfl⟩
         · exact .inl h
-        · exact .inr ⟨msg, e, ns, now, _, _, a', List.mem_of_getElem? hm, hr⟩
+        · exact .inr ⟨syn, msg, e, ns, now, _, _, a', hm, hr⟩
       · exact .inl h
     · exact .inl h
   | Dial =>
@@ -89,14 +88,14 @@ theorem listener_session_step (p : PTrace) (a : Action) (l d : Std.U64) (t : Ter
     all_goals exact .inl h
 
 /-- Every action keeps every listener's session resting on a start of its dialer. -/
-theorem listeners_step (p : PTrace) (inv : Inv p) (sent : Sent p) (hls : ListenersStarted p) (a : Action) :
+theorem listeners_step (p : PTrace) (inv : Inv p) (hls : ListenersStarted p) (a : Action) :
     ListenersStarted (pstep p a) := by
   intro l d t h
-  obtain ⟨new, hev, -⟩ := step_events p inv sent a
+  obtain ⟨new, hev, -⟩ := step_events p inv a
   have mono : ∀ e ∈ p.events, e ∈ (pstep p a).events := by intro e he; simp [hev, he]
-  rcases listener_session_step p a l d t h with h | ⟨msg, e, ns, now, w, y, a', hm, hr⟩
+  rcases listener_session_step p a l d t h with h | ⟨r, msg, e, ns, now, w, y, a', hm, hr⟩
   · exact (hls l d t h).mono mono
-  · exact (listen_started p inv sent msg hm e ns now w l d y t a' hr).mono mono
+  · exact (listen_started p inv r msg hm e ns now w l d y t a' hr).mono mono
 
 /-- A finish of a listener that an action appends rests on a start of its dialer before it. -/
 theorem listen_finish_step (p : PTrace) (hls : ListenersStarted p) (a : Action) :
@@ -130,7 +129,7 @@ theorem listeners_prun (l : List Action) : ListenersStarted (prun l) := by
   | nil => intro l d t h; simp [prun, empty] at h
   | append_singleton l a ih =>
     rw [prun_snoc]
-    exact listeners_step _ (inv_prun l) (sent_prun l) ih a
+    exact listeners_step _ (inv_prun l) ih a
 
 /-- Every finish of a listener has an earlier start of its dialer whose kept transcript the
 finished one extends, or an earlier compromise of the dialer's key. -/

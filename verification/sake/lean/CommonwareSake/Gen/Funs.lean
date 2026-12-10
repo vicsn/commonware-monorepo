@@ -241,7 +241,7 @@ def formal.environment.model.symbolic.shared
     ok (some (formal.environment.model.symbolic.Term.Exchange secret t))
 
 /-- [commonware_verification_sake::formal::attacker::derive]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 65:0-118:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 68:0-121:1 -/
 def formal.attacker.derive
   (known : Slice formal.environment.model.symbolic.Term)
   (recipe : formal.attacker.Recipe) :
@@ -399,6 +399,46 @@ def formal.attacker.derive
         ok (some (formal.environment.model.symbolic.Term.Code transcript
           label))
 partial_fixpoint
+
+/-- [commonware_verification_sake::formal::attacker::derive_syn]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 143:0-152:1 -/
+def formal.attacker.derive_syn
+  (known : Slice formal.environment.model.symbolic.Term)
+  (recipe : formal.attacker.SynRecipe) :
+  RustM (Option (rules.Syn formal.environment.model.symbolic.Term
+    formal.environment.model.symbolic.Term))
+  := do
+  let o ← formal.attacker.derive known recipe.epk
+  let o1 ← formal.attacker.derive known recipe.sig
+  match o with
+  | none => ok none
+  | some epk =>
+    match o1 with
+    | none => ok none
+    | some sig => ok (some { time_ms := recipe.time_ms, epk, sig })
+
+/-- [commonware_verification_sake::formal::attacker::derive_syn_ack]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 155:0-172:1 -/
+def formal.attacker.derive_syn_ack
+  (known : Slice formal.environment.model.symbolic.Term)
+  (recipe : formal.attacker.SynAckRecipe) :
+  RustM (Option (rules.SynAck formal.environment.model.symbolic.Term
+    formal.environment.model.symbolic.Term
+    formal.environment.model.symbolic.Term))
+  := do
+  let o ← formal.attacker.derive known recipe.epk
+  let o1 ← formal.attacker.derive known recipe.sig
+  let o2 ← formal.attacker.derive known recipe.confirmation
+  match o with
+  | none => ok none
+  | some epk =>
+    match o1 with
+    | none => ok none
+    | some sig =>
+      match o2 with
+      | none => ok none
+      | some confirmation =>
+        ok (some { time_ms := recipe.time_ms, epk, sig, confirmation })
 
 /-- [commonware_verification_sake::formal::claims::terms::too_long]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 17:0-19:1 -/
@@ -2424,7 +2464,7 @@ def formal.claims.roles_sign_different_transcripts
     else ok true
 
 /-- [commonware_verification_sake::formal::environment::model::trace::taken]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 235:0-243:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 211:0-219:1 -/
 def formal.environment.model.trace.taken
   (finished : Slice Std.Usize) (session : Std.Usize) (i : Std.Usize) :
   RustM Bool
@@ -2442,7 +2482,7 @@ def formal.environment.model.trace.taken
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::environment::model::trace::compromise_session]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 323:0-344:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 293:0-314:1 -/
 def formal.environment.model.trace.compromise_session
   (trace : formal.environment.model.trace.Trace) (session : Std.Usize) :
   RustM formal.environment.model.trace.Trace
@@ -2508,123 +2548,84 @@ def
 }
 
 /-- [commonware_verification_sake::formal::environment::model::trace::finish_listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 293:0-320:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 266:0-290:1 -/
 def formal.environment.model.trace.finish_listen
   (trace : formal.environment.model.trace.Trace) (session : Std.Usize)
-  (ack : Std.Usize) :
+  (ack : formal.attacker.Recipe) :
   RustM formal.environment.model.trace.Trace
   := do
-  let i := alloc.vec.Vec.len trace.network
-  if ack >= i
+  let i := alloc.vec.Vec.len trace.sessions
+  if session >= i
   then ok trace
   else
-    let i1 := alloc.vec.Vec.len trace.sessions
-    if session >= i1
+    let s := alloc.vec.Vec.deref trace.finished
+    let b ← formal.environment.model.trace.taken s session 0#usize
+    if b
     then ok trace
     else
-      let s := alloc.vec.Vec.deref trace.finished
-      let b ← formal.environment.model.trace.taken s session 0#usize
-      if b
-      then ok trace
-      else
-        let m ←
+      let s1 := alloc.vec.Vec.deref trace.known
+      let o ← formal.attacker.derive s1 ack
+      match o with
+      | none => ok trace
+      | some confirmation =>
+        let s2 ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.environment.model.trace.Message) trace.network ack
-        match m with
-        | formal.environment.model.trace.Message.Syn _ => ok trace
-        | formal.environment.model.trace.Message.SynAck _ => ok trace
-        | formal.environment.model.trace.Message.Ack confirmation =>
-          let confirmation1 ←
+            formal.environment.model.trace.Session) trace.sessions session
+        match s2 with
+        | formal.environment.model.trace.Session.Dialer _ _ _ _ _ _ => ok trace
+        | formal.environment.model.trace.Session.Listener listener dialer
+          transcript =>
+          let transcript1 ←
             formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-              confirmation
-          let s1 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.environment.model.trace.Session) trace.sessions session
-          match s1 with
-          | formal.environment.model.trace.Session.Dialer _ _ _ _ _ _ =>
-            ok trace
-          | formal.environment.model.trace.Session.Listener listener dialer
-            transcript =>
-            let transcript1 ←
-              formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-                transcript
-            let v ← alloc.vec.Vec.push trace.finished session
-            let o ←
-              rules.listen_end
-                formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
-                () transcript1 confirmation1
-            match o with
-            | none => ok { trace with finished := v }
-            | some transcript2 =>
-              let v1 ←
-                alloc.vec.Vec.push trace.events
-                  (formal.environment.model.trace.Event.ListenFinished listener
-                  dialer transcript2)
-              ok { trace with events := v1, finished := v }
+              transcript
+          let v ← alloc.vec.Vec.push trace.finished session
+          let o1 ←
+            rules.listen_end
+              formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
+              () transcript1 confirmation
+          match o1 with
+          | none => ok { trace with finished := v }
+          | some transcript2 =>
+            let v1 ←
+              alloc.vec.Vec.push trace.events
+                (formal.environment.model.trace.Event.ListenFinished listener
+                dialer transcript2)
+            ok { trace with events := v1, finished := v }
 
 /-- [commonware_verification_sake::formal::environment::model::trace::send]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 137:0-151:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 117:0-130:1 -/
 def formal.environment.model.trace.send
   (trace : formal.environment.model.trace.Trace)
   (message : formal.environment.model.trace.Message) :
   RustM formal.environment.model.trace.Trace
   := do
-  let (v, message1) ←
-    match message with
-    | formal.environment.model.trace.Message.Syn msg =>
-      do
-      let t ←
-        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-          msg.epk
-      let v1 ← alloc.vec.Vec.push trace.known t
-      let t1 ←
-        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-          msg.sig
-      let v2 ← alloc.vec.Vec.push v1 t1
-      ok (v2, message)
-    | formal.environment.model.trace.Message.SynAck msg =>
-      do
-      let t ←
-        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-          msg.epk
-      let v1 ← alloc.vec.Vec.push trace.known t
-      let t1 ←
-        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-          msg.sig
-      let v2 ← alloc.vec.Vec.push v1 t1
-      let t2 ←
-        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-          msg.confirmation
-      let v3 ← alloc.vec.Vec.push v2 t2
-      ok (v3, message)
-    | formal.environment.model.trace.Message.Ack confirmation =>
-      do
-      let t ←
-        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-          confirmation
-      let v1 ← alloc.vec.Vec.push trace.known t
-      ok (v1, message)
-  let v1 ← alloc.vec.Vec.push trace.network message1
-  ok { trace with known := v, network := v1 }
-
-/-- [commonware_verification_sake::formal::environment::model::trace::copy_syn_ack]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 127:0-134:1 -/
-def formal.environment.model.trace.copy_syn_ack
-  (msg : rules.SynAck formal.environment.model.symbolic.Term
-  formal.environment.model.symbolic.Term
-  formal.environment.model.symbolic.Term) :
-  RustM (rules.SynAck formal.environment.model.symbolic.Term
-    formal.environment.model.symbolic.Term
-    formal.environment.model.symbolic.Term)
-  := do
-  let t ←
-    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.epk
-  let t1 ←
-    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.sig
-  let t2 ←
-    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-      msg.confirmation
-  ok { msg with epk := t, sig := t1, confirmation := t2 }
+  match message with
+  | formal.environment.model.trace.Message.Syn msg =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.epk
+    let v ← alloc.vec.Vec.push trace.known t
+    let t1 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.sig
+    let v1 ← alloc.vec.Vec.push v t1
+    ok { trace with known := v1 }
+  | formal.environment.model.trace.Message.SynAck msg =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.epk
+    let v ← alloc.vec.Vec.push trace.known t
+    let t1 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.sig
+    let v1 ← alloc.vec.Vec.push v t1
+    let t2 ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        msg.confirmation
+    let v2 ← alloc.vec.Vec.push v1 t2
+    ok { trace with known := v2 }
+  | formal.environment.model.trace.Message.Ack confirmation =>
+    let t ←
+      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+        confirmation
+    let v ← alloc.vec.Vec.push trace.known t
+    ok { trace with known := v }
 
 /-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Peer<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}::verify]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 100:4-107:5 -/
@@ -2701,66 +2702,59 @@ def
 }
 
 /-- [commonware_verification_sake::formal::environment::model::trace::finish_dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 247:0-289:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 223:0-262:1 -/
 def formal.environment.model.trace.finish_dial
   (trace : formal.environment.model.trace.Trace) (session : Std.Usize)
-  (syn_ack : Std.Usize) :
+  (syn_ack : formal.attacker.SynAckRecipe) :
   RustM formal.environment.model.trace.Trace
   := do
-  let i := alloc.vec.Vec.len trace.network
-  if syn_ack >= i
+  let i := alloc.vec.Vec.len trace.sessions
+  if session >= i
   then ok trace
   else
-    let i1 := alloc.vec.Vec.len trace.sessions
-    if session >= i1
+    let s := alloc.vec.Vec.deref trace.finished
+    let b ← formal.environment.model.trace.taken s session 0#usize
+    if b
     then ok trace
     else
-      let s := alloc.vec.Vec.deref trace.finished
-      let b ← formal.environment.model.trace.taken s session 0#usize
-      if b
-      then ok trace
-      else
-        let m ←
+      let s1 := alloc.vec.Vec.deref trace.known
+      let o ← formal.attacker.derive_syn_ack s1 syn_ack
+      match o with
+      | none => ok trace
+      | some msg =>
+        let s2 ←
           alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            formal.environment.model.trace.Message) trace.network syn_ack
-        match m with
-        | formal.environment.model.trace.Message.Syn _ => ok trace
-        | formal.environment.model.trace.Message.SynAck msg =>
-          let msg1 ← formal.environment.model.trace.copy_syn_ack msg
-          let s1 ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              formal.environment.model.trace.Session) trace.sessions session
-          match s1 with
-          | formal.environment.model.trace.Session.Dialer dialer listener
-            secret transcript start «end» =>
-            let transcript1 ←
-              formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-                transcript
-            let v ← alloc.vec.Vec.push trace.finished session
-            let peer ← formal.environment.model.symbolic.identity listener
-            let r ←
-              rules.dial_end
-                formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTerm
-                formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesExchangeTermTermUsize
-                formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
-                formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-                () () () secret transcript1 peer { start, «end» } msg1
-            match r with
-            | core.result.Result.Ok p =>
-              let (ack, transcript2) := p
-              let v1 ←
-                alloc.vec.Vec.push trace.events
-                  (formal.environment.model.trace.Event.DialFinished dialer
-                  listener transcript2)
-              formal.environment.model.trace.send
-                { trace with events := v1, finished := v }
-                (formal.environment.model.trace.Message.Ack ack)
-            | core.result.Result.Err _ => ok { trace with finished := v }
-          | formal.environment.model.trace.Session.Listener _ _ _ => ok trace
-        | formal.environment.model.trace.Message.Ack _ => ok trace
+            formal.environment.model.trace.Session) trace.sessions session
+        match s2 with
+        | formal.environment.model.trace.Session.Dialer dialer listener secret
+          transcript start «end» =>
+          let transcript1 ←
+            formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+              transcript
+          let v ← alloc.vec.Vec.push trace.finished session
+          let peer ← formal.environment.model.symbolic.identity listener
+          let r ←
+            rules.dial_end
+              formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTerm
+              formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesExchangeTermTermUsize
+              formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
+              formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+              () () () secret transcript1 peer { start, «end» } msg
+          match r with
+          | core.result.Result.Ok p =>
+            let (ack, transcript2) := p
+            let v1 ←
+              alloc.vec.Vec.push trace.events
+                (formal.environment.model.trace.Event.DialFinished dialer
+                listener transcript2)
+            formal.environment.model.trace.send
+              { trace with events := v1, finished := v }
+              (formal.environment.model.trace.Message.Ack ack)
+          | core.result.Result.Err _ => ok { trace with finished := v }
+        | formal.environment.model.trace.Session.Listener _ _ _ => ok trace
 
 /-- [commonware_verification_sake::formal::environment::model::trace::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 154:0-158:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 133:0-137:1 -/
 def formal.environment.model.trace.draw
   (trace : formal.environment.model.trace.Trace) :
   RustM (Std.Usize × formal.environment.model.trace.Trace)
@@ -2768,81 +2762,60 @@ def formal.environment.model.trace.draw
   let i ← trace.fresh + 1#usize
   ok (trace.fresh, { trace with fresh := i })
 
-/-- [commonware_verification_sake::formal::environment::model::trace::copy_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 118:0-124:1 -/
-def formal.environment.model.trace.copy_syn
-  (msg : rules.Syn formal.environment.model.symbolic.Term
-  formal.environment.model.symbolic.Term) :
-  RustM (rules.Syn formal.environment.model.symbolic.Term
-    formal.environment.model.symbolic.Term)
-  := do
-  let t ←
-    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.epk
-  let t1 ←
-    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone msg.sig
-  ok { msg with epk := t, sig := t1 }
-
 /-- [commonware_verification_sake::formal::environment::model::trace::listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 195:0-232:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 174:0-208:1 -/
 def formal.environment.model.trace.listen
   (trace : formal.environment.model.trace.Trace)
   (action : formal.attacker.Listen) :
   RustM formal.environment.model.trace.Trace
   := do
-  let i := alloc.vec.Vec.len trace.network
-  if action.syn >= i
-  then ok trace
-  else
-    let m ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.environment.model.trace.Message) trace.network action.syn
-    match m with
-    | formal.environment.model.trace.Message.Syn msg =>
-      let msg1 ← formal.environment.model.trace.copy_syn msg
-      let peer ← formal.environment.model.symbolic.identity action.dialer
-      let (fresh, trace1) ← formal.environment.model.trace.draw trace
-      let t ←
-        formal.environment.model.symbolic.start action.namespace action.early
-      let r ←
-        rules.listen_start
-          formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTerm
-          formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesExchangeTermTermUsize
-          formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
-          formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
-          formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-          formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-          () () ()
-          {
-            early := action.early,
-            transcript := t,
-            now := action.now,
-            window := { start := action.start, «end» := action.end },
-            signer := action.listener,
-            peer
-          } fresh msg1
-      match r with
-      | core.result.Result.Ok p =>
-        let (transcript, syn_ack) := p
-        let t1 ←
-          formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-            transcript
-        let v ←
-          alloc.vec.Vec.push trace1.events
-            (formal.environment.model.trace.Event.ListenAnswered
-            action.listener action.dialer t1)
-        let v1 ←
-          alloc.vec.Vec.push trace1.sessions
-            (formal.environment.model.trace.Session.Listener action.listener
-            action.dialer transcript)
-        formal.environment.model.trace.send
-          { trace1 with events := v, sessions := v1 }
-          (formal.environment.model.trace.Message.SynAck syn_ack)
-      | core.result.Result.Err _ => ok trace1
-    | formal.environment.model.trace.Message.SynAck _ => ok trace
-    | formal.environment.model.trace.Message.Ack _ => ok trace
+  let s := alloc.vec.Vec.deref trace.known
+  let o ← formal.attacker.derive_syn s action.syn
+  match o with
+  | none => ok trace
+  | some msg =>
+    let peer ← formal.environment.model.symbolic.identity action.dialer
+    let (fresh, trace1) ← formal.environment.model.trace.draw trace
+    let t ←
+      formal.environment.model.symbolic.start action.namespace action.early
+    let r ←
+      rules.listen_start
+        formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTerm
+        formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesExchangeTermTermUsize
+        formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
+        formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
+        formal.environment.model.symbolic.Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
+        formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+        () () ()
+        {
+          early := action.early,
+          transcript := t,
+          now := action.now,
+          window := { start := action.start, «end» := action.end },
+          signer := action.listener,
+          peer
+        } fresh msg
+    match r with
+    | core.result.Result.Ok p =>
+      let (transcript, syn_ack) := p
+      let t1 ←
+        formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+          transcript
+      let v ←
+        alloc.vec.Vec.push trace1.events
+          (formal.environment.model.trace.Event.ListenAnswered action.listener
+          action.dialer t1)
+      let v1 ←
+        alloc.vec.Vec.push trace1.sessions
+          (formal.environment.model.trace.Session.Listener action.listener
+          action.dialer transcript)
+      formal.environment.model.trace.send
+        { trace1 with events := v, sessions := v1 }
+        (formal.environment.model.trace.Message.SynAck syn_ack)
+    | core.result.Result.Err _ => ok trace1
 
 /-- [commonware_verification_sake::formal::environment::model::trace::dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 161:0-191:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 140:0-170:1 -/
 def formal.environment.model.trace.dial
   (trace : formal.environment.model.trace.Trace)
   (action : formal.attacker.Dial) :
@@ -2884,7 +2857,7 @@ def formal.environment.model.trace.dial
     (formal.environment.model.trace.Message.Syn syn)
 
 /-- [commonware_verification_sake::formal::environment::model::trace::step]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 347:0-402:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 317:0-333:1 -/
 def formal.environment.model.trace.step
   (trace : formal.environment.model.trace.Trace)
   (action : formal.attacker.Action) :
@@ -2907,48 +2880,6 @@ def formal.environment.model.trace.step
     ok { trace with known := v1, events := v }
   | formal.attacker.Action.CompromiseSession s =>
     formal.environment.model.trace.compromise_session trace s
-  | formal.attacker.Action.SendSyn time_ms epk sig =>
-    let s := alloc.vec.Vec.deref trace.known
-    let o ← formal.attacker.derive s epk
-    let s1 := alloc.vec.Vec.deref trace.known
-    let o1 ← formal.attacker.derive s1 sig
-    match o with
-    | none => ok trace
-    | some epk1 =>
-      match o1 with
-      | none => ok trace
-      | some sig1 =>
-        formal.environment.model.trace.send trace
-          (formal.environment.model.trace.Message.Syn
-          { time_ms, epk := epk1, sig := sig1 })
-  | formal.attacker.Action.SendSynAck time_ms epk sig confirmation =>
-    let s := alloc.vec.Vec.deref trace.known
-    let o ← formal.attacker.derive s epk
-    let s1 := alloc.vec.Vec.deref trace.known
-    let o1 ← formal.attacker.derive s1 sig
-    let s2 := alloc.vec.Vec.deref trace.known
-    let o2 ← formal.attacker.derive s2 confirmation
-    match o with
-    | none => ok trace
-    | some epk1 =>
-      match o1 with
-      | none => ok trace
-      | some sig1 =>
-        match o2 with
-        | none => ok trace
-        | some confirmation1 =>
-          formal.environment.model.trace.send trace
-            (formal.environment.model.trace.Message.SynAck
-            { time_ms, epk := epk1, sig := sig1, confirmation := confirmation1
-            })
-  | formal.attacker.Action.SendAck confirmation =>
-    let s := alloc.vec.Vec.deref trace.known
-    let o ← formal.attacker.derive s confirmation
-    match o with
-    | none => ok trace
-    | some confirmation1 =>
-      formal.environment.model.trace.send trace
-        (formal.environment.model.trace.Message.Ack confirmation1)
   | formal.attacker.Action.Dial action1 =>
     formal.environment.model.trace.dial trace action1
   | formal.attacker.Action.Listen action1 =>
@@ -2959,7 +2890,7 @@ def formal.environment.model.trace.step
     formal.environment.model.trace.finish_listen trace session ack
 
 /-- [commonware_verification_sake::formal::environment::model::trace::execute]: loop 0:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 415:4-418:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 345:4-348:5 -/
 @[rust_loop]
 def formal.environment.model.trace.execute_loop
   (actions : Slice formal.attacker.Action)
@@ -2977,7 +2908,7 @@ def formal.environment.model.trace.execute_loop
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::environment::model::trace::execute]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 405:0-420:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 336:0-350:1 -/
 @[reducible]
 def formal.environment.model.trace.execute
   (actions : Slice formal.attacker.Action) :
@@ -2986,7 +2917,6 @@ def formal.environment.model.trace.execute
   formal.environment.model.trace.execute_loop actions
     {
       known := (alloc.vec.Vec.new formal.environment.model.symbolic.Term),
-      network := (alloc.vec.Vec.new formal.environment.model.trace.Message),
       events := (alloc.vec.Vec.new formal.environment.model.trace.Event),
       sessions := (alloc.vec.Vec.new formal.environment.model.trace.Session),
       finished := (alloc.vec.Vec.new Std.Usize),
@@ -2994,7 +2924,7 @@ def formal.environment.model.trace.execute
     } 0#usize
 
 /-- [commonware_verification_sake::formal::claims::handshake_reachable]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 359:0-392:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 359:0-404:1 -/
 def formal.claims.handshake_reachable
   (input : formal.claims.inputs.HandshakeReachable) : RustM Bool := do
   let b ←
@@ -3028,9 +2958,20 @@ def formal.claims.handshake_reachable
               now := input.listener_now,
               start := input.listener_start,
               «end» := input.listener_end,
-              syn := 0#usize
-            }, formal.attacker.Action.FinishDial 0#usize 1#usize,
-            formal.attacker.Action.FinishListen 1#usize 2#usize
+              syn :=
+                {
+                  time_ms := input.dialer_now,
+                  epk := (formal.attacker.Recipe.Known 0#usize),
+                  sig := (formal.attacker.Recipe.Known 1#usize)
+                }
+            }, formal.attacker.Action.FinishDial 0#usize
+            {
+              time_ms := input.listener_now,
+              epk := (formal.attacker.Recipe.Known 2#usize),
+              sig := (formal.attacker.Recipe.Known 3#usize),
+              confirmation := (formal.attacker.Recipe.Known 4#usize)
+            }, formal.attacker.Action.FinishListen 1#usize
+            (formal.attacker.Recipe.Known 5#usize)
             ]))
       let t ← formal.environment.model.trace.execute s
       formal.claims.terms.both_finished t input.dialer input.listener
@@ -3038,7 +2979,7 @@ def formal.claims.handshake_reachable
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 404:0-429:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 416:0-441:1 -/
 def formal.claims.dialer_authentication
   (input : formal.claims.inputs.AtTime) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3072,7 +3013,7 @@ def formal.claims.dialer_authentication
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 439:0-464:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 451:0-476:1 -/
 def formal.claims.listener_authentication
   (input : formal.claims.inputs.AtTime) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3106,7 +3047,7 @@ def formal.claims.listener_authentication
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 475:0-491:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 487:0-503:1 -/
 def formal.claims.dialer_secrecy
   (input : formal.claims.inputs.Secrecy) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3135,7 +3076,7 @@ def formal.claims.dialer_secrecy
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 500:0-514:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 512:0-526:1 -/
 def formal.claims.listener_secrecy
   (input : formal.claims.inputs.Secrecy) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3164,7 +3105,7 @@ def formal.claims.listener_secrecy
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_key_confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 526:0-560:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 538:0-572:1 -/
 def formal.claims.listener_key_confirmation
   (input : formal.claims.inputs.AtTime) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3206,7 +3147,7 @@ def formal.claims.listener_key_confirmation
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::injective_agreement]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 570:0-590:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 582:0-602:1 -/
 def formal.claims.injective_agreement
   (input : formal.claims.inputs.InjectiveAgreement) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3270,7 +3211,7 @@ def formal.claims.injective_agreement
             ok true
 
 /-- [commonware_verification_sake::formal::claims::erasure]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 601:0-645:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 613:0-657:1 -/
 def formal.claims.erasure
   (input : formal.claims.inputs.Erasure) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3385,7 +3326,7 @@ def formal.environment.harness.listen_checks
   formal.environment.model.symbolic.commit checked3 t1
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 655:0-719:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 667:0-731:1 -/
 def formal.claims.listener_rejects_other_version
   {H : Type _} {K : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -3458,7 +3399,7 @@ def formal.claims.listener_rejects_other_version
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 728:0-798:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 740:0-810:1 -/
 def formal.claims.dialer_rejects_other_version
   {H : Type _} {K : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -3558,7 +3499,7 @@ def formal.environment.harness.accepts
   | core.result.Result.Err _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::steps_reject_low_order]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 807:0-852:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 819:0-864:1 -/
 def formal.claims.steps_reject_low_order
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -3644,7 +3585,7 @@ def formal.claims.steps_reject_low_order
     | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_reencoded_key]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 863:0-936:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 875:0-948:1 -/
 def formal.claims.listener_rejects_reencoded_key
   {H : Type _} {K : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H

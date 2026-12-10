@@ -13,7 +13,7 @@ use super::{
     super::rules::{
         Context, Exchange, Syn, Window, dial_end, dial_start, listen_end, listen_start,
     },
-    attacker::{Action, Dial, Listen},
+    attacker::{Action, Dial, Listen, Recipe, SynAckRecipe, SynRecipe},
     environment::{
         extract::{signed_against, signed_both},
         harness::{
@@ -355,7 +355,7 @@ where
 /// version. Every claim about runs holds vacuously if `execute` never lets a peer finish, for
 /// example if the model's actions were wired wrongly; this run shows that it does. It pins the four
 /// events and the shared transcript, not only that the run returns.
-/// Depends 77% on trusted code (statement 9%, assumptions 68%, plumbing 0%) of 690 lines.
+/// Depends 76% on trusted code (statement 11%, assumptions 65%, plumbing 0%) of 665 lines.
 pub(crate) fn handshake_reachable(input: &inputs::HandshakeReachable) -> bool {
     if !within(input.listener_start, input.listener_end, input.dialer_now)
         || !within(input.dialer_start, input.dialer_end, input.listener_now)
@@ -380,13 +380,25 @@ pub(crate) fn handshake_reachable(input: &inputs::HandshakeReachable) -> bool {
             now: input.listener_now,
             start: input.listener_start,
             end: input.listener_end,
-            syn: 0,
+            syn: SynRecipe {
+                time_ms: input.dialer_now,
+                epk: Recipe::Known(0),
+                sig: Recipe::Known(1),
+            },
         }),
         Action::FinishDial {
             session: 0,
-            syn_ack: 1,
+            syn_ack: SynAckRecipe {
+                time_ms: input.listener_now,
+                epk: Recipe::Known(2),
+                sig: Recipe::Known(3),
+                confirmation: Recipe::Known(4),
+            },
         },
-        Action::FinishListen { session: 1, ack: 2 },
+        Action::FinishListen {
+            session: 1,
+            ack: Recipe::Known(5),
+        },
     ];
     both_finished(&execute(&actions), input.dialer, input.listener)
 }
@@ -400,7 +412,7 @@ pub(crate) fn handshake_reachable(input: &inputs::HandshakeReachable) -> bool {
 /// key. An honest run meets its hypothesis (`handshake_reachable`), and a listener signature that
 /// does not cover the dialer's key breaks it (`unbound_keys_admit_man_in_the_middle` in
 /// `tests.rs`).
-/// Depends 77% on trusted code (statement 9%, assumptions 68%, plumbing 0%) of 687 lines.
+/// Depends 76% on trusted code (statement 9%, assumptions 67%, plumbing 0%) of 650 lines.
 pub(crate) fn dialer_authentication(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -435,7 +447,7 @@ pub(crate) fn dialer_authentication(input: &inputs::AtTime) -> bool {
 /// rests on the dialer's signature. It rules out impersonating the dialer to a listener. Resting on
 /// the signature alone, it holds even when what a peer kept leaked, where
 /// `listener_key_confirmation` says nothing.
-/// Depends 77% on trusted code (statement 10%, assumptions 67%, plumbing 0%) of 696 lines.
+/// Depends 76% on trusted code (statement 10%, assumptions 66%, plumbing 0%) of 659 lines.
 pub(crate) fn listener_authentication(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -471,7 +483,7 @@ pub(crate) fn listener_authentication(input: &inputs::AtTime) -> bool {
 /// attacker that computes it reads and forges the dialer's traffic. The signatures alone do not
 /// give it: the secret comes from the exchange of ephemeral keys, which an attacker who later
 /// learns both identity keys still cannot compute.
-/// Depends 78% on trusted code (statement 12%, assumptions 66%, plumbing 0%) of 712 lines.
+/// Depends 77% on trusted code (statement 13%, assumptions 64%, plumbing 0%) of 675 lines.
 pub(crate) fn dialer_secrecy(input: &inputs::Secrecy) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -496,7 +508,7 @@ pub(crate) fn dialer_secrecy(input: &inputs::Secrecy) -> bool {
 /// leaked, at any time. As for `dialer_secrecy`, an attacker that computes the transcript reads and
 /// forges the listener's traffic. It is stated for every finish of a listener, whether or not its
 /// dialer finished, which `dialer_secrecy` does not reach.
-/// Depends 78% on trusted code (statement 12%, assumptions 66%, plumbing 0%) of 710 lines.
+/// Depends 77% on trusted code (statement 12%, assumptions 65%, plumbing 0%) of 673 lines.
 pub(crate) fn listener_secrecy(input: &inputs::Secrecy) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -522,7 +534,7 @@ pub(crate) fn listener_secrecy(input: &inputs::Secrecy) -> bool {
 /// dialer's `Ack`: the attacker can send that confirmation in any run, and no dialer finished with
 /// that transcript. It closes the gap `listener_authentication` leaves, where a replayed `Syn` gets
 /// a listener to answer.
-/// Depends 78% on trusted code (statement 12%, assumptions 66%, plumbing 0%) of 715 lines.
+/// Depends 77% on trusted code (statement 13%, assumptions 64%, plumbing 0%) of 678 lines.
 pub(crate) fn listener_key_confirmation(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -566,7 +578,7 @@ pub(crate) fn listener_key_confirmation(input: &inputs::AtTime) -> bool {
 /// finish with a key already in use. It holds because each session commits an ephemeral key of a
 /// fresh secret, even when the attacker replays every message; steps that reused a secret would
 /// break it.
-/// Depends 76% on trusted code (statement 4%, assumptions 72%, plumbing 0%) of 653 lines.
+/// Depends 75% on trusted code (statement 4%, assumptions 71%, plumbing 0%) of 616 lines.
 pub(crate) fn injective_agreement(input: &inputs::InjectiveAgreement) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -597,7 +609,7 @@ pub(crate) fn injective_agreement(input: &inputs::InjectiveAgreement) -> bool {
 /// `dial_end` and `listen_end` take it by value. It rules out recovering a finished session's key
 /// by compromising either peer later. A model whose last steps borrowed what was kept, leaving it
 /// in the session, would break it.
-/// Depends 78% on trusted code (statement 13%, assumptions 65%, plumbing 0%) of 724 lines.
+/// Depends 77% on trusted code (statement 14%, assumptions 63%, plumbing 0%) of 687 lines.
 pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
     if too_long(&input.schedule) {
         return true;

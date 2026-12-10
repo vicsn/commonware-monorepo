@@ -285,36 +285,6 @@ theorem inv_step (p : PTrace) (inv : Inv p) (a : Action) : Inv (pstep p a) := by
       · exact .inl h
       · exact .inr (safe_commit _ _ _)
     · exact inv
-  | SendSyn t e g =>
-    simp only [pstep]
-    split
-    · rename_i e' g' he hg
-      refine inv_send p inv _ fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl
-      · exact derive_safe p inv _ _ he
-      · exact derive_safe p inv _ _ hg
-    · exact inv
-  | SendSynAck t e g c =>
-    simp only [pstep]
-    split
-    · rename_i e' g' c' he hg hc
-      refine inv_send p inv _ fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl
-      · exact derive_safe p inv _ _ he
-      · exact derive_safe p inv _ _ hg
-      · exact derive_safe p inv _ _ hc
-    · exact inv
-  | SendAck c =>
-    simp only [pstep]
-    split
-    · rename_i c' hc
-      refine inv_send p inv _ fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      subst hx
-      exact derive_safe p inv _ _ hc
-    · exact inv
   | Dial a =>
     obtain ⟨d, l, ns, e, now, st, en⟩ := a
     simp only [pstep, pdial]
@@ -379,27 +349,26 @@ theorem inv_step (p : PTrace) (inv : Inv p) (a : Action) : Inv (pstep p a) := by
       · exact inv_of inv (fun e he => he) (fun t ht => .inl ht) (fun x hx => .inl hx)
     · exact inv
 
-/-! ## The attacker knows what was sent -/
+/-! ## The messages the attacker builds -/
 
-/-- The attacker knows every field of every message sent. -/
-def Sent (p : PTrace) : Prop := ∀ m ∈ p.network, ∀ t ∈ fields m, t ∈ p.known
+theorem derive_syn_safe {p : PTrace} (inv : Inv p) {r : SynRecipe} {msg : rules.Syn Term Term}
+    (h : pderiveSyn p.known r = some msg) : ∀ s ∈ parts msg.sig, Safe p.events s := by
+  unfold pderiveSyn at h
+  split at h
+  · rename_i e g he hg
+    simp only [Option.some.injEq] at h; subst h
+    exact derive_safe p inv _ _ hg
+  · simp at h
 
-theorem sent_psend {p : PTrace} (h : Sent p) (m : Message) : Sent (psend p m) := by
-  intro m' hm t ht
-  simp only [psend, List.mem_append, List.mem_singleton] at hm ⊢
-  rcases hm with hm | rfl
-  · exact .inl (h m' hm t ht)
-  · exact .inr ht
-
-theorem sent_step (p : PTrace) (h : Sent p) (a : Action) : Sent (pstep p a) := by
-  have grow : ∀ k, Sent { p with known := p.known ++ k } := fun k m hm t ht =>
-    List.mem_append_left _ (h m hm t ht)
-  cases a <;> simp only [pstep, pdial, plisten, pfinishDial, pfinishListen, pcompromise]
-  all_goals (repeat' split)
-  all_goals first
-    | exact h
-    | exact grow _
-    | exact sent_psend h _
+theorem derive_syn_ack_safe {p : PTrace} (inv : Inv p) {r : SynAckRecipe}
+    {msg : rules.SynAck Term Term Term} (h : pderiveSynAck p.known r = some msg) :
+    ∀ s ∈ parts msg.sig, Safe p.events s := by
+  unfold pderiveSynAck at h
+  split at h
+  · rename_i e g c he hg hc
+    simp only [Option.some.injEq] at h; subst h
+    exact derive_safe p inv _ _ hg
+  · simp at h
 
 theorem prun_snoc (l : List Action) (a : Action) : prun (l ++ [a]) = pstep (prun l) a := by
   simp [prun, List.foldl_append]
@@ -410,13 +379,6 @@ theorem inv_prun (l : List Action) : Inv (prun l) := by
   | append_singleton l a ih =>
     rw [prun_snoc]
     exact inv_step _ ih a
-
-theorem sent_prun (l : List Action) : Sent (prun l) := by
-  induction l using List.reverseRecOn with
-  | nil => intro m hm; simp [prun, empty] at hm
-  | append_singleton l a ih =>
-    rw [prun_snoc]
-    exact sent_step _ ih a
 
 end
 end commonware_verification_sake.formal

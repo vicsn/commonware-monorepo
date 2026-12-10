@@ -58,14 +58,17 @@ theorem handshake_reachable_true (input : formal.claims.inputs.HandshakeReachabl
       simp only [e1, e2, e3, e4, ↓reduceIte, decide_true, lift, bind_ok]
       obtain ⟨w, hw, hrep⟩ := execute_ok (Array.to_slice (Array.make 4#usize [
         Action.Dial ⟨dialer, listener, ns, early, dialerNow, dialerStart, dialerEnd⟩,
-        Action.Listen ⟨listener, dialer, ns, early, listenerNow, listenerStart, listenerEnd, 0#usize⟩,
-        Action.FinishDial 0#usize 1#usize, Action.FinishListen 1#usize 2#usize]))
+        Action.Listen ⟨listener, dialer, ns, early, listenerNow, listenerStart, listenerEnd,
+          ⟨dialerNow, .Known 0#usize, .Known 1#usize⟩⟩,
+        Action.FinishDial 0#usize ⟨listenerNow, .Known 2#usize, .Known 3#usize, .Known 4#usize⟩,
+        Action.FinishListen 1#usize (.Known 5#usize)]))
         (by
           simp [Array.to_slice]
           scalar_tac)
       rw [hw, bind_ok, both_finished_ok, hrep]
       cases early <;>
         simp [prun, pstep, pdial, plisten, pfinishDial, pfinishListen, psend, empty, listenStart,
+          pderiveSyn, pderiveSynAck, pderive, fields,
           hl', hd', verifies, listenOpening, dialSigned, dialKept, dialEnd, dialSignedBack,
           dialSecret, listenSigned, listenSecret, listenEnd, dh_comm, bothFinished, lowOrder]
     · simp [hd]

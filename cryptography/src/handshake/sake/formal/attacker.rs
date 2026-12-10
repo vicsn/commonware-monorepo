@@ -23,7 +23,10 @@
 //! A run executes a [`Schedule`]: every [`Action`], from who dials whom to what the attacker sends
 //! and what leaks when, is the attacker's choice.
 
-use super::environment::model::symbolic::{Term, identity, shared};
+use super::{
+    super::rules::{Syn, SynAck},
+    environment::model::symbolic::{Term, identity, shared},
+};
 
 /// How the attacker computes a term from the terms it knows.
 #[cfg_attr(test, derive(Clone))]
@@ -117,7 +120,60 @@ pub(crate) fn derive(known: &[Term], recipe: &Recipe) -> Option<Term> {
     }
 }
 
-/// What the attacker does next, or which step of a peer it runs.
+/// A `Syn` that the attacker builds from what it knows.
+#[cfg_attr(test, derive(Clone))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct SynRecipe {
+    pub(crate) time_ms: u64,
+    pub(crate) epk: Recipe,
+    pub(crate) sig: Recipe,
+}
+
+/// A `SynAck` that the attacker builds from what it knows.
+#[cfg_attr(test, derive(Clone))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct SynAckRecipe {
+    pub(crate) time_ms: u64,
+    pub(crate) epk: Recipe,
+    pub(crate) sig: Recipe,
+    pub(crate) confirmation: Recipe,
+}
+
+/// The `Syn` that `recipe` builds from the terms in `known`, if it builds one.
+pub(crate) fn derive_syn(known: &[Term], recipe: &SynRecipe) -> Option<Syn<Term, Term>> {
+    match (derive(known, &recipe.epk), derive(known, &recipe.sig)) {
+        (Some(epk), Some(sig)) => Some(Syn {
+            time_ms: recipe.time_ms,
+            epk,
+            sig,
+        }),
+        _ => None,
+    }
+}
+
+/// The `SynAck` that `recipe` builds from the terms in `known`, if it builds one.
+pub(crate) fn derive_syn_ack(
+    known: &[Term],
+    recipe: &SynAckRecipe,
+) -> Option<SynAck<Term, Term, Term>> {
+    match (
+        derive(known, &recipe.epk),
+        derive(known, &recipe.sig),
+        derive(known, &recipe.confirmation),
+    ) {
+        (Some(epk), Some(sig), Some(confirmation)) => Some(SynAck {
+            time_ms: recipe.time_ms,
+            epk,
+            sig,
+            confirmation,
+        }),
+        _ => None,
+    }
+}
+
+/// What the attacker does next, or which step of a peer it runs. A step reads a message that the
+/// attacker builds from what it knows, which includes every field of every message sent: there
+/// is no network beside it.
 #[cfg_attr(test, derive(Clone))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) enum Action {
@@ -128,29 +184,17 @@ pub(crate) enum Action {
     /// Learn what the `n`-th session keeps: a dialer's ephemeral secret or a listener's secret
     /// transcript.
     CompromiseSession(usize),
-    /// Send a `Syn` built from recipes.
-    SendSyn {
-        time_ms: u64,
-        epk: Recipe,
-        sig: Recipe,
-    },
-    /// Send a `SynAck` built from recipes.
-    SendSynAck {
-        time_ms: u64,
-        epk: Recipe,
-        sig: Recipe,
-        confirmation: Recipe,
-    },
-    /// Send an `Ack` built from a recipe.
-    SendAck(Recipe),
     /// A dialer starts a handshake with a listener.
     Dial(Dial),
-    /// A listener answers a `Syn` on the network.
+    /// A listener answers a `Syn`.
     Listen(Listen),
-    /// The dialer of session `session` reads the `SynAck` at position `syn_ack`.
-    FinishDial { session: usize, syn_ack: usize },
-    /// The listener of session `session` reads the `Ack` at position `ack`.
-    FinishListen { session: usize, ack: usize },
+    /// The dialer of session `session` reads the `SynAck` that `syn_ack` builds.
+    FinishDial {
+        session: usize,
+        syn_ack: SynAckRecipe,
+    },
+    /// The listener of session `session` reads the confirmation that `ack` builds.
+    FinishListen { session: usize, ack: Recipe },
 }
 
 /// A dialer that starts a handshake with a listener: its namespace, version, clock and window.
@@ -166,8 +210,8 @@ pub(crate) struct Dial {
     pub(crate) end: u64,
 }
 
-/// A listener that answers the `Syn` at position `syn` of the network: its namespace, version,
-/// clock and window.
+/// A listener that answers the `Syn` that `syn` builds: its namespace, version, clock and
+/// window.
 #[cfg_attr(test, derive(Clone))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) struct Listen {
@@ -178,7 +222,7 @@ pub(crate) struct Listen {
     pub(crate) now: u64,
     pub(crate) start: u64,
     pub(crate) end: u64,
-    pub(crate) syn: usize,
+    pub(crate) syn: SynRecipe,
 }
 
 /// The actions of a run, in order.
@@ -186,7 +230,7 @@ pub(crate) type Schedule = Vec<Action>;
 
 #[cfg(test)]
 use super::{
-    super::rules::{self, Context, Syn, SynAck, Terms, Window},
+    super::rules::{self, Context, Terms, Window},
     environment::model::{
         instance::{Draw, Native, Signer},
         symbolic,

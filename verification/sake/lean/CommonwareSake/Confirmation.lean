@@ -188,10 +188,10 @@ theorem cinv_derived {p q : PTrace} (cinv : CInv p) (hg : Grows p q)
     (hev : ∀ e ∈ p.events, e ∈ q.events) (r : Recipe) (t : Term) (hr : pderive p.known r = some t) :
     ∀ s ∈ parts t, CodeOk q s := fun s hs => (derive_code p cinv r t hr s hs).mono hg hev
 
-theorem cinv_step (p : PTrace) (inv : Inv p) (sent : Sent p) (cinv : CInv p) (a : Action) :
+theorem cinv_step (p : PTrace) (inv : Inv p) (cinv : CInv p) (a : Action) :
     CInv (pstep p a) := by
   have hg := pstep_grows p a
-  obtain ⟨new, hnew, -⟩ := step_events p inv sent a
+  obtain ⟨new, hnew, -⟩ := step_events p inv a
   have hev : ∀ e ∈ p.events, e ∈ (pstep p a).events := by intro e he; simp [hnew, he]
   cases a with
   | Fresh => exact cinv_leak cinv (.Fresh p.fresh) rfl hev (by simp [parts])
@@ -205,39 +205,6 @@ theorem cinv_step (p : PTrace) (inv : Inv p) (sent : Sent p) (cinv : CInv p) (a 
     · rename_i l d t hs
       obtain ⟨e, ns, now, y, msg, rfl⟩ := inv.sessions _ (List.mem_of_getElem? hs)
       exact cinv_leak cinv _ rfl (fun e he => by simp [he]) (by simp [parts, listenSecret])
-    · exact cinv
-  | SendSyn t e g =>
-    simp only [pstep] at hg hev ⊢
-    split
-    · rename_i e' g' he' hg'
-      simp only [he', hg'] at hg hev
-      refine cinv_send cinv _ rfl hev fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl
-      · exact cinv_derived cinv hg hev _ _ he'
-      · exact cinv_derived cinv hg hev _ _ hg'
-    · exact cinv
-  | SendSynAck t e g c =>
-    simp only [pstep] at hg hev ⊢
-    split
-    · rename_i e' g' c' he' hg' hc'
-      simp only [he', hg', hc'] at hg hev
-      refine cinv_send cinv _ rfl hev fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl
-      · exact cinv_derived cinv hg hev _ _ he'
-      · exact cinv_derived cinv hg hev _ _ hg'
-      · exact cinv_derived cinv hg hev _ _ hc'
-    · exact cinv
-  | SendAck c =>
-    simp only [pstep] at hg hev ⊢
-    split
-    · rename_i c' hc'
-      simp only [hc'] at hg hev
-      refine cinv_send cinv _ rfl hev fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      subst hx
-      exact cinv_derived cinv hg hev _ _ hc'
     · exact cinv
   | Dial a =>
     obtain ⟨d, l, ns, e, now, st, en⟩ := a
@@ -303,7 +270,7 @@ theorem cinv_prun (l : List Action) : CInv (prun l) := by
   | nil => intro t ht; simp [prun, empty] at ht
   | append_singleton l a ih =>
     rw [prun_snoc]
-    exact cinv_step _ (inv_prun l) (sent_prun l) ih a
+    exact cinv_step _ (inv_prun l) ih a
 
 /-! ## Key confirmation -/
 
@@ -347,9 +314,7 @@ theorem kc_step (l : List Action) (hl : l.length ≤ Usize.max) (a : Action) :
         obtain ⟨h1, h2, h3⟩ := h'
         rw [h1, h2, h3]
         have hses := List.mem_of_getElem? hs
-        have hc : Term.Code t dialerTag ∈ (prun l).known :=
-          sent_prun l _ (List.mem_of_getElem? hm) _ (by simp [fields])
-        rcases cinv_prun l _ hc _ (mem_parts_self _) t rfl with ⟨d', l', hf⟩ | ⟨r, hr⟩
+        rcases derive_code (prun l) (cinv_prun l) _ _ hm _ (mem_parts_self _) t rfl with ⟨d', l', hf⟩ | ⟨r, hr⟩
         · obtain ⟨x, kept, st, en, msg, hds, heq⟩ := (links_prun l).dial _ _ _ hf
           obtain ⟨e', ns', now', hkept⟩ := (inv_prun l).sessions _ hds
           obtain ⟨e, ns, now, y, msgL, rfl⟩ := (inv_prun l).sessions _ hses

@@ -212,7 +212,7 @@ theorem secret_code (es : List Event) (known : List Term) (a b : Term) :
   intro s hs; simp [parts] at hs; subst hs
   exact secret_plain (by simp) (by simp) (by simp) (by simp)
 
-theorem sinv_finish_dial (p : PTrace) (sinv : SInv p) (s h : Std.Usize) :
+theorem sinv_finish_dial (p : PTrace) (sinv : SInv p) (s : Std.Usize) (h : SynAckRecipe) :
     SInv (pfinishDial p s h) := by
   unfold pfinishDial
   split_ifs
@@ -229,7 +229,7 @@ theorem sinv_finish_dial (p : PTrace) (sinv : SInv p) (s h : Std.Usize) :
     · exact sinv_grow sinv [] (by simp) rfl rfl (fun _ he => he) (fun _ _ _ h => h) (by simp)
   · exact sinv
 
-theorem sinv_finish_listen (p : PTrace) (sinv : SInv p) (s h : Std.Usize) :
+theorem sinv_finish_listen (p : PTrace) (sinv : SInv p) (s : Std.Usize) (h : Recipe) :
     SInv (pfinishListen p s h) := by
   unfold pfinishListen
   split_ifs
@@ -418,7 +418,7 @@ theorem sinv_dial (p : PTrace) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
     · exact secret_signature _ _ _ _ _
 
 theorem sinv_listen (p : PTrace) (sinv : SInv p) (hf : p.fresh.val < Usize.max)
-    (l d ns : Std.U64) (e : Bool) (now st en : Std.U64) (syn : Std.Usize) :
+    (l d ns : Std.U64) (e : Bool) (now st en : Std.U64) (syn : SynRecipe) :
     SInv (plisten p l d ns e now st en syn) := by
   unfold plisten
   split
@@ -451,36 +451,6 @@ theorem sinv_step (p : PTrace) (inv : Inv p) (sinv : SInv p) (hf : p.fresh.val <
   | Fresh => exact sinv_fresh p sinv hf
   | CompromiseKey q => exact sinv_key p sinv q
   | CompromiseSession s => exact sinv_compromise p inv sinv s
-  | SendSyn t e g =>
-    simp only [pstep]
-    split
-    · rename_i e' g' he hg
-      refine sinv_send p sinv _ fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl
-      · exact derive_secret p sinv _ _ he
-      · exact derive_secret p sinv _ _ hg
-    · exact sinv
-  | SendSynAck t e g c =>
-    simp only [pstep]
-    split
-    · rename_i e' g' c' he hg hc
-      refine sinv_send p sinv _ fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl
-      · exact derive_secret p sinv _ _ he
-      · exact derive_secret p sinv _ _ hg
-      · exact derive_secret p sinv _ _ hc
-    · exact sinv
-  | SendAck c =>
-    simp only [pstep]
-    split
-    · rename_i c' hc
-      refine sinv_send p sinv _ fun x hx => ?_
-      simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
-      subst hx
-      exact derive_secret p sinv _ _ hc
-    · exact sinv
   | Dial a =>
     obtain ⟨d, l, ns, e, now, st, en⟩ := a
     exact sinv_dial p sinv hf d l ns e now st en
@@ -500,7 +470,7 @@ theorem sinv_prun (l : List Action) (h : l.length ≤ Usize.max) : SInv (prun l)
     rw [prun_snoc]
     have hb := bounded_prun l (by omega) l.length (le_refl _)
     simp only [List.take_length] at hb
-    exact sinv_step _ (inv_prun l) (ih (by omega)) (by have := hb.2.2.2.2.2; omega) a
+    exact sinv_step _ (inv_prun l) (ih (by omega)) (by have := hb.2.2.2.2; omega) a
 
 /-! ## Events and the sessions that logged them -/
 

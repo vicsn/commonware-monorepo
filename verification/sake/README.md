@@ -33,8 +33,10 @@ compiles it unchanged. The files follow the layout of [`verification/README.md`]
   every point of small order and re-encodes any key it knows, within its class. A table at the top
   of the file lists the rules. `Action` and `Schedule`: a run executes a list of actions, all
   chosen by the attacker: who dials or answers whom, in which namespace and version, every clock
-  value and window, which message a step reads, which messages it builds and sends, and when an
-  identity key or what a peer keeps leaks. The test-only `Unbound` and `man_in_the_middle` are
+  value and window, every message a step reads, which it builds from what it knows (`SynRecipe`,
+  `SynAckRecipe`), and when an identity key or what a peer keeps leaks. There is no network
+  beside the attacker's knowledge: it knows every field of every message sent, so it can rebuild
+  and replay any of them. The test-only `Unbound` and `man_in_the_middle` are
   an attack on a deliberately insecure instance (see
   [Why the keys are signed](#why-the-keys-are-signed)).
 - [`formal/environment/`](../../cryptography/src/handshake/sake/formal/environment): what the claims run on.
@@ -64,8 +66,7 @@ compiles it unchanged. The files follow the layout of [`verification/README.md`]
     - [`trace.rs`](../../cryptography/src/handshake/sake/formal/environment/model/trace.rs), runs of the steps on `Native` against the
       attacker. The claims about runs are stated over what a run records, its `Trace`:
       - A run records what the attacker knows (every field of every message sent and every value
-        that leaked, in order), the network, the events in order (a position is a time) and the
-        sessions.
+        that leaked, in order), the events in order (a position is a time) and the sessions.
       - A peer's last step takes its session, as production's `dial_end` and `listen_end` take
         `DialState` and `ListenState` by value, so a session finishes at most once and a
         compromise after that finds nothing.

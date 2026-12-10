@@ -22,15 +22,14 @@ theorem verifies_ident {q : Std.U64} {t sig : Term} (h : verifies (ident q) t si
 
 /-- A dialer that finishes, finishes what its listener answered, unless the listener's key
 leaked. -/
-theorem finish_dial_answered (p : PTrace) (inv : Inv p) (sent : Sent p) (msg : rules.SynAck Term Term Term)
-    (hm : Message.SynAck msg ∈ p.network) (d l : Std.U64) (x : Std.Usize) (t : Term)
+theorem finish_dial_answered (p : PTrace) (inv : Inv p) (r : SynAckRecipe)
+    (msg : rules.SynAck Term Term Term) (hm : pderiveSynAck p.known r = some msg) (d l : Std.U64) (x : Std.Usize) (t : Term)
     (st en : Std.U64) (hs : Session.Dialer d l x t st en ∈ p.sessions) (ack agreed : Term)
     (hr : dialEnd x t (ident l) ⟨st, en⟩ msg = .Ok (ack, agreed)) :
     Event.ListenAnswered l d agreed ∈ p.events ∨ Event.KeyCompromised l ∈ p.events := by
   obtain ⟨rfl, -, hv, -⟩ := dialEnd_ok hr
   have hsig := verifies_ident hv
-  have hsafe : Safe p.events msg.sig :=
-    inv.safe msg.sig (sent _ hm _ (by simp [fields])) _ (mem_parts_self _)
+  have hsafe : Safe p.events msg.sig := derive_syn_ack_safe inv hm _ (mem_parts_self _)
   obtain ⟨e, ns, now, rfl⟩ := inv.sessions _ hs
   rcases hsafe.2 l _ hsig with c | ⟨e', ns', now', l', x', -, heq⟩ |
       ⟨e', ns', now', d', y, msgL, hans, heq⟩
@@ -58,7 +57,7 @@ def DialAuth (es : List Event) : Prop :=
 
 /-- An action appends events, and a finish of a dialer that it appends has its witness among
 the events before it. -/
-theorem step_events (p : PTrace) (inv : Inv p) (sent : Sent p) (a : Action) :
+theorem step_events (p : PTrace) (inv : Inv p) (a : Action) :
     ∃ new, (pstep p a).events = p.events ++ new ∧ ∀ d l t, .DialFinished d l t ∈ new →
       Event.ListenAnswered l d t ∈ p.events ∨ Event.KeyCompromised l ∈ p.events := by
   cases a with
@@ -74,7 +73,7 @@ theorem step_events (p : PTrace) (inv : Inv p) (sent : Sent p) (a : Action) :
         simp only [List.mem_singleton, Event.DialFinished.injEq] at h
         obtain ⟨h1, h2, h3⟩ := h
         rw [h1, h2, h3]
-        exact finish_dial_answered p inv sent msg (List.mem_of_getElem? hm) d l x t st en
+        exact finish_dial_answered p inv h msg hm d l x t st en
           (List.mem_of_getElem? hs) ack agreed hr
       · exact ⟨[], by simp, by simp⟩
     · exact ⟨[], by simp, by simp⟩
@@ -106,7 +105,7 @@ theorem dial_auth_prun (l : List Action) : DialAuth (prun l).events := by
   | nil => intro j hj; simp [prun, empty] at hj
   | append_singleton l a ih =>
     rw [prun_snoc]
-    obtain ⟨new, heq, hnew⟩ := step_events _ (inv_prun l) (sent_prun l) a
+    obtain ⟨new, heq, hnew⟩ := step_events _ (inv_prun l) a
     rw [heq]
     exact dial_auth_append _ _ ih hnew
 

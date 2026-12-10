@@ -13,7 +13,7 @@ use super::{
         Context as Ctx, Error, Version, dial_end, dial_start, listen_end, listen_start,
         rules::{self, Context, Rejection, Syn, SynAck, Window},
     },
-    attacker::{Action, Dial, Listen, Recipe, Schedule},
+    attacker::{Action, Dial, Listen, Recipe, Schedule, SynAckRecipe, SynRecipe},
     claims::{self, inputs},
     environment::model::{
         instance::{Draw, Hashed, Keyed, Native, Signer},
@@ -267,13 +267,25 @@ pub(crate) fn honest_schedule(handshake: &inputs::Handshake) -> Schedule {
             now: handshake.listener_now,
             start: handshake.listener_window.start,
             end: handshake.listener_window.end,
-            syn: 0,
+            syn: SynRecipe {
+                time_ms: handshake.dialer_now,
+                epk: Recipe::Known(0),
+                sig: Recipe::Known(1),
+            },
         }),
         Action::FinishDial {
             session: 0,
-            syn_ack: 1,
+            syn_ack: SynAckRecipe {
+                time_ms: handshake.listener_now,
+                epk: Recipe::Known(2),
+                sig: Recipe::Known(3),
+                confirmation: Recipe::Known(4),
+            },
         },
-        Action::FinishListen { session: 1, ack: 2 },
+        Action::FinishListen {
+            session: 1,
+            ack: Recipe::Known(5),
+        },
     ]
 }
 
