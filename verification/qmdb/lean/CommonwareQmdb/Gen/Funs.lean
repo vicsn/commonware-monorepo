@@ -1498,21 +1498,6 @@ def formal.claims.terms.ascends
       else formal.claims.terms.ascends values i5
 partial_fixpoint
 
-/-- [commonware_verification_qmdb::formal::claims::terms::at_least]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims/terms.rs', lines 16:0-24:1 -/
-def formal.claims.terms.at_least
-  (values : Slice Std.U64) (i : Std.Usize) (bound : Std.U64) : RustM Bool := do
-  let i1 := Slice.len values
-  if i >= i1
-  then ok true
-  else
-    let i2 ← Slice.index_usize values i
-    if i2 < bound
-    then ok false
-    else let i3 ← i + 1#usize
-         formal.claims.terms.at_least values i3 bound
-partial_fixpoint
-
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::exhaust]:
     Source: 'src/../../../storage/src/qmdb/floor/walk.rs', lines 74:4-83:5 -/
 def walk.Walk.exhaust (self : walk.Walk) : RustM walk.Walk := do
@@ -1601,7 +1586,7 @@ def formal.environment.harness.drive
   formal.environment.harness.drive_loop active stop walk1 0#usize
 
 /-- [commonware_verification_qmdb::formal::claims::walk_keeps_floor]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 28:0-41:1 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 29:0-42:1 -/
 def formal.claims.walk_keeps_floor
   (input : formal.claims.inputs.WalkKeepsFloor) : RustM Bool := do
   let active := alloc.vec.Vec.deref input.active
@@ -1611,7 +1596,7 @@ def formal.claims.walk_keeps_floor
     let b ← formal.claims.terms.ascends active 0#usize
     if b
     then
-      let b1 ← formal.claims.terms.at_least active 0#usize input.floor
+      let b1 ← core.slice.Slice.is_empty active
       if b1
       then
         let (walk1, decided) ←
@@ -1625,12 +1610,44 @@ def formal.claims.walk_keeps_floor
             then
               let i := Slice.len active
               if decided <= i
-              then formal.claims.terms.at_least active decided walk1.floor
+              then
+                let i1 := Slice.len active
+                if decided = i1
+                then ok true
+                else
+                  let i2 ← Slice.index_usize active decided
+                  ok (i2 >= walk1.floor)
               else ok false
             else ok false
           else ok false
         else ok false
-      else ok true
+      else
+        let i ← Slice.index_usize active 0#usize
+        if i < input.floor
+        then ok true
+        else
+          let (walk1, decided) ←
+            formal.environment.harness.drive input.floor input.tip
+              input.entries input.skips active input.stop
+          if input.floor <= walk1.floor
+          then
+            if walk1.floor <= walk1.end
+            then
+              if walk1.end <= input.tip
+              then
+                let i1 := Slice.len active
+                if decided <= i1
+                then
+                  let i2 := Slice.len active
+                  if decided = i2
+                  then ok true
+                  else
+                    let i3 ← Slice.index_usize active decided
+                    ok (i3 >= walk1.floor)
+                else ok false
+              else ok false
+            else ok false
+          else ok false
     else ok true
 
 /-- [commonware_verification_qmdb::walk::{commonware_verification_qmdb::walk::Walk}::reachable]: loop 0:

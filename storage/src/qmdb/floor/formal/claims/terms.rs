@@ -11,14 +11,3 @@ pub(crate) fn ascends(values: &[u64], i: usize) -> bool {
     }
     ascends(values, i + 1)
 }
-
-/// Whether every value from index `i` on is at least `bound`.
-pub(crate) fn at_least(values: &[u64], i: usize, bound: u64) -> bool {
-    if i >= values.len() {
-        return true;
-    }
-    if values[i] < bound {
-        return false;
-    }
-    at_least(values, i + 1, bound)
-}

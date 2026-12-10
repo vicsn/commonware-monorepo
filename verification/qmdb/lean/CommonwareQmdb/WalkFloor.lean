@@ -27,37 +27,6 @@ def AtLeast (l : List Std.U64) (i : Nat) (b : Nat) : Prop :=
   ∀ j (h : j < l.length), i ≤ j → b ≤ (l[j]'h).val
 
 @[step]
-theorem at_least_spec (values : Slice Std.U64) (i : Std.Usize) (bound : Std.U64) :
-    claims.terms.at_least values i bound ⦃ r => (r = true ↔ AtLeast values.val i.val bound.val) ⦄ := by
-  unfold claims.terms.at_least
-  step*
-  · have hl : values.val.length ≤ i.val := by simp only [Slice.len] at *; scalar_tac
-    exact ⟨fun _ j hj hij => by omega, fun _ => trivial⟩
-  · have hlt : i.val < values.val.length := by scalar_tac
-    have e : values.val[i.val]'hlt = i2 := i2_post.symm
-    have lt : i2.val < bound.val := (UScalar.lt_equiv _ _).1 ‹_›
-    constructor
-    · intro h; cases h
-    · intro H
-      have := H i.val hlt le_rfl
-      rw [e] at this
-      omega
-  · have hlt : i.val < values.val.length := by scalar_tac
-    have e : values.val[i.val]'hlt = i2 := i2_post.symm
-    have nlt : ¬ i2.val < bound.val := fun h => ‹¬i2 < bound› ((UScalar.lt_equiv _ _).2 h)
-    rw [r_post]
-    constructor
-    · intro H j hj hij
-      by_cases hji : j = i.val
-      · subst hji
-        rw [e]; omega
-      · exact H j hj (by scalar_tac)
-    · intro H j hj hij
-      exact H j hj (by scalar_tac)
-termination_by values.val.length - i.val
-decreasing_by all_goals scalar_decr_tac
-
-@[step]
 theorem ascends_spec (values : Slice Std.U64) (i : Std.Usize) :
     claims.terms.ascends values i ⦃ r => (r = true ↔ Asc values.val i.val) ⦄ := by
   unfold claims.terms.ascends
@@ -216,11 +185,13 @@ theorem walk_keeps_floor_true (input : claims.inputs.WalkKeepsFloor) :
   · simp
   · step as ⟨b, hb⟩
     split
-    · step as ⟨b1, hb1⟩
+    · have hasc := hb.mp ‹_›
+      step as ⟨b1, hb1⟩
       split
-      · have hasc := hb.mp ‹_›
-        have hal := hb1.mp ‹_›
-        have hft : floor.val ≤ tip.val := (UScalar.le_equiv _ _).1 (not_lt.mp ‹¬floor > tip›)
+      · have hal : AtLeast active.val 0 floor.val := by
+          intro j hj _
+          have := ‹b1 = true›; rw [hb1] at this; simp at this
+          simp [this] at hj
         unfold formal.environment.harness.drive
         step with walk_new_spec floor tip entries skips (not_lt.mp ‹¬floor > tip›) as
           ⟨walk1, n1, n2, n3, n4, n5⟩
@@ -235,9 +206,50 @@ theorem walk_keeps_floor_true (input : claims.inputs.WalkKeepsFloor) :
         have c3 : walk2.«end» ≤ tip := (UScalar.le_equiv _ _).2 r3
         have c4 : decided ≤ active.len := (UScalar.le_equiv _ _).2 (by simp only [Slice.len]; scalar_tac)
         simp only [c1, c2, c3, c4, ite_true]
-        step as ⟨b2, hb2⟩
-        simp [hb2.mpr r5]
-      · simp [WP.spec_ok]
+        split
+        · simp
+        · have hlt : decided.val < active.val.length := by
+            have : ¬ decided = active.len := ‹_›
+            have : decided.val ≠ active.len.val := fun h => this (UScalar.eq_of_val_eq h)
+            simp only [Slice.len] at this; scalar_tac
+          step as ⟨x, hx⟩
+          have hge := r5 decided.val hlt le_rfl
+          rw [← hx] at hge
+          simpa using (UScalar.le_equiv _ _).2 hge
+      · step as ⟨i1, hi1⟩
+        split
+        · simp
+        · have hal : AtLeast active.val 0 floor.val := by
+            have hl : 0 < active.val.length := by
+              have := ‹¬b1 = true›; rw [hb1] at this; simp at this
+              exact List.length_pos_iff.mpr this
+            refine atLeast_of_first hasc hl ?_
+            have : ¬ i1.val < floor.val := fun h => ‹¬i1 < floor› ((UScalar.lt_equiv _ _).2 h)
+            rw [hi1] at this; omega
+          unfold formal.environment.harness.drive
+          step with walk_new_spec floor tip entries skips (not_lt.mp ‹¬floor > tip›) as
+            ⟨walk1, n1, n2, n3, n4, n5⟩
+          have hf1 : walk1.floor.val = floor.val := by rw [n1]
+          have hn2 := (UScalar.le_equiv _ _).1 n2
+          have hn3 := (UScalar.le_equiv _ _).1 n3
+          step with drive_loop_spec active stop floor tip hasc walk1 0#usize
+            (by omega) (by omega) (by omega) (by simp) (by simpa [hf1] using hal) as
+            ⟨walk2, decided, r1, r2, r3, r4, r5⟩
+          have c1 : floor ≤ walk2.floor := (UScalar.le_equiv _ _).2 r1
+          have c2 : walk2.floor ≤ walk2.«end» := (UScalar.le_equiv _ _).2 r2
+          have c3 : walk2.«end» ≤ tip := (UScalar.le_equiv _ _).2 r3
+          have c4 : decided ≤ active.len := (UScalar.le_equiv _ _).2 (by simp only [Slice.len]; scalar_tac)
+          simp only [c1, c2, c3, c4, ite_true]
+          split
+          · simp
+          · have hlt : decided.val < active.val.length := by
+              have : ¬ decided = active.len := ‹_›
+              have : decided.val ≠ active.len.val := fun h => this (UScalar.eq_of_val_eq h)
+              simp only [Slice.len] at this; scalar_tac
+            step as ⟨x, hx⟩
+            have hge := r5 decided.val hlt le_rfl
+            rw [← hx] at hge
+            simpa using (UScalar.le_equiv _ _).2 hge
     · simp [WP.spec_ok]
 
 end commonware_verification_qmdb.formal
