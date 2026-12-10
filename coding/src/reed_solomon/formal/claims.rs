@@ -13,8 +13,7 @@ use super::{
     super::rules::{Backend, Chunk, Error, check, decode, encode},
     environment::{
         harness::{
-            CheckedShard, check_all, check_at, count_index, distinct, indices_of, open_at,
-            permutation, reorder,
+            CheckedShard, check_all, check_at, count_index, distinct, indices_of, open_at, swapped,
         },
         model::{Commitment, Digest, Model, code::mds},
     },
@@ -298,13 +297,14 @@ pub(crate) fn check_binds<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     hash_collision(model, &a.shard, &b.shard)
 }
 
-/// **Decode ignores the order of its shards.** (Safety.) Decoding a list of checked shards and any
-/// reordering of it both succeed with the same data or both fail. Shards arrive in any order, so
-/// without it two participants holding the same shards could disagree. It holds for arbitrary
-/// checked shards although decode takes its width from the first shard it is given, and a decode
-/// that took the first `min` shards given rather than the shards at the first positions would break
-/// it.
-/// Depends 34% on trusted code (statement 5%, assumptions 23%, plumbing 6%) of 514 lines.
+/// **Decode ignores the order of its shards.** (Safety.) Decoding a list of checked shards and the
+/// list with any two of its shards exchanged both succeed with the same data or both fail. Every
+/// reordering is a sequence of such exchanges, and the claim holds for every list, so decoding a
+/// list and any reordering of it agree too. Shards arrive in any order, so without it two
+/// participants holding the same shards could disagree. It holds for arbitrary checked shards
+/// although decode takes its width from the first shard it is given, and a decode that took the
+/// first `min` shards given rather than the shards at the first positions would break it.
+/// Depends 30% on trusted code (statement 5%, assumptions 24%, plumbing 1%) of 488 lines.
 pub(crate) fn decode_ignores_order<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::DecodeIgnoresOrder,
@@ -313,14 +313,15 @@ pub(crate) fn decode_ignores_order<H: Hash<Vec<u8>, Digest = Digest>, C: Commitm
     let min = input.params.min;
     let root = &input.root;
     let chunks: &[CheckedShard] = &input.chunks;
-    let order: &[usize] = &input.order;
-    if !valid(total, min) || !permutation(order, chunks.len()) {
+    let i = input.i;
+    let j = input.j;
+    if !valid(total, min) || i >= chunks.len() || j >= chunks.len() {
         return true;
     }
-    let reordered = reorder(chunks, order);
+    let swapped = swapped(chunks, i, j);
     match (
         decode(model, total, min, root, chunks),
-        decode(model, total, min, root, &reordered),
+        decode(model, total, min, root, &swapped),
     ) {
         (Ok(x), Ok(y)) => x == y,
         (Err(_), Err(_)) => true,

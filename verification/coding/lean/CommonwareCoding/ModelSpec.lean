@@ -249,43 +249,6 @@ decreasing_by scalar_decr_tac
 termination_by indices.length - i.val
 decreasing_by all_goals (simp_all; scalar_tac)
 
-@[step] theorem permutation_loop.spec (order : Slice Std.Usize) (len i : Std.Usize)
-    (hlen : order.length = len.val) (_hi : i.val ≤ len.val) :
-    formal.environment.harness.permutation_loop order len i ⦃ b => b = true →
-      (∀ x ∈ order.val.drop i.val, x.val < len.val) ∧ (order.val.drop i.val).Nodup ⦄ := by
-  unfold formal.environment.harness.permutation_loop
-  step*
-  all_goals first
-    | (have : order.val.length ≤ i.val := by scalar_tac
-       simp [List.drop_of_length_le this])
-    | (rw [List.drop_eq_getElem_cons (l := order.val) (i := i.val) (by scalar_tac),
-         List.forall_mem_cons, List.nodup_cons]
-       simp_all)
-termination_by len.val - i.val
-decreasing_by all_goals (simp_all; scalar_tac)
-
-@[step] theorem reorder_loop.spec (chunks : Slice (rules.Checked Digest Shard))
-    (order : Slice Std.Usize) (reordered : alloc.vec.Vec (rules.Checked Digest Shard))
-    (i : Std.Usize) (hi : i.val ≤ order.length) (h : ∀ x ∈ order.val, x.val < chunks.length)
-    (room : reordered.length + (order.length - i.val) ≤ Usize.max) :
-    formal.environment.harness.reorder_loop chunks order reordered i ⦃ r =>
-      r.val.map some = reordered.val.map some ++
-        (order.val.drop i.val).map (fun o => chunks.val[o.val]?) ⦄ := by
-  unfold formal.environment.harness.reorder_loop
-  simp only [checked_clone]
-  step*
-  · rw [i2_post]; exact h _ (List.getElem_mem _)
-  · simp_all [alloc.vec.Vec.length]; scalar_tac
-  · have hd := List.drop_eq_getElem_cons (l := order.val) (i := i.val) (by scalar_tac)
-    have hb : order.val[i.val].val < chunks.val.length := h _ (List.getElem_mem _)
-    subst c1_post i2_post
-    rw [r_post, reordered1_post, i3_post, hd, List.map_cons]
-    simp [hb]
-  · have : order.val.length ≤ i.val := by scalar_tac
-    simp [List.drop_of_length_le this]
-termination_by order.length - i.val
-decreasing_by all_goals (simp_all; scalar_tac)
-
 /-! ## The model's table -/
 
 theorem take_eq_iff {α : Type _} (v o : List α) (k : Nat) (h : o.length = k) :
@@ -803,40 +766,28 @@ theorem check_all_spec (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.
 
 end
 
-theorem permutation_spec (order : Slice Std.Usize) (len : Std.Usize) :
-    formal.environment.harness.permutation order len ⦃ b => b = true →
-      order.length = len.val ∧ (order.val.map (fun i => i.val)).Nodup ∧
-        ∀ x ∈ order.val, x.val < len.val ⦄ := by
-  unfold formal.environment.harness.permutation
-  step*
-  have hl : order.val.length = len.val := by simpa using ‹¬(order.len != len) = true›
-  obtain ⟨h1, h2⟩ := b_post b_post1
-  simp only [List.drop_zero] at h1 h2
-  exact ⟨hl, (List.nodup_map_iff (fun a b h => UScalar.val_eq_imp_iff.mpr h)).mpr h2, h1⟩
-
-theorem reorder_spec (chunks : Slice (rules.Checked Digest Shard)) (order : Slice Std.Usize)
-    (h : ∀ x ∈ order.val, x.val < chunks.length) :
-    formal.environment.harness.reorder chunks order ⦃ r =>
-      r.length = order.length ∧ ∀ j (h1 : j < r.length) (h2 : j < order.length),
-        ∃ (h3 : order.val[j].val < chunks.length), r.val[j] = chunks.val[order.val[j].val] ⦄ := by
-  unfold formal.environment.harness.reorder
-  apply Std.WP.spec_mono (reorder_loop.spec chunks order _ 0#usize (by simp) h (by simp))
-  intro r hr
-  simp at hr
-  have hlen := congrArg List.length hr
-  simp only [List.length_map] at hlen
-  refine ⟨by simp [alloc.vec.Vec.length, Slice.length, hlen], ?_⟩
-  intro j h1 h2
-  have hb : order.val[j].val < chunks.length := h _ (List.getElem_mem _)
-  refine ⟨hb, ?_⟩
-  have hj := congrArg (fun l => l[j]?) hr
-  simp only [List.getElem?_map] at hj
-  have h1' : j < r.val.length := by simpa [alloc.vec.Vec.length] using h1
-  rw [List.getElem?_eq_getElem h1', List.getElem?_eq_getElem h2] at hj
-  simp only [Option.map_some, Option.some.injEq] at hj
-  have hb' : order.val[j].val < chunks.val.length := hb
-  rw [List.getElem?_eq_getElem hb'] at hj
-  simpa using hj
+/-- `swapped` exchanges two shards. -/
+theorem swapped_spec (chunks : Slice (rules.Checked Digest Shard)) (i j : Std.Usize)
+    (hi : i.val < chunks.length) (hj : j.val < chunks.length) :
+    formal.environment.harness.swapped chunks i j ⦃ r => r.val = chunks.val.swap i.val j.val ⦄ := by
+  unfold formal.environment.harness.swapped
+  apply Std.WP.spec_bind (alloc.slice.Slice.to_vec_spec _ chunks (fun x _ => checked_clone x))
+  intro v hv
+  simp only [alloc.vec.Vec.deref_mut, lift, bind_tc_ok, Std.bind_ok, core.slice.Slice.swap]
+  subst hv
+  apply Std.WP.spec_bind (Pₘ := fun s1 : Slice (rules.Checked Digest Shard) =>
+    s1.val = (v.slice.val.set i.val v.slice.val[j.val]).set j.val v.slice.val[i.val])
+  · apply Std.WP.spec_bind (Slice.index_usize_spec _ i hi); intro av hav
+    apply Std.WP.spec_bind (Slice.index_usize_spec _ j hj); intro bv hbv
+    apply Std.WP.spec_bind (Slice.update_spec _ i bv hi); intro s1 hs1
+    have hj1 : j.val < s1.length := by rw [hs1]; simpa using hj
+    apply Std.WP.spec_mono (Slice.update_spec s1 j av hj1); intro s' hs'
+    subst hav hbv hs1 hs'
+    simp [Slice.set_val_eq]
+  · intro s1 hs1
+    simp only [Std.WP.spec_ok]
+    rw [List.swap_eq_of_lt hi hj]
+    exact hs1
 
 theorem count_index_spec (chunks : Slice (rules.Checked Digest Shard)) (index : Std.U16) :
     formal.environment.harness.count_index chunks index ⦃ c =>

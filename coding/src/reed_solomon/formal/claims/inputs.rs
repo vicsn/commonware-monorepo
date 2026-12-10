@@ -109,8 +109,10 @@ pub(crate) struct DecodeIgnoresOrder {
     pub(crate) root: Digest,
     /// Any checked shards.
     pub(crate) chunks: Vec<CheckedShard>,
-    /// The order to decode them in a second time, as positions of `chunks`.
-    pub(crate) order: Vec<usize>,
+    /// The position of one shard exchanged for the second decode.
+    pub(crate) i: usize,
+    /// The position of the shard it is exchanged with.
+    pub(crate) j: usize,
 }
 
 /// The input of [`decode_rejects_duplicates`](super::decode_rejects_duplicates).

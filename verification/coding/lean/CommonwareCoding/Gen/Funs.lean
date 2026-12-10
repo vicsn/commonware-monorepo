@@ -1002,7 +1002,7 @@ def rules.encode
     else ok (core.result.Result.Err (rules.Error.UnsupportedShardCount k m))
 
 /-- [commonware_verification_coding::formal::environment::harness::{impl commonware_verification_coding::rules::Payload for &'_0 [u8]}::copy_into]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 201:4-203:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 182:4-184:5 -/
 def Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload.copy_into
   (self : Slice Std.U8) (dst : Slice Std.U8) : RustM (Slice Std.U8) := do
   let i := Slice.len dst
@@ -1012,13 +1012,13 @@ def Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload.copy_into
   core.slice.Slice.copy_from_slice core.marker.CopyU8 dst s
 
 /-- [commonware_verification_coding::formal::environment::harness::{impl commonware_verification_coding::rules::Payload for &'_0 [u8]}::remaining]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 197:4-199:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 178:4-180:5 -/
 def Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload.remaining
   (self : Slice Std.U8) : RustM Std.Usize := do
   ok (Slice.len self)
 
 /-- Trait implementation: [commonware_verification_coding::formal::environment::harness::{impl commonware_verification_coding::rules::Payload for &'_0 [u8]}]
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 196:0-204:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 177:0-185:1 -/
 @[reducible]
 def Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload :
   rules.Payload (Slice Std.U8) := {
@@ -1549,7 +1549,7 @@ def formal.claims.terms.rejects_before_slots
       else ok true
 
 /-- [commonware_verification_coding::formal::claims::encoded_shards_check]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 35:0-51:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 34:0-50:1 -/
 def formal.claims.encoded_shards_check
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -2477,7 +2477,7 @@ def formal.environment.harness.check_at
     (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec Std.U8))) 0#usize
 
 /-- [commonware_verification_coding::formal::claims::encoded_shards_decode]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 60:0-84:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 59:0-83:1 -/
 def formal.claims.encoded_shards_decode
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -2603,7 +2603,7 @@ def formal.environment.harness.check_all
     (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec Std.U8))) 0#usize
 
 /-- [commonware_verification_coding::formal::claims::decodes_agree]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 94:0-120:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 93:0-119:1 -/
 def formal.claims.decodes_agree
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -2698,7 +2698,7 @@ def formal.environment.harness.indices_of
     0#usize
 
 /-- [commonware_verification_coding::formal::claims::decoding_is_all_or_nothing]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 131:0-160:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 130:0-159:1 -/
 def formal.claims.decoding_is_all_or_nothing
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -2784,7 +2784,7 @@ def formal.claims.decoding_is_all_or_nothing
   else ok true
 
 /-- [commonware_verification_coding::formal::claims::decode_commits_canonically]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 169:0-192:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 168:0-191:1 -/
 def formal.claims.decode_commits_canonically
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -2920,7 +2920,7 @@ def formal.environment.harness.open_at
     (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec Std.U8))) 0#usize
 
 /-- [commonware_verification_coding::formal::claims::forged_codeword_fails]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 203:0-227:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 202:0-226:1 -/
 def formal.claims.forged_codeword_fails
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -2978,7 +2978,7 @@ def formal.claims.forged_codeword_fails
   else ok true
 
 /-- [commonware_verification_coding::formal::claims::decode_rejects_other_commitments]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 239:0-261:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 238:0-260:1 -/
 def formal.claims.decode_rejects_other_commitments
   {B : Type _} {Clause0_Tree : Type _} {Clause0_Proof : Type _} {Clause0_Error
   : Type _}
@@ -3033,7 +3033,7 @@ def formal.claims.decode_rejects_other_commitments
   else ok true
 
 /-- [commonware_verification_coding::formal::claims::check_binds]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 270:0-299:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 269:0-298:1 -/
 def formal.claims.check_binds
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -3172,77 +3172,34 @@ def rules.Checked.Insts.CoreCloneClone.clone
   let t2 ← corecloneCloneInst.clone self.digest
   ok { root := t, shard := t1, index := i, digest := t2 }
 
-/-- [commonware_verification_coding::formal::environment::harness::reorder]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 176:4-179:5 -/
-@[rust_loop]
-def formal.environment.harness.reorder_loop
-  (chunks : Slice (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
-  Std.U8))) (order : Slice Std.Usize)
-  (reordered : alloc.vec.Vec (rules.Checked (Array Std.U8 32#usize)
-  (alloc.vec.Vec Std.U8))) (i : Std.Usize) :
-  RustM (alloc.vec.Vec (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
-    Std.U8)))
-  := do
-  let i1 := Slice.len order
-  if i < i1
-  then
-    let i2 ← Slice.index_usize order i
-    let c ← Slice.index_usize chunks i2
-    let c1 ←
-      rules.Checked.Insts.CoreCloneClone.clone (core.clone.CloneArray 32#usize
-        core.clone.CloneU8) (core.clone.CloneallocvecVec core.clone.CloneU8) c
-    let reordered1 ← alloc.vec.Vec.push reordered c1
-    let i3 ← i + 1#usize
-    formal.environment.harness.reorder_loop chunks order reordered1 i3
-  else ok reordered
-partial_fixpoint
-
-/-- [commonware_verification_coding::formal::environment::harness::reorder]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 173:0-181:1 -/
+/-- Trait implementation: [commonware_verification_coding::rules::{impl core::clone::Clone for commonware_verification_coding::rules::Checked<D, S>}]
+    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 146:9-146:14 -/
 @[reducible]
-def formal.environment.harness.reorder
+def rules.Checked.Insts.CoreCloneClone {D : Type _} {S : Type _}
+  (corecloneCloneInst : core.clone.Clone D) (corecloneCloneInst1 :
+  core.clone.Clone S) : core.clone.Clone (rules.Checked D S) := {
+  clone := rules.Checked.Insts.CoreCloneClone.clone corecloneCloneInst
+    corecloneCloneInst1
+}
+
+/-- [commonware_verification_coding::formal::environment::harness::swapped]:
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 158:0-162:1 -/
+def formal.environment.harness.swapped
   (chunks : Slice (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
-  Std.U8))) (order : Slice Std.Usize) :
+  Std.U8))) (i : Std.Usize) (j : Std.Usize) :
   RustM (alloc.vec.Vec (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
     Std.U8)))
   := do
-  formal.environment.harness.reorder_loop chunks order (alloc.vec.Vec.new
-    (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec Std.U8))) 0#usize
-
-/-- [commonware_verification_coding::formal::environment::harness::permutation]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 163:4-170:1 -/
-@[rust_loop]
-def formal.environment.harness.permutation_loop
-  (order : Slice Std.Usize) (len : Std.Usize) (i : Std.Usize) :
-  RustM Bool
-  := do
-  if i < len
-  then
-    let i1 ← Slice.index_usize order i
-    if i1 >= len
-    then ok false
-    else
-      let i2 ← i + 1#usize
-      let b ←
-        formal.environment.harness.absent_from core.cmp.PartialEqUsize order i2
-          i1
-      if b
-      then formal.environment.harness.permutation_loop order len i2
-      else ok false
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_coding::formal::environment::harness::permutation]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 158:0-170:1 -/
-def formal.environment.harness.permutation
-  (order : Slice Std.Usize) (len : Std.Usize) : RustM Bool := do
-  let i := Slice.len order
-  if i != len
-  then ok false
-  else formal.environment.harness.permutation_loop order len 0#usize
+  let swapped ←
+    alloc.slice.Slice.to_vec (rules.Checked.Insts.CoreCloneClone
+      (core.clone.CloneArray 32#usize core.clone.CloneU8)
+      (core.clone.CloneallocvecVec core.clone.CloneU8)) chunks
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut swapped)
+  let s1 ← core.slice.Slice.swap s i j
+  ok (deref_mut_back s1)
 
 /-- [commonware_verification_coding::formal::claims::decode_ignores_order]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 308:0-329:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 308:0-330:1 -/
 def formal.claims.decode_ignores_order
   {H : Type _} {C : Type _} {Clause1_Tree : Type _} {Clause1_Proof : Type _}
   (formal_hashHashHVecU8ArrayU832Inst : formal_hash.Hash H (alloc.vec.Vec
@@ -3253,41 +3210,44 @@ def formal.claims.decode_ignores_order
   RustM Bool
   := do
   let chunks := alloc.vec.Vec.deref input.chunks
-  let order := alloc.vec.Vec.deref input.order
   let b ← formal.claims.terms.valid input.params.total input.params.min
   if b
   then
     let i := Slice.len chunks
-    let b1 ← formal.environment.harness.permutation order i
-    if b1
-    then
-      let reordered ← formal.environment.harness.reorder chunks order
-      let r ←
-        rules.decode
-          (formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple
-          formal_hashHashHVecU8ArrayU832Inst environmentmodelCommitmentInst)
-          model input.params.total input.params.min input.root chunks
-      let s := alloc.vec.Vec.deref reordered
-      let r1 ←
-        rules.decode
-          (formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple
-          formal_hashHashHVecU8ArrayU832Inst environmentmodelCommitmentInst)
-          model input.params.total input.params.min input.root s
-      match r with
-      | core.result.Result.Ok x =>
-        match r1 with
-        | core.result.Result.Ok y =>
-          alloc.vec.partial_eq.PartialEqVec.eq core.cmp.PartialEqU8 x y
-        | core.result.Result.Err _ => ok false
-      | core.result.Result.Err _ =>
-        match r1 with
-        | core.result.Result.Ok _ => ok false
-        | core.result.Result.Err _ => ok true
-    else ok true
+    if input.i >= i
+    then ok true
+    else
+      let i1 := Slice.len chunks
+      if input.j >= i1
+      then ok true
+      else
+        let swapped ←
+          formal.environment.harness.swapped chunks input.i input.j
+        let r ←
+          rules.decode
+            (formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple
+            formal_hashHashHVecU8ArrayU832Inst environmentmodelCommitmentInst)
+            model input.params.total input.params.min input.root chunks
+        let s := alloc.vec.Vec.deref swapped
+        let r1 ←
+          rules.decode
+            (formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple
+            formal_hashHashHVecU8ArrayU832Inst environmentmodelCommitmentInst)
+            model input.params.total input.params.min input.root s
+        match r with
+        | core.result.Result.Ok x =>
+          match r1 with
+          | core.result.Result.Ok y =>
+            alloc.vec.partial_eq.PartialEqVec.eq core.cmp.PartialEqU8 x y
+          | core.result.Result.Err _ => ok false
+        | core.result.Result.Err _ =>
+          match r1 with
+          | core.result.Result.Ok _ => ok false
+          | core.result.Result.Err _ => ok true
   else ok true
 
 /-- [commonware_verification_coding::formal::environment::harness::count_index]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 187:4-192:5 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 168:4-173:5 -/
 @[rust_loop]
 def formal.environment.harness.count_index_loop
   (chunks : Slice (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
@@ -3307,7 +3267,7 @@ def formal.environment.harness.count_index_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::formal::environment::harness::count_index]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 184:0-194:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/environment/harness.rs', lines 165:0-175:1 -/
 @[reducible]
 def formal.environment.harness.count_index
   (chunks : Slice (rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec
@@ -3317,7 +3277,7 @@ def formal.environment.harness.count_index
   formal.environment.harness.count_index_loop chunks index 0#usize 0#usize
 
 /-- [commonware_verification_coding::formal::claims::decode_rejects_duplicates]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 338:0-360:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims.rs', lines 339:0-361:1 -/
 def formal.claims.decode_rejects_duplicates
   {B : Type _} {Clause0_Tree : Type _} {Clause0_Proof : Type _} {Clause0_Error
   : Type _}
@@ -3392,16 +3352,6 @@ def formal.claims.decode_rejects_duplicates
                   rulesBackendBVecU8ArrayU832Clause0_TreeClause0_ProofClause0_ErrorInst
                   env input.params.total input.root chunks
   else ok true
-
-/-- Trait implementation: [commonware_verification_coding::rules::{impl core::clone::Clone for commonware_verification_coding::rules::Checked<D, S>}]
-    Source: 'src/../../../coding/src/reed_solomon/rules.rs', lines 146:9-146:14 -/
-@[reducible]
-def rules.Checked.Insts.CoreCloneClone {D : Type _} {S : Type _}
-  (corecloneCloneInst : core.clone.Clone D) (corecloneCloneInst1 :
-  core.clone.Clone S) : core.clone.Clone (rules.Checked D S) := {
-  clone := rules.Checked.Insts.CoreCloneClone.clone corecloneCloneInst
-    corecloneCloneInst1
-}
 
 /-- [commonware_verification_coding::formal_hash::bytes_eq]:
     Source: 'src/../../../cryptography/src/formal/environment.rs', lines 25:0-27:1

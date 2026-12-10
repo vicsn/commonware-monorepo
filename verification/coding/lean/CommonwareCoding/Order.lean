@@ -211,35 +211,6 @@ theorem G_perm (root : Digest) (total : Nat) (L L' : List CS) (hp : L.Perm L')
     rw [hw]
     exact hf c (hp.mem_iff.2 hc)
 
-/-- Reordering the shards by a permutation of their places permutes them. -/
-theorem reorder_perm (L : List CS) (order : List Std.Usize) (R : List CS)
-    (hl : order.length = L.length) (hnd : (order.map (fun i => i.val)).Nodup)
-    (hlt : ∀ x ∈ order, x.val < L.length) (hrl : R.length = order.length)
-    (hr : ∀ j (h1 : j < R.length) (h2 : j < order.length),
-      ∃ (h3 : order[j].val < L.length), R[j] = L[order[j].val]) :
-    L.Perm R := by
-  have ho : (order.map (fun i => i.val)).Perm (List.range L.length) := by
-    apply (hnd.subperm _).perm_of_length_le
-    · simp [hl]
-    · intro x hx
-      obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
-      exact List.mem_range.2 (hlt y hy)
-  have h1 : (List.range L.length).map (fun i => L[i]?) = L.map some := by
-    apply List.ext_getElem? ; intro i
-    by_cases h : i < L.length
-    · simp [h]
-    · simp [h]
-  have h2 : (order.map (fun i => i.val)).map (fun i => L[i]?) = R.map some := by
-    apply List.ext_getElem?; intro j
-    by_cases h : j < order.length
-    · obtain ⟨h3, h4⟩ := hr j (by omega) h
-      simp [h, h3, h4, show j < R.length by omega]
-    · simp [h, show ¬ j < R.length by omega]
-  have := (ho.map (fun i => L[i]?)).symm
-  rw [h1, h2] at this
-  have := this.filterMap id
-  simpa using this
-
 attribute [local step] codeword_fits_spec collect_spec
 
 section
@@ -432,8 +403,8 @@ theorem decode_eq (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < total
 
 end
 
-/-- `decode_ignores_order` holds: decoding a permutation of the shards gives the same payload, or both
-decodes fail. -/
+/-- `decode_ignores_order` holds: decoding the shards with two of them exchanged gives the same
+payload, or both decodes fail. -/
 theorem decode_ignores_order_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
     (ci : formal.environment.model.Commitment C T P)
     (model : formal.environment.model.Model H C)
@@ -441,7 +412,7 @@ theorem decode_ignores_order_true {H C T P : Type _} (hi : formal_hash.Hash H Sh
     (hh : ∀ x s, ∃ v, hi.hash x s = ok v) (hb : ∀ x s, ∃ v, ci.build x s = ok v)
     (hr : ∀ x t, ∃ v, ci.root x t = ok v) :
     formal.claims.decode_ignores_order hi ci model input = ok true := by
-  rcases input with ⟨⟨total, min⟩, root, chunks, order⟩
+  rcases input with ⟨⟨total, min⟩, root, chunks, i, j⟩
   obtain ⟨f, hf⟩ := basic.hash_total hi model.hasher (hh _)
   obtain ⟨bd, hbd⟩ := pure_of_total (ci.build model.commitment) (hb _)
   obtain ⟨rt, hrt⟩ := pure_of_total (ci.root model.commitment) (hr _)
@@ -449,26 +420,23 @@ theorem decode_ignores_order_true {H C T P : Type _} (hi : formal_hash.Hash H Sh
   unfold formal.claims.decode_ignores_order
   dsimp only
   generalize alloc.vec.Vec.deref chunks = chunks
-  generalize alloc.vec.Vec.deref order = order
   rw [valid_eq]
   by_cases hval : 0 < min.val ∧ min.val < total.val
   swap
   · simp [hval]
   simp only [hval, and_self, decide_true, ite_true, bind_tc_ok, bind_ok]
-  apply WP.spec_bind (permutation_spec order (Slice.len chunks))
-  intro b hpb
   split
-  swap
   · simp
-  rename_i hbt
-  obtain ⟨hol, hond, holt⟩ := hpb hbt
-  have hlen : (Slice.len chunks).val = chunks.val.length := by simp [Slice.len_val, Slice.length]
-  rw [hlen] at hol holt
-  apply WP.spec_bind (reorder_spec chunks order (by simpa using holt))
-  intro R ⟨hRl, hR⟩
+  split
+  · simp
+  rename_i hil hjl
+  have hil' : i.val < chunks.length := by simp only [Slice.len, Slice.length] at hil ⊢; scalar_tac
+  have hjl' : j.val < chunks.length := by simp only [Slice.len, Slice.length] at hjl ⊢; scalar_tac
+  apply WP.spec_bind (swapped_spec chunks i j hil' hjl')
+  intro R hR
   have hperm : chunks.val.Perm (alloc.vec.Vec.deref R).val := by
-    rw [basic.deref_val]
-    exact reorder_perm chunks.val order.val R.val hol hond holt hRl hR
+    rw [basic.deref_val, hR]
+    exact (List.swap_perm _ _ _).symm
   obtain ⟨r, hr1, hr2⟩ := exists_of_spec (decode_tot hi ci model f hf bd hbd rt hrt total min hval.1
     hval.2 root chunks)
   obtain ⟨r', hr1', hr2'⟩ := exists_of_spec (decode_tot hi ci model f hf bd hbd rt hrt total min hval.1

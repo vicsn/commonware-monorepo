@@ -154,30 +154,11 @@ pub(crate) fn indices_of<P>(chunks: &[Chunk<Vec<u8>, P>]) -> Vec<u16> {
     indices
 }
 
-/// Whether `order` lists each of `0..len` exactly once.
-pub(crate) fn permutation(order: &[usize], len: usize) -> bool {
-    if order.len() != len {
-        return false;
-    }
-    let mut i = 0;
-    while i < len {
-        if order[i] >= len || !absent_from(order, i + 1, &order[i]) {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-/// `chunks` in the order `order` lists their positions.
-pub(crate) fn reorder(chunks: &[CheckedShard], order: &[usize]) -> Vec<CheckedShard> {
-    let mut reordered = Vec::new();
-    let mut i = 0;
-    while i < order.len() {
-        reordered.push(chunks[order[i]].clone());
-        i += 1;
-    }
-    reordered
+/// `chunks` with the shards at positions `i` and `j` exchanged.
+pub(crate) fn swapped(chunks: &[CheckedShard], i: usize, j: usize) -> Vec<CheckedShard> {
+    let mut swapped = chunks.to_vec();
+    swapped.swap(i, j);
+    swapped
 }
 
 /// The number of `chunks` with index `index`.

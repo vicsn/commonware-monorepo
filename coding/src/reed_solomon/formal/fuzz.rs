@@ -365,13 +365,14 @@ pub(crate) fn honest_claims(
         },
     ));
 
-    // The checked shards, reversed and with one repeated.
+    // The checked shards, with the first and last exchanged and with one repeated.
     let checked = checked(model, total, &root, &select(&chunks, set));
     claims.push(Claim::DecodeIgnoresOrder(inputs::DecodeIgnoresOrder {
         params: params(total, min),
         root,
         chunks: checked.clone(),
-        order: (0..checked.len()).rev().collect(),
+        i: 0,
+        j: checked.len() - 1,
     }));
     let mut repeated = checked.clone();
     repeated.push(checked[0].clone());
