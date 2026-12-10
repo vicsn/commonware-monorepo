@@ -31,9 +31,10 @@ the `fuzzing` feature. Its files follow the [layout](../README.md#layout-of-a-fo
     from shards to a 32-byte digest. It is not assumed collision resistant.
   - `Commitment`: any vector commitment over digests (production's BMT is one). Nothing is assumed:
     not that an honest opening verifies, not that a root binds its digests.
-  - `Model::words`: the erasure code as a table of codewords of `n` shards of one width. Encoding
-    originals returns the recovery shards of the first codeword that starts with them; recovering
-    from `k` shards returns the first codeword through them; both fail without one.
+  - `Model::words`: the erasure code as a table of codewords of `n` shards. Encoding originals
+    returns the recovery shards of the first codeword that starts with them; recovering from `k`
+    shards returns the first codeword through them; both fail without one. Production checks that
+    every shard of a codeword it encodes or decodes has one width, so the table need not.
   - `mds`, in [`environment/model/code.rs`](../../coding/src/reed_solomon/formal/environment/model/code.rs) with the other
     functions on codewords: a decidable check that the table is maximum distance separable (two
     codewords that agree on `k` positions are equal). Every claim about the code takes it as a

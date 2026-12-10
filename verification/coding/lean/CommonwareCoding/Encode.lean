@@ -153,7 +153,11 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
       (∀ e, r = .Err e → e = .InvalidProof ∨ 4294967295 < data.length ∨
         Usize.max ≤ data.length + 4 ∨ 4294967295 < canon data.length min.val ∨
         Usize.max / 2 < total.val * canon data.length min.val ∨
-        ∀ w ∈ table model, WF w total.val → ¬ Encodes w min.val (canon data.length min.val) data.val) ⦄ := by
+        (∀ w ∈ table model, WF w total.val → ¬ Encodes w min.val (canon data.length min.val) data.val) ∨
+        ∃ w0 ∈ table model, WF w0 total.val ∧
+          (∀ w, Encodes w min.val (canon data.length min.val) data.val →
+            w.take min.val = w0.take min.val) ∧
+          ¬ ∀ x ∈ w0, x.length = canon data.length min.val) ⦄ := by
   unfold rules.encode
   simp only [formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.supports,
     max_data_eq, SP, Shared0SliceU8.Insts.Commonware_verification_codingRulesPayload.remaining]
@@ -192,7 +196,7 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
         w.take k.val = shards.val := by
       rintro w ⟨hw1, -, -, -, hw5⟩
       rw [← hkv, hdl, ← hsl] at hw1 hw5
-      apply flat_inj _ _ sl.val (by omega) hw1 hsw
+      apply flat_inj _ _ sl.val (by omega) (fun x hx => hw1 x (List.mem_of_mem_take hx)) hsw
       rw [hw5, hsf, hpad]
     apply WP.spec_bind (encode_spec hi ci model k m (alloc.vec.Vec.deref shards) (by scalar_tac))
     intro r hr
@@ -200,7 +204,7 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
     | Err e =>
       simp only [WP.spec_ok]
       refine ⟨fun _ _ h => (nomatch h), fun e' he' => ?_⟩
-      right; right; right; right; right
+      right; right; right; right; right; left
       intro w hw hwf henc
       rcases hr with hr | hr
       · simp [hsk] at hr
@@ -209,7 +213,7 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
     | Ok rec =>
       obtain ⟨w0, hw0, hwf0, htake0, hrec0⟩ := hr
       have hrecl : rec.length = m.val := by
-        simp only [alloc.vec.Vec.length]; rw [hrec0]; simp [hwf0.1]
+        simp only [alloc.vec.Vec.length]; rw [hrec0]; simp [hwf0]
       have hrl : rec.len = m := by
         apply UScalar.eq_of_val_eq; simpa [alloc.vec.Vec.len] using hrecl
       simp only [hrl, bne_self_eq_false, Bool.false_eq_true, ite_false]
@@ -218,12 +222,39 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
       intro shards1 hs1
       have hs1w : shards1.val = w0 := by
         rw [hs1, ← List.take_append_drop k.val w0, htake0, hrec0]; simp
+      simp only [rules.widths_are]
+      apply WP.spec_bind (widths_are_loop_spec hi ci model (alloc.vec.Vec.deref shards1) n sl 0#usize
+        (by simp only [basic.deref_length, alloc.vec.Vec.length, hs1w, hwf0]; omega))
+      intro bw hbw
+      split
+      swap
+      · simp only [WP.spec_ok]
+        refine ⟨fun _ _ h => (nomatch h), fun e' he' => ?_⟩
+        right; right; right; right; right; right
+        refine ⟨w0, hw0, by rw [← hnv, show n.val = k.val + m.val by omega]; exact hwf0, ?_, ?_⟩
+        · intro w henc
+          rw [← hkv, hstart w henc, htake0]; simp
+        · intro hall
+          apply ‹¬bw = true›
+          rw [hbw]
+          intro j hj _ _
+          simp only [basic.deref_val, hs1w] at hj ⊢
+          rw [hdl, ← hkv, ← hsl] at hall
+          exact hall _ (List.getElem_mem _)
+      have hall : ∀ x ∈ w0, x.length = sl.val := by
+        have := hbw.mp ‹bw = true›
+        intro x hx
+        obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
+        have hj' : j < (alloc.vec.Vec.deref shards1).length := by
+          simp only [basic.deref_length, alloc.vec.Vec.length, hs1w]; exact hj
+        have := this j hj' (Nat.zero_le _) (by rw [hwf0] at hj; omega)
+        simpa [basic.deref_val, hs1w] using this
       apply WP.spec_bind (hash_many_spec hi ci model f hf (alloc.vec.Vec.deref shards1))
       intro digests hdig
       have hdl' : digests.len = n := by
         apply UScalar.eq_of_val_eq
         have hl := congrArg List.length hdig
-        simp only [List.length_map, basic.deref_val, hs1w, hwf0.1] at hl
+        simp only [List.length_map, basic.deref_val, hs1w, hwf0] at hl
         have : digests.length = n.val := by show digests.val.length = n.val; omega
         rw [alloc.vec.Vec.len_val]; exact this
       simp only [hdl', bne_self_eq_false, Bool.false_eq_true, ite_false,
@@ -236,7 +267,7 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
       rintro _ rfl
       apply WP.spec_mono (encode_loop1_spec hi ci model pv hpv n shards1 (bd (alloc.vec.Vec.deref digests))
         (rt (bd (alloc.vec.Vec.deref digests))) (alloc.vec.Vec.new _) 0#usize hn65
-        (by show shards1.val.length = n.val; rw [hs1w, hwf0.1]; omega) (by simp) (by simp))
+        (by show shards1.val.length = n.val; rw [hs1w, hwf0]; omega) (by simp) (by simp))
       intro r hr
       cases r with
       | Err e =>
@@ -253,7 +284,7 @@ theorem encode_main (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tot
           by rw [hdl2, ← hkv, ← hsl]; exact hsm, by rw [hdl2, ← hkv, ← hsl, ← hnv]; exact hb,
           by simp only [alloc.vec.Vec.length] at hp2; omega, fun j hj => ?_, fun sd hsd => ?_⟩
         · refine ⟨?_, by omega, by rw [hdl2, ← hkv, ← hsl], ?_, ?_⟩
-          · rw [← hkv, htake0]; simp only [basic.deref_val]; intro x hx; rw [hdl2, ← hsl]; exact hsw x hx
+          · intro x hx; rw [hdl2, ← hkv, ← hsl]; exact hall x hx
           · rw [hdl2, ← hkv, ← hsl]; omega
           · rw [← hkv, htake0, hdl2, ← hsl]; simp only [basic.deref_val]; rw [hsf, hpad]
         · obtain ⟨a, b, -⟩ := hp3 j hj

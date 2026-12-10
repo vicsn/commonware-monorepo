@@ -315,7 +315,7 @@ theorem decode_tot (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < tota
       obtain ⟨word, known⟩ := p
       simp only [] at hp1 hkn ⊢
       have hwl : word.length = k.val + m.val := by
-        simp only [alloc.vec.Vec.length]; rw [hp1]; exact hwf.1
+        simp only [alloc.vec.Vec.length]; rw [hp1]; exact hwf
       have hwl' : word.val.length = k.val + m.val := hwl
       apply WP.spec_bind (extract_data_spec hi ci model (alloc.vec.Vec.deref word) k s.len
         (by omega) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by

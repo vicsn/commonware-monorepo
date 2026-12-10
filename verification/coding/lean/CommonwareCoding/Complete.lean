@@ -190,7 +190,7 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
     · rintro rb ⟨p, rfl, hp1, hkn⟩
       obtain ⟨word, known⟩ := p
       simp only [] at hp1 hkn ⊢
-      have hwl' : word.val.length = k.val + m.val := by rw [hp1]; exact hwf'.1
+      have hwl' : word.val.length = k.val + m.val := by rw [hp1]; exact hwf'
       apply WP.spec_bind (extract_data_spec hi ci model (alloc.vec.Vec.deref word) k s.len
         (by omega) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by
           have : k.val < n.val := by omega
@@ -208,11 +208,11 @@ theorem decode_complete (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val <
         (alloc.vec.Vec.deref word) (alloc.vec.Vec.deref known) (by simp [hkn.1, hwl']))
       rintro r2 ⟨-, hr2⟩
       obtain ⟨sd, hsd⟩ : ∃ sd : Slice Digest, sd.val = w.map (hs f) :=
-        ⟨Slice.from (w.map (hs f)) (by simp [hwf.1]; scalar_tac), by simp⟩
+        ⟨Slice.from (w.map (hs f)) (by simp [hwf]; scalar_tac), by simp⟩
       have hfill : sd.val = fill (hs f) (alloc.vec.Vec.deref word).val
           (alloc.vec.Vec.deref known).val := by
         rw [hsd]; simp only [basic.deref_val, hp1]
-        rw [fill_known (hs f) chunks.val slots.val (k.val + m.val) w known.val hkn hdig hwf'.1]
+        rw [fill_known (hs f) chunks.val slots.val (k.val + m.val) w known.val hkn hdig hwf']
       have hok2 : r2 = .Ok () := (hr2 sd hfill).2 (hroot sd hsd)
       subst hok2
       simp

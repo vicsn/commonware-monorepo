@@ -11,11 +11,11 @@
 //!   bind its digests, says so and names the opening or the two digest vectors that would break
 //!   it.
 //! - The erasure code is a table of codewords, [`Model::words`], read as the set of codewords of
-//!   a code over `n` shards. A word counts only if it has `n` shards of one width
-//!   ([`well_formed`]). Encoding the originals of a codeword returns its recovery shards, and
-//!   recovering from `k` shards returns the first codeword through them; both fail when the
-//!   table has no such codeword. The claims that need it assume the table is maximum distance
-//!   separable ([`mds`](code::mds)): two codewords that agree on `k` positions agree everywhere.
+//!   a code over `n` shards. A word counts only if it has `n` shards; production checks their
+//!   widths. Encoding the originals of a codeword returns its recovery shards, and recovering
+//!   from `k` shards returns the first codeword through them; both fail when the table has no
+//!   such codeword. The claims that need it assume the table is maximum distance separable
+//!   ([`mds`](code::mds)): two codewords that agree on `k` positions agree everywhere.
 //!
 //! Reed-Solomon over `GF(2^16)^(w/2)` is such a code for every shard width `w`: `k` positions
 //! determine a codeword, and every `k` values lie on one, so every run of production's codec is
@@ -25,7 +25,7 @@
 
 use super::super::super::rules::Backend;
 use crate::formal_hash::Hash;
-use code::{passes_through, starts_with, well_formed};
+use code::{passes_through, starts_with};
 
 #[path = "model/code.rs"]
 pub(crate) mod code;
@@ -95,7 +95,7 @@ impl<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment> Backend for Model<H, C> {
         }
         let mut w = 0;
         while w < self.words.len() {
-            if well_formed(&self.words[w], k + m) && starts_with(&self.words[w], originals) {
+            if self.words[w].len() == k + m && starts_with(&self.words[w], originals) {
                 return Ok(self.words[w][k..].to_vec());
             }
             w += 1;
@@ -112,7 +112,7 @@ impl<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment> Backend for Model<H, C> {
     ) -> Result<Vec<Vec<u8>>, ()> {
         let mut w = 0;
         while w < self.words.len() {
-            if well_formed(&self.words[w], k + m)
+            if self.words[w].len() == k + m
                 && passes_through(&self.words[w], 0, originals)
                 && passes_through(&self.words[w], k, recoveries)
             {

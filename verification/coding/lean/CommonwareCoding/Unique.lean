@@ -40,15 +40,11 @@ theorem valid_eq (total min : Std.U16) :
   · have : ¬ min > 0#u16 := by scalar_tac
     simp [this, h]
 
-/-- Two codewords of the table that both encode `d` at width `sl` are equal. -/
-theorem same_word {H C : Type _} (model : formal.environment.model.Model H C) (n k sl : Nat)
-    (hmds : MDS (table model) n k) (hk : k ≤ n) (hsl : 0 < sl)
+/-- Two codewords of the table with the same first `k` shards are equal. -/
+theorem eq_of_take {H C : Type _} (model : formal.environment.model.Model H C) (n k : Nat)
+    (hmds : MDS (table model) n k) (hk : k ≤ n)
     (w w' : List Shard) (hw : w ∈ table model) (hw' : w' ∈ table model)
-    (hwf : WF w n) (hwf' : WF w' n) (d : List Std.U8)
-    (he : Encodes w k sl d) (he' : Encodes w' k sl d) : w = w' := by
-  have ht : w.take k = w'.take k := by
-    apply flat_inj _ _ sl hsl he.1 he'.1
-    rw [he.2.2.2.2, he'.2.2.2.2]
+    (hwf : WF w n) (hwf' : WF w' n) (ht : w.take k = w'.take k) : w = w' := by
   apply hmds w hw w' hw' hwf hwf' (List.range k) List.nodup_range (by simp)
   intro p hp
   simp only [List.mem_range] at hp
@@ -56,6 +52,18 @@ theorem same_word {H C : Type _} (model : formal.environment.model.Model H C) (n
   have a := congrArg (fun l => l[p]?) ht
   simp only [List.getElem?_take_of_lt hp] at a
   exact a
+
+/-- Two codewords of the table that both encode `d` at width `sl` are equal. -/
+theorem same_word {H C : Type _} (model : formal.environment.model.Model H C) (n k sl : Nat)
+    (hmds : MDS (table model) n k) (hk : k ≤ n) (hsl : 0 < sl)
+    (w w' : List Shard) (hw : w ∈ table model) (hw' : w' ∈ table model)
+    (hwf : WF w n) (hwf' : WF w' n) (d : List Std.U8)
+    (he : Encodes w k sl d) (he' : Encodes w' k sl d) : w = w' := by
+  have ht : w.take k = w'.take k := by
+    apply flat_inj _ _ sl hsl (fun x hx => he.1 x (List.mem_of_mem_take hx))
+      (fun x hx => he'.1 x (List.mem_of_mem_take hx))
+    rw [he.2.2.2.2, he'.2.2.2.2]
+  exact eq_of_take model n k hmds hk w w' hw hw' hwf hwf' ht
 
 theorem exists_of_spec {α : Type _} {m : Result α} {p : α → Prop} (h : m ⦃ p ⦄) :
     ∃ v, m = ok v ∧ p v := by
@@ -141,7 +149,7 @@ theorem decode_commits_canonically_true {H C T P : Type _} (hi : formal_hash.Has
         have := (canon_spec d.length min.val hval.1).2.2.1; rw [henc.2.2.1] at this; exact this
       cases r1 with
       | Err e =>
-        rcases herr e rfl with h | h | h | h | h | h
+        rcases herr e rfl with h | h | h | h | h | h | h
         · subst h; simp
         · exfalso; have := henc.2.1; rw [hdlen] at h
           have : d.length = d.val.length := rfl; omega
@@ -151,6 +159,12 @@ theorem decode_commits_canonically_true {H C T P : Type _} (hi : formal_hash.Has
         · exfalso; rw [hcanon] at h; omega
         · exfalso; rw [hcanon] at h
           exact h w hw hwf (by simpa using henc)
+        · exfalso; rw [hcanon] at h
+          obtain ⟨w0, hw0, hwf0, htk, hnw⟩ := h
+          have := eq_of_take model total.val min.val hmds (by omega) w w0 hw hw0 hwf hwf0
+            (htk w (by simpa using henc))
+          subst this
+          exact hnw henc.1
       | Ok p =>
         obtain ⟨c, chunks'⟩ := p
         obtain ⟨w', hw', hwf', henc', -, -, -, -, hroot'⟩ := hok c chunks' rfl
@@ -158,7 +172,7 @@ theorem decode_commits_canonically_true {H C T P : Type _} (hi : formal_hash.Has
         have hww := same_word model total.val min.val sl hmds (by omega) hsl0 w w' hw hw' hwf hwf'
           d.val (by simpa using henc) (by simpa using henc')
         subst hww
-        obtain ⟨sd, hsd⟩ := slice_of (w.map (hs f)) (by simp [hwf.1]; scalar_tac)
+        obtain ⟨sd, hsd⟩ := slice_of (w.map (hs f)) (by simp [hwf]; scalar_tac)
         have h1 := (hroot' sd hsd).1
         have h2 := hroot sd hsd
         show core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 c root ⦃ r => r = true ⦄

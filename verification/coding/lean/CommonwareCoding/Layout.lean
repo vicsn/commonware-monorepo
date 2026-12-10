@@ -554,38 +554,36 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Dige
     rules.extract_data (MB hi ci) model word k w ⦃ r =>
       (r = .Err .Inconsistent ∨ ∃ d, r = .Ok d) ∧
       ∀ d : alloc.vec.Vec Std.U8, r = .Ok d ↔
-        ((∀ x ∈ word.val.take k.val, x.length = w.val) ∧ d.length ≤ 4294967295 ∧
+        ((∀ x ∈ word.val, x.length = w.val) ∧ d.length ≤ 4294967295 ∧
           canon d.length k.val = w.val ∧ 4 + d.length ≤ k.val * w.val ∧
           flat (word.val.take k.val) = layout d.val k.val w.val) ⦄ := by
   have hp : rules.PREFIX.val = 4 := by simp [rules.PREFIX]
   unfold rules.extract_data
   simp only [rules.widths_are, rules.copy_payload]
   have hlk : k.val ≤ word.val.length := hk
-  have hWiff : (∀ (j : ℕ) (hj : j < word.length), 0 ≤ j → j < k.val → (word.val[j]'hj).length = w.val) ↔
-      ∀ x ∈ word.val.take k.val, x.length = w.val := by
+  have hWiff : (∀ (j : ℕ) (hj : j < word.length), 0 ≤ j → j < word.len.val →
+      (word.val[j]'hj).length = w.val) ↔ ∀ x ∈ word.val, x.length = w.val := by
     constructor
     · intro h x hx
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
-      rw [List.getElem_take]
-      simp only [List.length_take] at hj
-      exact h j (by simp [Slice.length]; omega) (Nat.zero_le _) (by omega)
-    · intro h j hj _ hjk
-      apply h
-      rw [List.mem_iff_getElem]
-      exact ⟨j, by simp; omega, by simp⟩
+      exact h j hj (Nat.zero_le _) (by simpa [Slice.length] using hj)
+    · intro h j hj _ _
+      exact h _ (List.getElem_mem _)
   step
   split
-  · have hW : ∀ x ∈ word.val.take k.val, x.length = w.val := hWiff.mp (b_post.mp ‹_›)
+  · have hWall : ∀ x ∈ word.val, x.length = w.val := hWiff.mp (b_post.mp ‹_›)
+    have hW : ∀ x ∈ word.val.take k.val, x.length = w.val :=
+      fun x hx => hWall x (List.mem_of_mem_take hx)
     have hFlen : (flat (word.val.take k.val)).length = k.val * w.val := by
       rw [flat_length _ _ hW, List.length_take, Nat.min_eq_left hlk]
     step*
     all_goals try (
-      have h4 := take4 _ _ _ _ _ i_post i3_post i7_post i11_post
-      have hL : data_len.val = i.val * 16777216 + i3.val * 65536 + i7.val * 256 + i11.val := by
-        rw [data_len_post, i10_post, i6_post, i2_post, i5_post, i9_post, i1_post, i4_post, i8_post,
-          i12_post, cast_u8_usize, cast_u8_usize, cast_u8_usize, cast_u8_usize]
+      have h4 := take4 _ _ _ _ _ i1_post i4_post i8_post i12_post
+      have hL : data_len.val = i1.val * 16777216 + i4.val * 65536 + i8.val * 256 + i12.val := by
+        rw [data_len_post, i11_post, i7_post, i3_post, i6_post, i10_post, i2_post, i5_post, i9_post,
+          i13_post, cast_u8_usize, cast_u8_usize, cast_u8_usize, cast_u8_usize]
       have hLt : data_len.val < 4294967296 := by
-        have := i.hBounds; have := i3.hBounds; have := i7.hBounds; have := i11.hBounds
+        have := i1.hBounds; have := i4.hBounds; have := i8.hBounds; have := i12.hBounds
         simp at *; omega
       have hlenQ : ∀ d : alloc.vec.Vec Std.U8, (d.length ≤ 4294967295 ∧ 4 + d.length ≤ k.val * w.val ∧
           flat (word.val.take k.val) = layout d.val k.val w.val) → d.length = data_len.val := by
@@ -604,17 +602,17 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Dige
       · apply err_spec
         rintro d ⟨-, hd1, hd2, hd3, hd4⟩
         have := hlenQ d ⟨hd1, hd3, hd4⟩
-        rw [this, ← i14_post] at hd2
-        have e : i14 = w := UScalar.eq_of_val_eq hd2
-        have h := ‹(i14 != w) = true›
+        rw [this, ← i15_post] at hd2
+        have e : i15 = w := UScalar.eq_of_val_eq hd2
+        have h := ‹(i15 != w) = true›
         simp [e] at h
       · step*
         · unfold alloc.vec.Vec.with_capacity; simp [flat]
         · intro x hx; simp [flat] at hx
         all_goals (
-          have hE : i15.val = 4 + data_len.val := by scalar_tac
-          have hiw : i14.val = w.val := by
-            have h := ‹¬(i14 != w) = true›
+          have hE : i16.val = 4 + data_len.val := by scalar_tac
+          have hiw : i15.val = w.val := by
+            have h := ‹¬(i15 != w) = true›
             simpa using h)
         · refine ⟨by simp, fun d => ⟨fun e => by simp at e, fun hq => ?_⟩⟩
           obtain ⟨-, hd1, -, hd3, hd4⟩ := hq
@@ -631,10 +629,10 @@ theorem extract_data_spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Dige
           have hdl : data.length = data_len.val := by
             simp only [alloc.vec.Vec.length]
             rw [hdv, List.length_drop, List.length_take, hFlen]; omega
-          have hQ : (∀ x ∈ word.val.take k.val, x.length = w.val) ∧ data.length ≤ 4294967295 ∧
+          have hQ : (∀ x ∈ word.val, x.length = w.val) ∧ data.length ≤ 4294967295 ∧
               canon data.length k.val = w.val ∧ 4 + data.length ≤ k.val * w.val ∧
               flat (word.val.take k.val) = layout data.val k.val w.val := by
-            refine ⟨hW, by omega, by rw [hdl, ← i14_post, hiw], by omega, ?_⟩
+            refine ⟨hWall, by omega, by rw [hdl, ← i15_post, hiw], by omega, ?_⟩
             have hdl' : data.val.length = data_len.val := hdl
             rw [layout_iff _ _ _ _ hFlen (by omega), h4, hdl', be4_iff _ _ _ _ _ hLt, ← hE]
             exact ⟨hL.symm, hdv.symm, hz⟩

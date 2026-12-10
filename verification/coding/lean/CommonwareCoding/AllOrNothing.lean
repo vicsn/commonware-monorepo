@@ -232,10 +232,7 @@ theorem decoding_is_all_or_nothing_true {H C T P : Type _} (hi : formal_hash.Has
       r1 = .Ok data := by
     intro hall
     have hwid : ∀ x ∈ w, x.length = sl := by
-      intro x hx
-      have h0 : 0 < w.length := by rw [hwf.1]; omega
-      have := henc.1 (w[0]'h0) (by rw [List.mem_iff_getElem]; exact ⟨0, by simp; omega, by simp⟩)
-      rw [← this]; exact hwf.2 x hx _ (List.getElem_mem _)
+      exact henc.1
     have hon : ∀ c ∈ (alloc.vec.Vec.deref y).val, OnWord f root total.val w c := by
       intro c hc
       simp only [basic.deref_val] at hc
@@ -247,7 +244,7 @@ theorem decoding_is_all_or_nothing_true {H C T P : Type _} (hi : formal_hash.Has
       split_ifs at hcp with hc1 hc2 hc3 hc4 hc5
       all_goals try (injection hcp; done)
       have hidx : (b.val[j]).index.val < total.val := by omega
-      have hwl : (b.val[j]).index.val < w.length := by rw [hwf.1]; exact hidx
+      have hwl : (b.val[j]).index.val < w.length := by rw [hwf]; exact hidx
       have hml : (b.val[j]).index.val < (w.map (hs f)).length := by simp; exact hwl
       obtain ⟨h1, h2⟩ := hall j hjb hwl hml
       have heq : hs f (b.val[j]).shard = (w.map (hs f))[(b.val[j]).index.val] := by

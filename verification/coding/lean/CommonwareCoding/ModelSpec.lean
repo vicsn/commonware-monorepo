@@ -16,9 +16,9 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_coding.formal.modelspec
 
-/-- A codeword of `n` shards, all of one width. -/
-def WF (w : List Shard) (n : Nat) : Prop :=
-  w.length = n ∧ ∀ x ∈ w, ∀ y ∈ w, x.length = y.length
+/-- A codeword of `n` shards. -/
+abbrev WF (w : List Shard) (n : Nat) : Prop :=
+  w.length = n
 
 /-- Well-formed words of the table that agree on `k` distinct positions are equal. -/
 def MDS (words : List (List Shard)) (n k : Nat) : Prop :=
@@ -298,59 +298,6 @@ theorem take_eq_iff {α : Type _} (v o : List α) (k : Nat) (h : o.length = k) :
     · simp only [List.getElem?_take, hj, ite_false]
       rw [List.getElem?_eq_none (by omega)]
 
-@[step] theorem well_formed_loop.spec (word : Slice Shard) (n i : Std.Usize)
-    (hlen : word.length = n.val) (hi : i.val ≤ n.val) :
-    formal.environment.model.code.well_formed_loop word n i ⦃ b => (b = true ↔
-      ∀ x ∈ word.val.drop i.val, ∀ y ∈ word.val.head?, x.length = y.length) ⦄ := by
-  unfold formal.environment.model.code.well_formed_loop
-  step*
-  · have hne := ‹(v.len != v1.len) = true›
-    have h0 : 0 < word.val.length := by scalar_tac
-    have hh : word.val.head? = some (word.val[0]'h0) := by rw [List.head?_eq_getElem?]; simp [h0]
-    simp only [bne_iff_ne, ne_eq, UScalar.val_eq_imp_iff, alloc.vec.Vec.len_val] at hne
-    rw [List.drop_eq_getElem_cons (i := i.val) (by scalar_tac), hh]
-    simp only [Bool.false_eq_true, false_iff, List.forall_mem_cons, Option.mem_def,
-      Option.some.injEq, forall_eq', not_and]
-    intro h; exact absurd (by rw [v_post, v1_post]; exact h) hne
-  · have hne := ‹¬(v.len != v1.len) = true›
-    have h0 : 0 < word.val.length := by scalar_tac
-    have hh : word.val.head? = some (word.val[0]'h0) := by rw [List.head?_eq_getElem?]; simp [h0]
-    simp only [bne_iff_ne, ne_eq, UScalar.val_eq_imp_iff, alloc.vec.Vec.len_val,
-      Decidable.not_not, Bool.not_eq_true, bne_eq_false_iff_eq] at hne
-    rw [b_post, i3_post, List.drop_eq_getElem_cons (i := i.val) (by scalar_tac), hh]
-    simp only [List.forall_mem_cons, Option.mem_def, Option.some.injEq, forall_eq']
-    constructor
-    · intro h; exact ⟨by rw [← v_post, ← v1_post]; exact hne, h⟩
-    · intro h; exact h.2
-  · have : word.val.length ≤ i.val := by scalar_tac
-    simp [List.drop_of_length_le this]
-termination_by n.val - i.val
-decreasing_by all_goals (simp_all; scalar_tac)
-
-@[step] theorem well_formed.spec (word : Slice Shard) (n : Std.Usize) :
-    formal.environment.model.code.well_formed word n ⦃ b => (b = true ↔ WF word.val n.val) ⦄ := by
-  unfold formal.environment.model.code.well_formed
-  step*
-  · have hne := ‹(word.len != n) = true›
-    simp only [bne_iff_ne, ne_eq, UScalar.val_eq_imp_iff, Slice.len_val] at hne
-    simp only [Bool.false_eq_true, false_iff, WF, not_and]
-    intro h; exact absurd h hne
-  · have he := ‹¬(word.len != n) = true›
-    simp only [bne_iff_ne, ne_eq, UScalar.val_eq_imp_iff, Slice.len_val, Decidable.not_not,
-      Bool.not_eq_true, bne_eq_false_iff_eq] at he
-    rw [b_post]
-    simp only [List.drop_zero, WF]
-    constructor
-    · intro h
-      refine ⟨he, fun x hx y hy => ?_⟩
-      obtain ⟨z, hz⟩ : ∃ z, word.val.head? = some z := by
-        cases hw : word.val with
-        | nil => rw [hw] at hx; simp at hx
-        | cons a t => exact ⟨a, rfl⟩
-      rw [h x hx z hz, h y hy z hz]
-    · intro h x hx y hy
-      exact h.2 x hx y (List.mem_of_mem_head? hy)
-
 @[step] theorem starts_with_loop.spec (word originals : Slice Shard) (i : Std.Usize)
     (hle : originals.length ≤ word.length) (hi : i.val ≤ originals.length) :
     formal.environment.model.code.starts_with_loop word originals i ⦃ b => (b = true ↔
@@ -450,9 +397,10 @@ decreasing_by all_goals (simp_all; scalar_tac)
         agr word.val y.val n.val = n.val ⦄ := by
   unfold formal.environment.model.code.determined_loop
   step*
-  · have := (b1_post.mp ‹b1 = true›).1
-    simp only [basic.deref_val] at this
-    simp [Slice.length, this]
+  · have : v.len = n := by assumption
+    have := congrArg UScalar.val this
+    simp only [alloc.vec.Vec.len_val] at this
+    simp [Slice.length, alloc.vec.Vec.length] at this ⊢; omega
   all_goals first
     | (intro _ y hy
        have : words.val.length ≤ b.val := by scalar_tac
@@ -462,7 +410,7 @@ decreasing_by all_goals (simp_all; scalar_tac)
        rcases r_post2 with hy | hy
        · rw [hy, ← v_post] at r_post3 r_post4 ⊢
          first
-           | (exact absurd (b1_post.mpr (by simpa using r_post3)) ‹¬b1 = true›)
+           | (exfalso; apply ‹¬_ = n›; apply UScalar.eq_of_val_eq; simpa [WF] using r_post3)
            | (have hc : count.val = agr word.val v.val n.val := by
                 rw [count_post]; simp [agr, basic.deref_val]
               have hlt : count.val < k.val := by scalar_tac
@@ -471,7 +419,7 @@ decreasing_by all_goals (simp_all; scalar_tac)
                 rw [count_post]; simp [agr, basic.deref_val]
               have hn : count.val = n.val := by simpa using ‹¬(count != n) = true›
               rw [← hc, hn])
-       · exact r_post r_post1 y (by rw [b2_post]; exact hy) r_post3 r_post4)
+       · exact r_post r_post1 y (by rw [b1_post]; exact hy) r_post3 r_post4)
 termination_by words.length - b.val
 decreasing_by all_goals (simp_all; scalar_tac)
 
@@ -482,9 +430,10 @@ decreasing_by all_goals (simp_all; scalar_tac)
         k.val ≤ agr x.val y.val n.val → agr x.val y.val n.val = n.val ⦄ := by
   unfold formal.environment.model.code.mds_loop
   step*
-  · have := (b_post.mp ‹b = true›).1
-    simp only [basic.deref_val] at this
-    simp [Slice.length, this]
+  · have : v.len = n := by assumption
+    have := congrArg UScalar.val this
+    simp only [alloc.vec.Vec.len_val] at this
+    simp [Slice.length, alloc.vec.Vec.length] at this ⊢; omega
   all_goals first
     | (intro _ x hx
        have : words.val.length ≤ a.val := by scalar_tac
@@ -494,8 +443,8 @@ decreasing_by all_goals (simp_all; scalar_tac)
        rcases r_post2 with hx | hx
        · rw [hx, ← v_post] at r_post3 r_post6 ⊢
          first
-           | (exact absurd (b_post.mpr (by simpa using r_post3)) ‹¬b = true›)
-           | (have := b1_post ‹b1 = true› y (by simpa using r_post4) r_post5
+           | (exfalso; apply ‹¬_ = n›; apply UScalar.eq_of_val_eq; simpa [WF] using r_post3)
+           | (have := b_post ‹b = true› y (by simpa using r_post4) r_post5
                 (by simpa using r_post6)
               simpa using this)
        · exact r_post r_post1 x (by rw [a1_post]; exact hx) r_post3 y r_post4 r_post5 r_post6)
@@ -529,8 +478,8 @@ theorem mds_spec (words : Slice (alloc.vec.Vec (alloc.vec.Vec Std.U8))) (n k : S
   by_cases hj : j < n.val
   · have := hall j (by simp [List.mem_range'_1]; omega)
     simpa using this
-  · rw [List.getElem?_eq_none (by have := hwa.1; omega),
-      List.getElem?_eq_none (by have := hwc.1; omega)]
+  · rw [List.getElem?_eq_none (by have := hwa; omega),
+      List.getElem?_eq_none (by have := hwc; omega)]
 
 theorem encode_loop.spec (k m : Std.Usize) (originals : Slice Shard) (w : Std.Usize)
     (hkm : k.val + m.val ≤ Usize.max) (hlen : originals.length = k.val)
@@ -543,19 +492,18 @@ theorem encode_loop.spec (k m : Std.Usize) (originals : Slice Shard) (w : Std.Us
           x.val.take k.val ≠ originals.val ⦄ := by
   unfold formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.encode_loop
   step*
-  · have h1 := (b_post.mp ‹b = true›).1
-    simp only [basic.deref_val, i1_post] at h1
+  · have h1 : v.val.length = k.val + m.val := by
+      have := congrArg UScalar.val ‹v.len = i2›
+      simpa [i2_post, alloc.vec.Vec.len, alloc.vec.Vec.length] using this
     simp only [Slice.length, basic.deref_val, h1] at hlen ⊢; omega
-  · have h1 := (b_post.mp ‹b = true›).1
-    simp only [basic.deref_val, i1_post] at h1
-    simp only [alloc.vec.Vec.length, h1]; omega
   · intro x _; exact basic.vec_clone x
-  · have hwf := b_post.mp ‹b = true›
-    simp only [basic.deref_val, i1_post] at hwf
-    have hst := b1_post.mp ‹b1 = true›
+  · have hwf : WF v.val (k.val + m.val) := by
+      have := congrArg UScalar.val ‹v.len = i2›
+      simpa [i2_post, alloc.vec.Vec.len, alloc.vec.Vec.length] using this
+    have hst := b_post.mp ‹b = true›
     simp only [basic.deref_val] at hst
-    have hs2 : s2.val = v.val.drop k.val := by assumption
-    have hv1 : s2 = (v1).slice := by assumption
+    have hs2 : s1.val = v.val.drop k.val := by assumption
+    have hv1 : s1 = (v1).slice := by assumption
     refine ⟨v.val, ?_, hwf, ?_, ?_⟩
     · simp only [table, List.mem_map]
       exact ⟨v, by rw [v_post]; exact List.getElem_mem _, rfl⟩
@@ -572,8 +520,8 @@ theorem encode_loop.spec (k m : Std.Usize) (originals : Slice Shard) (w : Std.Us
       simp only [List.mem_cons] at hx
       rcases hx with hx | hx
       · subst hx
-        have hst := ‹¬b1 = true›
-        rw [b1_post] at hst
+        have hst := ‹¬b = true›
+        rw [b_post] at hst
         simp only [basic.deref_val] at hst
         rw [← v_post, ne_eq, take_eq_iff _ _ _ hlen]
         intro H; apply hst; intro j _ hj
@@ -589,11 +537,11 @@ theorem encode_loop.spec (k m : Std.Usize) (originals : Slice Shard) (w : Std.Us
       simp only [List.mem_cons] at hx
       rcases hx with hx | hx
       · subst hx
-        have hb := ‹¬b = true›
-        rw [b_post] at hb
-        simp only [basic.deref_val, i1_post] at hb
         rw [← v_post] at hwfx
-        exact absurd hwfx hb
+        exfalso
+        apply ‹¬v.len = i2›
+        apply UScalar.eq_of_val_eq
+        simpa [i2_post, alloc.vec.Vec.len, alloc.vec.Vec.length] using hwfx
       · exact r_post x (by rw [w1_post]; exact hx) hwfx
   · intro x hx
     have : model.words.val.length ≤ w.val := by scalar_tac
@@ -643,10 +591,12 @@ theorem recover_loop.spec (k m : Std.Usize) (po pr : Slice (Std.Usize × Shard))
   unfold formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.recover_loop
   simp only [vec_vec_clone]
   step*
-  · have hwf := b_post.mp ‹b = true›
-    have h1 := b1_post.mp ‹b1 = true›
-    have h2 := b2_post.mp ‹b2 = true›
-    simp only [basic.deref_val, i1_post, List.drop_zero] at hwf h1 h2
+  · have hwf : WF v.val (k.val + m.val) := by
+      have := congrArg UScalar.val ‹v.len = i2›
+      simpa [i2_post, alloc.vec.Vec.len, alloc.vec.Vec.length] using this
+    have h1 := b_post.mp ‹b = true›
+    have h2 := b1_post.mp ‹b1 = true›
+    simp only [basic.deref_val, List.drop_zero] at h1 h2
     refine ⟨?_, hwf, by simpa using h1, h2⟩
     simp only [table, List.mem_map]
     exact ⟨v, by rw [v_post]; exact List.getElem_mem _, rfl⟩
@@ -666,9 +616,10 @@ theorem recover_loop.spec (k m : Std.Usize) (po pr : Slice (Std.Usize × Shard))
          · subst hx
            rw [← v_post] at hwfx ⊢
            first
-             | (rintro ⟨_, h2⟩; apply ‹¬b2 = true›; rw [b2_post]; simpa using h2)
-             | (rintro ⟨h1, _⟩; apply ‹¬b1 = true›; rw [b1_post]; simpa using h1)
-             | (exact absurd (b_post.mpr (by simpa [i1_post] using hwfx)) ‹¬b = true›)
+             | (rintro ⟨_, h2⟩; apply ‹¬b1 = true›; rw [b1_post]; simpa using h2)
+             | (rintro ⟨h1, _⟩; apply ‹¬b = true›; rw [b_post]; simpa using h1)
+             | (exfalso; apply ‹¬v.len = i2›; apply UScalar.eq_of_val_eq
+                simpa [i2_post, alloc.vec.Vec.len, alloc.vec.Vec.length] using hwfx)
          · exact r_post x (by rw [w1_post]; exact hx) hwfx)
 termination_by model.words.length - w.val
 decreasing_by all_goals (simp_all; scalar_tac)

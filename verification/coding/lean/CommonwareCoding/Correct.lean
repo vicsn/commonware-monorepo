@@ -142,12 +142,7 @@ theorem encoded_shards_decode_true {H C T P : Type _} (hi : formal_hash.Hash H S
       obtain ⟨hck, hidx'⟩ := ho cs rfl
       simp only []
       have hwid : ∀ x ∈ w, x.length = canon data.length min.val := by
-        intro x hx
-        have h0 : 0 < w.length := by rw [hwf.1]; omega
-        have := henc.1 (w[0]'h0) (by
-          rw [List.mem_iff_getElem]
-          exact ⟨0, by simp; omega, by simp⟩)
-        rw [← this]; exact hwf.2 x hx _ (List.getElem_mem _)
+        exact henc.1
       obtain ⟨dv, hdv⟩ : ∃ dv : alloc.vec.Vec Std.U8, dv.val = data.val :=
         ⟨alloc.vec.Vec.from data.val (by simp), by simp⟩
       have hencd : Encodes w min.val (canon data.length min.val) dv.val := by rw [hdv]; exact henc

@@ -310,6 +310,9 @@ pub(crate) fn encode<B: Backend, P: Payload>(
         shards.push(recoveries[j].clone());
         j += 1;
     }
+    if !widths_are(env, &shards, n, shard_len) {
+        return Err(Error::Inconsistent);
+    }
 
     let digests = env.hash_many(&shards);
     if digests.len() != n {
@@ -399,8 +402,8 @@ fn copy_payload<B: Backend>(
     Some(data)
 }
 
-/// Validate the length prefix, zero padding, and canonical width of the first `k` shards of
-/// `word`, each `shard_len` bytes wide, and copy out their payload.
+/// Validate that every shard of `word` is `shard_len` bytes wide, and the length prefix, zero
+/// padding, and canonical width of its first `k` shards, and copy out their payload.
 ///
 /// Requires `k * shard_len` not to overflow, which decode ensures with [`codeword_fits`].
 pub(crate) fn extract_data<B: Backend>(
@@ -409,7 +412,7 @@ pub(crate) fn extract_data<B: Backend>(
     k: usize,
     shard_len: usize,
 ) -> Result<Vec<u8>, Error<B::Error>> {
-    if !widths_are(env, word, k, shard_len) {
+    if !widths_are(env, word, word.len(), shard_len) {
         return Err(Error::Inconsistent);
     }
     let total_len = k * shard_len;

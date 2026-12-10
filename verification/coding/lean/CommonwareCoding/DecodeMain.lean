@@ -16,10 +16,10 @@ open Aeneas Aeneas.Std Result
 namespace commonware_verification_coding.formal.decodemain
 open collect steps modelspec layout decodespec
 
-/-- The first `k` shards of `w` are `sl` bytes wide and hold the layout of `d` at its canonical
-width. -/
+/-- The shards of `w` are `sl` bytes wide and its first `k` hold the layout of `d` at its
+canonical width. -/
 def Encodes (w : List Shard) (k sl : Nat) (d : List Std.U8) : Prop :=
-  (∀ x ∈ w.take k, x.length = sl) ∧ d.length ≤ 4294967295 ∧ canon d.length k = sl ∧
+  (∀ x ∈ w, x.length = sl) ∧ d.length ≤ 4294967295 ∧ canon d.length k = sl ∧
     4 + d.length ≤ k * sl ∧ flat (w.take k) = layout d k sl
 
 attribute [local step] codeword_fits_spec collect_spec
@@ -120,7 +120,7 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
         obtain ⟨word, known⟩ := p
         simp only [] at hp1 hkn ⊢
         have hwl : word.length = k.val + m.val := by
-          simp only [alloc.vec.Vec.length]; rw [hp1]; exact hwf.1
+          simp only [alloc.vec.Vec.length]; rw [hp1]; exact hwf
         have hwl' : word.val.length = k.val + m.val := hwl
         apply WP.spec_bind (extract_data_spec hi ci model (alloc.vec.Vec.deref word) k s.len
           (by omega) (by simp only [basic.deref_length, alloc.vec.Vec.length]; omega) (by
@@ -148,7 +148,7 @@ theorem decode_sound (total min : Std.U16) (h0 : 0 < min.val) (h1 : min.val < to
             · intro sd hsd
               apply (hr2 sd ?_).1 rfl
               rw [hsd]; simp only [basic.deref_val, hp1]
-              rw [fill_known (hs f) chunks.val slots.val (k.val + m.val) w known.val hkn hdig hwf.1]
+              rw [fill_known (hs f) chunks.val slots.val (k.val + m.val) w known.val hkn hdig hwf]
 
 end
 end commonware_verification_coding.formal.decodemain

@@ -145,18 +145,18 @@ theorem reencode_spec (k m : Std.Usize) (chunks : Slice CS) (slots : Slice (Opti
     exfalso
     rcases hr with hr | hr
     · exact hr hwl
-    · exact hr w hw hwf (horig_agree w hwf.1 hag)
+    · exact hr w hw hwf (horig_agree w hwf hag)
   | Ok rec =>
     obtain ⟨w0, hw0, hwf0, htake0, hrec0⟩ := hr
     simp only []
     have hrl : rec.len = m := by
       apply UScalar.eq_of_val_eq
       have := congrArg List.length hrec0
-      simp [hwf0.1] at this
+      simp [hwf0] at this
       simp [alloc.vec.Vec.len, this]
     simp only [hrl, bne_self_eq_false, Bool.false_eq_true, ite_false]
     have h1 := reencode_loop1_spec hi ci model k m chunks slots word rec 0#usize hkm hn hok
-      (by simp [alloc.vec.Vec.length, hrec0, hwf0.1]) (by simp) (alloc.vec.Vec.deref word).val
+      (by simp [alloc.vec.Vec.length, hrec0, hwf0]) (by simp) (alloc.vec.Vec.deref word).val
       (by simpa using hwl) (by simp) (by intro t ht; simp at ht)
     apply WP.spec_mono h1
     intro r1 hr1
@@ -170,7 +170,7 @@ theorem reencode_spec (k m : Std.Usize) (chunks : Slice CS) (slots : Slice (Opti
       intro p hp
       simp only [List.mem_range] at hp
       refine ⟨by omega, ?_⟩
-      have a := congrArg (fun l => l[p]?) (horig_agree w hwf.1 hag)
+      have a := congrArg (fun l => l[p]?) (horig_agree w hwf hag)
       have b := congrArg (fun l => l[p]?) htake0
       simp only [List.getElem?_take_of_lt hp] at a b
       rw [a, b]
@@ -313,16 +313,11 @@ theorem reconstruct_spec (k m : Std.Usize) (chunks : Slice CS) (slots : Slice (O
   | Err e =>
     simp only [WP.spec_ok]
     refine ⟨fun p hp => (nomatch hp), fun hmds hcount w hw hwf hag => ?_⟩
-    exact absurd (hthrough w hwf.1 hag) (hr' w hw hwf)
+    exact absurd (hthrough w hwf hag) (hr' w hw hwf)
   | Ok word =>
     obtain ⟨hw, hwf, hth0, hthk⟩ := hr'
     simp only []
     step*
-    · exfalso
-      have hb : (word.len != i2) = true := by assumption
-      have : word.len = i2 := by
-        apply UScalar.eq_of_val_eq; rw [i2_post]; simpa [alloc.vec.Vec.len] using hwf.1
-      simp [this] at hb
     · refine ⟨fun p hp => ?_, fun hmds hcount w hw' hwf' hag => ⟨_, rfl, ?_⟩⟩
       · injection hp with hp; subst hp
         refine ⟨word.val, hw, hwf, rfl, ?_, ?_⟩
@@ -371,7 +366,7 @@ theorem reconstruct_spec (k m : Std.Usize) (chunks : Slice CS) (slots : Slice (O
                 exact this
               · simp at hd
       · -- the recovered codeword is the one that agrees with the slots
-        obtain ⟨tw0, twk⟩ := hthrough w hwf'.1 hag
+        obtain ⟨tw0, twk⟩ := hthrough w hwf' hag
         have hA : provided.val.map (fun q => q.1.val) = (prov chunks.val slots.val k.val).map Prod.fst := by
           rw [← hprov]; simp
         have hB : recs.val.map (fun q => k.val + q.1.val) =

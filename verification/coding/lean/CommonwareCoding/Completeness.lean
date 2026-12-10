@@ -124,10 +124,7 @@ theorem encoded_shards_check_true {H C T P : Type _} (hi : formal_hash.Hash H Sh
     obtain ⟨w, hw, hwf, henc, hsl, hfit, hcl, hcj, -⟩ := hok root chunks rfl
     have hcs := canon_spec data.length min.val hval.1
     have hwid : ∀ x ∈ w, x.length = canon data.length min.val := by
-      intro x hx
-      have h0 : 0 < w.length := by rw [hwf.1]; omega
-      have := henc.1 (w[0]'h0) (by rw [List.mem_iff_getElem]; exact ⟨0, by simp; omega, by simp⟩)
-      rw [← this]; exact hwf.2 x hx _ (List.getElem_mem _)
+      exact henc.1
     simp only []
     have hlen : chunks.len = UScalar.cast .Usize total := by
       apply UScalar.eq_of_val_eq; simp only [alloc.vec.Vec.len_val]

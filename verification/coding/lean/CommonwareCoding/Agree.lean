@@ -145,7 +145,7 @@ theorem collide_with_true (pv : T → Std.U32 → Option P)
     have := (canon_spec d.length min.val hval.1).2.2.1; rw [henc.2.2.1] at this; exact this
   cases r1 with
   | Err e =>
-    rcases herr e rfl with h | h | h | h | h | h
+    rcases herr e rfl with h | h | h | h | h | h | h
     · subst h; simp
     · exfalso; have := henc.2.1; rw [hdlen] at h
       have : d.length = d.val.length := rfl; omega
@@ -155,6 +155,12 @@ theorem collide_with_true (pv : T → Std.U32 → Option P)
     · exfalso; rw [hcanon] at h; omega
     · exfalso; rw [hcanon] at h
       exact h w hw hwf (by simpa using henc)
+    · exfalso; rw [hcanon] at h
+      obtain ⟨w0, hw0, hwf0, htk, hnw⟩ := h
+      have := eq_of_take model total.val min.val hmds (by omega) w w0 hw hw0 hwf hwf0
+        (htk w (by simpa using henc))
+      subst this
+      exact hnw henc.1
   | Ok p =>
     obtain ⟨c, chunks⟩ := p
     obtain ⟨w', hw', hwf', henc', -, -, hcl, hcj, -⟩ := hok c chunks rfl
@@ -170,7 +176,7 @@ theorem collide_with_true (pv : T → Std.U32 → Option P)
     have hsw : shards.val = w := by
       rw [hshards]
       apply List.ext_getElem
-      · simp [hcl, hwf.1]
+      · simp [hcl, hwf]
       · intro j h1 h2
         simp only [basic.deref_val, List.getElem_map]
         have := (hcj j (by simpa using h1)).2
@@ -191,7 +197,7 @@ theorem collide_with_true (pv : T → Std.U32 → Option P)
       step*
       unfold formal.claims.terms.shards_collide
       -- the first position where the shards differ has equal digests
-      have hlen : w.length = values.val.length := by rw [hwf.1]; exact hvl.symm
+      have hlen : w.length = values.val.length := by rw [hwf]; exact hvl.symm
       have hdiff : ∃ j, ∃ (h1 : j < w.length) (h2 : j < values.val.length), w[j] ≠ values.val[j] := by
         by_contra hc
         push Not at hc
@@ -279,7 +285,7 @@ theorem encode_decoded (pv : T → Std.U32 → Option P)
   cases r1 with
   | Err e =>
     left
-    rcases herr e rfl with h | h | h | h | h | h
+    rcases herr e rfl with h | h | h | h | h | h | h
     · rw [h]
     · exfalso; have := henc.2.1; rw [hdlen] at h
       have : d.length = d.val.length := rfl; omega
@@ -289,6 +295,12 @@ theorem encode_decoded (pv : T → Std.U32 → Option P)
     · exfalso; rw [hcanon] at h; omega
     · exfalso; rw [hcanon] at h
       exact h w hw hwf (by simpa using henc)
+    · exfalso; rw [hcanon] at h
+      obtain ⟨w0, hw0, hwf0, htk, hnw⟩ := h
+      have := eq_of_take model total.val min.val hmds (by omega) w w0 hw hw0 hwf hwf0
+        (htk w (by simpa using henc))
+      subst this
+      exact hnw henc.1
   | Ok p =>
     right
     obtain ⟨c, chunks⟩ := p
@@ -299,7 +311,7 @@ theorem encode_decoded (pv : T → Std.U32 → Option P)
     subst hww
     refine ⟨c, chunks, rfl, ?_, fun s hs => (hroot' s hs).1⟩
     apply List.ext_getElem
-    · simp [hcl, hwf.1]
+    · simp [hcl, hwf]
     · intro j h1 h2
       simp only [List.getElem_map]
       have := (hcj j (by simpa using h1)).2
@@ -478,7 +490,7 @@ theorem decodes_agree_true {H C T P : Type _} (hi : formal_hash.Hash H Shard Dig
   intro sh hsh
   have hshw : sh.val = w2 := by rw [hsh, ← hsh2]; simp
   apply collide_with_true hi ci model f hf bd hbd rt hrt pv hpv total min hval hmds root x
-    (alloc.vec.Vec.deref sh) w1 hw1 hwf1 sl1 hsl1 hfit1 henc1 hroot1 ?_ (by simp [hshw, hwf2.1])
+    (alloc.vec.Vec.deref sh) w1 hw1 hwf1 sl1 hsl1 hfit1 henc1 hroot1 ?_ (by simp [hshw, hwf2])
   intro sd hsd
   apply hroot2; simpa [hshw] using hsd
 
