@@ -143,24 +143,6 @@ decreasing_by scalar_decr_tac
 termination_by chunks.length - i.val
 decreasing_by scalar_decr_tac
 
-@[step] theorem digests_of_loop.spec {H C : Type _} (hi : formal_hash.Hash H Shard Digest)
-    (model : formal.environment.model.Model H C) (f : Slice Std.U8 → Digest)
-    (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s))) (shards : Slice Shard)
-    (digests : alloc.vec.Vec Digest) (i : Std.Usize) (hi' : i.val ≤ shards.length)
-    (room : digests.length + (shards.length - i.val) ≤ Usize.max) :
-    formal.environment.harness.digests_of_loop hi model shards digests i ⦃ ds =>
-      ds.val = digests.val ++ (shards.val.drop i.val).map (fun x => f (alloc.vec.Vec.deref x)) ⦄ := by
-  unfold formal.environment.harness.digests_of_loop
-  simp only [hf]
-  step*
-  · simp_all [alloc.vec.Vec.length]; scalar_tac
-  · rw [ds_post, digests1_post, i2_post, List.drop_eq_getElem_cons (i := i.val) (by scalar_tac)]
-    simp only [List.map_cons, List.append_assoc, List.cons_append, List.nil_append, v_post]
-  · have : shards.val.length ≤ i.val := by scalar_tac
-    simp [List.drop_of_length_le this]
-termination_by shards.length - i.val
-decreasing_by scalar_decr_tac
-
 @[step] theorem hash_many_loop.spec {H C : Type _} (hi : formal_hash.Hash H Shard Digest)
     (model : formal.environment.model.Model H C) (f : Slice Std.U8 → Digest)
     (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s))) (shards : Slice Shard)
@@ -928,13 +910,15 @@ theorem shards_of_spec {P : Type _} (chunks : Slice (rules.Chunk Shard P)) :
   step*
   simpa using s_post
 
-theorem digests_of_spec {H C : Type _} (hi : formal_hash.Hash H Shard Digest) (model : formal.environment.model.Model H C)
+/-- The model's `hash_many`, called directly, hashes each shard. -/
+@[step] theorem hash_many.spec {H C T P : Type _} (hi : formal_hash.Hash H Shard Digest)
+    (ci : formal.environment.model.Commitment C T P) (model : formal.environment.model.Model H C)
     (f : Slice Std.U8 → Digest) (hf : ∀ s, hi.hash model.hasher s = ok (f (alloc.vec.Vec.deref s)))
     (shards : Slice Shard) :
-    formal.environment.harness.digests_of hi model shards ⦃ ds =>
+    formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.hash_many hi ci model shards ⦃ ds =>
       ds.val = shards.val.map (fun x => f (alloc.vec.Vec.deref x)) ⦄ := by
-  unfold formal.environment.harness.digests_of
-  apply Std.WP.spec_mono (digests_of_loop.spec hi model f hf shards _ 0#usize (by simp) (by simp))
+  unfold formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.hash_many
+  apply Std.WP.spec_mono (hash_many_loop.spec hi model f hf shards _ 0#usize (by simp) (by simp))
   intro ds h
   simpa using h
 

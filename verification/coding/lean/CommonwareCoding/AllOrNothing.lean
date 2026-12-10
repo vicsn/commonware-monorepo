@@ -140,7 +140,7 @@ theorem binding_spec (bd : Slice Digest → T) (hbd : ∀ s, ci.build model.comm
   apply WP.spec_bind (shards_of_spec (alloc.vec.Vec.deref ch))
   intro shards hshards
   have hsw : shards.val = w := by rw [hshards, ← hsh]; simp
-  apply WP.spec_bind (digests_of_spec hi model f hf (alloc.vec.Vec.deref shards))
+  apply WP.spec_bind (hash_many.spec hi ci model f hf (alloc.vec.Vec.deref shards))
   intro digests hdig
   have hdw : digests.val = w.map (hs f) := by rw [hdig]; simp [hsw, hs]
   apply WP.spec_bind (Pₘ := fun t => t = bd (alloc.vec.Vec.deref digests)) (by rw [hbd]; simp)

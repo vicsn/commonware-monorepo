@@ -119,20 +119,6 @@ pub(crate) fn shards_of<P>(chunks: &[Chunk<Vec<u8>, P>]) -> Vec<Vec<u8>> {
     shards
 }
 
-/// The digest of each of `shards`.
-pub(crate) fn digests_of<H: Hash<Vec<u8>, Digest = Digest>, C>(
-    model: &Model<H, C>,
-    shards: &[Vec<u8>],
-) -> Vec<Digest> {
-    let mut digests = Vec::new();
-    let mut i = 0;
-    while i < shards.len() {
-        digests.push(model.hasher.hash(&shards[i]));
-        i += 1;
-    }
-    digests
-}
-
 /// Whether `value` is none of `values` from position `from` on.
 fn absent_from<T: PartialEq>(values: &[T], from: usize, value: &T) -> bool {
     let mut j = from;

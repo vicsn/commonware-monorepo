@@ -13,8 +13,8 @@ use super::{
     super::rules::{Backend, Chunk, Error, check, decode, encode},
     environment::{
         harness::{
-            CheckedShard, check_all, check_at, count_index, digests_of, distinct, indices_of,
-            open_at, permutation, reorder,
+            CheckedShard, check_all, check_at, count_index, distinct, indices_of, open_at,
+            permutation, reorder,
         },
         model::{Commitment, Digest, Model, code::mds},
     },
@@ -90,7 +90,7 @@ pub(crate) fn encoded_shards_decode<H: Hash<Vec<u8>, Digest = Digest>, C: Commit
 /// different shards sent by a malicious encoder. The shard sets are arbitrary, so a decode that
 /// reconstructed from `min` shards without checking the rest of the codeword against the commitment
 /// would break it without any collision.
-/// Depends 42% on trusted code (statement 13%, assumptions 22%, plumbing 7%) of 820 lines.
+/// Depends 41% on trusted code (statement 13%, assumptions 23%, plumbing 5%) of 804 lines.
 pub(crate) fn decodes_agree<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::TwoDecodes<C::Proof>,
@@ -127,7 +127,7 @@ pub(crate) fn decodes_agree<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
 /// that some participants decode and others, holding `min` checked shards, cannot: once anyone
 /// decodes, everyone can. It is stronger than [`decodes_agree`], which a decode that fails on some
 /// valid sets of shards still satisfies.
-/// Depends 42% on trusted code (statement 10%, assumptions 21%, plumbing 11%) of 810 lines.
+/// Depends 41% on trusted code (statement 10%, assumptions 22%, plumbing 9%) of 798 lines.
 pub(crate) fn decoding_is_all_or_nothing<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::TwoDecodes<C::Proof>,
@@ -199,7 +199,7 @@ pub(crate) fn decode_commits_canonically<H: Hash<Vec<u8>, Digest = Digest>, C: C
 /// not the canonical one, so that different sets of shards reconstruct different data. Any party
 /// can build such a commitment, and a decode that skipped the comparison of the re-encoded recovery
 /// shards, or the rebuild of the commitment after reconstruction, would accept it.
-/// Depends 41% on trusted code (statement 10%, assumptions 23%, plumbing 8%) of 799 lines.
+/// Depends 40% on trusted code (statement 10%, assumptions 23%, plumbing 7%) of 783 lines.
 pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::ForgedCodewordFails,
@@ -214,7 +214,7 @@ pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commit
     if values.len() != total as usize {
         return true;
     }
-    let digests = digests_of(model, values);
+    let digests = model.hash_many(values);
     let tree = model.commitment.build(&digests);
     let root = model.commitment.root(&tree);
     match open_at(model, total, &tree, &root, values, indices) {

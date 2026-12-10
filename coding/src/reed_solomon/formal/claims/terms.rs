@@ -3,7 +3,7 @@
 use super::super::{
     super::rules::{Backend, Chunk, Error, MAX_DATA, check, codeword_fits, encode},
     environment::{
-        harness::{CheckedShard, digests_of, shards_of},
+        harness::{CheckedShard, shards_of},
         model::{Commitment, Digest, Model},
     },
 };
@@ -147,11 +147,7 @@ pub(crate) fn collide_with<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
         Ok((_, chunks)) => {
             let shards = shards_of(&chunks);
             shards[..] == values[..]
-                || root_collision(
-                    model,
-                    &digests_of(model, &shards),
-                    &digests_of(model, values),
-                )
+                || root_collision(model, &model.hash_many(&shards), &model.hash_many(values))
                 || shards_collide(model, &shards, values)
         }
         Err(Error::InvalidProof) => true,
@@ -196,7 +192,7 @@ pub(crate) fn binding_broken<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
         Err(Error::InvalidProof) => return true,
         Err(_) => return false,
     };
-    let digests = digests_of(model, &shards);
+    let digests = model.hash_many(&shards);
     let committed = model.commitment.root(&model.commitment.build(&digests)) == *root;
     let mut i = 0;
     while i < chunks.len() {
