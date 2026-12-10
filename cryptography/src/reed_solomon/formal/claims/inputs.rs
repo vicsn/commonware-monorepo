@@ -76,15 +76,6 @@ pub struct MulAddsLogarithms {
     pub log_n: GfElement,
 }
 
-/// The input of [`add_mod_and_sub_mod_are_modular`](super::add_mod_and_sub_mod_are_modular).
-#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-pub struct AddModAndSubModAreModular {
-    /// The first operand.
-    pub a: GfElement,
-    /// The second operand.
-    pub b: GfElement,
-}
-
 /// The input of [`mul16_is_mul`](super::mul16_is_mul).
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Mul16IsMul {

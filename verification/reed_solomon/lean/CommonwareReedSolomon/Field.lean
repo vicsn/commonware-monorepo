@@ -283,21 +283,6 @@ theorem mul_distributes_over_xor_true (input : formal.claims.inputs.MulDistribut
   apply UScalar.eq_of_val_eq
   rw [sum_post, i_post, UScalar.val_xor, fmul_xor, i3_post, UScalar.val_xor, i1_post, i2_post]
 
-theorem mul_adds_logarithms_true (input : formal.claims.inputs.MulAddsLogarithms) :
-    formal.claims.mul_adds_logarithms input = RustM.ok true := by
-  obtain ⟨a, log_m, log_n⟩ := input
-  apply ok_true
-  unfold formal.claims.mul_adds_logarithms
-  simp only []
-  step*
-  simp only [decide_eq_true_eq]
-  apply UScalar.eq_of_val_eq
-  apply toPoly_inj _ _ (u16_lt _) (u16_lt _)
-  rw [twice_post, toPoly_fmul, i_post, toPoly_fmul, i2_post, toPoly_fmul,
-    ← Function.iterate_add_apply]
-  apply tx_iter_congr _ _ _ (toPoly_lt _)
-  rw [i1_post, Nat.add_comm]
-
 @[step] theorem sub_mod.spec (x y : Std.U16) :
     engine.field.sub_mod x y ⦃ r => (r.val + y.val) % 65535 = x.val % 65535 ⦄ := by
   unfold engine.field.sub_mod
@@ -328,14 +313,44 @@ theorem mul_adds_logarithms_true (input : formal.claims.inputs.MulAddsLogarithms
     have : (4294967296 - (y.val - x.val)) / 65536 = 65535 := by omega
     rw [this]; omega
 
-theorem add_mod_and_sub_mod_are_modular_true (input : formal.claims.inputs.AddModAndSubModAreModular) :
-    formal.claims.add_mod_and_sub_mod_are_modular input = RustM.ok true := by
-  obtain ⟨a, b⟩ := input
+theorem mul_adds_logarithms_true (input : formal.claims.inputs.MulAddsLogarithms) :
+    formal.claims.mul_adds_logarithms input = RustM.ok true := by
+  obtain ⟨a, log_m, log_n⟩ := input
   apply ok_true
-  unfold formal.claims.add_mod_and_sub_mod_are_modular
+  unfold formal.claims.mul_adds_logarithms
   simp only []
   simp only [engine.field.GF_MODULUS]
   step*
+  have hm : modulus.val = 65535 := by rw [modulus_post]; rfl
+  have h26 : i2 = i6 := by
+    apply UScalar.eq_of_val_eq
+    rw [i2_post, i6_post, i5_post, hm, sum_post, i3_post, i4_post]
+    simp only [U16.cast_U32_val_eq]
+    exact i_post
+  simp only [h26, ↓reduceIte]
+  have hl1 := u16_lt i1
+  have hl2 := u16_lt log_n
+  step as ⟨i7, i7_post⟩
+  have h7 : i7.val = log_n.val := by rw [i7_post]; simp
+  have hd : difference.val = i1.val := by rw [difference_post]; simp
+  step as ⟨i8, i8_post⟩
+  step as ⟨i9, i9_post⟩
+  step as ⟨i10, i10_post⟩
+  step as ⟨i11, i11_post⟩
+  have h911 : i9 = i11 := by
+    apply UScalar.eq_of_val_eq
+    rw [i9_post, i11_post, i8_post, hm, hd, h7, i10_post]
+    simp only [U16.cast_U32_val_eq]
+    exact i1_post
+  simp only [h911, decide_true, ↓reduceIte]
+  step*
+  simp only [decide_eq_true_eq]
+  apply UScalar.eq_of_val_eq
+  apply toPoly_inj _ _ (u16_lt _) (u16_lt _)
+  rw [twice_post, toPoly_fmul, i7_post, toPoly_fmul, i8_post, toPoly_fmul,
+    ← Function.iterate_add_apply]
+  apply tx_iter_congr _ _ _ (toPoly_lt _)
+  rw [i_post, Nat.add_comm]
 
 end
 end commonware_verification_reed_solomon.field

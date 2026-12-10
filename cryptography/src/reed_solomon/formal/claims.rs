@@ -174,16 +174,27 @@ pub fn mul_distributes_over_xor(input: &inputs::MulDistributesOverXor) -> bool {
     sum == mul(a, log_m, &tables.exp, &tables.log) ^ mul(b, log_m, &tables.exp, &tables.log)
 }
 
-/// **Multiplying by two logarithms in turn multiplies by their sum.** (Safety.) For all `a`,
-/// `log_m` and `log_n`, `mul(mul(a, log_m), log_n)` is `mul(a, add_mod(log_m, log_n))`. The
-/// decoders multiply through a sum of logarithms (`convolve_sums_logarithms`), and that is a
-/// product of elements only by this law (`locator_multiplies`). It covers sums that reach or pass
-/// `GF_MODULUS`, where an `add_mod` that reduced modulo 65536 would give the wrong element.
-/// Depends 14% on trusted code (statement 14%, assumptions 0%, plumbing 0%) of 90 lines.
+/// **Logarithms add modulo `GF_MODULUS`, and multiplying by two in turn multiplies by their
+/// sum.** (Safety.) For all `log_m` and `log_n`, `add_mod(log_m, log_n)` is congruent to their sum
+/// and `sub_mod(log_m, log_n)` to their difference modulo `GF_MODULUS`, with results that fit a
+/// table index. They compute the logarithms that `mul` looks up and the butterflies of the Walsh
+/// transform (`convolve_sums_logarithms`). Both fold a carry or borrow back in, and an
+/// implementation that drops it is off by one exactly on the sums that wrap, which the claim covers
+/// along with the second encoding `GF_MODULUS` of zero. And for every `a`,
+/// `mul(mul(a, log_m), log_n)` is `mul(a, add_mod(log_m, log_n))`. The decoders multiply through a
+/// sum of logarithms (`convolve_sums_logarithms`), and that is a product of elements only by this
+/// law (`locator_multiplies`). It covers sums that reach or pass `GF_MODULUS`, where an `add_mod`
+/// that reduced modulo 65536 would give the wrong element.
+/// Depends 18% on trusted code (statement 18%, assumptions 0%, plumbing 0%) of 99 lines.
 pub fn mul_adds_logarithms(input: &inputs::MulAddsLogarithms) -> bool {
     let a = input.a;
     let log_m = input.log_m;
     let log_n = input.log_n;
+    let modulus = GF_MODULUS as u32;
+    let sum = add_mod(log_m, log_n) as u32;
+    let difference = sub_mod(log_m, log_n) as u32;
+    let modular = sum % modulus == (log_m as u32 + log_n as u32) % modulus
+        && (difference + log_n as u32) % modulus == log_m as u32 % modulus;
     let tables = new_exp_log();
     let twice = mul(
         mul(a, log_m, &tables.exp, &tables.log),
@@ -191,24 +202,7 @@ pub fn mul_adds_logarithms(input: &inputs::MulAddsLogarithms) -> bool {
         &tables.exp,
         &tables.log,
     );
-    twice == mul(a, add_mod(log_m, log_n), &tables.exp, &tables.log)
-}
-
-/// **`add_mod` and `sub_mod` are modular.** (Safety.) For all `a` and `b`, `add_mod(a, b)` is
-/// congruent to `a + b` and `sub_mod(a, b)` to `a - b` modulo `GF_MODULUS`, with results that fit a
-/// table index. They compute the logarithms that `mul` looks up and the butterflies of the Walsh
-/// transform (`convolve_sums_logarithms`). Both fold a carry or borrow back in, and an
-/// implementation that drops it is off by one exactly on the sums that wrap, which the claim covers
-/// along with the second encoding `GF_MODULUS` of zero.
-/// Depends 47% on trusted code (statement 47%, assumptions 0%, plumbing 0%) of 19 lines.
-pub fn add_mod_and_sub_mod_are_modular(input: &inputs::AddModAndSubModAreModular) -> bool {
-    let a = input.a;
-    let b = input.b;
-    let modulus = GF_MODULUS as u32;
-    let sum = add_mod(a, b) as u32;
-    let difference = sub_mod(a, b) as u32;
-    sum % modulus == (a as u32 + b as u32) % modulus
-        && (difference + b as u32) % modulus == a as u32 % modulus
+    modular && twice == mul(a, add_mod(log_m, log_n), &tables.exp, &tables.log)
 }
 
 /// **The `Scalar` engine's lookups multiply like `mul`.** (Safety.) For every element `a` and

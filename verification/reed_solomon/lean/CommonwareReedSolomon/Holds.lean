@@ -49,9 +49,6 @@ theorem mul_distributes_over_xor.holds : claim% mul_distributes_over_xor := by
 theorem mul_adds_logarithms.holds : claim% mul_adds_logarithms := by
   intros; apply mul_adds_logarithms_true
 
-theorem add_mod_and_sub_mod_are_modular.holds : claim% add_mod_and_sub_mod_are_modular := by
-  intros; apply add_mod_and_sub_mod_are_modular_true
-
 theorem mul16_is_mul.holds : claim% mul16_is_mul := by
   intros; apply mul16_is_mul_true
 

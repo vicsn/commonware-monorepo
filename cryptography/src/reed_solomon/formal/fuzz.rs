@@ -41,8 +41,6 @@ pub enum Claim {
     MulDistributesOverXor(inputs::MulDistributesOverXor),
     /// The input of [`claims::mul_adds_logarithms`].
     MulAddsLogarithms(inputs::MulAddsLogarithms),
-    /// The input of [`claims::add_mod_and_sub_mod_are_modular`].
-    AddModAndSubModAreModular(inputs::AddModAndSubModAreModular),
     /// The input of [`claims::mul16_is_mul`].
     Mul16IsMul(inputs::Mul16IsMul),
     /// The input of [`claims::chunk_mul_is_elementwise`].
@@ -88,7 +86,6 @@ pub fn check(claim: &Claim) -> bool {
         Claim::NonzeroHasInverse(input) => claims::nonzero_has_inverse(input),
         Claim::MulDistributesOverXor(input) => claims::mul_distributes_over_xor(input),
         Claim::MulAddsLogarithms(input) => claims::mul_adds_logarithms(input),
-        Claim::AddModAndSubModAreModular(input) => claims::add_mod_and_sub_mod_are_modular(input),
         Claim::Mul16IsMul(input) => claims::mul16_is_mul(input),
         Claim::ChunkMulIsElementwise(input) => claims::chunk_mul_is_elementwise(input),
         Claim::ChunkMulAddIsElementwise(input) => claims::chunk_mul_add_is_elementwise(input),
@@ -180,7 +177,6 @@ pub fn engine_claims(u: &mut Unstructured<'_>) -> arbitrary::Result<Vec<Claim>> 
         Claim::NonzeroHasInverse(inputs::NonzeroHasInverse { a }),
         Claim::MulDistributesOverXor(inputs::MulDistributesOverXor { a, b, log_m }),
         Claim::MulAddsLogarithms(inputs::MulAddsLogarithms { a, log_m, log_n: b }),
-        Claim::AddModAndSubModAreModular(inputs::AddModAndSubModAreModular { a, b }),
         Claim::Mul16IsMul(inputs::Mul16IsMul { a, log_m }),
         Claim::ChunkMulIsElementwise(inputs::ChunkMulIsElementwise { chunk: x, log_m, i }),
         Claim::ChunkMulAddIsElementwise(inputs::ChunkMulAddIsElementwise { x, y, log_m, i }),

@@ -82,9 +82,11 @@ fn mul_is_field_multiplication() {
                 log_m
             }));
             assert!(claims::mul16_is_mul(&inputs::Mul16IsMul { a, log_m }));
-            assert!(claims::add_mod_and_sub_mod_are_modular(
-                &inputs::AddModAndSubModAreModular { a, b: log_m }
-            ));
+            assert!(claims::mul_adds_logarithms(&inputs::MulAddsLogarithms {
+                a: 1,
+                log_m: a,
+                log_n: log_m
+            }));
         });
     });
 }
