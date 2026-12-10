@@ -1470,6 +1470,23 @@ def
     formal.environment.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize.draw
 }
 
+/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Draw}::draw]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 108:4-110:5 -/
+def
+  formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+  (self : formal.environment.model.instance.Draw) : RustM Std.Usize := do
+  ok self
+
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Draw}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 107:0-111:1 -/
+@[reducible]
+def
+  formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
+  : rules.Fresh formal.environment.model.instance.Draw Std.Usize := {
+  draw :=
+    formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
+}
+
 /-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Identity<commonware_verification_sake::formal::environment::model::symbolic::Term, commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::instance::Signer}::sign]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 81:4-83:5 -/
 def
@@ -1509,25 +1526,28 @@ def
     formal.environment.model.instance.Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm.sign
 }
 
-/-- [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Draw}::draw]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 108:4-110:5 -/
-def
-  formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
-  (self : formal.environment.model.instance.Draw) : RustM Std.Usize := do
-  ok self
-
-/-- Trait implementation: [commonware_verification_sake::formal::environment::model::instance::{impl commonware_verification_sake::rules::Fresh<usize> for commonware_verification_sake::formal::environment::model::instance::Draw}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 107:0-111:1 -/
-@[reducible]
-def
-  formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-  : rules.Fresh formal.environment.model.instance.Draw Std.Usize := {
-  draw :=
-    formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize.draw
-}
+/-- [commonware_verification_sake::formal::environment::harness::listen_context]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 99:0-111:1 -/
+def formal.environment.harness.listen_context
+  {P : Type _} (listen : formal.claims.inputs.ListenStep) (peer : P) :
+  RustM (rules.Context formal.environment.model.symbolic.Term
+    formal.environment.model.instance.Signer P)
+  := do
+  let t ←
+    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+      listen.transcript
+  ok
+    {
+      early := listen.early,
+      transcript := t,
+      now := listen.now,
+      window := listen.window,
+      signer := listen.signer,
+      peer
+    }
 
 /-- [commonware_verification_sake::formal::environment::harness::rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 88:0-93:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 91:0-96:1 -/
 def formal.environment.harness.rejects_syn
   {A : Type _} (result : core.result.Result A rules.Rejection) :
   RustM Bool
@@ -1541,26 +1561,23 @@ def formal.environment.harness.rejects_syn
     | rules.Rejection.Ephemeral => ok false
     | rules.Rejection.Confirmation => ok false
 
-/-- [commonware_verification_sake::formal::environment::harness::listen_rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 97:0-129:1 -/
-def formal.environment.harness.listen_rejects_syn
+/-- [commonware_verification_sake::formal::claims::listen_draws_after_verifying]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 40:0-67:1 -/
+def formal.claims.listen_draws_after_verifying
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
   formal.environment.model.symbolic.Term Clause0_Digest)
   (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H) (early : Bool)
-  (transcript : formal.environment.model.symbolic.Term) (now : Std.U64)
-  (window : rules.Window) (signer : formal.environment.model.instance.Signer)
-  (peer : formal.environment.model.symbolic.Term) (fresh : Std.Usize)
-  (msg : rules.Syn formal.environment.model.symbolic.Term
-  formal.environment.model.symbolic.Term) :
+  Clause0_Digest (Slice Std.U8)) (hash : H)
+  (input : formal.claims.inputs.ListenDrawsAfterVerifying) :
   RustM Bool
   := do
   let t ←
-    formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone peer
-  let t1 ←
     formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-      transcript
+      input.peer
+  let c ←
+    formal.environment.harness.listen_context input.listen
+      ({ hash, identity := t } : formal.environment.model.instance.Keyed H)
   let r ←
     rules.listen_start
       (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -1571,43 +1588,14 @@ def formal.environment.harness.listen_rejects_syn
       formal_hashHashHTermClause0_DigestInst
       coreconvertAsRefClause0_DigestSliceU8Inst)
       formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
-      { hash }
-      {
-        early,
-        transcript := t1,
-        now,
-        window,
-        signer,
-        peer := { hash, identity := t }
-      } fresh msg
-  formal.environment.harness.rejects_syn r
-
-/-- [commonware_verification_sake::formal::claims::listen_draws_after_verifying]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 40:0-79:1 -/
-def formal.claims.listen_draws_after_verifying
-  {H : Type _} {Clause0_Digest : Type _}
-  (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
-  formal.environment.model.symbolic.Term Clause0_Digest)
-  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
-  Clause0_Digest (Slice Std.U8)) (hash : H)
-  (input : formal.claims.inputs.ListenDrawsAfterVerifying) :
-  RustM Bool
-  := do
-  let b ←
-    formal.environment.harness.listen_rejects_syn
-      formal_hashHashHTermClause0_DigestInst
-      coreconvertAsRefClause0_DigestSliceU8Inst hash input.listen.early
-      input.listen.transcript input.listen.now input.listen.window
-      input.listen.signer input.peer input.listen.fresh input.msg
+      { hash } c input.listen.fresh input.msg
+  let b ← formal.environment.harness.rejects_syn r
   if b
   then
-    let t ←
-      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-        input.peer
-    let t1 ←
-      formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
-        input.listen.transcript
-    let r ←
+    let c1 ←
+      formal.environment.harness.listen_context input.listen
+        ({ hash, identity := t } : formal.environment.model.instance.Keyed H)
+    let r1 ←
       rules.listen_start
         (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
         formal_hashHashHTermClause0_DigestInst
@@ -1617,16 +1605,8 @@ def formal.claims.listen_draws_after_verifying
         formal_hashHashHTermClause0_DigestInst
         coreconvertAsRefClause0_DigestSliceU8Inst)
         formal.environment.model.instance.Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize
-        { hash }
-        {
-          early := input.listen.early,
-          transcript := t1,
-          now := input.listen.now,
-          window := input.listen.window,
-          signer := input.listen.signer,
-          peer := { hash, identity := t }
-        } () input.msg
-    formal.environment.harness.rejects_syn r
+        { hash } c1 () input.msg
+    formal.environment.harness.rejects_syn r1
   else ok true
 
 /-- [commonware_verification_sake::rules::LABEL_CONFIRMATION_D2L]
@@ -1736,7 +1716,7 @@ def formal.environment.model.symbolic.start
     (formal.environment.model.symbolic.Term.Version early))
 
 /-- [commonware_verification_sake::formal::claims::handshake_completes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 87:0-150:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 75:0-138:1 -/
 def formal.claims.handshake_completes
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -1837,7 +1817,7 @@ impl_def formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm :
 }
 
 /-- [commonware_verification_sake::formal::environment::harness::dial_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 133:0-138:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 115:0-120:1 -/
 def formal.environment.harness.dial_checks
   (transcript : formal.environment.model.symbolic.Term) (time_ms : Std.U64)
   (epk : formal.environment.model.symbolic.Term) :
@@ -1880,7 +1860,7 @@ def formal.environment.extract.signed_against
   | formal.environment.model.symbolic.Term.Code _ _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::dial_accepts_only]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 161:0-194:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 149:0-182:1 -/
 def formal.claims.dial_accepts_only
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -1935,7 +1915,7 @@ def formal.claims.dial_accepts_only
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listen_accepts_only]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 202:0-227:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 190:0-215:1 -/
 def formal.claims.listen_accepts_only
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -1978,7 +1958,7 @@ def formal.claims.listen_accepts_only
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::environment::harness::dialer_signature]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 15:0-42:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 18:0-45:1 -/
 def formal.environment.harness.dialer_signature
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -2057,7 +2037,7 @@ def formal.environment.extract.signed_both
   | formal.environment.model.symbolic.Term.Code _ _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::dialer_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 237:0-278:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 225:0-266:1 -/
 def formal.claims.dialer_signature_binds
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -2155,7 +2135,7 @@ def formal.claims.dialer_signature_binds
   else ok true
 
 /-- [commonware_verification_sake::formal::environment::harness::listener_signature]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 46:0-77:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 49:0-80:1 -/
 def formal.environment.harness.listener_signature
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -2196,7 +2176,7 @@ def formal.environment.harness.listener_signature
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_sake::formal::claims::listener_signature_binds]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 288:0-340:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 276:0-328:1 -/
 def formal.claims.listener_signature_binds
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -2337,7 +2317,7 @@ def formal.claims.listener_signature_binds
       else ok true
 
 /-- [commonware_verification_sake::formal::claims::roles_sign_different_transcripts]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 349:0-389:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 337:0-377:1 -/
 def formal.claims.roles_sign_different_transcripts
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -2951,7 +2931,7 @@ def formal.environment.model.trace.execute
     } 0#usize
 
 /-- [commonware_verification_sake::formal::claims::handshake_reachable]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 398:0-431:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 386:0-419:1 -/
 def formal.claims.handshake_reachable
   (input : formal.claims.inputs.HandshakeReachable) : RustM Bool := do
   let b ←
@@ -2995,7 +2975,7 @@ def formal.claims.handshake_reachable
   else ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 443:0-468:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 431:0-456:1 -/
 def formal.claims.dialer_authentication
   (input : formal.claims.inputs.AtTime) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3028,7 +3008,7 @@ def formal.claims.dialer_authentication
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_authentication]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 478:0-503:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 466:0-491:1 -/
 def formal.claims.listener_authentication
   (input : formal.claims.inputs.AtTime) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3061,7 +3041,7 @@ def formal.claims.listener_authentication
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 514:0-530:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 502:0-518:1 -/
 def formal.claims.dialer_secrecy
   (input : formal.claims.inputs.Secrecy) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3090,7 +3070,7 @@ def formal.claims.dialer_secrecy
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_secrecy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 539:0-553:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 527:0-541:1 -/
 def formal.claims.listener_secrecy
   (input : formal.claims.inputs.Secrecy) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3119,7 +3099,7 @@ def formal.claims.listener_secrecy
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::listener_key_confirmation]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 565:0-599:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 553:0-587:1 -/
 def formal.claims.listener_key_confirmation
   (input : formal.claims.inputs.AtTime) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3159,7 +3139,7 @@ def formal.claims.listener_key_confirmation
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::injective_agreement]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 609:0-629:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 597:0-617:1 -/
 def formal.claims.injective_agreement
   (input : formal.claims.inputs.InjectiveAgreement) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3223,7 +3203,7 @@ def formal.claims.injective_agreement
             ok true
 
 /-- [commonware_verification_sake::formal::claims::erasure]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 640:0-684:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 628:0-672:1 -/
 def formal.claims.erasure
   (input : formal.claims.inputs.Erasure) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.schedule
@@ -3305,7 +3285,7 @@ def formal.claims.erasure
           ok true
 
 /-- [commonware_verification_sake::formal::environment::harness::listen_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 142:0-157:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 124:0-139:1 -/
 def formal.environment.harness.listen_checks
   (early : Bool) (transcript : formal.environment.model.symbolic.Term)
   (listener : formal.environment.model.instance.Signer)
@@ -3336,7 +3316,7 @@ def formal.environment.harness.listen_checks
   formal.environment.model.symbolic.commit checked3 t1
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 694:0-746:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 682:0-734:1 -/
 def formal.claims.listener_rejects_other_version
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -3406,7 +3386,7 @@ def formal.claims.listener_rejects_other_version
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::claims::dialer_rejects_other_version]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 755:0-814:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 743:0-802:1 -/
 def formal.claims.dialer_rejects_other_version
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -3491,7 +3471,7 @@ def formal.claims.dialer_rejects_other_version
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::environment::harness::accepts]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 80:0-85:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 83:0-88:1 -/
 def formal.environment.harness.accepts
   {A : Type _} (result : core.result.Result A rules.Rejection) :
   RustM Bool
@@ -3501,7 +3481,7 @@ def formal.environment.harness.accepts
   | core.result.Result.Err _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::steps_reject_low_order]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 823:0-864:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 811:0-852:1 -/
 def formal.claims.steps_reject_low_order
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -3591,7 +3571,7 @@ def formal.environment.model.symbolic.equivalent
   formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq t t1
 
 /-- [commonware_verification_sake::formal::claims::listener_rejects_reencoded_key]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 874:0-935:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims.rs', lines 862:0-923:1 -/
 def formal.claims.listener_rejects_reencoded_key
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H

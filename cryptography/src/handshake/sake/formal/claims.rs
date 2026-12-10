@@ -15,7 +15,7 @@ use super::{
     environment::{
         extract::{signed_against, signed_both},
         harness::{
-            accepts, dial_checks, dialer_signature, listen_checks, listen_rejects_syn,
+            accepts, dial_checks, dialer_signature, listen_checks, listen_context,
             listener_signature, rejects_syn,
         },
         model::{
@@ -36,7 +36,7 @@ use terms::{
 /// secret panics. So a forged or stale `Syn` costs the listener no draw and no key generation,
 /// which bounds the work an attacker forces with `Syn`s it cannot sign. A listener that drew first,
 /// as `dial_start` does, reaches the panicking draw on every such `Syn` and breaks the claim.
-/// Depends 79% on trusted code (statement 13%, assumptions 53%, plumbing 13%) of 301 lines.
+/// Depends 76% on trusted code (statement 10%, assumptions 59%, plumbing 7%) of 269 lines.
 pub(crate) fn listen_draws_after_verifying<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenDrawsAfterVerifying,
@@ -44,35 +44,23 @@ pub(crate) fn listen_draws_after_verifying<H: Hash<Term>>(
 where
     H::Digest: AsRef<[u8]>,
 {
-    let listen = &input.listen;
-    if !listen_rejects_syn(
-        hash,
-        listen.early,
-        &listen.transcript,
-        listen.now,
-        &listen.window,
-        &listen.signer,
-        &input.peer,
-        listen.fresh,
-        &input.msg,
-    ) {
-        return true;
-    }
     let peer = Keyed {
         hash,
         identity: input.peer.clone(),
     };
-    let context = Context {
-        early: listen.early,
-        transcript: listen.transcript.clone(),
-        now: listen.now,
-        window: &listen.window,
-        signer: &listen.signer,
-        peer: &peer,
-    };
+    let terms = Hashed { hash };
+    let listen = &input.listen;
+    if !rejects_syn(&listen_start(
+        &terms,
+        listen_context(listen, &peer),
+        Draw(listen.fresh),
+        &input.msg,
+    )) {
+        return true;
+    }
     rejects_syn(&listen_start(
-        &Hashed { hash },
-        context,
+        &terms,
+        listen_context(listen, &peer),
         Unavailable,
         &input.msg,
     ))

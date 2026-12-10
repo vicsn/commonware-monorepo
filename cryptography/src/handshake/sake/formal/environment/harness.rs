@@ -3,7 +3,10 @@
 //! adds no assumption of its own.
 
 use super::{
-    super::super::rules::{self, Context, Rejection, Syn, Window},
+    super::{
+        super::rules::{self, Context, Rejection, Syn, Window},
+        claims::inputs::ListenStep,
+    },
     model::{
         instance::{Draw, Hashed, Keyed, Signer},
         symbolic::{self, Term},
@@ -92,40 +95,19 @@ pub(crate) const fn rejects_syn<A>(result: &Result<A, Rejection>) -> bool {
     }
 }
 
-/// Whether a listener that draws `fresh` rejects `msg` for its timestamp or signature.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn listen_rejects_syn<H: Hash<Term>>(
-    hash: &H,
-    early: bool,
-    transcript: &Term,
-    now: u64,
-    window: &Window,
-    signer: &Signer,
-    peer: &Term,
-    fresh: usize,
-    msg: &Syn<Term, Term>,
-) -> bool
-where
-    H::Digest: AsRef<[u8]>,
-{
-    let peer = Keyed {
-        hash,
-        identity: peer.clone(),
-    };
-    let context = Context {
-        early,
-        transcript: transcript.clone(),
-        now,
-        window,
-        signer,
-        peer: &peer,
-    };
-    rejects_syn(&rules::listen_start(
-        &Hashed { hash },
-        context,
-        Draw(fresh),
-        msg,
-    ))
+/// The context of the listener step `listen`, expecting `peer`.
+pub(crate) fn listen_context<'a, P>(
+    listen: &'a ListenStep,
+    peer: &'a P,
+) -> Context<'a, Term, Signer, P> {
+    Context {
+        early: listen.early,
+        transcript: listen.transcript.clone(),
+        now: listen.now,
+        window: &listen.window,
+        signer: &listen.signer,
+        peer,
+    }
 }
 
 /// The transcript against which a dialer that kept `transcript` checks the signature of a

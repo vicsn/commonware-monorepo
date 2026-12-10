@@ -17,6 +17,12 @@ def inside (window : rules.Window) (time : Std.U64) : Prop :=
 instance (window : rules.Window) (time : Std.U64) : Decidable (inside window time) := by
   unfold inside; infer_instance
 
+/-- The context of a listener step, which the claims build from their input. -/
+@[simp] theorem listen_context_ok {P : Type _} (listen : formal.claims.inputs.ListenStep) (peer : P) :
+    formal.environment.harness.listen_context listen peer =
+      RustM.ok ⟨listen.early, listen.transcript, listen.now, listen.window, listen.signer, peer⟩ := by
+  simp [formal.environment.harness.listen_context, clone_ok]
+
 theorem contains_ok (window : rules.Window) (time : Std.U64) :
     rules.Window.contains window time = RustM.ok (decide (inside window time)) := by
   unfold rules.Window.contains inside

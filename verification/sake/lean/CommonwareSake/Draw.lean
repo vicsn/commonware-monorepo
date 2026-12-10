@@ -17,7 +17,7 @@ variable {H D : Type _} {HI : formal_hash.Hash H Term D}
 theorem listen_draws_after_verifying_true (law : Lawful HI A h) (input : formal.claims.inputs.ListenDrawsAfterVerifying) :
     formal.claims.listen_draws_after_verifying HI A h input = RustM.ok true := by
   obtain ⟨⟨early, transcript, now, window, signer, fresh⟩, peer, msg⟩ := input
-  simp only [formal.claims.listen_draws_after_verifying, formal.environment.harness.listen_rejects_syn,
+  simp only [formal.claims.listen_draws_after_verifying, listen_context_ok,
     clone_ok, bind_ok, hlisten_start_eq law, formal.environment.harness.rejects_syn,
     hlisten_start_unavailable law]
   unfold hListenStart
