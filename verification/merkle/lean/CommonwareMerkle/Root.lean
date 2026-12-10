@@ -5,8 +5,7 @@ public import CommonwareMerkle.Binding
 /-! # Two accepted single-element proofs of different elements give a collision
 
 Models of production's peak bagging (`fold_from`, `bag_back`, `fold_peaks`, `peak_list`,
-`opened_peaks`), what `root_folded` and `root_digest` accept, and the spec of `extract_commit` from
-`storage/src/merkle/formal/environment/extract.rs`. Checked; nothing here is trusted.
+`opened_peaks`), and what `root_folded` and `root_digest` accept. Checked; nothing here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -410,128 +409,12 @@ section Extract
 
 variable (law : Lawful H A nodes)
 
-theorem accepts_at {n : Std.U64} {i : Std.Usize} {location : Std.U64} {e : Slice Std.U8}
-    {digests : Slice D} {root : D} (acc : Accepts law n i location e digests root)
-    {l : element.Layout} (hl : layoutF law n i location = some l) :
-    ∃ peak folded, Opens law l location e digests peak ∧
-      foldPeaksN law (peakListN l digests.val peak) l.to_fold.val = some folded ∧
-      root = commitF law n i folded := by
-  obtain ⟨l', peak, folded, hl', op, hf, hr⟩ := acc
-  rw [hl] at hl'
-  cases hl'
-  exact ⟨peak, folded, op, hf, hr⟩
-
 theorem opens_unique {l : element.Layout} {location : Std.U64} {e : Slice Std.U8}
     {digests : Slice D} {p q : D} (hp : Opens law l location e digests p)
     (hq : Opens law l location e digests q) : p = q := by
   have := hp.2.2.2.2.symm.trans hq.2.2.2.2
   simp only [Option.some.injEq, Prod.mk.injEq] at this
   exact this.1
-
-theorem accepts_root {n : Std.U64} {i : Std.Usize} {location : Std.U64} {e : Slice Std.U8}
-    {digests : Slice D} {root : D} (acc : Accepts law n i location e digests root)
-    {l : element.Layout} (hl : layoutF law n i location = some l) (peaks : alloc.vec.Vec D)
-    (hpk : ∃ peak, Opens law l location e digests peak ∧
-      peaks.val = peakListN l digests.val peak)
-    {folded : D} (hf : foldPeaksN law (alloc.vec.Vec.deref peaks).val l.to_fold.val = some folded) :
-    root = commitF law n i folded := by
-  obtain ⟨peak, folded', op, hf', hr⟩ := accepts_at law acc hl
-  obtain ⟨peak', op', hp⟩ := hpk
-  have := opens_unique law op op'
-  subst this
-  have : (alloc.vec.Vec.deref peaks).val = peaks.val := by simp [alloc.vec.Vec.deref]
-  rw [this, hp, hf'] at hf
-  simp only [Option.some.injEq] at hf
-  rw [hr, hf]
-
-theorem accepts_fold {n : Std.U64} {i : Std.Usize} {location : Std.U64} {e : Slice Std.U8}
-    {digests : Slice D} {root : D} (acc : Accepts law n i location e digests root)
-    {l : element.Layout} (hl : layoutF law n i location = some l) (peaks : alloc.vec.Vec D)
-    (hpk : ∃ peak, Opens law l location e digests peak ∧
-      peaks.val = peakListN l digests.val peak) :
-    ∃ folded, foldPeaksN law (alloc.vec.Vec.deref peaks).val l.to_fold.val = some folded := by
-  obtain ⟨peak, folded', op, hf', _⟩ := accepts_at law acc hl
-  obtain ⟨peak', op', hp⟩ := hpk
-  have := opens_unique law op op'
-  subst this
-  have deref : (alloc.vec.Vec.deref peaks).val = peaks.val := by simp [alloc.vec.Vec.deref]
-  exact ⟨folded', by rw [deref, hp, hf']⟩
-
-omit law in
-theorem peakListN_at (l : element.Layout) (digests : List D) (peak : D)
-    (fits : l.before.val ≤ digests.length) :
-    (peakListN l digests peak)[l.before.val]? = some peak := by
-  simp [peakListN, List.getElem?_append_right, List.length_take, Nat.min_eq_left fits]
-
-omit law in
-theorem peakListN_length (l : element.Layout) (digests : List D) (peak : D)
-    (fits : l.before.val + l.after.val ≤ digests.length) :
-    (peakListN l digests peak).length = l.before.val + 1 + l.after.val := by
-  simp [peakListN, List.length_take, List.length_drop]
-  omega
-
-include law
-
-attribute [local step] same.spec
-
-/-- `extract_commit` finds the collision in the commitment to the size for two proofs, at any
-locations, that claim different sizes and are accepted with roots of the same bytes. -/
-@[step] theorem extract_commit.spec (la : Std.U64) (a : Slice Std.U8) (na : Std.U64)
-    (ia : Std.Usize) (da : Slice D) (lb : Std.U64) (b : Slice Std.U8) (nb : Std.U64)
-    (ib : Std.Usize) (db : Slice D) (rooma : da.length < Usize.max)
-    (roomb : db.length < Usize.max) :
-    extract_commit H nodes la a na ia da lb b nb ib db ⦃ r =>
-      (na ≠ nb ∨ ia ≠ ib) → ∀ ra rb, Accepts law na ia la a da ra →
-        Accepts law nb ib lb b db rb → viewF law ra = viewF law rb →
-        ∃ c, r = some c ∧ Collides law a b c ⦄ := by
-  unfold extract_commit
-  step*
-  all_goals try intro differ root_a root_b acca accb same_root
-  -- Branches where a proof that `Accepts` would have been rejected.
-  all_goals first
-    | (exfalso
-       obtain ⟨l, _, _, hl, _⟩ := acca
-       rw [← o_post, ‹o = none›] at hl
-       cases hl)
-    | (exfalso
-       obtain ⟨l, _, _, hl, _⟩ := accb
-       rw [← o1_post, ‹o1 = none›] at hl
-       cases hl)
-    | (exfalso
-       obtain ⟨peak, _, op, _⟩ := accepts_at law acca (o_post.symm.trans ‹o = some layout›)
-       rw [‹r = _›] at r_post
-       exact r_post peak op)
-    | (exfalso
-       obtain ⟨peak, _, op, _⟩ := accepts_at law accb (o1_post.symm.trans ‹o1 = some layout1›)
-       rw [‹r1 = _›] at r1_post
-       exact r1_post peak op)
-    | (exfalso
-       rw [‹r = _›] at r_post
-       obtain ⟨f, hf⟩ := accepts_fold law acca (o_post.symm.trans ‹o = some layout›) peaks r_post
-       rw [← o2_post, ‹o2 = none›] at hf
-       cases hf)
-    | (exfalso
-       rw [‹r1 = _›] at r1_post
-       obtain ⟨f, hf⟩ := accepts_fold law accb (o1_post.symm.trans ‹o1 = some layout1›) peaks1
-         r1_post
-       rw [← o3_post, ‹o3 = none›] at hf
-       cases hf)
-    | skip
-  -- The same size: excluded by `differ`.
-  all_goals first
-    | (exfalso; simp_all; done)
-    | skip
-  -- Different sizes: the commitments collide.
-  all_goals try subst ‹na = nb›
-  all_goals
-    rw [‹r = _›] at r_post
-    rw [‹r1 = _›] at r1_post
-    have ra := accepts_root law acca (o_post.symm.trans ‹o = some layout›) peaks r_post
-      (o2_post.symm.trans ‹o2 = some folded›)
-    have rb := accepts_root law accb (o1_post.symm.trans ‹o1 = some layout1›) peaks1 r1_post
-      (o3_post.symm.trans ‹o3 = some folded1›)
-    refine ⟨_, rfl, ?_, by rw [← ra, ← rb]; exact same_root⟩
-    simp_all
 
 end Extract
 

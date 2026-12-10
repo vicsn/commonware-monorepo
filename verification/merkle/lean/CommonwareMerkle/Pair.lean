@@ -826,18 +826,27 @@ theorem fold_both.spec (toFold : Std.Usize) (pa pb : Slice D) (fa fb : D)
 
 /-- `extract_root` finds a collision for two proofs that differ in the element or the size and
 are accepted with roots of the same bytes. -/
-@[step] theorem extract_root.spec (location : Std.U64) (a : Slice Std.U8) (na : Std.U64)
-    (ia : Std.Usize) (da : Slice D) (b : Slice Std.U8) (nb : Std.U64) (ib : Std.Usize)
-    (db : Slice D) (rooma : da.length < Usize.max) (roomb : db.length < Usize.max) :
-    extract_root H A nodes location a na ia da b nb ib db ⦃ r =>
-      (a ≠ b ∨ na ≠ nb ∨ ia ≠ ib) → ∀ ra rb,
-        location.val < na.val → Accepts law na ia location a da ra →
-        location.val < nb.val → Accepts law nb ib location b db rb →
+@[step] theorem extract_root.spec (la : Std.U64) (a : Slice Std.U8) (na : Std.U64)
+    (ia : Std.Usize) (da : Slice D) (lb : Std.U64) (b : Slice Std.U8) (nb : Std.U64)
+    (ib : Std.Usize) (db : Slice D) (rooma : da.length < Usize.max)
+    (roomb : db.length < Usize.max) :
+    extract_root H A nodes la a na ia da lb b nb ib db ⦃ r =>
+      ((a ≠ b ∧ la = lb) ∨ na ≠ nb ∨ ia ≠ ib) → ∀ ra rb,
+        la.val < na.val → Accepts law na ia la a da ra →
+        lb.val < nb.val → Accepts law nb ib lb b db rb →
         viewF law ra = viewF law rb → ∃ c, r = some c ∧ Collides law a b c ⦄ := by
   unfold extract_root
   by_cases sizes : na = nb ∧ ia = ib
   · obtain ⟨rfl, rfl⟩ := sizes
     simp only [↓reduceIte]
+    by_cases hloc : la = lb
+    swap
+    · have : (la != lb) = true := by simpa using hloc
+      simp only [this, ↓reduceIte, Std.WP.spec_ok]
+      intro differ
+      simp_all
+    subst hloc
+    simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
     have hlen : ∀ digests : alloc.vec.Vec (Both D), da.length = db.length →
         (da.length = db.length → ∃ v, some digests = some v ∧ v.val = zipN da.val db.val) →
         (alloc.vec.Vec.deref digests).val = zipN da.val db.val := fun digests len h => by
@@ -884,18 +893,18 @@ are accepted with roots of the same bytes. -/
         have := (r_post R).mpr ⟨hla, hacc⟩
         simp_all
   · have key : (do
-        let r ← element.root_folded H nodes na ia location a da
+        let r ← element.root_folded H nodes na ia la a da
         match r with
         | core.result.Result.Ok folded =>
-          let r1 ← element.root_folded H nodes nb ib location b db
+          let r1 ← element.root_folded H nodes nb ib lb b db
           match r1 with
           | core.result.Result.Ok folded1 =>
             ok (some (Collision.Commit na ia folded nb ib folded1))
           | core.result.Result.Err _ => ok none
         | core.result.Result.Err _ => ok none) ⦃ r =>
-        (a ≠ b ∨ na ≠ nb ∨ ia ≠ ib) → ∀ ra rb,
-          location.val < na.val → Accepts law na ia location a da ra →
-          location.val < nb.val → Accepts law nb ib location b db rb →
+        ((a ≠ b ∧ la = lb) ∨ na ≠ nb ∨ ia ≠ ib) → ∀ ra rb,
+          la.val < na.val → Accepts law na ia la a da ra →
+          lb.val < nb.val → Accepts law nb ib lb b db rb →
           viewF law ra = viewF law rb → ∃ c, r = some c ∧ Collides law a b c ⦄ := by
       step*
       all_goals

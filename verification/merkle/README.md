@@ -97,7 +97,7 @@ A keyless database's root is the Merkle root over its encoded operations, hashed
 `qmdb::hasher` does, and a single-operation `verify` runs `range_root`, which `single_range`
 ties to `root_digest`. `value_binding` and `commit_binding` combine root binding with the
 injectivity of the variable encoding. Both proofs are the adversary's, including the sizes they
-claim. For proofs of the last commit at different locations, `extract_commit` finds the
+claim. For proofs of the last commit at different locations, `extract_root` finds the
 collision in the root's commitment to the size.
 
 ## How the Rust ties to production

@@ -88,8 +88,9 @@ theorem commit_binding_true (law : Lawful H A nodes) (input : claims.inputs.Comm
     all_goals try subst ‹na = nb›
     all_goals
       obtain ⟨c, hc, coll⟩ := o_post
-        (by by_contra h; simp only [not_or, not_not] at h; exact sizes (by simpa using h))
-        ra rb (r_post ra ‹_›).2 (r1_post rb ‹_›).2 (b4_post.mp ‹_›)
+        (by by_contra h; simp only [not_or, not_not] at h; exact sizes (by simpa using h.2))
+        ra rb (r_post ra ‹_›).1 (r_post ra ‹_›).2 (r1_post rb ‹_›).1 (r1_post rb ‹_›).2
+        (b4_post.mp ‹_›)
       simp_all
 
 end commonware_verification_merkle.qmdb_formal

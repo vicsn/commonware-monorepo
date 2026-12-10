@@ -18,9 +18,7 @@
 
 use super::super::{
     super::proof::{
-        element::{
-            Layout, Nodes, Peak, fold_peaks, opened_peaks, reconstruct, root_digest, root_folded,
-        },
+        element::{Layout, Nodes, Peak, fold_peaks, reconstruct, root_digest, root_folded},
         multi::{Multi, child, digests_equal, multi_list, split, witness},
         range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
     },
@@ -259,54 +257,13 @@ where
     }
 }
 
-/// Given two single-element proofs at `location`, of `a` with `na` leaves, `ia` inactive peaks
-/// and digests `da`, and of `b` with `nb`, `ib` and `db`, finds where their computations of the
+/// Given two single-element proofs, of `a` at `la` with `na` leaves, `ia` inactive peaks and
+/// digests `da`, and of `b` at `lb` with `nb`, `ib` and `db`, finds where their computations of the
 /// root first agree on different inputs. If the sizes differ, that is the commitment to the
-/// size. Otherwise the layouts are the same, and production's `root_digest` computes both roots
-/// at once over [`Pair`].
+/// size, whatever the locations. Otherwise, for one location, the layouts are the same, and
+/// production's `root_digest` computes both roots at once over [`Pair`].
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn extract_root<N: Nodes>(
-    nodes: &N,
-    location: u64,
-    a: &[u8],
-    na: u64,
-    ia: usize,
-    da: &[N::Digest],
-    b: &[u8],
-    nb: u64,
-    ib: usize,
-    db: &[N::Digest],
-) -> Option<Collision<N::Digest>>
-where
-    N::Digest: AsRef<[u8]>,
-{
-    if !(na == nb && ia == ib) {
-        let fa = match root_folded(nodes, na, ia, location, a, da) {
-            Ok(folded) => folded,
-            Err(_) => return None,
-        };
-        let fb = match root_folded(nodes, nb, ib, location, b, db) {
-            Ok(folded) => folded,
-            Err(_) => return None,
-        };
-        return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
-    }
-    let digests = match both(da, db) {
-        Some(digests) => digests,
-        None => return None,
-    };
-    match root_digest(&Pair { nodes, b }, na, ia, location, a, &digests) {
-        Ok(root) => collision(root.found),
-        Err(_) => None,
-    }
-}
-
-/// Given two single-element proofs, of `a` at `la` with `na` leaves, `ia` inactive peaks and
-/// digests `da`, and of `b` at `lb` with `nb`, `ib` and `db`, that claim different leaf counts or
-/// inactive peaks, returns the collision in the root's commitment to the size. The locations may
-/// differ.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn extract_commit<N: Nodes>(
     nodes: &N,
     la: u64,
     a: &[u8],
@@ -318,35 +275,32 @@ pub(crate) fn extract_commit<N: Nodes>(
     nb: u64,
     ib: usize,
     db: &[N::Digest],
-) -> Option<Collision<N::Digest>> {
-    let layout_a = match nodes.layout(na, ia, la) {
-        Some(layout) => layout,
-        None => return None,
-    };
-    let layout_b = match nodes.layout(nb, ib, lb) {
-        Some(layout) => layout,
-        None => return None,
-    };
-    let peaks_a = match opened_peaks(nodes, &layout_a, la, a, da) {
-        Ok(peaks) => peaks,
-        Err(_) => return None,
-    };
-    let peaks_b = match opened_peaks(nodes, &layout_b, lb, b, db) {
-        Ok(peaks) => peaks,
-        Err(_) => return None,
-    };
-    let fa = match fold_peaks(nodes, layout_a.to_fold, &peaks_a) {
-        Some(folded) => folded,
-        None => return None,
-    };
-    let fb = match fold_peaks(nodes, layout_b.to_fold, &peaks_b) {
-        Some(folded) => folded,
-        None => return None,
-    };
-    if na == nb && ia == ib {
+) -> Option<Collision<N::Digest>>
+where
+    N::Digest: AsRef<[u8]>,
+{
+    if !(na == nb && ia == ib) {
+        let fa = match root_folded(nodes, na, ia, la, a, da) {
+            Ok(folded) => folded,
+            Err(_) => return None,
+        };
+        let fb = match root_folded(nodes, nb, ib, lb, b, db) {
+            Ok(folded) => folded,
+            Err(_) => return None,
+        };
+        return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
+    }
+    if la != lb {
         return None;
     }
-    Some(Collision::Commit(na, ia, fa, nb, ib, fb))
+    let digests = match both(da, db) {
+        Some(digests) => digests,
+        None => return None,
+    };
+    match root_digest(&Pair { nodes, b }, na, ia, la, a, &digests) {
+        Ok(root) => collision(root.found),
+        Err(_) => None,
+    }
 }
 
 /// One step of [`walk_range`]: the digests both proofs give for a subtree, the indices of their

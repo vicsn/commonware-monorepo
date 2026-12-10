@@ -12,10 +12,7 @@ use super::environment::harness::{fixed, variable};
 use crate::{
     formal_hash::{bytes_eq, same},
     merkle::{
-        formal::{
-            claims::terms::is_collision,
-            environment::extract::{extract_commit, extract_root},
-        },
+        formal::{claims::terms::is_collision, environment::extract::extract_root},
         proof::element::{Nodes, root_digest},
     },
 };
@@ -100,7 +97,7 @@ pub(crate) fn fixed_injective(input: &inputs::FixedInjective) -> bool {
 /// they claim. It rules out a server substituting another operation at a location, or passing one
 /// variant off as the other, which `root_binding` alone does not: it binds bytes, and this claim
 /// needs `variable_injective` to bind the operation.
-/// Depends 60% on trusted code (statement 24%, assumptions 1%, plumbing 35%) of 525 lines.
+/// Depends 60% on trusted code (statement 24%, assumptions 1%, plumbing 35%) of 529 lines.
 pub(crate) fn value_binding<N: Nodes>(nodes: &N, input: &inputs::ValueBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -146,7 +143,7 @@ where
             if bytes_eq(&a, &b) {
                 return prefix_conflict(append_a, value_a, present_a, append_b, value_b, present_b);
             }
-            match extract_root(nodes, location, &a, na, ia, da, &b, nb, ib, db) {
+            match extract_root(nodes, location, &a, na, ia, da, location, &b, nb, ib, db) {
                 None => false,
                 Some(collision) => is_collision(nodes, &a, &b, collision),
             }
@@ -164,7 +161,7 @@ where
 /// different last commits, and so two inactivity floors or metadata, under one root.
 /// `root_binding` does not cover it, as the two locations differ: it needs the root's commitment
 /// to the size.
-/// Depends 63% on trusted code (statement 23%, assumptions 1%, plumbing 39%) of 574 lines.
+/// Depends 60% on trusted code (statement 24%, assumptions 1%, plumbing 35%) of 530 lines.
 pub(crate) fn commit_binding<N: Nodes>(nodes: &N, input: &inputs::CommitBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -208,16 +205,10 @@ where
             if !same(&ra, &rb) {
                 return true;
             }
-            if !(na == nb && ia == ib) {
-                return match extract_commit(nodes, la, &a, na, ia, da, lb, &b, nb, ib, db) {
-                    None => false,
-                    Some(collision) => is_collision(nodes, &a, &b, collision),
-                };
-            }
-            if bytes_eq(&a, &b) {
+            if na == nb && ia == ib && bytes_eq(&a, &b) {
                 return prefix_conflict(false, metadata_a, present_a, false, metadata_b, present_b);
             }
-            match extract_root(nodes, la, &a, na, ia, da, &b, nb, ib, db) {
+            match extract_root(nodes, la, &a, na, ia, da, lb, &b, nb, ib, db) {
                 None => false,
                 Some(collision) => is_collision(nodes, &a, &b, collision),
             }

@@ -113,7 +113,7 @@ where
 /// carries it to production's verifier, and `value_binding` and `commit_binding` build on it. The
 /// sizes are the adversary's, so a `root_digest` that did not commit the leaf count and inactive
 /// peaks would break it.
-/// Depends 54% on trusted code (statement 16%, assumptions 1%, plumbing 37%) of 394 lines.
+/// Depends 55% on trusted code (statement 16%, assumptions 2%, plumbing 37%) of 398 lines.
 pub(crate) fn root_binding<N: Nodes>(nodes: &N, input: &inputs::RootBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -143,7 +143,7 @@ where
             if (bytes_eq(a, b) && na == nb && ia == ib) || !same(&ra, &rb) {
                 return true;
             }
-            match extract_root(nodes, location, a, na, ia, da, b, nb, ib, db) {
+            match extract_root(nodes, location, a, na, ia, da, location, b, nb, ib, db) {
                 None => false,
                 Some(collision) => is_collision(nodes, a, b, collision),
             }
