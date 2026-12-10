@@ -19,7 +19,7 @@ use super::{
                 mul16_add_chunk, mul16_chunk, mul16_entry, new_exp_log, new_skew, sub_mod,
             },
             fwht::{convolve, new_log_walsh},
-            transform::{fft, formal_derivative, ifft},
+            transform::{fft, formal_derivative, ifft, transform_fits},
         },
         rate::schedule::{
             Received as _, decode_high, decode_low, encode_high, encode_low,
@@ -39,7 +39,7 @@ use super::{
                 X, cantor_to_polynomial, derivative_coefficient, element, indicator,
                 is_codeword_polynomial_high, is_codeword_polynomial_low, is_zero, locator_product,
                 logarithm_sum, novel_basis_eval, polynomial_mul, product, received_count_high,
-                received_count_low, subspace_polynomial, transform_fits,
+                received_count_low, subspace_polynomial,
             },
         },
     },
@@ -375,13 +375,15 @@ pub fn locator_multiplies(input: &inputs::LocatorMultiplies) -> bool {
     }
 }
 
-/// **The FFT evaluates in the novel basis.** (Safety.) For a block that `transform_fits` accepts,
-/// the input block holds the coefficients of a polynomial in the novel basis, and output `t` below
+/// **The FFT evaluates in the novel basis.** (Safety.) For a block that production's
+/// `transform_fits` accepts, which is what `Engine::fft` asserts, and that is aligned in the skew
+/// table (`skew_delta` is a multiple of `size` and at most `GF_ORDER - size`), the input block
+/// holds the coefficients of a polynomial in the novel basis, and output `t` below
 /// `truncated_size` is the value of that polynomial at the point `skew_delta + t`. Stated for the
 /// schedule of the `Scalar` engine on one element per shard. The encoders compute every recovery
-/// shard and the decoders every restored one with this transform. It holds for every offset and
-/// truncation that `transform_fits` accepts, so the truncated passes that skip work are covered.
-/// Depends 30% on trusted code (statement 6%, assumptions 24%, plumbing 0%) of 392 lines.
+/// shard and the decoders every restored one with this transform. It holds for every such offset
+/// and truncation, so the truncated passes that skip work are covered.
+/// Depends 27% on trusted code (statement 7%, assumptions 20%, plumbing 0%) of 394 lines.
 pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool {
     let data = &input.data;
     let pos = input.pos;
@@ -389,7 +391,10 @@ pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool
     let truncated_size = input.truncated_size;
     let skew_delta = input.skew_delta;
     let t = input.t;
-    if !transform_fits(data.len(), pos, size, truncated_size, skew_delta) || t >= truncated_size {
+    let fits = transform_fits(data.len(), pos, size, truncated_size, skew_delta)
+        && skew_delta <= GF_ORDER - size
+        && skew_delta.is_multiple_of(size);
+    if !fits || t >= truncated_size {
         true
     } else {
         let tables = new_exp_log();
@@ -406,15 +411,17 @@ pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool
     }
 }
 
-/// **The IFFT interpolates in the novel basis.** (Safety.) For a block that `transform_fits`
-/// accepts, if the inputs from `truncated_size` on are zero, the output block holds the
+/// **The IFFT interpolates in the novel basis.** (Safety.) For a block that production's
+/// `transform_fits` accepts, which is what `Engine::ifft` asserts, and that is aligned in the skew
+/// table (`skew_delta` is a multiple of `size` and at most `GF_ORDER - size`): if the inputs from
+/// `truncated_size` on are zero, the output block holds the
 /// coefficients of a polynomial in the novel basis whose value at the point `skew_delta + t` is
 /// input `t`, for every `t` of the block. Stated for the schedule of the `Scalar` engine on one
 /// element per shard. The encoders turn the originals into coefficients with it and the decoders
 /// turn the scaled shards into coefficients. Both zero the inputs past `truncated_size` first, so
 /// honest runs meet the hypothesis, and the claim fixes the output by every input it must
 /// reproduce.
-/// Depends 37% on trusted code (statement 6%, assumptions 31%, plumbing 0%) of 428 lines.
+/// Depends 34% on trusted code (statement 7%, assumptions 27%, plumbing 0%) of 430 lines.
 pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis) -> bool {
     let data = &input.data;
     let pos = input.pos;
@@ -422,7 +429,10 @@ pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis)
     let truncated_size = input.truncated_size;
     let skew_delta = input.skew_delta;
     let t = input.t;
-    let fits = transform_fits(data.len(), pos, size, truncated_size, skew_delta) && t < size;
+    let fits = transform_fits(data.len(), pos, size, truncated_size, skew_delta)
+        && skew_delta <= GF_ORDER - size
+        && skew_delta.is_multiple_of(size)
+        && t < size;
     if !fits || !is_zero(data, pos + truncated_size, pos + size) {
         true
     } else {

@@ -8,7 +8,27 @@
 //!
 //! This file depends only on `field.rs`. `verification/reed_solomon` compiles it unchanged.
 
-use super::field::{GF_MODULUS, GfElement, Skew};
+use super::field::{GF_MODULUS, GF_ORDER, GfElement, Skew};
+
+/// Whether shards `pos..pos + size` out of `len` can be transformed: the preconditions of
+/// `Engine::fft` and `Engine::ifft`.
+///
+/// Butterflies read skew entries up to `size + skew_delta - 2`, and [`Skew`] has
+/// `GF_ORDER - 1` entries. A size-one transform has no butterflies.
+pub(crate) const fn transform_fits(
+    len: usize,
+    pos: usize,
+    size: usize,
+    truncated_size: usize,
+    skew_delta: usize,
+) -> bool {
+    size.is_power_of_two()
+        && size <= GF_ORDER
+        && truncated_size <= size
+        && pos <= len
+        && size <= len - pos
+        && (size == 1 || skew_delta <= GF_ORDER - size)
+}
 
 /// XOR operations on ranges of an array of shards of equal length, addressed by shard index.
 ///

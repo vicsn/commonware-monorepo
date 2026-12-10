@@ -197,25 +197,6 @@ pub const fn novel_basis_eval(
     sum
 }
 
-/// The preconditions of a transform of shards `pos..pos + size` out of `len`: those that
-/// `Engine::fft` and `Engine::ifft` check, and that the block is aligned in the skew table,
-/// which is that `skew_delta` is a multiple of `size`.
-pub const fn transform_fits(
-    len: usize,
-    pos: usize,
-    size: usize,
-    truncated_size: usize,
-    skew_delta: usize,
-) -> bool {
-    let aligned = size.is_power_of_two() && size <= GF_ORDER && truncated_size <= size;
-    if !aligned || pos > len || size > len - pos || skew_delta > GF_ORDER - size {
-        false
-    } else {
-        let remainder = skew_delta % size;
-        remainder == 0
-    }
-}
-
 /// Whether the elements `start..end` of `data` are zero.
 pub const fn is_zero(data: &[GfElement], start: usize, end: usize) -> bool {
     let mut zero = true;

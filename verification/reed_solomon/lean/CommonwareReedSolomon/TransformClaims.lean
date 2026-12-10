@@ -25,38 +25,42 @@ theorem pow_two_exists (n : Nat) (h : n.isPowerOfTwo) : ∃ k, n = 2 ^ k := by
   exact ⟨n.log2, h'.symm⟩
 
 theorem transform_fits.spec (len pos size trunc delta : Std.Usize) :
-    formal.environment.model.reference.transform_fits len pos size trunc delta ⦃ b => b = true →
+    engine.transform.transform_fits len pos size trunc delta ⦃ b => b = true →
       (∃ k, k ≤ 16 ∧ size.val = 2 ^ k) ∧ trunc.val ≤ size.val ∧
-      pos.val + size.val ≤ len.val ∧ size.val ∣ delta.val ∧
-      delta.val + size.val ≤ 65536 ⦄ := by
-  unfold formal.environment.model.reference.transform_fits
+      pos.val + size.val ≤ len.val ⦄ := by
+  unfold engine.transform.transform_fits
   simp only [engine.field.GF_ORDER]
   step as ⟨b, b_post⟩
   split
   · have hpow : (size.val).isPowerOfTwo := by
       rwa [← b_post]
     obtain ⟨k, hk⟩ := pow_two_exists _ hpow
+    have hres : size.val ≤ 65536 → trunc.val ≤ size.val → pos.val + size.val ≤ len.val →
+        (∃ k, k ≤ 16 ∧ size.val = 2 ^ k) ∧ trunc.val ≤ size.val ∧
+          pos.val + size.val ≤ len.val := by
+      intro h1 h2 h3
+      refine ⟨⟨k, ?_, hk⟩, h2, h3⟩
+      have hle : 2 ^ k ≤ 2 ^ 16 := by
+        rw [← hk]
+        exact h1
+      exact (Nat.pow_le_pow_iff_right (a := 2) (by decide)).mp hle
     split
-    · step*
-      · rw [hk]
-        positivity
-      · intro hrem
-        have h0 : remainder.val = 0 := by
-          simp only [decide_eq_true_eq] at hrem
-          rw [hrem]
-          rfl
-        have htr : trunc.val ≤ size.val := by
-          have h : decide (trunc ≤ size) = true := by assumption
-          simp only [decide_eq_true_eq] at h
-          scalar_tac
-        refine ⟨⟨k, ?_, hk⟩, htr, by scalar_tac, ?_, by scalar_tac⟩
-        · have hle : 2 ^ k ≤ 2 ^ 16 := by
-            rw [← hk]
-            scalar_tac
-          exact (Nat.pow_le_pow_iff_right (a := 2) (by decide)).mp hle
-        · exact Nat.dvd_of_mod_eq_zero (by rw [← remainder_post, h0])
-    · step*
-  · step*
+    · split
+      · split
+        · step as ⟨i, hi⟩
+          split
+          · split
+            · simp only [WP.spec_ok]
+              intro _
+              exact hres (by scalar_tac) (by scalar_tac) (by scalar_tac)
+            · step as ⟨i1, hi1⟩
+              intro _
+              exact hres (by scalar_tac) (by scalar_tac) (by scalar_tac)
+          · simp
+        · simp
+      · simp
+    · simp
+  · simp
 
 /-- The product of the values at `x` of the subspace polynomials of the set bits of `j` below
 `i`. -/
@@ -218,42 +222,58 @@ theorem fft_evaluates_novel_basis_true (input : formal.claims.inputs.FftEvaluate
   unfold formal.claims.fft_evaluates_novel_basis
   simp only [clone.bind_vec_clone_u16]
   step with transform_fits.spec as ⟨b, hb⟩
+  simp only [engine.field.GF_ORDER]
   split
-  · obtain ⟨⟨k, hk, hsize⟩, htr, hlen, hdel, hbound⟩ := hb (by assumption)
+  · obtain ⟨⟨k, hk, hsize⟩, htr, hlen⟩ := hb (by assumption)
+    have hpos : 0 < size.val := by rw [hsize]; positivity
+    have h65 : size.val ≤ 65536 := by
+      rw [hsize]
+      exact Nat.pow_le_pow_right (by decide) hk
+    step as ⟨i1, hi1⟩
     split
-    · step*
-    · have htt : t.val < trunc.val := by scalar_tac
-      have hlen' : pos.val + size.val ≤ data.val.length := by scalar_tac
-      step as ⟨tables, htab⟩
-      step as ⟨skew, hsk⟩
-      step with fft.spec { data := data, exp := tables.exp, log := tables.log } skew pos size
-        trunc delta k htab hsk hk hsize htr hlen' hdel hbound as ⟨e, hse, hfe, hve⟩
-      step as ⟨i1, hi1⟩
-      step as ⟨x, hx⟩
-      step as ⟨stop, hstop⟩
-      step with block_index.spec data pos stop (by omega) (by omega) as ⟨coefs, hcl, hcv⟩
-      rw [hstop, Nat.add_sub_cancel_left] at hcl hcv
-      step as ⟨i2, hi2⟩
-      have hlen2 : i2.val < e.data.val.length := by
-        rw [hse.1]
-        show i2.val < data.val.length
-        omega
-      step as ⟨i3, hi3⟩
-      step with novel_basis_eval_loop.spec coefs x tables.exp tables.log 0#u16 0#usize
-        htab (by simp) (by simp [novEval]) as ⟨i4, hi4⟩
-      simp only [decide_eq_true_eq]
-      apply UScalar.eq_of_val_eq
-      apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-      have hxv : x.val = delta.val + t.val := cast_point i1 x _ (by omega) hi1 hx
-      rw [hi4, hi3, gv_index e.data _ hlen2, hi2, hxv]
-      have h := hve t.val htt
-      show g e (pos.val + t.val) = _
-      rw [h]
-      rw [hcl]
-      exact novEval_congr _ _ _ _ (fun j hj => by
-        rw [hcv j hj]
-        rfl)
-  · step*
+    · have hbound : delta.val + size.val ≤ 65536 := by scalar_tac
+      step as ⟨rem, hrem⟩
+      split
+      · have hdel : size.val ∣ delta.val := by
+          have h : rem = true := by assumption
+          rw [hrem] at h
+          exact Nat.dvd_of_mod_eq_zero (by simpa using h)
+        split
+        · step*
+        · have htt : t.val < trunc.val := by scalar_tac
+          have hlen' : pos.val + size.val ≤ data.val.length := by scalar_tac
+          step as ⟨tables, htab⟩
+          step as ⟨skew, hsk⟩
+          step with fft.spec { data := data, exp := tables.exp, log := tables.log } skew pos size
+            trunc delta k htab hsk hk hsize htr hlen' hdel hbound as ⟨e, hse, hfe, hve⟩
+          step as ⟨i1, hi1⟩
+          step as ⟨x, hx⟩
+          step as ⟨stop, hstop⟩
+          step with block_index.spec data pos stop (by omega) (by omega) as ⟨coefs, hcl, hcv⟩
+          rw [hstop, Nat.add_sub_cancel_left] at hcl hcv
+          step as ⟨i2, hi2⟩
+          have hlen2 : i2.val < e.data.val.length := by
+            rw [hse.1]
+            show i2.val < data.val.length
+            omega
+          step as ⟨i3, hi3⟩
+          step with novel_basis_eval_loop.spec coefs x tables.exp tables.log 0#u16 0#usize
+            htab (by simp) (by simp [novEval]) as ⟨i4, hi4⟩
+          simp only [decide_eq_true_eq]
+          apply UScalar.eq_of_val_eq
+          apply w_inj _ _ (by scalar_tac) (by scalar_tac)
+          have hxv : x.val = delta.val + t.val := cast_point i1 x _ (by omega) hi1 hx
+          rw [hi4, hi3, gv_index e.data _ hlen2, hi2, hxv]
+          have h := hve t.val htt
+          show g e (pos.val + t.val) = _
+          rw [h]
+          rw [hcl]
+          exact novEval_congr _ _ _ _ (fun j hj => by
+            rw [hcv j hj]
+            rfl)
+      · simp
+    · simp
+  · simp
 
 theorem ifft_interpolates_novel_basis_true (input : formal.claims.inputs.IfftInterpolatesNovelBasis) :
     formal.claims.ifft_interpolates_novel_basis input = RustM.ok true := by
@@ -262,51 +282,67 @@ theorem ifft_interpolates_novel_basis_true (input : formal.claims.inputs.IfftInt
   unfold formal.claims.ifft_interpolates_novel_basis
   simp only [clone.bind_vec_clone_u16]
   step with transform_fits.spec as ⟨b, hb⟩
+  simp only [engine.field.GF_ORDER]
   split
-  · obtain ⟨⟨k, hk, hsize⟩, htr, hlen, hdel, hbound⟩ := hb (by assumption)
-    by_cases hts : t < size
-    · simp only [hts, decide_true, Std.bind_ok, ↓reduceIte]
-      have htt : t.val < size.val := by scalar_tac
-      have hlen' : pos.val + size.val ≤ data.val.length := by scalar_tac
-      step as ⟨i1, hi1⟩
-      step as ⟨i2, hi2⟩
-      step with is_zero_loop.spec data.deref i2 true i1 (by rw [deref_val]; omega) as ⟨b1, hb1⟩
+  · obtain ⟨⟨k, hk, hsize⟩, htr, hlen⟩ := hb (by assumption)
+    have hpos : 0 < size.val := by rw [hsize]; positivity
+    have h65 : size.val ≤ 65536 := by
+      rw [hsize]
+      exact Nat.pow_le_pow_right (by decide) hk
+    step as ⟨i1, hi1⟩
+    split
+    · have hbound : delta.val + size.val ≤ 65536 := by scalar_tac
+      step as ⟨rem, hrem⟩
       split
-      · have hz := hb1 (by assumption)
-        step as ⟨tables, htab⟩
-        step as ⟨skew, hsk⟩
-        step as ⟨i3, hi3⟩
-        step as ⟨value, hvalue⟩
-        step with ifft.spec { data := data, exp := tables.exp, log := tables.log } skew pos size
-          trunc delta k htab hsk hk hsize htr hlen' hdel hbound (by
-            intro u hu1 hu2
-            have h := hz (pos.val + u) (by omega) (by omega)
-            rw [gs_deref] at h
-            exact h) as ⟨e, hse, hfe, hve⟩
-        have hlen2 : pos.val + size.val ≤ e.data.val.length := by
-          rw [hse.1]
-          exact hlen'
-        step with block_index.spec e.data pos i2 (by omega) (by omega) as ⟨coefs, hcl, hcv⟩
-        rw [hi2, Nat.add_sub_cancel_left] at hcl hcv
-        step as ⟨i4, hi4⟩
-        step as ⟨x, hx⟩
-        step with novel_basis_eval_loop.spec coefs x tables.exp tables.log 0#u16 0#usize
-          htab (by simp) (by simp [novEval]) as ⟨i5, hi5⟩
-        simp only [decide_eq_true_eq]
-        apply UScalar.eq_of_val_eq
-        apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-        have hxv : x.val = delta.val + t.val := cast_point i4 x _ (by omega) hi4 hx
-        rw [hi5, hvalue, gv_index data _ (by omega), hi3, hxv, hcl]
-        have h := hve t.val htt
-        rw [← show g { data := data, exp := tables.exp, log := tables.log } (pos.val + t.val) =
-          gv data (pos.val + t.val) from rfl, ← h]
-        exact novEval_congr _ _ _ _ (fun j hj => by
-          rw [hcv j hj]
-          rfl)
-      · step*
-    · simp only [hts, decide_false]
-      step*
-  · step*
+      · have hdel : size.val ∣ delta.val := by
+          have h : rem = true := by assumption
+          rw [hrem] at h
+          exact Nat.dvd_of_mod_eq_zero (by simpa using h)
+        by_cases hts : t < size
+        · simp only [hts, decide_true, Std.bind_ok, ↓reduceIte]
+          have htt : t.val < size.val := by scalar_tac
+          have hlen' : pos.val + size.val ≤ data.val.length := by scalar_tac
+          step as ⟨i1, hi1⟩
+          step as ⟨i2, hi2⟩
+          step with is_zero_loop.spec data.deref i2 true i1 (by rw [deref_val]; omega) as ⟨b1, hb1⟩
+          split
+          · have hz := hb1 (by assumption)
+            step as ⟨tables, htab⟩
+            step as ⟨skew, hsk⟩
+            step as ⟨i3, hi3⟩
+            step as ⟨value, hvalue⟩
+            step with ifft.spec { data := data, exp := tables.exp, log := tables.log } skew pos size
+              trunc delta k htab hsk hk hsize htr hlen' hdel hbound (by
+                intro u hu1 hu2
+                have h := hz (pos.val + u) (by omega) (by omega)
+                rw [gs_deref] at h
+                exact h) as ⟨e, hse, hfe, hve⟩
+            have hlen2 : pos.val + size.val ≤ e.data.val.length := by
+              rw [hse.1]
+              exact hlen'
+            step with block_index.spec e.data pos i2 (by omega) (by omega) as ⟨coefs, hcl, hcv⟩
+            rw [hi2, Nat.add_sub_cancel_left] at hcl hcv
+            step as ⟨i4, hi4⟩
+            step as ⟨x, hx⟩
+            step with novel_basis_eval_loop.spec coefs x tables.exp tables.log 0#u16 0#usize
+              htab (by simp) (by simp [novEval]) as ⟨i5, hi5⟩
+            simp only [decide_eq_true_eq]
+            apply UScalar.eq_of_val_eq
+            apply w_inj _ _ (by scalar_tac) (by scalar_tac)
+            have hxv : x.val = delta.val + t.val := cast_point i4 x _ (by omega) hi4 hx
+            rw [hi5, hvalue, gv_index data _ (by omega), hi3, hxv, hcl]
+            have h := hve t.val htt
+            rw [← show g { data := data, exp := tables.exp, log := tables.log } (pos.val + t.val) =
+              gv data (pos.val + t.val) from rfl, ← h]
+            exact novEval_congr _ _ _ _ (fun j hj => by
+              rw [hcv j hj]
+              rfl)
+          · step*
+        · simp only [hts, decide_false]
+          step*
+      · simp
+    · simp
+  · simp
 
 end
 end

@@ -169,13 +169,11 @@ fn validate_transform(
     truncated_size: usize,
     skew_delta: usize,
 ) {
-    assert!(size.is_power_of_two() && size <= GF_ORDER);
-    assert!(truncated_size <= size);
-    assert!(pos <= data.len() && size <= data.len() - pos);
-
-    // Butterflies read skew entries up to `size + skew_delta - 2`, and `Skew` has
-    // `GF_ORDER - 1` entries. A size-one transform has no butterflies.
-    assert!(size == 1 || skew_delta <= GF_ORDER - size);
+    assert!(
+        transform::transform_fits(data.len(), pos, size, truncated_size, skew_delta),
+        "transform of {size} shards at {pos} of {}, truncated to {truncated_size}, at skew {skew_delta}",
+        data.len()
+    );
 }
 
 #[cfg(test)]

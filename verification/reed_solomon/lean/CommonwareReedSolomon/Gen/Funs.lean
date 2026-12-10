@@ -1547,7 +1547,7 @@ def formal.claims.locator_multiplies
   else ok true
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_last_layer]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 162:4-173:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 182:4-193:5 -/
 @[rust_loop]
 def engine.transform.fft_last_layer_loop
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -1576,7 +1576,7 @@ def engine.transform.fft_last_layer_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_last_layer]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 154:0-174:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 174:0-194:1 -/
 @[reducible]
 def engine.transform.fft_last_layer
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -1588,7 +1588,7 @@ def engine.transform.fft_last_layer
     truncated_size skew_delta 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_passes]: loop 2:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 139:12-142:13 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 159:12-162:13 -/
 @[rust_loop]
 def engine.transform.fft_passes_loop0_loop0_loop0
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
@@ -1608,7 +1608,7 @@ def engine.transform.fft_passes_loop0_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_passes]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 131:8-145:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 151:8-165:9 -/
 @[rust_loop]
 def engine.transform.fft_passes_loop0_loop0
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
@@ -1638,7 +1638,7 @@ def engine.transform.fft_passes_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_passes]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 129:4-148:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 149:4-168:5 -/
 @[rust_loop]
 def engine.transform.fft_passes_loop0
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
@@ -1659,7 +1659,7 @@ def engine.transform.fft_passes_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_passes]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 119:0-150:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 139:0-170:1 -/
 def engine.transform.fft_passes
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
   (skew : Array Std.U16 65535#usize) (pos : Std.Usize) (size : Std.Usize)
@@ -1671,7 +1671,7 @@ def engine.transform.fft_passes
     skew_delta size dist
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 183:0-197:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 203:0-217:1 -/
 def engine.transform.fft
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
   (skew : Array Std.U16 65535#usize) (pos : Std.Usize) (size : Std.Usize)
@@ -1687,36 +1687,33 @@ def engine.transform.fft
       truncated_size skew_delta
   else ok shards1
 
-/-- [commonware_verification_reed_solomon::formal::environment::model::reference::transform_fits]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 203:0-217:1
-    Visibility: public -/
-def formal.environment.model.reference.transform_fits
+/-- [commonware_verification_reed_solomon::engine::transform::transform_fits]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 18:0-31:1 -/
+def engine.transform.transform_fits
   (len : Std.Usize) (pos : Std.Usize) (size : Std.Usize)
   (truncated_size : Std.Usize) (skew_delta : Std.Usize) :
   RustM Bool
   := do
   let b ← core.num.Usize.is_power_of_two size
-  let aligned ←
-    if b
+  if b
+  then
+    if size <= engine.field.GF_ORDER
     then
-      if size <= engine.field.GF_ORDER
-      then ok (truncated_size <= size)
+      if truncated_size <= size
+      then
+        if pos <= len
+        then
+          let i ← len - pos
+          if size <= i
+          then
+            if size = 1#usize
+            then ok true
+            else let i1 ← engine.field.GF_ORDER - size
+                 ok (skew_delta <= i1)
+          else ok false
+        else ok false
       else ok false
     else ok false
-  if aligned
-  then
-    if pos > len
-    then ok false
-    else
-      let i ← len - pos
-      if size > i
-      then ok false
-      else
-        let i1 ← engine.field.GF_ORDER - size
-        if skew_delta > i1
-        then ok false
-        else let remainder ← skew_delta % size
-             ok (remainder = 0#usize)
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::novel_basis_term]: loop 0:
@@ -1793,7 +1790,7 @@ def formal.environment.model.reference.novel_basis_eval
     log 0#u16 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_two_layers]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 204:0-237:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 224:0-257:1 -/
 def engine.transform.ifft_two_layers
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
   (pos : Std.Usize) (dist : Std.Usize) (log_m01 : Std.U16) (log_m23 : Std.U16)
@@ -1916,7 +1913,7 @@ def
     self pos dist log_m01 log_m23 log_m02
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_two_layers]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 80:0-113:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 100:0-133:1 -/
 def engine.transform.fft_two_layers
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
   (pos : Std.Usize) (dist : Std.Usize) (log_m01 : Std.U16) (log_m23 : Std.U16)
@@ -1972,15 +1969,24 @@ def
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::fft_evaluates_novel_basis]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 385:0-407:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 387:0-412:1
     Visibility: public -/
 def formal.claims.fft_evaluates_novel_basis
   (input : formal.claims.inputs.FftEvaluatesNovelBasis) : RustM Bool := do
   let i := alloc.vec.Vec.len input.data
   let b ←
-    formal.environment.model.reference.transform_fits i input.pos input.size
-      input.truncated_size input.skew_delta
-  if b
+    engine.transform.transform_fits i input.pos input.size input.truncated_size
+      input.skew_delta
+  let fits ←
+    if b
+    then
+      do
+      let i1 ← engine.field.GF_ORDER - input.size
+      if input.skew_delta <= i1
+      then core.num.Usize.is_multiple_of input.skew_delta input.size
+      else ok false
+    else ok false
+  if fits
   then
     if input.t >= input.truncated_size
     then ok true
@@ -2010,7 +2016,7 @@ def formal.claims.fft_evaluates_novel_basis
   else ok true
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_last_layer]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 291:8-294:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 311:8-314:9 -/
 @[rust_loop]
 def engine.transform.ifft_last_layer_loop
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -2029,7 +2035,7 @@ def engine.transform.ifft_last_layer_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_last_layer]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 279:0-296:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 299:0-316:1 -/
 def engine.transform.ifft_last_layer
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (ShardXorInst
   : engine.transform.ShardXor S) (shards : S)
@@ -2048,7 +2054,7 @@ def engine.transform.ifft_last_layer
       0#usize
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_passes]: loop 2:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 264:12-267:13 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 284:12-287:13 -/
 @[rust_loop]
 def engine.transform.ifft_passes_loop0_loop0_loop0
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
@@ -2068,7 +2074,7 @@ def engine.transform.ifft_passes_loop0_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_passes]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 256:8-270:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 276:8-290:9 -/
 @[rust_loop]
 def engine.transform.ifft_passes_loop0_loop0
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
@@ -2098,7 +2104,7 @@ def engine.transform.ifft_passes_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_passes]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 254:4-273:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 274:4-293:5 -/
 @[rust_loop]
 def engine.transform.ifft_passes_loop0
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
@@ -2119,7 +2125,7 @@ def engine.transform.ifft_passes_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_passes]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 244:0-275:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 264:0-295:1 -/
 @[reducible]
 def engine.transform.ifft_passes
   {S : Type _} (QuadsInst : engine.transform.Quads S) (shards : S)
@@ -2131,7 +2137,7 @@ def engine.transform.ifft_passes
     truncated_size skew_delta 1#usize 4#usize
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 305:0-319:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 325:0-339:1 -/
 def engine.transform.ifft
   {S : Type _} (QuadsInst : engine.transform.Quads S) (ShardXorInst :
   engine.transform.ShardXor S) (shards : S) (skew : Array Std.U16 65535#usize)
@@ -2149,7 +2155,7 @@ def engine.transform.ifft
   else ok shards1
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_zero]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 223:4-228:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 204:4-209:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.is_zero_loop
@@ -2168,7 +2174,7 @@ def formal.environment.model.reference.is_zero_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_zero]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 220:0-230:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 201:0-211:1
     Visibility: public -/
 @[reducible]
 def formal.environment.model.reference.is_zero
@@ -2278,17 +2284,27 @@ def
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::ifft_interpolates_novel_basis]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 418:0-442:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 425:0-452:1
     Visibility: public -/
 def formal.claims.ifft_interpolates_novel_basis
   (input : formal.claims.inputs.IfftInterpolatesNovelBasis) : RustM Bool := do
   let i := alloc.vec.Vec.len input.data
   let b ←
-    formal.environment.model.reference.transform_fits i input.pos input.size
-      input.truncated_size input.skew_delta
-  let fits ← if b
-               then ok (input.t < input.size)
-               else ok false
+    engine.transform.transform_fits i input.pos input.size input.truncated_size
+      input.skew_delta
+  let fits ←
+    if b
+    then
+      do
+      let i1 ← engine.field.GF_ORDER - input.size
+      if input.skew_delta <= i1
+      then
+        let b1 ← core.num.Usize.is_multiple_of input.skew_delta input.size
+        if b1
+        then ok (input.t < input.size)
+        else ok false
+      else ok false
+    else ok false
   if fits
   then
     let s := alloc.vec.Vec.deref input.data
@@ -2323,7 +2339,7 @@ def formal.claims.ifft_interpolates_novel_basis
   else ok true
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_pass]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 398:0-403:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 418:0-423:1 -/
 def engine.transform.derivative_pass
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
   (i : Std.Usize) :
@@ -2341,7 +2357,7 @@ def engine.transform.derivative_pass
   ShardXorInst.xor_within shards i4 i count
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_passes]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 428:4-431:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 448:4-451:5 -/
 @[rust_loop]
 def engine.transform.derivative_passes_loop
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
@@ -2357,7 +2373,7 @@ def engine.transform.derivative_passes_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_passes]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 425:0-432:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 445:0-452:1 -/
 def engine.transform.derivative_passes
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
   (start : Std.Usize) :
@@ -2367,7 +2383,7 @@ def engine.transform.derivative_passes
   engine.transform.derivative_passes_loop ShardXorInst shards «end» start
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_blocks]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 410:4-420:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 430:4-440:5 -/
 @[rust_loop]
 def engine.transform.derivative_blocks_loop
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
@@ -2387,7 +2403,7 @@ def engine.transform.derivative_blocks_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::derivative_blocks]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 408:0-421:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 428:0-441:1 -/
 @[reducible]
 def engine.transform.derivative_blocks
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
@@ -2397,7 +2413,7 @@ def engine.transform.derivative_blocks
   engine.transform.derivative_blocks_loop ShardXorInst shards «end» start
 
 /-- [commonware_verification_reed_solomon::engine::transform::formal_derivative]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 451:0-457:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 471:0-477:1 -/
 def engine.transform.formal_derivative
   {S : Type _} (ShardXorInst : engine.transform.ShardXor S) (shards : S)
   (start : Std.Usize) :
@@ -2452,7 +2468,7 @@ def formal.environment.model.reference.derivative_coefficient
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::formal_derivative_is_coefficientwise]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 452:0-470:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 462:0-480:1
     Visibility: public -/
 def formal.claims.formal_derivative_is_coefficientwise
   (input : formal.claims.inputs.FormalDerivativeIsCoefficientwise) :
@@ -2612,7 +2628,7 @@ def rate.schedule.high_supports
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 253:4-260:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 234:4-241:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.is_codeword_polynomial_high_loop
@@ -2643,7 +2659,7 @@ def formal.environment.model.reference.is_codeword_polynomial_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 242:0-262:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 223:0-243:1
     Visibility: public -/
 def formal.environment.model.reference.is_codeword_polynomial_high
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
@@ -2856,7 +2872,7 @@ def
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 486:0-528:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 496:0-538:1
     Visibility: public -/
 def formal.claims.encode_high_evaluates_codeword_polynomial
   (input : formal.claims.inputs.EncodeHighEvaluatesCodewordPolynomial) :
@@ -2942,7 +2958,7 @@ def formal.environment.harness.xor_elements_high
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 540:0-585:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 550:0-595:1
     Visibility: public -/
 def formal.claims.encode_high_is_linear
   (input : formal.claims.inputs.EncodeHighIsLinear) : RustM Bool := do
@@ -3214,7 +3230,7 @@ def
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 276:4-281:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 257:4-262:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.received_count_high_loop
@@ -3253,7 +3269,7 @@ def formal.environment.model.reference.received_count_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 267:0-283:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 248:0-264:1
     Visibility: public -/
 def formal.environment.model.reference.received_count_high
   (received : formal.environment.model.rate.Flags) (original_count : Std.Usize)
@@ -3334,7 +3350,7 @@ def formal.environment.harness.place_received_high
     received recovery_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_high_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 606:0-682:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 616:0-692:1
     Visibility: public -/
 def formal.claims.decode_high_restores_erasures
   (input : formal.claims.inputs.DecodeHighRestoresErasures) : RustM Bool := do
@@ -3554,7 +3570,7 @@ def rate.schedule.low_supports
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 305:4-311:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 286:4-292:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.is_codeword_polynomial_low_loop
@@ -3584,7 +3600,7 @@ def formal.environment.model.reference.is_codeword_polynomial_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 295:0-313:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 276:0-294:1
     Visibility: public -/
 def formal.environment.model.reference.is_codeword_polynomial_low
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
@@ -3598,7 +3614,7 @@ def formal.environment.model.reference.is_codeword_polynomial_low
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 697:0-737:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 707:0-747:1
     Visibility: public -/
 def formal.claims.encode_low_evaluates_codeword_polynomial
   (input : formal.claims.inputs.EncodeLowEvaluatesCodewordPolynomial) :
@@ -3682,7 +3698,7 @@ def formal.environment.harness.xor_elements_low
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 749:0-794:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 759:0-804:1
     Visibility: public -/
 def formal.claims.encode_low_is_linear
   (input : formal.claims.inputs.EncodeLowIsLinear) : RustM Bool := do
@@ -3780,7 +3796,7 @@ def rate.schedule.low_decoder_work_count
   rate.schedule.next_power_of_two i1
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 327:4-332:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 308:4-313:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.received_count_low_loop
@@ -3819,7 +3835,7 @@ def formal.environment.model.reference.received_count_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 318:0-334:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 299:0-315:1
     Visibility: public -/
 def formal.environment.model.reference.received_count_low
   (received : formal.environment.model.rate.Flags) (original_count : Std.Usize)
@@ -4122,7 +4138,7 @@ def formal.environment.harness.place_received_low
     received original_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_low_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 818:0-899:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 828:0-909:1
     Visibility: public -/
 def formal.claims.decode_low_restores_erasures
   (input : formal.claims.inputs.DecodeLowRestoresErasures) : RustM Bool := do
@@ -4223,7 +4239,7 @@ def formal.claims.decode_low_restores_erasures
   else ok true
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_radix2]: loop 2:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 342:12-350:13 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 362:12-370:13 -/
 @[rust_loop]
 def engine.transform.fft_radix2_loop0_loop0_loop0
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -4251,7 +4267,7 @@ def engine.transform.fft_radix2_loop0_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_radix2]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 339:8-352:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 359:8-372:9 -/
 @[rust_loop]
 def engine.transform.fft_radix2_loop0_loop0
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -4277,7 +4293,7 @@ def engine.transform.fft_radix2_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_radix2]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 337:4-354:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 357:4-374:5 -/
 @[rust_loop]
 def engine.transform.fft_radix2_loop0
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -4297,7 +4313,7 @@ def engine.transform.fft_radix2_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::fft_radix2]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 328:0-355:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 348:0-375:1 -/
 def engine.transform.fft_radix2
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
   (skew : Array Std.U16 65535#usize) (pos : Std.Usize) (size : Std.Usize)
@@ -4309,7 +4325,7 @@ def engine.transform.fft_radix2
     truncated_size skew_delta dist
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_radix2]: loop 2:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 378:12-386:13 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 398:12-406:13 -/
 @[rust_loop]
 def engine.transform.ifft_radix2_loop0_loop0_loop0
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -4337,7 +4353,7 @@ def engine.transform.ifft_radix2_loop0_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_radix2]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 375:8-388:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 395:8-408:9 -/
 @[rust_loop]
 def engine.transform.ifft_radix2_loop0_loop0
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -4363,7 +4379,7 @@ def engine.transform.ifft_radix2_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_radix2]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 373:4-390:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 393:4-410:5 -/
 @[rust_loop]
 def engine.transform.ifft_radix2_loop0
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)
@@ -4383,7 +4399,7 @@ def engine.transform.ifft_radix2_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_radix2]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 364:0-391:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 384:0-411:1 -/
 @[reducible]
 def engine.transform.ifft_radix2
   {S : Type _} (ButterfliesInst : engine.transform.Butterflies S) (shards : S)

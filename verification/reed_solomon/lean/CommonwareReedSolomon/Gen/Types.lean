@@ -244,14 +244,14 @@ structure engine.field.ExpLog where
   log : Array Std.U16 65536#usize
 
 /-- Trait declaration: [commonware_verification_reed_solomon::engine::transform::Butterflies]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 35:0-44:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 55:0-64:1 -/
 structure engine.transform.Butterflies (Self : Type _) where
   xor : Self → Std.Usize → Std.Usize → RustM Self
   fft_butterfly : Self → Std.Usize → Std.Usize → Std.U16 → RustM Self
   ifft_butterfly : Self → Std.Usize → Std.Usize → Std.U16 → RustM Self
 
 /-- Trait declaration: [commonware_verification_reed_solomon::engine::transform::Quads]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 51:0-73:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 71:0-93:1 -/
 structure engine.transform.Quads (Self : Type _) where
   ButterfliesInst : engine.transform.Butterflies Self
   fft_quad : Self → Std.Usize → Std.Usize → Std.U16 → Std.U16 →
@@ -268,7 +268,7 @@ structure formal.environment.model.elements.Elements where
   log : Array Std.U16 65536#usize
 
 /-- Trait declaration: [commonware_verification_reed_solomon::engine::transform::ShardXor]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 16:0-26:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/transform.rs', lines 36:0-46:1 -/
 structure engine.transform.ShardXor (Self : Type _) where
   shard_count : Self → RustM Std.Usize
   xor_within : Self → Std.Usize → Std.Usize → Std.Usize → RustM Self
