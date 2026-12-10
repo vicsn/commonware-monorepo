@@ -29,7 +29,7 @@ use super::{
     },
     environment::{
         harness::{
-            copy_block, erasures_low, place_received_high, place_received_low, xor_elements_high,
+            erasures_low, place_received_high, place_received_low, xor_elements_high,
             xor_elements_low,
         },
         model::{
@@ -381,7 +381,7 @@ pub fn locator_multiplies(input: &inputs::LocatorMultiplies) -> bool {
 /// schedule of the `Scalar` engine on one element per shard. The encoders compute every recovery
 /// shard and the decoders every restored one with this transform. It holds for every offset and
 /// truncation that `transform_fits` accepts, so the truncated passes that skip work are covered.
-/// Depends 32% on trusted code (statement 6%, assumptions 24%, plumbing 2%) of 401 lines.
+/// Depends 30% on trusted code (statement 6%, assumptions 24%, plumbing 0%) of 392 lines.
 pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool {
     let data = &input.data;
     let pos = input.pos;
@@ -394,7 +394,6 @@ pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool
     } else {
         let tables = new_exp_log();
         let skew = new_skew(&tables.exp, &tables.log);
-        let coefficients = copy_block(data, pos, size);
         let mut shards = Elements {
             data: data.clone(),
             exp: &tables.exp,
@@ -402,7 +401,8 @@ pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool
         };
         fft(&mut shards, &skew, pos, size, truncated_size, skew_delta);
         let x = (skew_delta + t) as GfElement;
-        shards.data[pos + t] == novel_basis_eval(&coefficients, x, &tables.exp, &tables.log)
+        let coefficients = &data[pos..pos + size];
+        shards.data[pos + t] == novel_basis_eval(coefficients, x, &tables.exp, &tables.log)
     }
 }
 
@@ -414,7 +414,7 @@ pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool
 /// turn the scaled shards into coefficients. Both zero the inputs past `truncated_size` first, so
 /// honest runs meet the hypothesis, and the claim fixes the output by every input it must
 /// reproduce.
-/// Depends 38% on trusted code (statement 6%, assumptions 30%, plumbing 2%) of 437 lines.
+/// Depends 37% on trusted code (statement 6%, assumptions 31%, plumbing 0%) of 428 lines.
 pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis) -> bool {
     let data = &input.data;
     let pos = input.pos;
@@ -435,9 +435,9 @@ pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis)
             log: &tables.log,
         };
         ifft(&mut shards, &skew, pos, size, truncated_size, skew_delta);
-        let coefficients = copy_block(&shards.data, pos, size);
+        let coefficients = &shards.data[pos..pos + size];
         let x = (skew_delta + t) as GfElement;
-        novel_basis_eval(&coefficients, x, &tables.exp, &tables.log) == value
+        novel_basis_eval(coefficients, x, &tables.exp, &tables.log) == value
     }
 }
 
@@ -530,7 +530,8 @@ pub fn encode_high_evaluates_codeword_polynomial(
 /// **The high-rate encoder is linear.** (Safety.) For counts that production's `high_supports`
 /// accepts, recovery element `i` of the XOR of two work buffers `a` and `b` is the XOR of their
 /// recovery elements `i`. Each buffer holds its originals at `0..original_count`, then anything
-/// up to production's `high_encoder_work_count` shards. Recovery shards must be linear in the originals for the code to be the linear code
+/// up to production's `high_encoder_work_count` shards. Recovery shards must be linear in the
+/// originals for the code to be the linear code
 /// that the decoders invert. `encode_high_evaluates_codeword_polynomial` implies it only together
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
@@ -600,7 +601,7 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// This is the MDS property: no choice of `original_count` received shards, and no leftover
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, and the claim fixes each restored value.
-/// Depends 29% on trusted code (statement 8%, assumptions 17%, plumbing 4%) of 986 lines.
+/// Depends 28% on trusted code (statement 8%, assumptions 17%, plumbing 3%) of 976 lines.
 pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -627,7 +628,6 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
             let skew = new_skew(&tables.exp, &tables.log);
 
             // The codeword.
-            let originals = copy_block(work, 0, original_count);
             let mut encoder = ElementWork {
                 elements: Elements {
                     data: work.clone(),
@@ -641,7 +641,7 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
             // The decoder's work buffer and erasure locator.
             let shards = place_received_high(
                 shards.clone(),
-                &originals,
+                work,
                 &encoder.elements.data,
                 &received,
                 original_count,
@@ -679,7 +679,7 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
             } else if i < chunk_size || i >= chunk_size + original_count {
                 true
             } else {
-                decoder.elements.data[i] == originals[i - chunk_size]
+                decoder.elements.data[i] == work[i - chunk_size]
             }
         }
     }
@@ -743,7 +743,8 @@ pub fn encode_low_evaluates_codeword_polynomial(
 /// **The low-rate encoder is linear.** (Safety.) For counts that production's `low_supports`
 /// accepts, recovery element `i` of the XOR of two work buffers `a` and `b` is the XOR of their
 /// recovery elements `i`. Each buffer holds its originals at `0..original_count`, then anything
-/// up to production's `low_encoder_work_count` shards. Recovery shards must be linear in the originals for the code to be the linear code
+/// up to production's `low_encoder_work_count` shards. Recovery shards must be linear in the
+/// originals for the code to be the linear code
 /// that the decoders invert. `encode_low_evaluates_codeword_polynomial` implies it only together
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
@@ -816,7 +817,7 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, it covers both paths of the erasure locator, and the claim fixes
 /// each restored value.
-/// Depends 29% on trusted code (statement 8%, assumptions 16%, plumbing 5%) of 1063 lines.
+/// Depends 29% on trusted code (statement 8%, assumptions 16%, plumbing 5%) of 1053 lines.
 pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -843,7 +844,6 @@ pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -
             let skew = new_skew(&tables.exp, &tables.log);
 
             // The codeword.
-            let originals = copy_block(work, 0, original_count);
             let mut encoder = ElementWork {
                 elements: Elements {
                     data: work.clone(),
@@ -857,7 +857,7 @@ pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -
             // The decoder's work buffer and erasure locator.
             let shards = place_received_low(
                 shards.clone(),
-                &originals,
+                work,
                 &encoder.elements.data,
                 &received,
                 original_count,
@@ -890,7 +890,7 @@ pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -
                 compute_recovery,
             );
             if i < original_count {
-                decoder.elements.data[i] == originals[i]
+                decoder.elements.data[i] == work[i]
             } else if i < chunk_size || i >= chunk_size + recovery_count {
                 true
             } else {

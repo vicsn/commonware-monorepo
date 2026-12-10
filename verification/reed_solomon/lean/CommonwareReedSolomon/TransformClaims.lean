@@ -149,37 +149,22 @@ decreasing_by scalar_decr_tac
 
 /-! ## The harness -/
 
-theorem copy_block_loop.spec (data : Slice Std.U16) (pos size : Std.Usize)
-    (block : alloc.vec.Vec Std.U16) (i : Std.Usize) (hi : i.val ≤ size.val)
-    (hlen : pos.val + size.val ≤ data.val.length) (hb : block.val.length = i.val)
-    (hinv : ∀ j < i.val, gv block j = gs data (pos.val + j)) :
-    formal.environment.harness.copy_block_loop data pos size block i ⦃ r =>
-      r.val.length = size.val ∧ ∀ j < size.val, gv r j = gs data (pos.val + j) ⦄ := by
-  unfold formal.environment.harness.copy_block_loop
-  split
-  · have hlt : i.val < size.val := by scalar_tac
-    step as ⟨i1, hi1⟩
-    step as ⟨i2, hi2⟩
-    step with alloc.vec.Vec.push_spec block i2 (by scalar_tac) as ⟨block1, hb1⟩
-    step as ⟨i3, hi3⟩
-    exact copy_block_loop.spec data pos size block1 i3 (by omega) hlen
-      (by rw [hb1]; simp; omega) (by
-        intro j hj
-        by_cases hji : j < i.val
-        · rw [← hinv j hji]
-          unfold gv
-          rw [hb1]
-          simp [List.getElem?_append_left (show j < block.val.length by omega)]
-        · have hje : j = i.val := by omega
-          subst hje
-          rw [← hi1, ← gs_index data _ (by omega), ← hi2]
-          unfold gv
-          rw [hb1]
-          simp [← hb])
-  · have he : i.val = size.val := by scalar_tac
-    step*
-termination_by size.val - i.val
-decreasing_by scalar_decr_tac
+/-- A block of a vector, taken by range indexing. -/
+theorem block_index.spec (data : alloc.vec.Vec Std.U16) (pos stop : Std.Usize)
+    (hle : pos.val ≤ stop.val) (hlen : stop.val ≤ data.val.length) :
+    alloc.vec.Vec.index (core.slice.index.SliceIndexRangeUsizeSlice Std.U16) data
+      { start := pos, «end» := stop } ⦃ r =>
+      r.val.length = stop.val - pos.val ∧
+        ∀ j < stop.val - pos.val, gs r j = gv data (pos.val + j) ⦄ := by
+  simp only [alloc.vec.Vec.index]
+  step with core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec
+    { start := pos, «end» := stop } data.slice (by scalar_tac)
+    (by show stop.val ≤ data.val.length; exact hlen) as ⟨r, hr, hl⟩
+  refine ⟨by scalar_tac, fun j hj => ?_⟩
+  unfold gs gv
+  rw [hr]
+  congr 2
+  exact List.getElem!_slice pos.val stop.val j data.val ⟨hlen, by omega⟩
 
 theorem is_zero_loop.spec (data : Slice Std.U16) (stop : Std.Usize) (zero : Bool)
     (i : Std.Usize) (hend : stop.val ≤ data.val.length) :
@@ -241,20 +226,20 @@ theorem fft_evaluates_novel_basis_true (input : formal.claims.inputs.FftEvaluate
       have hlen' : pos.val + size.val ≤ data.val.length := by scalar_tac
       step as ⟨tables, htab⟩
       step as ⟨skew, hsk⟩
-      step with copy_block_loop.spec data.deref pos size (alloc.vec.Vec.new Std.U16) 0#usize
-        (by simp) (by rw [deref_val]; exact hlen') (by simp) (by intro j hj; simp at hj)
-        as ⟨coefs, hcl, hcv⟩
       step with fft.spec { data := data, exp := tables.exp, log := tables.log } skew pos size
         trunc delta k htab hsk hk hsize htr hlen' hdel hbound as ⟨e, hse, hfe, hve⟩
       step as ⟨i1, hi1⟩
       step as ⟨x, hx⟩
+      step as ⟨stop, hstop⟩
+      step with block_index.spec data pos stop (by omega) (by omega) as ⟨coefs, hcl, hcv⟩
+      rw [hstop, Nat.add_sub_cancel_left] at hcl hcv
       step as ⟨i2, hi2⟩
       have hlen2 : i2.val < e.data.val.length := by
         rw [hse.1]
         show i2.val < data.val.length
         omega
       step as ⟨i3, hi3⟩
-      step with novel_basis_eval_loop.spec coefs.deref x tables.exp tables.log 0#u16 0#usize
+      step with novel_basis_eval_loop.spec coefs x tables.exp tables.log 0#u16 0#usize
         htab (by simp) (by simp [novEval]) as ⟨i4, hi4⟩
       simp only [decide_eq_true_eq]
       apply UScalar.eq_of_val_eq
@@ -264,9 +249,9 @@ theorem fft_evaluates_novel_basis_true (input : formal.claims.inputs.FftEvaluate
       have h := hve t.val htt
       show g e (pos.val + t.val) = _
       rw [h]
-      rw [deref_val, hcl]
+      rw [hcl]
       exact novEval_congr _ _ _ _ (fun j hj => by
-        rw [gs_deref, hcv j hj, gs_deref]
+        rw [hcv j hj]
         rfl)
   · step*
 
@@ -301,23 +286,22 @@ theorem ifft_interpolates_novel_basis_true (input : formal.claims.inputs.IfftInt
         have hlen2 : pos.val + size.val ≤ e.data.val.length := by
           rw [hse.1]
           exact hlen'
-        step with copy_block_loop.spec e.data.deref pos size (alloc.vec.Vec.new Std.U16) 0#usize
-          (by simp) (by rw [deref_val]; exact hlen2) (by simp) (by intro j hj; simp at hj)
-          as ⟨coefs, hcl, hcv⟩
+        step with block_index.spec e.data pos i2 (by omega) (by omega) as ⟨coefs, hcl, hcv⟩
+        rw [hi2, Nat.add_sub_cancel_left] at hcl hcv
         step as ⟨i4, hi4⟩
         step as ⟨x, hx⟩
-        step with novel_basis_eval_loop.spec coefs.deref x tables.exp tables.log 0#u16 0#usize
+        step with novel_basis_eval_loop.spec coefs x tables.exp tables.log 0#u16 0#usize
           htab (by simp) (by simp [novEval]) as ⟨i5, hi5⟩
         simp only [decide_eq_true_eq]
         apply UScalar.eq_of_val_eq
         apply w_inj _ _ (by scalar_tac) (by scalar_tac)
         have hxv : x.val = delta.val + t.val := cast_point i4 x _ (by omega) hi4 hx
-        rw [hi5, hvalue, gv_index data _ (by omega), hi3, hxv, deref_val, hcl]
+        rw [hi5, hvalue, gv_index data _ (by omega), hi3, hxv, hcl]
         have h := hve t.val htt
         rw [← show g { data := data, exp := tables.exp, log := tables.log } (pos.val + t.val) =
           gv data (pos.val + t.val) from rfl, ← h]
         exact novEval_congr _ _ _ _ (fun j hj => by
-          rw [gs_deref, hcv j hj, gs_deref]
+          rw [hcv j hj]
           rfl)
       · step*
     · simp only [hts, decide_false]

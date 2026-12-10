@@ -821,9 +821,8 @@ theorem decode_high_restores_erasures_true (input : formal.claims.inputs.DecodeH
               simpa using hnr
             step as ⟨tables, htab⟩
             step as ⟨skew, hsk⟩
-            step with copy_block_loop.spec work.deref 0#usize O (alloc.vec.Vec.new Std.U16)
-              0#usize (by simp) (by rw [deref_val, hlen']; scalar_tac) (by simp)
-              (by intro j hj; simp at hj) as ⟨originals, hol, hov⟩
+            have hov : ∀ j < O.val, gv work j = gs work.deref (0 + j) := fun j _ => by
+              rw [Nat.zero_add, gs_deref]
             obtain ⟨f, hf⟩ := codeword_exists (wg (mkWork work tables skew)) (2 ^ mu) O.val
               (2 ^ kappa * 2 ^ mu) (by omega) (by omega)
             step with encode_high.spec (mkWork work tables skew) O R mu kappa P f ⟨htab, hsk⟩
@@ -836,9 +835,9 @@ theorem decode_high_restores_erasures_true (input : formal.claims.inputs.DecodeH
             have hewl : ew.elements.data.val.length = P * 2 ^ mu := by
               rw [hsw.len]
               exact hlen'
-            step with place_received_high.spec shards originals.deref ew.elements.data.deref
+            step with place_received_high.spec shards work.deref ew.elements.data.deref
               { data := flags } O R c (by rw [deref_val, hewl]; omega) (by omega)
-              (by rw [deref_val, hol]) (by omega) as ⟨shards1, hs1l, hs1v⟩
+              (by rw [deref_val, hlen']; omega) (by omega) as ⟨shards1, hs1l, hs1v⟩
             step with log_walsh.spec kk n tables.log hk16 hn2 as ⟨kernel, hkl, hkz⟩
             step as ⟨erasures, hev, hel⟩
             have hev' : erasures.slice.val = List.replicate n.val 0#u16 := hev

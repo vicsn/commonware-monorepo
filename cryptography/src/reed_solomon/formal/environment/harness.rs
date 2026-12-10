@@ -11,17 +11,6 @@ use super::{
     model::rate::{Flags, locator_low},
 };
 
-/// Copies the elements `pos..pos + size` of `data`.
-pub fn copy_block(data: &[GfElement], pos: usize, size: usize) -> Vec<GfElement> {
-    let mut block = Vec::new();
-    let mut i = 0;
-    while i < size {
-        block.push(data[pos + i]);
-        i += 1;
-    }
-    block
-}
-
 /// The elementwise XOR of `a` and `b`, which must be as long as `a`.
 pub fn xor_elements_high(a: &[GfElement], b: &[GfElement]) -> Vec<GfElement> {
     let mut sum = Vec::new();
@@ -35,7 +24,8 @@ pub fn xor_elements_high(a: &[GfElement], b: &[GfElement]) -> Vec<GfElement> {
 
 /// Puts the received shards of a high-rate codeword where `DecoderWork` puts them: recovery
 /// element `i` at position `i` and original `j` at position `chunk_size + j`, for the positions
-/// that `received` marks. Every other element of `shards` stays as it is.
+/// that `received` marks. Every other element of `shards` stays as it is. The originals are the
+/// first elements of `originals`, which may hold more.
 pub fn place_received_high(
     mut shards: Vec<GfElement>,
     originals: &[GfElement],
@@ -75,7 +65,8 @@ pub fn xor_elements_low(a: &[GfElement], b: &[GfElement]) -> Vec<GfElement> {
 
 /// Puts the received shards of a low-rate codeword where `DecoderWork` puts them: original
 /// `j` at position `j` and recovery element `i` at position `chunk_size + i`, for the positions
-/// that `received` marks. Every other element of `shards` stays as it is.
+/// that `received` marks. Every other element of `shards` stays as it is. The originals are the
+/// first elements of `originals`, which may hold more.
 pub fn place_received_low(
     mut shards: Vec<GfElement>,
     originals: &[GfElement],

@@ -676,10 +676,8 @@ theorem decode_low_restores_erasures_true (input : formal.claims.inputs.DecodeLo
               simpa using (by assumption : ¬ bi = true)
             step as ⟨tables, htab⟩
             step as ⟨skew, hsk⟩
-            step with copy_block_loop.spec work.deref 0#usize oc (alloc.vec.Vec.new Std.U16)
-              0#usize (by simp) (by rw [deref_val, h0]; omega) (by simp)
-              (by intro j hj; simp at hj) as ⟨originals, hol, hov⟩
-            simp only [Nat.zero_add] at hov
+            have hov : ∀ j < oc.val, gv work j = gs work.deref j := fun j _ => by
+              rw [gs_deref]
             step with encode_low.spec
               { elements := { data := work, exp := tables.exp, log := tables.log }, skew := skew }
               oc rc Q ⟨htab, hsk⟩ hrc (by rw [← hc]; exact hsup) (by rw [← hc]; exact hQ1)
@@ -688,8 +686,8 @@ theorem decode_low_restores_erasures_true (input : formal.claims.inputs.DecodeLo
               as ⟨ew, hse, a, ha, hva⟩
             rw [← hc] at ha hva
             have hlew : ew.elements.data.val.length = work.val.length := hse.1
-            step with place_received_low.spec shards originals.deref ew.elements.data.deref
-              { data := received } oc rc c (by rw [deref_val, hol])
+            step with place_received_low.spec shards work.deref ew.elements.data.deref
+              { data := received } oc rc c (by rw [deref_val]; omega)
               (by rw [deref_val, hlew]; omega) (by omega) as ⟨shards1, hsl1, hsv1⟩
             step with erasures_low.spec oc rc c size { data := received } tables k htab hk
               hsize hc (by omega) (by omega) as ⟨er, herl, herv⟩

@@ -1971,36 +1971,6 @@ def
     formal.environment.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformQuads.ifft_quad
 }
 
-/-- [commonware_verification_reed_solomon::formal::environment::harness::copy_block]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 18:4-21:5
-    Visibility: public -/
-@[rust_loop]
-def formal.environment.harness.copy_block_loop
-  (data : Slice Std.U16) (pos : Std.Usize) (size : Std.Usize)
-  (block : alloc.vec.Vec Std.U16) (i : Std.Usize) :
-  RustM (alloc.vec.Vec Std.U16)
-  := do
-  if i < size
-  then
-    let i1 ← pos + i
-    let i2 ← Slice.index_usize data i1
-    let block1 ← alloc.vec.Vec.push block i2
-    let i3 ← i + 1#usize
-    formal.environment.harness.copy_block_loop data pos size block1 i3
-  else ok block
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::formal::environment::harness::copy_block]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 15:0-23:1
-    Visibility: public -/
-@[reducible]
-def formal.environment.harness.copy_block
-  (data : Slice Std.U16) (pos : Std.Usize) (size : Std.Usize) :
-  RustM (alloc.vec.Vec Std.U16)
-  := do
-  formal.environment.harness.copy_block_loop data pos size (alloc.vec.Vec.new
-    Std.U16) 0#usize
-
 /-- [commonware_verification_reed_solomon::formal::claims::fft_evaluates_novel_basis]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 385:0-407:1
     Visibility: public -/
@@ -2017,9 +1987,6 @@ def formal.claims.fft_evaluates_novel_basis
     else
       let tables ← engine.field.new_exp_log
       let skew ← engine.field.new_skew tables.exp tables.log
-      let s := alloc.vec.Vec.deref input.data
-      let coefficients ←
-        formal.environment.harness.copy_block s input.pos input.size
       let v ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.data
       let e ←
         engine.transform.fft
@@ -2028,15 +1995,18 @@ def formal.claims.fft_evaluates_novel_basis
           input.size input.truncated_size input.skew_delta
       let i1 ← input.skew_delta + input.t
       let x ← lift (UScalar.cast .U16 i1)
-      let i2 ← input.pos + input.t
-      let i3 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
-          e.data i2
-      let s1 := alloc.vec.Vec.deref coefficients
+      let i2 ← input.pos + input.size
+      let coefficients ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexRangeUsizeSlice
+          Std.U16) input.data { start := input.pos, «end» := i2 }
+      let i3 ← input.pos + input.t
       let i4 ←
-        formal.environment.model.reference.novel_basis_eval s1 x tables.exp
-          tables.log
-      ok (i3 = i4)
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
+          e.data i3
+      let i5 ←
+        formal.environment.model.reference.novel_basis_eval coefficients x
+          tables.exp tables.log
+      ok (i4 = i5)
   else ok true
 
 /-- [commonware_verification_reed_solomon::engine::transform::ifft_last_layer]: loop 0:
@@ -2340,15 +2310,14 @@ def formal.claims.ifft_interpolates_novel_basis
           formal.environment.model.elements.Elements.Insts.Commonware_verification_reed_solomonEngineTransformShardXor
           { data := v, exp := tables.exp, log := tables.log } skew input.pos
           input.size input.truncated_size input.skew_delta
-      let s1 := alloc.vec.Vec.deref e.data
       let coefficients ←
-        formal.environment.harness.copy_block s1 input.pos input.size
+        alloc.vec.Vec.index (core.slice.index.SliceIndexRangeUsizeSlice
+          Std.U16) e.data { start := input.pos, «end» := i2 }
       let i4 ← input.skew_delta + input.t
       let x ← lift (UScalar.cast .U16 i4)
-      let s2 := alloc.vec.Vec.deref coefficients
       let i5 ←
-        formal.environment.model.reference.novel_basis_eval s2 x tables.exp
-          tables.log
+        formal.environment.model.reference.novel_basis_eval coefficients x
+          tables.exp tables.log
       ok (i5 = value)
     else ok true
   else ok true
@@ -2943,7 +2912,7 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
   else ok true
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 29:4-32:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 18:4-21:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.xor_elements_high_loop
@@ -2964,7 +2933,7 @@ def formal.environment.harness.xor_elements_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 26:0-34:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 15:0-23:1
     Visibility: public -/
 @[reducible]
 def formal.environment.harness.xor_elements_high
@@ -2973,7 +2942,7 @@ def formal.environment.harness.xor_elements_high
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 539:0-584:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 540:0-585:1
     Visibility: public -/
 def formal.claims.encode_high_is_linear
   (input : formal.claims.inputs.EncodeHighIsLinear) : RustM Bool := do
@@ -3321,7 +3290,7 @@ def formal.environment.model.rate.locator_high
   engine.fwht.convolve erasures1 «end» kernel
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 50:4-61:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 40:4-51:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.place_received_high_loop
@@ -3366,7 +3335,7 @@ def formal.environment.harness.place_received_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 39:0-63:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 29:0-53:1
     Visibility: public -/
 def formal.environment.harness.place_received_high
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
@@ -3380,7 +3349,7 @@ def formal.environment.harness.place_received_high
     received recovery_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_high_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 604:0-686:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 605:0-686:1
     Visibility: public -/
 def formal.claims.decode_high_restores_erasures
   (input : formal.claims.inputs.DecodeHighRestoresErasures) : RustM Bool := do
@@ -3422,9 +3391,6 @@ def formal.claims.decode_high_restores_erasures
       else
         let tables ← engine.field.new_exp_log
         let skew ← engine.field.new_skew tables.exp tables.log
-        let s := alloc.vec.Vec.deref input.work
-        let originals ←
-          formal.environment.harness.copy_block s 0#usize input.original_count
         let v1 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.work
         let ew ←
           rate.schedule.encode_high
@@ -3434,20 +3400,20 @@ def formal.claims.decode_high_restores_erasures
               skew
             } input.original_count input.recovery_count
         let v2 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.shards
-        let s1 := alloc.vec.Vec.deref originals
-        let s2 := alloc.vec.Vec.deref ew.elements.data
+        let s := alloc.vec.Vec.deref input.work
+        let s1 := alloc.vec.Vec.deref ew.elements.data
         let shards ←
-          formal.environment.harness.place_received_high v2 s1 s2 { data := v }
+          formal.environment.harness.place_received_high v2 s s1 { data := v }
             input.original_count input.recovery_count chunk_size
         let kernel ← engine.fwht.new_log_walsh size tables.log
         let erasures ← alloc.vec.from_elem core.clone.CloneU16 0#u16 size
-        let (s3, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
-        let s4 := alloc.vec.Vec.deref kernel
-        let s5 ←
-          formal.environment.model.rate.locator_high s3 input.original_count
-            input.recovery_count { data := v } s4
-        let erasures1 := deref_mut_back s5
-        let s6 := alloc.vec.Vec.deref erasures1
+        let (s2, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
+        let s3 := alloc.vec.Vec.deref kernel
+        let s4 ←
+          formal.environment.model.rate.locator_high s2 input.original_count
+            input.recovery_count { data := v } s3
+        let erasures1 := deref_mut_back s4
+        let s5 := alloc.vec.Vec.deref erasures1
         let ew1 ←
           rate.schedule.decode_high
             formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
@@ -3456,7 +3422,7 @@ def formal.claims.decode_high_restores_erasures
               elements :=
                 { data := shards, exp := tables.exp, log := tables.log },
               skew
-            } input.original_count input.recovery_count s6 { data := v }
+            } input.original_count input.recovery_count s5 { data := v }
             input.compute_recovery
         if input.i < input.recovery_count
         then
@@ -3484,7 +3450,7 @@ def formal.claims.decode_high_restores_erasures
               let i2 ← input.i - chunk_size
               let i3 ←
                 alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                  Std.U16) originals i2
+                  Std.U16) input.work i2
               ok (i1 = i3)
   else ok true
 
@@ -3697,7 +3663,7 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
   else ok true
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 69:4-72:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 59:4-62:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.xor_elements_low_loop
@@ -3718,7 +3684,7 @@ def formal.environment.harness.xor_elements_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 66:0-74:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 56:0-64:1
     Visibility: public -/
 @[reducible]
 def formal.environment.harness.xor_elements_low
@@ -3727,7 +3693,7 @@ def formal.environment.harness.xor_elements_low
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 752:0-797:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 753:0-798:1
     Visibility: public -/
 def formal.claims.encode_low_is_linear
   (input : formal.claims.inputs.EncodeLowIsLinear) : RustM Bool := do
@@ -4087,7 +4053,7 @@ def formal.environment.model.rate.locator_low
   rate.schedule.negate_logs erasures2 «end»
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::erasures_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 110:0-135:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 101:0-126:1
     Visibility: public -/
 def formal.environment.harness.erasures_low
   (original_count : Std.Usize) (recovery_count : Std.Usize)
@@ -4117,7 +4083,7 @@ def formal.environment.harness.erasures_low
     ok (deref_mut_back s2)
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 90:4-101:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 81:4-92:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.place_received_low_loop
@@ -4162,7 +4128,7 @@ def formal.environment.harness.place_received_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 79:0-103:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 70:0-94:1
     Visibility: public -/
 def formal.environment.harness.place_received_low
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
@@ -4176,7 +4142,7 @@ def formal.environment.harness.place_received_low
     received original_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_low_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 820:0-902:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 821:0-902:1
     Visibility: public -/
 def formal.claims.decode_low_restores_erasures
   (input : formal.claims.inputs.DecodeLowRestoresErasures) : RustM Bool := do
@@ -4218,9 +4184,6 @@ def formal.claims.decode_low_restores_erasures
       else
         let tables ← engine.field.new_exp_log
         let skew ← engine.field.new_skew tables.exp tables.log
-        let s := alloc.vec.Vec.deref input.work
-        let originals ←
-          formal.environment.harness.copy_block s 0#usize input.original_count
         let v1 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.work
         let ew ←
           rate.schedule.encode_low
@@ -4230,15 +4193,15 @@ def formal.claims.decode_low_restores_erasures
               skew
             } input.original_count input.recovery_count
         let v2 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.shards
-        let s1 := alloc.vec.Vec.deref originals
-        let s2 := alloc.vec.Vec.deref ew.elements.data
+        let s := alloc.vec.Vec.deref input.work
+        let s1 := alloc.vec.Vec.deref ew.elements.data
         let shards ←
-          formal.environment.harness.place_received_low v2 s1 s2 { data := v }
+          formal.environment.harness.place_received_low v2 s s1 { data := v }
             input.original_count input.recovery_count chunk_size
         let erasures ←
           formal.environment.harness.erasures_low input.original_count
             input.recovery_count chunk_size size { data := v } tables
-        let s3 := alloc.vec.Vec.deref erasures
+        let s2 := alloc.vec.Vec.deref erasures
         let ew1 ←
           rate.schedule.decode_low
             formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
@@ -4247,7 +4210,7 @@ def formal.claims.decode_low_restores_erasures
               elements :=
                 { data := shards, exp := tables.exp, log := tables.log },
               skew
-            } input.original_count input.recovery_count s3 { data := v }
+            } input.original_count input.recovery_count s2 { data := v }
             input.compute_recovery
         if input.i < input.original_count
         then
@@ -4256,7 +4219,7 @@ def formal.claims.decode_low_restores_erasures
               ew1.elements.data input.i
           let i1 ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
-              originals input.i
+              input.work input.i
           ok (i = i1)
         else
           if input.i < chunk_size
