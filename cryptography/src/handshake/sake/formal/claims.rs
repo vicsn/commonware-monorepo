@@ -68,11 +68,15 @@ where
 
 /// **Honest runs complete.** (Safety and liveness.) When each peer's timestamp is inside the
 /// other's window, the four steps accept each other's messages and both peers return the same
-/// secret transcript, in either version, whatever the hash. The claims that limit what a step
-/// accepts hold for steps that reject everything; this one rules that out. It pins the result, two
-/// equal transcripts, not only that each step returns `Ok`.
-/// Depends 60% on trusted code (statement 18%, assumptions 42%, plumbing 0%) of 372 lines.
-pub(crate) fn handshake_completes<H: Hash<Term>>(hash: &H, input: &inputs::Handshake) -> bool
+/// secret transcript, in either version, from any transcript that both start from, whatever the
+/// hash. The claims that limit what a step accepts hold for steps that reject everything; this one
+/// rules that out. It pins the result, two equal transcripts, not only that each step returns
+/// `Ok`.
+/// Depends 60% on trusted code (statement 19%, assumptions 41%, plumbing 0%) of 369 lines.
+pub(crate) fn handshake_completes<H: Hash<Term>>(
+    hash: &H,
+    input: &inputs::HandshakeCompletes,
+) -> bool
 where
     H::Digest: AsRef<[u8]>,
 {
@@ -96,7 +100,7 @@ where
         &terms,
         Context {
             early: input.early,
-            transcript: symbolic::start(input.namespace, input.early),
+            transcript: input.transcript.clone(),
             now: input.dialer_now,
             window: &input.dialer_window,
             signer: &dialer_signer,
@@ -108,7 +112,7 @@ where
         &terms,
         Context {
             early: input.early,
-            transcript: symbolic::start(input.namespace, input.early),
+            transcript: input.transcript.clone(),
             now: input.listener_now,
             window: &input.listener_window,
             signer: &listener_signer,

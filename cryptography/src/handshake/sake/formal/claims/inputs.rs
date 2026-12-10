@@ -9,13 +9,38 @@ use super::super::{
 };
 
 /// An honest dialer and listener in one namespace and version, each with its identity, clock,
-/// window and ephemeral secret: the input of `handshake_completes` and
-/// `listener_rejects_other_version`.
+/// window and ephemeral secret: the input of `listener_rejects_other_version`.
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) struct Handshake {
     /// The application namespace.
     pub(crate) namespace: u64,
     /// The dialer's version: `true` for V1.
+    pub(crate) early: bool,
+    /// The dialer's identity.
+    pub(crate) dialer: u64,
+    /// The listener's identity.
+    pub(crate) listener: u64,
+    /// The dialer's clock.
+    pub(crate) dialer_now: u64,
+    /// The listener timestamps that the dialer accepts.
+    pub(crate) dialer_window: Window,
+    /// The dialer's ephemeral secret.
+    pub(crate) dialer_secret: usize,
+    /// The listener's clock.
+    pub(crate) listener_now: u64,
+    /// The dialer timestamps that the listener accepts.
+    pub(crate) listener_window: Window,
+    /// The listener's ephemeral secret.
+    pub(crate) listener_secret: usize,
+}
+
+/// The input of `handshake_completes`: an honest dialer and listener that start from one
+/// transcript in one version, each with its identity, clock, window and ephemeral secret.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct HandshakeCompletes {
+    /// The transcript that both peers start from.
+    pub(crate) transcript: Term,
+    /// The version: `true` for V1.
     pub(crate) early: bool,
     /// The dialer's identity.
     pub(crate) dialer: u64,

@@ -88,7 +88,7 @@ compiles it unchanged. The files follow the layout of [`verification/README.md`]
 | Property | Claims | Kind |
 | --- | --- | --- |
 | A listener draws its ephemeral secret only after the dialer's signature verifies: a `Syn` rejected for its timestamp or signature is rejected the same way when drawing panics | `listen_draws_after_verifying` | Safety |
-| Honest runs complete: when each timestamp is inside the other's window, the four steps accept and both peers return the same secret transcript, in V0 and V1 | `handshake_completes` | Safety and liveness |
+| Honest runs complete: when each timestamp is inside the other's window, the four steps accept and both peers return the same secret transcript, in V0 and V1, from any transcript that both start from | `handshake_completes` | Safety and liveness |
 | A last step accepts only a message whose timestamp is inside its window and that is signed with the expected peer's key; a dialer accepts only the listener's signature of a transcript that extends its own, or that collides with the one it checked | `dial_accepts_only`, `listen_accepts_only` | Safety |
 | A dialer's signature fixes the namespace, the version, its timestamp, both identities and its ephemeral key; a listener's fixes those and its own timestamp and key; no transcript is signed in both roles. Two signatures that a verifier cannot tell apart and that differ in any of these yield a collision | `dialer_signature_binds`, `listener_signature_binds`, `roles_sign_different_transcripts` | Safety |
 | The claims about runs are not empty: the run in which a dialer dials, the listener answers and both finish ends with both finished with one transcript | `handshake_reachable` | Liveness (reachability witness) |

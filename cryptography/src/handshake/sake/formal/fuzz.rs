@@ -112,8 +112,10 @@ impl Hash<Term> for Blake3Rendered {
 pub enum Claim {
     /// `listen_draws_after_verifying`.
     ListenDrawsAfterVerifying(inputs::ListenDrawsAfterVerifying),
-    /// `handshake_completes` and `listener_rejects_other_version`.
+    /// `listener_rejects_other_version`.
     Handshake(inputs::Handshake),
+    /// `handshake_completes`.
+    HandshakeCompletes(inputs::HandshakeCompletes),
     /// `dial_accepts_only`.
     DialAcceptsOnly(inputs::DialAcceptsOnly<Vec<u8>>),
     /// `listen_accepts_only`.
@@ -148,10 +150,8 @@ pub fn check<H: Hash<Term, Digest = Vec<u8>>>(hash: &H, claim: &Claim) -> bool {
         Claim::ListenDrawsAfterVerifying(input) => {
             claims::listen_draws_after_verifying(hash, input)
         }
-        Claim::Handshake(input) => {
-            claims::handshake_completes(hash, input)
-                && claims::listener_rejects_other_version(hash, input)
-        }
+        Claim::Handshake(input) => claims::listener_rejects_other_version(hash, input),
+        Claim::HandshakeCompletes(input) => claims::handshake_completes(hash, input),
         Claim::DialAcceptsOnly(input) => claims::dial_accepts_only(hash, input),
         Claim::ListenAcceptsOnly(input) => claims::listen_accepts_only(hash, input),
         Claim::DialerSignatureBinds(input) => claims::dialer_signature_binds(hash, input),
@@ -216,6 +216,23 @@ pub(crate) const fn with_version(handshake: &inputs::Handshake, early: bool) -> 
     inputs::Handshake {
         namespace: handshake.namespace,
         early,
+        dialer: handshake.dialer,
+        listener: handshake.listener,
+        dialer_now: handshake.dialer_now,
+        dialer_window: copy_window(&handshake.dialer_window),
+        dialer_secret: handshake.dialer_secret,
+        listener_now: handshake.listener_now,
+        listener_window: copy_window(&handshake.listener_window),
+        listener_secret: handshake.listener_secret,
+    }
+}
+
+/// The input of `handshake_completes` for `handshake`: both peers start from its namespace and
+/// version.
+pub(crate) fn completes(handshake: &inputs::Handshake) -> inputs::HandshakeCompletes {
+    inputs::HandshakeCompletes {
+        transcript: symbolic::start(handshake.namespace, handshake.early),
+        early: handshake.early,
         dialer: handshake.dialer,
         listener: handshake.listener,
         dialer_now: handshake.dialer_now,
@@ -311,6 +328,7 @@ pub fn honest<H: Hash<Term, Digest = Vec<u8>>>(
     };
     let mut out = vec![
         Claim::Handshake(with_version(handshake, early)),
+        Claim::HandshakeCompletes(completes(handshake)),
         Claim::ListenDrawsAfterVerifying(inputs::ListenDrawsAfterVerifying {
             listen: listen(),
             peer: symbolic::identity(handshake.dialer),

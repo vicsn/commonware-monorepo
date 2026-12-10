@@ -243,7 +243,10 @@ fn claims_hold_on_small_runs() {
             listener_start: 0,
             listener_end: 100,
         }));
-        assert!(claims::handshake_completes(&Rendered, &handshake(early)));
+        assert!(claims::handshake_completes(
+            &Rendered,
+            &super::fuzz::completes(&handshake(early))
+        ));
     }
 }
 

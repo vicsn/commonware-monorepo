@@ -31,13 +31,13 @@ theorem claims_inside_ok (window : rules.Window) (time : Std.U64) :
   by_cases h1 : window.start.val ≤ time.val <;> by_cases h2 : time.val < window.end.val <;>
     simp [h1, h2]
 
-theorem handshake_completes_true (law : Lawful HI A h) (input : formal.claims.inputs.Handshake) :
+theorem handshake_completes_true (law : Lawful HI A h) (input : formal.claims.inputs.HandshakeCompletes) :
     formal.claims.handshake_completes HI A h input = RustM.ok true := by
-  obtain ⟨ns, early, dialer, listener, dialerNow, dialerWindow, dialerSecret, listenerNow, listenerWindow, listenerSecret⟩ := input
+  obtain ⟨transcript, early, dialer, listener, dialerNow, dialerWindow, dialerSecret, listenerNow, listenerWindow, listenerSecret⟩ := input
   by_cases hl : inside listenerWindow dialerNow
   · by_cases hd : inside dialerWindow listenerNow
-    · simp [formal.claims.handshake_completes, claims_inside_ok, hl, hd,
-        formal.environment.model.symbolic.start, formal.environment.model.symbolic.identity, hdial_start_eq,
+    · simp [formal.claims.handshake_completes, claims_inside_ok, hl, hd, clone_ok,
+        formal.environment.model.symbolic.identity, hdial_start_eq,
         hlisten_start_eq law, hListenStart, hdial_end_eq law, hDialEnd, hlisten_end_eq law,
         hListenEnd]
       cases early <;>
