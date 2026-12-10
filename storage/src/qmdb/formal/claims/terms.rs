@@ -28,7 +28,7 @@ pub(crate) const fn is_prefix(a: &[u8], b: &[u8]) -> bool {
 /// Whether two operations, given as for `variable`, are the same: the same variant and the
 /// same parts. The parts a variant does not carry are ignored.
 #[allow(clippy::too_many_arguments)]
-pub(crate) const fn same_operation(
+pub(crate) fn same_operation(
     append_a: bool,
     value_a: &[u8],
     present_a: bool,

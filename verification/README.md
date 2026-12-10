@@ -7,7 +7,7 @@ that every claim returns `true` on every input.
 
 | Directory | What it holds |
 | --- | --- |
-| [`lean/`](lean) | What every target shares: `#check_claims` (`Check.lean`, trusted), the result-monad prelude every extraction includes (`Prelude.lean`, trusted), lemmas about programs that return (`Result.lean`), and `#claim_coverage` for the coverage report (`Coverage.lean`). |
+| [`lean/`](lean) | What every target shares: `#check_claims` (`Check.lean`, trusted), the result-monad prelude every extraction includes (`Prelude.lean`, trusted), lemmas about programs that return (`Result.lean`), specs of slice `==` (`Slice.lean`), and `#claim_coverage` for the coverage report (`Coverage.lean`). |
 | [`merkle/`](merkle/README.md) | Merkle proofs, and the encoding and binding of QMDB keyless operations, which are stated over Merkle proofs. |
 | [`qmdb/`](qmdb/README.md) | QMDB's floor walk, index chains and exclusion proofs. |
 | [`sake/`](sake/README.md) | The SAKE handshake against a Dolev-Yao attacker. |

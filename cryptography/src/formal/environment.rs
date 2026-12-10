@@ -21,24 +21,14 @@ pub struct Collision<I> {
     pub b: I,
 }
 
-/// Byte-slice equality as a loop, since Aeneas has no model for slice `==`.
-pub const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut i = 0;
-    while i < a.len() {
-        if a[i] != b[i] {
-            return false;
-        }
-        i += 1;
-    }
-    true
+/// Whether `a` and `b` hold the same bytes.
+pub fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    a == b
 }
 
 /// Whether digests `a` and `b` have the same bytes.
 pub fn same<D: AsRef<[u8]>>(a: &D, b: &D) -> bool {
-    bytes_eq(a.as_ref(), b.as_ref())
+    a.as_ref() == b.as_ref()
 }
 
 /// Whether the digests of `a` and `b` under `hash` have the same bytes.

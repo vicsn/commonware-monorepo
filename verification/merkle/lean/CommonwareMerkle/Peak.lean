@@ -1,6 +1,7 @@
 module
 
 public import CommonwareMerkle.Gen.Funs
+public import CommonwareVerification.Slice
 
 /-! # What the extracted functions compute
 
@@ -16,7 +17,7 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open formal_hash (bytes_eq bytes_eq_loop same)
+open formal_hash (bytes_eq same)
 open claims.terms environment.model environment.harness
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
@@ -383,18 +384,9 @@ omit law in
 
 omit law in
 /-- `bytes_eq` accepts equal slices. -/
-theorem bytes_eq_loop_refl (a : Slice Std.U8) (i : Std.Usize) (le : i.val ≤ a.length) :
-    bytes_eq_loop a a i ⦃ r => r = true ⦄ := by
-  unfold bytes_eq_loop
-  step*
-termination_by a.length - i.val
-decreasing_by scalar_decr_tac
-
-omit law in
 theorem bytes_eq_refl (a : Slice Std.U8) : bytes_eq a a ⦃ r => r = true ⦄ := by
   unfold bytes_eq
-  step*
-  exact bytes_eq_loop_refl a 0#usize (by simp)
+  simp [CommonwareVerification.slice_eq_u8_ok]
 
 end Specs
 

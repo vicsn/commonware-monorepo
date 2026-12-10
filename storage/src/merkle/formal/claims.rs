@@ -31,7 +31,7 @@ use terms::{descends, fills, is_collision, selects};
 /// rejects every opening would satisfy every binding claim. The hypothesis holds for every peak of
 /// an honest structure, and the claim pins the digest, not only acceptance: a `reconstruct` that
 /// put a sibling on the wrong side would yield another digest.
-/// Depends 73% on trusted code (statement 19%, assumptions 36%, plumbing 18%) of 172 lines.
+/// Depends 70% on trusted code (statement 20%, assumptions 31%, plumbing 19%) of 159 lines.
 pub(crate) fn completeness<N: Nodes>(nodes: &N, input: &inputs::Completeness) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -68,7 +68,7 @@ where
 /// leaf of a peak to two elements, the step that `root_binding` extends to the root. The digests of
 /// the openings are arbitrary, and a `reconstruct` that left an input out of a hash would let two
 /// openings agree with no collision.
-/// Depends 83% on trusted code (statement 21%, assumptions 6%, plumbing 56%) of 276 lines.
+/// Depends 82% on trusted code (statement 21%, assumptions 2%, plumbing 59%) of 266 lines.
 pub(crate) fn binding<N: Nodes>(nodes: &N, input: &inputs::Binding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -112,7 +112,7 @@ where
 /// carries it to production's verifier, and `value_binding` and `commit_binding` build on it. The
 /// sizes are the adversary's, so a `root_digest` that did not commit the leaf count and inactive
 /// peaks would break it.
-/// Depends 66% on trusted code (statement 13%, assumptions 3%, plumbing 50%) of 494 lines.
+/// Depends 65% on trusted code (statement 13%, assumptions 1%, plumbing 51%) of 484 lines.
 pub(crate) fn root_binding<N: Nodes>(nodes: &N, input: &inputs::RootBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -160,7 +160,7 @@ where
 /// those claims would be about code that does not ship. It equates the roots of two different
 /// reconstructions, so a `range.rs` that read the digests in another order or bagged the peaks
 /// differently would break it, and every honest one-element proof meets its hypothesis.
-/// Depends 16% on trusted code (statement 7%, assumptions 3%, plumbing 6%) of 640 lines.
+/// Depends 14% on trusted code (statement 7%, assumptions 1%, plumbing 6%) of 627 lines.
 pub(crate) fn single_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::SingleRange<N::Digest, E>,
@@ -217,7 +217,7 @@ where
 /// root, against `verify_range_inclusion` itself. The ranges may start and end anywhere, so the
 /// location may sit in different peaks of different layouts, and a `range_root` that did not tie
 /// each element to its position would break it.
-/// Depends 60% on trusted code (statement 10%, assumptions 2%, plumbing 48%) of 952 lines.
+/// Depends 60% on trusted code (statement 11%, assumptions 1%, plumbing 48%) of 942 lines.
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::RangeBinding<N::Digest, E>,
@@ -305,7 +305,7 @@ where
 /// location through `verify_multi_inclusion`, including one proof that lists a location twice with
 /// two elements (take `input.a` and `input.b` to be the same proof). The positions are the
 /// adversary's, so a `multi_root` that trusted them to place an element would break it.
-/// Depends 61% on trusted code (statement 13%, assumptions 2%, plumbing 46%) of 730 lines.
+/// Depends 61% on trusted code (statement 14%, assumptions 1%, plumbing 46%) of 720 lines.
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiBinding<N::Digest, E>,
@@ -399,7 +399,7 @@ where
 /// Without it, a `multi_root` that rejects every proof would satisfy `multi_binding`. The
 /// hypotheses hold on production's MMR and MMB, which the fuzzer asserts with
 /// `multi_completeness_applies`, and the claim pins the root to the honest one.
-/// Depends 40% on trusted code (statement 21%, assumptions 19%, plumbing 0%) of 473 lines.
+/// Depends 39% on trusted code (statement 21%, assumptions 18%, plumbing 0%) of 463 lines.
 pub(crate) fn multi_completeness<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiCompleteness<E>,

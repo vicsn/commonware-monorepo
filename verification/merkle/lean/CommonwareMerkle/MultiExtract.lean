@@ -12,7 +12,7 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open formal_hash (bytes_eq bytes_eq_loop same)
+open formal_hash (bytes_eq same)
 open claims.terms environment.model environment.harness
 
 open environment.extract

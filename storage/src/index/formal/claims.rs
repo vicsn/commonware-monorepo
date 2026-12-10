@@ -20,7 +20,7 @@ use terms::{same_values, too_long};
 /// where it moves from the inline value into the overflow values, would make a writer miss a
 /// location that `get` returns. It pins the exact sequence of values on every chain, including the
 /// collisions an adversary forces.
-/// Depends 49% on trusted code (statement 12%, assumptions 0%, plumbing 37%) of 231 lines.
+/// Depends 46% on trusted code (statement 8%, assumptions 0%, plumbing 38%) of 221 lines.
 pub(crate) fn chain_visits(input: &inputs::Chain) -> bool {
     let head = input.head;
     if too_long(&input.chain) {
@@ -39,7 +39,7 @@ pub(crate) fn chain_visits(input: &inputs::Chain) -> bool {
 /// dropped the values after it or lost the inline value would silently remove the location of
 /// another key that shares the translated key. It pins every value of the resulting chain for
 /// every position a caller updates, the inline value and the last overflow value included.
-/// Depends 45% on trusted code (statement 12%, assumptions 0%, plumbing 33%) of 256 lines.
+/// Depends 43% on trusted code (statement 8%, assumptions 0%, plumbing 35%) of 246 lines.
 pub(crate) fn update_replaces(input: &inputs::UpdateReplaces) -> bool {
     let head = input.chain.head;
     let steps = input.steps;
@@ -61,7 +61,7 @@ pub(crate) fn update_replaces(input: &inputs::UpdateReplaces) -> bool {
 /// way, so a cursor that overwrote the last value instead, or lost the chain while creating its
 /// overflow values, would drop an existing key from the index. It pins the whole resulting chain,
 /// including on a chain with no overflow values yet.
-/// Depends 40% on trusted code (statement 10%, assumptions 0%, plumbing 30%) of 285 lines.
+/// Depends 38% on trusted code (statement 7%, assumptions 0%, plumbing 31%) of 275 lines.
 pub(crate) fn insert_appends(input: &inputs::InsertAppends) -> bool {
     let head = input.chain.head;
     let new = input.new;

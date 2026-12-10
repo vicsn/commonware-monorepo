@@ -1,6 +1,7 @@
 module
 
 public import CommonwareQmdb.IndexModel
+public import CommonwareVerification.Slice
 
 /-! # The iterator over a translated key's chain
 
@@ -134,19 +135,10 @@ theorem values_spec (head : Std.U64) (o : Chains) (fits : (chainsList o).length 
   · simp_all [orderM]
   · simp_all
 
-theorem same_values_loop_spec (a b : Slice Std.U64) (i : Std.Usize) (h : a.val = b.val)
-    (hi : i.val ≤ a.val.length) :
-    same_values_loop a b i ⦃ r => r = true ⦄ := by
-  rw [same_values_loop]
-  step*
-termination_by a.val.length - i.val
-decreasing_by scalar_decr_tac
-
 theorem same_values_spec (a b : Slice Std.U64) (h : a.val = b.val) :
     same_values a b ⦃ r => r = true ⦄ := by
   unfold same_values
-  step*
-  exact same_values_loop_spec _ _ _ h (by simp)
+  simp [CommonwareVerification.slice_eq_u64_ok, Slice.eq_iff, h]
 
 
 @[simp] theorem deref_val (v : alloc.vec.Vec Std.U64) : v.deref.val = v.val := by

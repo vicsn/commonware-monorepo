@@ -17,7 +17,7 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.qmdb_formal
-open formal_hash (bytes_eq bytes_eq_loop same)
+open formal_hash (bytes_eq same)
 open claims.terms environment.harness
 
 open formal formal.environment.extract

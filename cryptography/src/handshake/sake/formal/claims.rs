@@ -36,7 +36,7 @@ use terms::{
 /// secret panics. So a forged or stale `Syn` costs the listener no draw and no key generation,
 /// which bounds the work an attacker forces with `Syn`s it cannot sign. A listener that drew first,
 /// as `dial_start` does, reaches the panicking draw on every such `Syn` and breaks the claim.
-/// Depends 80% on trusted code (statement 13%, assumptions 54%, plumbing 13%) of 316 lines.
+/// Depends 79% on trusted code (statement 14%, assumptions 51%, plumbing 14%) of 303 lines.
 pub(crate) fn listen_draws_after_verifying<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenDrawsAfterVerifying,
@@ -78,7 +78,7 @@ where
 /// secret transcript, in either version, whatever the hash. The claims that limit what a step
 /// accepts hold for steps that reject everything; this one rules that out. It pins the result, two
 /// equal transcripts, not only that each step returns `Ok`.
-/// Depends 62% on trusted code (statement 19%, assumptions 43%, plumbing 0%) of 389 lines.
+/// Depends 61% on trusted code (statement 19%, assumptions 42%, plumbing 0%) of 376 lines.
 pub(crate) fn handshake_completes<H: Hash<Term>>(hash: &H, input: &inputs::Handshake) -> bool
 where
     H::Digest: AsRef<[u8]>,
@@ -152,7 +152,7 @@ where
 /// ideal one of `dialer_authentication`. A step that skipped the window, verified against a key
 /// other than the expected listener's, or verified over a transcript that drops what the dialer
 /// kept would break it.
-/// Depends 87% on trusted code (statement 22%, assumptions 59%, plumbing 6%) of 269 lines.
+/// Depends 86% on trusted code (statement 23%, assumptions 57%, plumbing 6%) of 256 lines.
 pub(crate) fn dial_accepts_only<H: Hash<Term>>(
     hash: &H,
     input: &inputs::DialAcceptsOnly<H::Digest>,
@@ -193,7 +193,7 @@ where
 /// the identity key of the dialer it expects. It rules out a listener that answers a `Syn` of
 /// another identity or from outside its window, for every hash. A step that skipped the window or
 /// verified against a key other than the expected dialer's would break it.
-/// Depends 76% on trusted code (statement 14%, assumptions 62%, plumbing 0%) of 265 lines.
+/// Depends 75% on trusted code (statement 15%, assumptions 60%, plumbing 0%) of 252 lines.
 pub(crate) fn listen_accepts_only<H: Hash<Term>>(hash: &H, input: &inputs::ListenAcceptsOnly) -> bool
 where
     H::Digest: AsRef<[u8]>,
@@ -225,7 +225,7 @@ where
 /// own ephemeral key, as `unbound_keys_admit_man_in_the_middle` in `tests.rs` does. A transcript
 /// that leaves out any of these fields, as `Unbound` leaves out the keys, lets two such dialers
 /// sign alike without a collision.
-/// Depends 87% on trusted code (statement 17%, assumptions 58%, plumbing 12%) of 314 lines.
+/// Depends 86% on trusted code (statement 18%, assumptions 56%, plumbing 12%) of 301 lines.
 pub(crate) fn dialer_signature_binds<H: Hash<Term>>(
     hash: &H,
     input: &inputs::DialerSignatureBinds,
@@ -276,7 +276,7 @@ where
 /// timestamp as the listener received them, so an attacker cannot replace either key or move the
 /// answer to another handshake. A transcript that leaves out the `Syn`'s key, as `Unbound` does,
 /// lets two listeners that differ only in it sign alike without a collision.
-/// Depends 82% on trusted code (statement 20%, assumptions 51%, plumbing 11%) of 358 lines.
+/// Depends 81% on trusted code (statement 20%, assumptions 49%, plumbing 12%) of 345 lines.
 pub(crate) fn listener_signature_binds<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenerSignatureBinds,
@@ -337,7 +337,7 @@ where
 /// one role as that participant's signature in the other. Both roles sign under the same identity
 /// key and commit the same kinds of fields, so only the layout of the two transcripts keeps them
 /// apart.
-/// Depends 75% on trusted code (statement 14%, assumptions 44%, plumbing 17%) of 415 lines.
+/// Depends 74% on trusted code (statement 15%, assumptions 42%, plumbing 17%) of 402 lines.
 pub(crate) fn roles_sign_different_transcripts<H: Hash<Term>>(
     hash: &H,
     input: &inputs::RolesSignDifferentTranscripts,
@@ -682,7 +682,7 @@ pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
 /// versions, so the guarantees of each version describe only its own runs. Its hypothesis is met by
 /// every honest dialer, and both the committed version and the place of the dialer's identity keep
 /// the two transcripts apart.
-/// Depends 72% on trusted code (statement 16%, assumptions 49%, plumbing 7%) of 372 lines.
+/// Depends 71% on trusted code (statement 17%, assumptions 47%, plumbing 7%) of 359 lines.
 pub(crate) fn listener_rejects_other_version<H: Hash<Term>>(
     hash: &H,
     input: &inputs::Handshake,
@@ -743,7 +743,7 @@ where
 /// `listener_rejects_other_version` it rules out a handshake whose peers run different versions, in
 /// either direction. It covers every `Syn`, including one the attacker forged for the listener's
 /// version, not only the dialer's own.
-/// Depends 66% on trusted code (statement 16%, assumptions 46%, plumbing 4%) of 400 lines.
+/// Depends 65% on trusted code (statement 17%, assumptions 44%, plumbing 4%) of 387 lines.
 pub(crate) fn dialer_rejects_other_version<H: Hash<Term>>(
     hash: &H,
     input: &inputs::DialerRejectsOtherVersion,
@@ -811,7 +811,7 @@ where
 /// attacker knows without any secret key, so accepting it hands the attacker the session key. It
 /// holds only because both steps reject when `exchange` fails; a step that ignored its result would
 /// break it.
-/// Depends 70% on trusted code (statement 16%, assumptions 52%, plumbing 2%) of 314 lines.
+/// Depends 69% on trusted code (statement 17%, assumptions 50%, plumbing 2%) of 301 lines.
 pub(crate) fn steps_reject_low_order<H: Hash<Term>>(
     hash: &H,
     input: &inputs::StepsRejectLowOrder<H::Digest>,
@@ -858,7 +858,7 @@ where
 /// transcript commits the key's bytes, so a listener that accepted other bytes would commit a key
 /// the dialer never signed and end with a transcript the dialer does not compute. Since the
 /// re-encoded key gives the same secret, only the signature over the bytes stops it.
-/// Depends 73% on trusted code (statement 18%, assumptions 48%, plumbing 7%) of 384 lines.
+/// Depends 72% on trusted code (statement 18%, assumptions 47%, plumbing 7%) of 371 lines.
 pub(crate) fn listener_rejects_reencoded_key<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenerRejectsReencodedKey,

@@ -164,7 +164,7 @@ theorem encoded_shards_decode_true {H C T P : Type _} (hi : formal_hash.Hash H S
       simp only []
       rw [vec_index_full, slice_index_full]
       step*
-      rw [basic.slice_eq_ok]
+      rw [CommonwareVerification.slice_eq_u8_ok]
       simp [Slice.eq_iff, hdv]
 
 end commonware_verification_coding.formal.correct

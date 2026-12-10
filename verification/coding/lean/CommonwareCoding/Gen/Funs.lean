@@ -53,37 +53,8 @@ def formal.claims.terms.valid
   then ok (total > min)
   else ok false
 
-/-- [commonware_verification_coding::formal_hash::bytes_eq]: loop 0:
-    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 30:4-37:1
-    Visibility: public -/
-@[rust_loop]
-def formal_hash.bytes_eq_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok false
-    else let i4 ← i + 1#usize
-         formal_hash.bytes_eq_loop a b i4
-  else ok true
-partial_fixpoint
-
-/-- [commonware_verification_coding::formal_hash::bytes_eq]:
-    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 25:0-37:1
-    Visibility: public -/
-def formal_hash.bytes_eq
-  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i != i1
-  then ok false
-  else formal_hash.bytes_eq_loop a b 0#usize
-
 /-- [commonware_verification_coding::formal_hash::same]:
-    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 40:0-42:1
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 30:0-32:1
     Visibility: public -/
 def formal_hash.same
   {D : Type _} (coreconvertAsRefDSliceU8Inst : core.convert.AsRef D (Slice
@@ -92,10 +63,10 @@ def formal_hash.same
   := do
   let s ← coreconvertAsRefDSliceU8Inst.as_ref a
   let s1 ← coreconvertAsRefDSliceU8Inst.as_ref b
-  formal_hash.bytes_eq s s1
+  core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 s s1
 
 /-- [commonware_verification_coding::formal_hash::collides]:
-    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 45:0-50:1
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 35:0-40:1
     Visibility: public -/
 def formal_hash.collides
   {I : Type _} {H : Type _} {Clause0_Digest : Type _} (HashInst :
@@ -3528,8 +3499,15 @@ def rules.Checked.Insts.CoreCloneClone {D : Type _} {S : Type _}
     corecloneCloneInst1
 }
 
+/-- [commonware_verification_coding::formal_hash::bytes_eq]:
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 25:0-27:1
+    Visibility: public -/
+def formal_hash.bytes_eq
+  (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
+  core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 a b
+
 /-- [commonware_verification_coding::formal_hash::is_collision]:
-    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 54:0-59:1
+    Source: 'src/../../../cryptography/src/formal/environment.rs', lines 44:0-49:1
     Visibility: public -/
 def formal_hash.is_collision
   {I : Type _} {H : Type _} {Clause1_Digest : Type _} (corecmpPartialEqInst :

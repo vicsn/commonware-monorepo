@@ -16,7 +16,7 @@ set_option linter.unusedSimpArgs false
 open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
-open formal_hash (bytes_eq bytes_eq_loop same)
+open formal_hash (bytes_eq same)
 open claims.terms environment.model environment.harness
 
 open environment.extract
@@ -24,38 +24,11 @@ open environment.extract
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
 
-/-- `bytes_eq_loop` from index `i` decides equality, given equal lengths and equal prefixes. -/
-theorem bytes_eq_loop.spec (a b : Slice Std.U8) (i : Std.Usize) (len : a.length = b.length)
-    (le : i.val ≤ a.length) (prefix_eq : a.val.take i.val = b.val.take i.val) :
-    bytes_eq_loop a b i ⦃ r => (r = true ↔ a = b) ⦄ := by
-  unfold bytes_eq_loop
-  step*
-  · have same : i2 = i3 := UScalar.eq_of_val_eq (by simpa using ‹¬(i2 != i3) = true›)
-    have lt : i.val < a.val.length := by scalar_tac
-    have ltb : i.val < b.val.length := by scalar_tac
-    rw [i4_post, List.take_add_one, List.take_add_one, prefix_eq]
-    simp [List.getElem?_eq_getElem lt, List.getElem?_eq_getElem ltb, ← i2_post, ← i3_post,
-      same]
-  · have done : a.length ≤ i.val := by scalar_tac
-    have done' : b.val.length ≤ i.val := by scalar_tac
-    rw [List.take_of_length_le done, List.take_of_length_le done'] at prefix_eq
-    simp only [true_iff]
-    exact Slice.ext a b prefix_eq
-termination_by a.length - i.val
-decreasing_by scalar_decr_tac
-
 /-- `bytes_eq` decides equality. -/
 @[step] theorem bytes_eq.spec (a b : Slice Std.U8) :
     bytes_eq a b ⦃ r => (r = true ↔ a = b) ⦄ := by
   unfold bytes_eq
-  simp only []
-  split
-  · rename_i differ
-    simp only [Std.WP.spec_ok, Bool.false_eq_true, false_iff]
-    rintro rfl
-    simp at differ
-  · rename_i same
-    exact bytes_eq_loop.spec a b 0#usize (by have := UScalar.eq_of_val_eq (by simpa using same : a.len.val = b.len.val); simpa using congrArg UScalar.val this) (by simp) (by simp)
+  exact CommonwareVerification.slice_eq_u8.spec a b
 
 theorem spec_exists {α : Type _} {m : Result α} {P : α → Prop} (h : m ⦃ x => P x ⦄) :
     ∃ x, m = ok x ∧ P x := by
@@ -67,11 +40,9 @@ variable (law : Lawful H A nodes)
 include law
 
 theorem same_eq (a b : D) : same A a b = ok (decide (viewF law a = viewF law b)) := by
-  obtain ⟨r, hr, hp⟩ := spec_exists (bytes_eq.spec (viewF law a) (viewF law b))
   unfold same
   rw [view_eq law a, view_eq law b]
-  simp only [bind_ok, hr]
-  cases r <;> simp_all
+  simp only [bind_ok, CommonwareVerification.slice_eq_u8_ok]
 
 /-- `same` compares the bytes of two digests. -/
 @[step] theorem same.spec (a b : D) :

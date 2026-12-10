@@ -2,6 +2,7 @@ module
 
 public import CommonwareQmdb.Gen.Funs
 public import CommonwareQmdb.Cyclic
+public import CommonwareVerification.Slice
 
 /-! # Exclusion in an ordered database
 
@@ -23,7 +24,7 @@ set_option linter.dupNamespace false
 
 namespace commonware_verification_qmdb.ordered.formal
 open claims.terms environment.harness
-open commonware_verification_qmdb.formal_hash (bytes_eq bytes_eq_loop)
+open commonware_verification_qmdb.formal_hash (bytes_eq)
 
 open commonware_verification_qmdb.formal (spansA IsSucc count_spans)
 
@@ -82,41 +83,10 @@ decreasing_by all_goals scalar_decr_tac
   step*
   simpa using r_post
 
-theorem drop_eq_iff {γ : Type _} {a b : List γ} {i : Nat} (ha : i < a.length) (hb : i < b.length) :
-    a.drop i = b.drop i ↔ a[i] = b[i] ∧ a.drop (i + 1) = b.drop (i + 1) := by
-  rw [List.drop_eq_getElem_cons ha, List.drop_eq_getElem_cons hb, List.cons_eq_cons]
-
-@[step] theorem bytes_eq_loop.spec (a b : Slice Std.U8) (i : Std.Usize) (hi : i.val ≤ a.length)
-    (hl : a.length = b.length) :
-    bytes_eq_loop a b i ⦃ r => (r = true ↔ a.val.drop i.val = b.val.drop i.val) ⦄ := by
-  unfold bytes_eq_loop
-  step*
-  · have ha : i.val < a.val.length := by scalar_tac
-    have hb : i.val < b.val.length := by scalar_tac
-    have hne : a.val[i.val] ≠ b.val[i.val] := by
-      have h1 : (i2 != i3) = true := ‹_›
-      rw [← i2_post, ← i3_post]; simpa using h1
-    rw [drop_eq_iff ha hb]
-    simp [hne]
-  · have ha : i.val < a.val.length := by scalar_tac
-    have hb : i.val < b.val.length := by scalar_tac
-    have he : a.val[i.val] = b.val[i.val] := by
-      have h1 : ¬ (i2 != i3) = true := ‹_›
-      rw [← i2_post, ← i3_post]; simpa [UScalar.eq_equiv] using h1
-    rw [drop_eq_iff ha hb, r_post, i4_post]
-    simp [he]
-  · have ha : a.val.length ≤ i.val := by scalar_tac
-    have hb : b.val.length ≤ i.val := by scalar_tac
-    simp [List.drop_eq_nil_of_le ha, List.drop_eq_nil_of_le hb]
-termination_by a.length - i.val
-decreasing_by all_goals scalar_decr_tac
-
-
 @[step] theorem bytes_eq.spec (a b : Slice Std.U8) :
     bytes_eq a b ⦃ r => (r = true ↔ a.val = b.val) ⦄ := by
   unfold bytes_eq
-  step*
-  simpa using r_post
+  simp [CommonwareVerification.slice_eq_u8_ok, Slice.eq_iff]
 
 @[step] theorem Key.eq.spec (a b : Key) :
     Key.Insts.CoreCmpPartialEqKey.eq a b ⦃ r => (r = true ↔ a.val = b.val) ⦄ := by

@@ -2,18 +2,8 @@
 //! these live in a module of their own.
 
 /// Whether two lists of values are equal.
-pub(crate) const fn same_values(a: &[u64], b: &[u64]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut i = 0;
-    while i < a.len() {
-        if a[i] != b[i] {
-            return false;
-        }
-        i += 1;
-    }
-    true
+pub(crate) fn same_values(a: &[u64], b: &[u64]) -> bool {
+    a == b
 }
 
 /// Whether a chain of `chain.len()` overflow values, with its inline value and one more value,

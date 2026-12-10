@@ -89,7 +89,7 @@ pub(crate) fn encoded_shards_decode<H: Hash<Vec<u8>, Digest = Digest>, C: Commit
 /// different shards sent by a malicious encoder. The shard sets are arbitrary, so a decode that
 /// reconstructed from `min` shards without checking the rest of the codeword against the commitment
 /// would break it without any collision.
-/// Depends 43% on trusted code (statement 13%, assumptions 23%, plumbing 7%) of 833 lines.
+/// Depends 42% on trusted code (statement 13%, assumptions 22%, plumbing 7%) of 820 lines.
 pub(crate) fn decodes_agree<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::TwoDecodes<C::Proof>,
@@ -198,7 +198,7 @@ pub(crate) fn decode_commits_canonically<H: Hash<Vec<u8>, Digest = Digest>, C: C
 /// not the canonical one, so that different sets of shards reconstruct different data. Any party
 /// can build such a commitment, and a decode that skipped the comparison of the re-encoded recovery
 /// shards, or the rebuild of the commitment after reconstruction, would accept it.
-/// Depends 42% on trusted code (statement 10%, assumptions 24%, plumbing 8%) of 812 lines.
+/// Depends 41% on trusted code (statement 10%, assumptions 23%, plumbing 8%) of 799 lines.
 pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::ForgedCodewordFails,
@@ -268,7 +268,7 @@ pub(crate) fn decode_rejects_other_commitments<H: Hash<Vec<u8>, Digest = Digest>
 /// for one position, both accepted, which decode relies on to treat a checked shard as the
 /// committed one. It pins every field `check` returns, so a `check` that took the digest from the
 /// opening rather than hashing the shard would break it.
-/// Depends 78% on trusted code (statement 15%, assumptions 63%, plumbing 0%) of 256 lines.
+/// Depends 76% on trusted code (statement 15%, assumptions 61%, plumbing 0%) of 243 lines.
 pub(crate) fn check_binds<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::CheckBinds<C::Proof>,
