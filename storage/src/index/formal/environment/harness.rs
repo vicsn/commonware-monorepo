@@ -55,20 +55,13 @@ impl OverflowMap<(), u64> for Chains {
 pub(crate) fn visit<M: Tally>(tally: M, head: u64, chain: Vec<u64>) -> Vec<u64> {
     let mut overflow = Chains(chain);
     let mut seen = Vec::new();
-    {
-        let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
-        let mut walking = true;
-        while walking {
-            match cursor.next() {
-                Some(value) => seen.push(*value),
-                None => walking = false,
-            }
-        }
-        cursor.finish();
-        match cursor.take_entry() {
-            Some(entry) => seen.push(entry.value),
-            None => {}
-        }
+    let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
+    while let Some(value) = cursor.next() {
+        seen.push(*value);
+    }
+    cursor.finish();
+    if let Some(entry) = cursor.take_entry() {
+        seen.push(entry.value);
     }
     seen
 }
@@ -77,12 +70,8 @@ pub(crate) fn visit<M: Tally>(tally: M, head: u64, chain: Vec<u64>) -> Vec<u64> 
 pub(crate) fn values(head: Option<&u64>, overflow: &Chains) -> Vec<u64> {
     let mut seen = Vec::new();
     let mut values = Values::new(head, overflow, ());
-    let mut walking = true;
-    while walking {
-        match values.next_value() {
-            Some(value) => seen.push(*value),
-            None => walking = false,
-        }
+    while let Some(value) = values.next_value() {
+        seen.push(*value);
     }
     seen
 }
@@ -99,8 +88,7 @@ pub(crate) fn updated<M: Tally>(
     new: u64,
 ) -> (Option<u64>, Chains) {
     let mut overflow = Chains(chain);
-    let mut written = None;
-    {
+    let written = {
         let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
         let mut stepped = 0;
         while stepped < steps {
@@ -112,10 +100,10 @@ pub(crate) fn updated<M: Tally>(
         cursor.update(new);
         cursor.finish();
         match cursor.take_entry() {
-            Some(entry) => written = Some(entry.value),
-            None => {}
+            Some(entry) => Some(entry.value),
+            None => None,
         }
-    }
+    };
     (written, overflow)
 }
 
@@ -129,22 +117,15 @@ pub(crate) fn appended<M: Tally>(
     new: u64,
 ) -> (Option<u64>, Chains) {
     let mut overflow = Chains(chain);
-    let mut written = None;
-    {
+    let written = {
         let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
-        let mut walking = true;
-        while walking {
-            match cursor.next() {
-                Some(_) => {}
-                None => walking = false,
-            }
-        }
+        while let Some(_) = cursor.next() {}
         cursor.insert(new);
         cursor.finish();
         match cursor.take_entry() {
-            Some(entry) => written = Some(entry.value),
-            None => {}
+            Some(entry) => Some(entry.value),
+            None => None,
         }
-    }
+    };
     (written, overflow)
 }

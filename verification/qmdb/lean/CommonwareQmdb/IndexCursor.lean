@@ -106,16 +106,14 @@ theorem visit_over (back : Cur M → Chains) (seen : alloc.vec.Vec Std.U64) (cur
     (c : alloc.vec.Vec Std.U64) (i : Std.Usize)
     (hst : cur.state = .Active (.Overflow i)) (ht : cur.taken = some c) (hi : i.val < c.length)
     (hs : seen.length + i.val < Usize.max) :
-    visit_loop TI back seen cur true ⦃ r => r.1.val = seen.val ++ (c.val.take i.val).reverse ∧
-      r.2.1 = cur.entry ∧ r.2.2.1 = cur.overflow ∧ r.2.2.2.1 = some c ∧ r.2.2.2.2.1 = .Done ⦄ := by
+    visit_loop TI back seen cur ⦃ r => r.1.val = seen.val ++ (c.val.take i.val).reverse ∧
+      r.2.entry = cur.entry ∧ r.2.overflow = cur.overflow ∧ r.2.taken = some c ∧ r.2.state = .Done ⦄ := by
   unfold visit_loop
-  simp only [ite_true]
   by_cases h0 : i.val = 0
   · obtain ⟨⟨a, b, d⟩, heq, h1, h2, -⟩ := ex_of_spec (next_over0 TI cur i hst h0)
     rw [heq]
     simp only at h1 h2
     subst h1 h2
-    unfold visit_loop
     simp [ht, h0]
   · obtain ⟨⟨a, b, d⟩, heq, i1, hi1, h1, h2, -⟩ := ex_of_spec (next_over TI cur c i hst ht hi (by omega))
     rw [heq]
@@ -157,10 +155,9 @@ theorem visit_loop_start (t : M) (back : Cur M → Chains) (head : Std.U64) (cha
     (fits : chain.val.length + 2 ≤ Usize.max) :
     visit_loop TI back (alloc.vec.Vec.new _)
       {entry := some {value := head}, overflow := chainsOf chain, taken := none,
-       state := .NeedNext none, tally := t} true
-    ⦃ r => r.1.val = orderM head chain.val ∧ r.2.1 = some {value := head} ∧ r.2.2.2.2.1 = .Done ⦄ := by
+       state := .NeedNext none, tally := t}
+    ⦃ r => r.1.val = orderM head chain.val ∧ r.2.entry = some {value := head} ∧ r.2.state = .Done ⦄ := by
   unfold visit_loop
-  simp only [ite_true]
   obtain ⟨⟨a, b, d⟩, heq, h1, h2, -⟩ := ex_of_spec (next_start TI
     {entry := some {value := head}, overflow := chainsOf chain, taken := none,
        state := .NeedNext none, tally := t} _ rfl rfl)
@@ -169,14 +166,12 @@ theorem visit_loop_start (t : M) (back : Cur M → Chains) (head : Std.U64) (cha
   subst h1 h2
   step as ⟨s1, s1_post⟩
   unfold visit_loop
-  simp only [ite_true]
   by_cases hc : chain.val = []
   · have hco : chainsList (chainsOf chain) = [] := hc
     obtain ⟨⟨a, b, d⟩, heq, h1, h2, -⟩ := ex_of_spec (next_head_none TI ({entry := some {value := head}, overflow := chainsOf chain, taken := none, state := .Active .Head, tally := t} : Cur M) rfl rfl hco)
     rw [heq]
     simp only at h1 h2
     subst h1 h2
-    unfold visit_loop
     simp [s1_post, orderM, hc]
   · have hco : (chainsOf chain) = chain := rfl
     have hlen : 0 < chain.length := by
@@ -209,9 +204,8 @@ theorem visit_spec (t : M) (head : Std.U64) (chain : alloc.vec.Vec Std.U64)
     visit TI t head chain ⦃ r => r.val = orderM head chain.val ++ [head] ⦄ := by
   unfold visit
   simp only [_root_.commonware_verification_qmdb.chain.Cursor.new, bind_tc_ok]
-  step with visit_loop_start TI t _ head chain fits as ⟨r, o, c, tk, s, ta, h1, h2, h3⟩
-  subst h2 h3
-  step with finish_spec TI {entry := some ⟨head⟩, overflow := c, taken := tk, state := .Done, tally := ta} ⟨head⟩ rfl (by simp) as ⟨f, fb, f1, f2, f3⟩
+  step with visit_loop_start TI t _ head chain fits as ⟨r, cur1, h1, h2, h3⟩
+  step with finish_spec TI cur1 ⟨head⟩ h2 (by simp [h3]) as ⟨f, fb, f1, f2, f3⟩
   simp only [take_entry_eq, f1, bind_tc_ok]
   have hl : r.val.length < Usize.max := by simp [h1, orderM]; omega
   step*
@@ -269,17 +263,15 @@ theorem cinsert_done (hadd : ∀ m, ∃ v, TI.item_added m = ok v) (cur : Cur M)
 theorem appended_over (back : Cur M → Chains) (cur : Cur M) (c : alloc.vec.Vec Std.U64) (i : Std.Usize)
     (hb : ∀ x, back x = x.overflow)
     (hst : cur.state = .Active (.Overflow i)) (ht : cur.taken = some c) (hi : i.val < c.length) :
-    appended_loop TI back cur true ⦃ r =>
-      r.1 = cur.entry ∧ r.2.1 = cur.overflow ∧ r.2.2.1 = some c ∧ r.2.2.2.1 = .Done ∧
-      ∀ x, r.2.2.2.2.2 x = x ⦄ := by
+    appended_loop TI back cur ⦃ r =>
+      r.1.entry = cur.entry ∧ r.1.overflow = cur.overflow ∧ r.1.taken = some c ∧ r.1.state = .Done ∧
+      ∀ x, r.2 x = x.overflow ⦄ := by
   unfold appended_loop
-  simp only [ite_true]
   by_cases h0 : i.val = 0
   · obtain ⟨⟨a, b, d⟩, heq, h1, h2, h3⟩ := ex_of_spec (next_over0 TI cur i hst h0)
     rw [heq]
     simp only at h1 h2 h3
     subst h1 h2
-    unfold appended_loop
     simp [ht, hb, h3]
   · obtain ⟨⟨a, b, d⟩, heq, i1, hi1, h1, h2, h3⟩ :=
       ex_of_spec (next_over TI cur c i hst ht hi (by omega))
@@ -297,18 +289,16 @@ theorem appended_head (t : M) (back : Cur M → Chains) (head : Std.U64) (chain 
     (hb : ∀ x, back x = x.overflow) :
     appended_loop TI back
       {entry := some {value := head}, overflow := chainsOf chain, taken := none,
-       state := .Active .Head, tally := t} true
-    ⦃ r => r.1 = some {value := head} ∧ r.2.2.2.1 = .Done ∧ chainsList r.2.1 = [] ∧
-      r.2.2.1.map (·.val) = some chain.val ∧ ∀ x, r.2.2.2.2.2 x = x ⦄ := by
+       state := .Active .Head, tally := t}
+    ⦃ r => r.1.entry = some {value := head} ∧ r.1.state = .Done ∧ chainsList r.1.overflow = [] ∧
+      r.1.taken.map (·.val) = some chain.val ∧ ∀ x, r.2 x = x.overflow ⦄ := by
   unfold appended_loop
-  simp only [ite_true]
   by_cases hc : chain.val = []
   · have hco : chainsList (chainsOf chain) = [] := hc
     obtain ⟨⟨a, b, d'⟩, heq', h1', h2', h3'⟩ := ex_of_spec (next_head_none TI ({entry := some {value := head}, overflow := chainsOf chain, taken := none, state := .Active .Head, tally := t} : Cur M) rfl rfl hco)
     rw [heq']
     simp only at h1' h2' h3'
     subst h1' h2'
-    unfold appended_loop
     simp [hb, h3', hc, chainsOf, chainsList]
   · have hco : (chainsOf chain) = chain := rfl
     have hlen : 0 < chain.length := by
@@ -329,11 +319,10 @@ theorem appended_start (t : M) (back : Cur M → Chains) (head : Std.U64) (chain
     (hb : ∀ x, back x = x.overflow) :
     appended_loop TI back
       {entry := some {value := head}, overflow := chainsOf chain, taken := none,
-       state := .NeedNext none, tally := t} true
-    ⦃ r => r.1 = some {value := head} ∧ r.2.2.2.1 = .Done ∧ chainsList r.2.1 = [] ∧
-      r.2.2.1.map (·.val) = some chain.val ∧ ∀ x, r.2.2.2.2.2 x = x ⦄ := by
+       state := .NeedNext none, tally := t}
+    ⦃ r => r.1.entry = some {value := head} ∧ r.1.state = .Done ∧ chainsList r.1.overflow = [] ∧
+      r.1.taken.map (·.val) = some chain.val ∧ ∀ x, r.2 x = x.overflow ⦄ := by
   unfold appended_loop
-  simp only [ite_true]
   obtain ⟨⟨a, b, d⟩, heq, h1, h2, h3⟩ := ex_of_spec (next_start TI
     {entry := some {value := head}, overflow := chainsOf chain, taken := none,
        state := .NeedNext none, tally := t} _ rfl rfl)
@@ -349,16 +338,12 @@ theorem appended_spec (t : M) (hadd : ∀ m, ∃ v, TI.item_added m = ok v) (hea
   have hs := appended_start TI t (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1; c2) head chain (fun x => rfl)
   unfold appended
   simp only [_root_.commonware_verification_qmdb.chain.Cursor.new, bind_tc_ok]
-  step with hs as ⟨o, c, tkn, s, ta, back, h1, hs', hc, ht', h2⟩
-  obtain ⟨t', rfl, htv⟩ : ∃ t', tkn = some t' ∧ t'.val = chain.val := by
-    cases tkn <;> simp_all
-  subst h1 hs'
-  step with cinsert_done TI as ⟨cu, cb', t2, ht2, cu1, cu2⟩
-  case ht => rfl
-  case hl => rw [htv]; omega
+  step with hs as ⟨cur1, back, h1, hs', hc, ht', h2⟩
+  obtain ⟨t', ht1, htv⟩ : ∃ t', cur1.taken = some t' ∧ t'.val = chain.val := by
+    cases h : cur1.taken <;> simp_all
+  step with cinsert_done TI hadd cur1 t' new hs' ht1 (by rw [htv]; omega) as ⟨cu, cb', t2, ht2, cu1, cu2⟩
   subst cu1
   step with finish_spec TI as ⟨fc, fb, f1, f2, f3⟩
-  case he => rfl
   simp only [take_entry_eq, f1, bind_tc_ok]
   simp [h2, cu2, f3, f2, takenList, ht2, htv]
 

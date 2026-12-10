@@ -96,21 +96,16 @@ theorem values_next_value_spec (v : chain.Values Unit Std.U64 Chains) (hv : InvV
   · cases rest <;> simp [InvV, remOf, tailOf] at hv ⊢ <;> exact hv
 
 
-theorem values_loop_false (seen : alloc.vec.Vec Std.U64) (v : chain.Values Unit Std.U64 Chains) :
-    values_loop seen v false = ok seen := by
-  rw [values_loop]; rfl
-
 theorem values_loop_spec (seen : alloc.vec.Vec Std.U64) (v : chain.Values Unit Std.U64 Chains)
     (hv : InvV v) (hf : seen.val.length + (remOf v).length ≤ Usize.max) :
-    values_loop seen v true ⦃ r => r.val = seen.val ++ remOf v ⦄ := by
+    values_loop seen v ⦃ r => r.val = seen.val ++ remOf v ⦄ := by
   rw [values_loop]
-  simp only [ite_true]
   have e : ({ v with key := () } : chain.Values Unit Std.U64 Chains) = v := rfl
   rw [e]
   rcases hr : remOf v with _ | ⟨x, xs⟩
   all_goals step*
   all_goals (try simp only [hr] at *)
-  all_goals (try simp_all [values_loop_false])
+  all_goals (try simp_all)
   all_goals omega
 termination_by (remOf v).length
 decreasing_by all_goals (simp_all)
