@@ -81,6 +81,6 @@ theorem steps_reject_low_order.holds : claim% steps_reject_low_order := by
   intros; apply steps_reject_low_order_true; exact Lawful.of ‹_› ‹_›
 
 theorem listener_rejects_reencoded_key.holds : claim% listener_rejects_reencoded_key := by
-  intros; apply listener_rejects_reencoded_key_true; exact Lawful.of ‹_› ‹_›
+  intros; apply listener_rejects_reencoded_key_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 end commonware_verification_sake.formal.claims

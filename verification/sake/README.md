@@ -47,8 +47,8 @@ compiles it unchanged. The files follow the layout of [`verification/README.md`]
       under a transcript, and a Diffie-Hellman secret is the pair of the two fresh values, smaller
       first, so both peers compute the same term. An ephemeral key is its bytes:
       `Ephemeral(n, raw)` is the key of fresh value `n` in encoding `raw`, and `LowOrder(raw)` a
-      point of small order. `equivalent` is the relation under which X25519, which ignores the top
-      bit, reduces modulo the prime and clears the cofactor, reads two keys as one point: every
+      point of small order. `class` names the point that X25519, which ignores the top bit, reduces
+      modulo the prime and clears the cofactor, reads a key as: every
       encoding of `n` is one class, and every point of small order another. `shared` reads its
       peer only through its class, and gives no secret for a point of small order, as production's
       exchange rejects it; a transcript commits the key's bytes.
@@ -100,7 +100,7 @@ compiles it unchanged. The files follow the layout of [`verification/README.md`]
 | Injective agreement: no two finishes of dialers share a secret transcript, and no two finishes of listeners do, whatever leaked | `injective_agreement` | Safety |
 | Erasure: once both peers finished with one transcript, a compromise of anything afterwards does not reveal it | `erasure` | Safety |
 | Versions do not mix: a listener of the other version rejects an honest dialer's `Syn`, and a dialer rejects every answer of a listener of the other version, or the transcript signed and the one checked collide | `listener_rejects_other_version`, `dialer_rejects_other_version` | Safety |
-| Keys are read by class but signed by bytes: a step that accepts a message has a key that is not of small order, and a listener rejects an honest dialer's `Syn` whose key was replaced by an equivalent one with other bytes, or the transcript signed and the one checked collide | `steps_reject_low_order`, `listener_rejects_reencoded_key` | Safety |
+| Keys are read by class but signed by bytes: a step that accepts a message has a key that is not of small order, and a listener rejects an honest dialer's `Syn` whose key was replaced by any other, even an equivalent one with other bytes, or the transcript signed and the one checked collide | `steps_reject_low_order`, `listener_rejects_reencoded_key` | Safety |
 
 ## Single steps, runs and the hash
 
@@ -116,12 +116,13 @@ no collision: a hash is a function, so equal transcripts have equal digests.
 The claims about acceptance, signatures and versions (`listen_draws_after_verifying`,
 `dial_accepts_only`, `listen_accepts_only`, `dialer_signature_binds`,
 `listener_signature_binds`, `roles_sign_different_transcripts`,
-`listener_rejects_other_version` and `dialer_rejects_other_version`) also take the key exchange,
+`listener_rejects_other_version`, `dialer_rejects_other_version` and
+`listener_rejects_reencoded_key`) also take the key exchange,
 an `Exchange`, from their caller and hold for every one whose functions return: none of their
 conclusions depends on the secret it computes, and the binding claims compare the ephemeral keys
-that the steps send, not the secrets they drew. `handshake_completes`, `steps_reject_low_order`,
-`listener_rejects_reencoded_key` and the claims about runs keep the symbolic exchange of
-`Native`: they are about agreement, secrecy or which keys give one secret.
+that the steps send, not the secrets they drew. `handshake_completes`, `steps_reject_low_order`
+and the claims about runs keep the symbolic exchange of `Native`: they are about agreement,
+secrecy or keys of small order.
 
 The claims about runs, `handshake_reachable` and every claim over a `Schedule` of `Action`s, are stated
 on `Native`, whose terms are equal only when they were computed the same way: for them the hash is

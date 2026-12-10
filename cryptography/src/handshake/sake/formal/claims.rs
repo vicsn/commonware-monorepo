@@ -22,7 +22,7 @@ use super::{
         },
         model::{
             instance::{Draw, Hashed, Keyed, Native, Signer, Unavailable},
-            symbolic::{self, Term, equivalent},
+            symbolic::{self, Term},
             trace::{Event, execute},
         },
     },
@@ -852,15 +852,20 @@ where
 }
 
 /// **A listener rejects a re-encoded key.** (Safety.) The key of an honest dialer's `Syn` replaced
-/// by an equivalent one with other bytes, which gives the same secret, makes its listener reject
-/// the `Syn`: the dialer's signature covers the bytes of its key, not its class. If the listener
-/// accepts, the transcript the dialer signed and the one the listener checked collide. The
-/// transcript commits the key's bytes, so a listener that accepted other bytes would commit a key
-/// the dialer never signed and end with a transcript the dialer does not compute. Since the
-/// re-encoded key gives the same secret, only the signature over the bytes stops it.
-/// Depends 70% on trusted code (statement 19%, assumptions 45%, plumbing 6%) of 373 lines.
-pub(crate) fn listener_rejects_reencoded_key<H: Hash<Term>>(
+/// by any other key makes its listener reject the `Syn`, under any key exchange, even a key that
+/// gives the same secret, such as the same point in other bytes: the dialer's signature covers the
+/// bytes of its key, not the point. If the listener accepts, the transcript the dialer signed and
+/// the one the listener checked collide. The transcript commits the key's bytes, so a listener that
+/// accepted other bytes would commit a key the dialer never signed and end with a transcript the
+/// dialer does not compute. Since a re-encoded key gives the same secret, only the signature over
+/// the bytes stops it.
+/// Depends 67% on trusted code (statement 22%, assumptions 38%, plumbing 7%) of 337 lines.
+pub(crate) fn listener_rejects_reencoded_key<
+    H: Hash<Term>,
+    K: Exchange<Term, Term, Secret = usize>,
+>(
     hash: &H,
+    kex: &K,
     input: &inputs::ListenerRejectsReencodedKey,
 ) -> bool
 where
@@ -880,7 +885,7 @@ where
     };
     let (_, _, syn) = dial_start(
         &Native,
-        &Native,
+        kex,
         Context {
             early: run.early,
             transcript: symbolic::start(run.namespace, run.early),
@@ -891,7 +896,7 @@ where
         },
         Draw(run.dialer_secret),
     );
-    if !equivalent(&input.epk, &syn.epk) || input.epk == syn.epk {
+    if input.epk == syn.epk {
         return true;
     }
     let forged = Syn {
@@ -916,7 +921,7 @@ where
     };
     match listen_start(
         &Native,
-        &Native,
+        kex,
         &terms,
         context,
         Draw(run.listener_secret),

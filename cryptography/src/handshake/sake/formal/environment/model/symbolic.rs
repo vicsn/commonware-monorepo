@@ -19,13 +19,13 @@
 //! An ephemeral public key is the bytes on the wire, and X25519 reads many byte strings as one
 //! point: it ignores the top bit, reduces a coordinate modulo the field's prime, and multiplies by
 //! a clamped scalar, a multiple of the cofactor 8, so a point and that point plus one of small
-//! order give the same secret. [`equivalent`] is that relation on keys: `Ephemeral(n, raw)` is
-//! the key of fresh value `n` in the encoding `raw`, honest keys use encoding 0, and every
-//! encoding of `n` is equivalent to every other; `LowOrder(raw)` is a point of small order, all
-//! of which are equivalent. [`shared`] reads its peer only through its class, so the secret depends
-//! only on the class, while a transcript commits the key itself, its raw bytes. A secret with a
-//! point of small order is not contributory: [`shared`] gives none, as production's
-//! `SecretKey::exchange` does.
+//! order give the same secret. Two keys are equivalent when [`class`] gives them one class:
+//! `Ephemeral(n, raw)` is the key of fresh value `n` in the encoding `raw`, honest keys use
+//! encoding 0, and every encoding of `n` is equivalent to every other; `LowOrder(raw)` is a point
+//! of small order, all of which are equivalent. [`shared`] reads its peer only through its class,
+//! so the secret depends only on the class, while a transcript commits the key itself, its raw
+//! bytes. A secret with a point of small order is not contributory: [`shared`] gives none, as
+//! production's `SecretKey::exchange` does.
 
 // Explicit matches translate directly to the Aeneas models.
 #![allow(clippy::match_like_matches_macro, clippy::len_zero)]
@@ -94,20 +94,13 @@ pub(crate) fn commit(transcript: &mut Term, packet: Term) {
     *transcript = Term::Commit(Box::new(prev), Box::new(packet));
 }
 
-/// The class of `key` under [`equivalent`]: its point after X25519 clears the cofactor, as the
-/// key in encoding 0.
+/// The class of `key`: its point after X25519 clears the cofactor, as the key in encoding 0.
 pub(crate) fn class(key: &Term) -> Term {
     match key {
         Term::Ephemeral(n, _) => Term::Ephemeral(*n, 0),
         Term::LowOrder(_) => Term::LowOrder(0),
         _ => key.clone(),
     }
-}
-
-/// Whether X25519 reads keys `a` and `b` as the same point once it clears the cofactor: the
-/// equivalence relation whose classes [`class`] names.
-pub(crate) fn equivalent(a: &Term, b: &Term) -> bool {
-    class(a) == class(b)
 }
 
 /// The secret that fresh value `secret` shares with the public value `peer`, which depends only on

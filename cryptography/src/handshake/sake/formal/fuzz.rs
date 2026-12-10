@@ -175,7 +175,7 @@ pub fn check<H: Hash<Term, Digest = Vec<u8>>>(hash: &H, claim: &Claim) -> bool {
         }
         Claim::StepsRejectLowOrder(input) => claims::steps_reject_low_order(hash, input),
         Claim::ListenerRejectsReencodedKey(input) => {
-            claims::listener_rejects_reencoded_key(hash, input)
+            claims::listener_rejects_reencoded_key(hash, &Native, input)
         }
     }
 }

@@ -503,6 +503,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
         ] {
             assert!(claims::listener_rejects_reencoded_key(
                 hash,
+                &Native,
                 &inputs::ListenerRejectsReencodedKey {
                     handshake: handshake(early),
                     epk: epk.clone(),
@@ -536,6 +537,11 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
 
 /// The equivalence of keys: every encoding of a fresh value's key gives the same secret, a point
 /// of small order gives none, and a transcript commits the encoding.
+/// Whether X25519 reads keys `a` and `b` as the same point once it clears the cofactor.
+fn equivalent(a: &Term, b: &Term) -> bool {
+    symbolic::class(a) == symbolic::class(b)
+}
+
 #[test]
 fn secrets_depend_on_the_class_and_transcripts_on_the_bytes() {
     let keys = [
@@ -548,7 +554,7 @@ fn secrets_depend_on_the_class_and_transcripts_on_the_bytes() {
     ];
     for a in &keys {
         for b in &keys {
-            if symbolic::equivalent(a, b) {
+            if equivalent(a, b) {
                 assert!(symbolic::shared(2, a) == symbolic::shared(2, b));
             }
             let mut ta = symbolic::start(7, true);
@@ -558,14 +564,14 @@ fn secrets_depend_on_the_class_and_transcripts_on_the_bytes() {
             assert_eq!(ta == tb, a == b);
         }
     }
-    assert!(symbolic::equivalent(&keys[0], &keys[1]));
-    assert!(!symbolic::equivalent(&keys[0], &keys[2]));
-    assert!(symbolic::equivalent(&keys[3], &keys[4]));
+    assert!(equivalent(&keys[0], &keys[1]));
+    assert!(!equivalent(&keys[0], &keys[2]));
+    assert!(equivalent(&keys[3], &keys[4]));
     assert!(symbolic::shared(2, &keys[3]).is_none());
     assert!(symbolic::shared(2, &keys[0]).is_some());
 }
 
-/// X25519 reads several byte strings as one point, as `symbolic::equivalent` models: it ignores the
+/// X25519 reads several byte strings as one point, as `symbolic::class` models: it ignores the
 /// top bit and reduces a coordinate modulo the field's prime, so re-encoded keys give the same
 /// secret; and a point of small order gives the all-zero secret, which production rejects as not
 /// contributory.
@@ -640,7 +646,7 @@ fn production_and_model_reject_reencoded_key() {
             epk: Term::Ephemeral(0, 1),
             sig: syn.sig,
         };
-        assert!(symbolic::equivalent(&reencoded.epk, &Term::Ephemeral(0, 0)));
+        assert!(equivalent(&reencoded.epk, &Term::Ephemeral(0, 0)));
         let model_rejection = match rules::listen_start(
             &Native,
             &Native,
