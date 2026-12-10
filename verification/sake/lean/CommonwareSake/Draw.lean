@@ -18,7 +18,7 @@ theorem listen_draws_after_verifying_true (law : Lawful HI A h) (input : formal.
     formal.claims.listen_draws_after_verifying HI A h input = RustM.ok true := by
   obtain ⟨⟨early, transcript, now, window, signer, fresh⟩, peer, msg⟩ := input
   simp only [formal.claims.listen_draws_after_verifying, formal.environment.harness.listen_rejects_syn,
-    clone_ok, terms_copy_ok, bind_ok, hlisten_start_eq law, formal.environment.harness.rejects_syn,
+    clone_ok, bind_ok, hlisten_start_eq law, formal.environment.harness.rejects_syn,
     hlisten_start_unavailable law]
   unfold hListenStart
   split_ifs <;> simp_all

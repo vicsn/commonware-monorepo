@@ -316,7 +316,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
                 early,
                 transcript: symbolic::start(7, early),
                 now: 10,
-                window: window(),
+                window: &window(),
                 signer: &dialer,
                 peer: &Keyed {
                     hash,
@@ -331,7 +331,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
                 early,
                 transcript: symbolic::start(7, early),
                 now: 20,
-                window: window(),
+                window: &window(),
                 signer: &listener,
                 peer: &Keyed {
                     hash,
@@ -611,7 +611,7 @@ fn production_and_model_reject_reencoded_key() {
                 early: v1,
                 transcript: symbolic::start(1, v1),
                 now: 10,
-                window: Window { start: 0, end: 100 },
+                window: &Window { start: 0, end: 100 },
                 signer: &Signer(1),
                 peer: &Keyed {
                     hash,
@@ -632,7 +632,7 @@ fn production_and_model_reject_reencoded_key() {
                 early: v1,
                 transcript: symbolic::start(1, v1),
                 now: 10,
-                window: Window { start: 0, end: 100 },
+                window: &Window { start: 0, end: 100 },
                 signer: &Signer(2),
                 peer: &Keyed {
                     hash,

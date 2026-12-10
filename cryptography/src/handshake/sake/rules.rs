@@ -110,7 +110,7 @@ pub(crate) struct Context<'a, X, S, P> {
     /// The local time in milliseconds.
     pub(crate) now: u64,
     /// The peer timestamps that are accepted.
-    pub(crate) window: Window,
+    pub(crate) window: &'a Window,
     /// The local identity.
     pub(crate) signer: &'a S,
     /// The identity expected of the peer.

@@ -29,7 +29,7 @@ theorem dialer_rejects_other_version_true (law : Lawful HI A h) (input : formal.
   obtain ⟨⟨ns, early, dialer, listener, dialerNow, dialerWindow, dialerSecret, listenerNow, listenerWindow, listenerSecret⟩, msg⟩ := input
   cases early <;>
     simp [formal.claims.dialer_rejects_other_version, formal.environment.model.symbolic.start,
-      formal.claims.terms.copy, formal.environment.model.symbolic.identity, hdial_start_eq, hlisten_start_eq law,
+      formal.environment.model.symbolic.identity, hdial_start_eq, hlisten_start_eq law,
       hListenStart] <;>
     split_ifs <;>
     simp [hdial_end_eq law, hDialEnd, is_collision_eq law, hverifies, hDialSignedBack, dialKept,

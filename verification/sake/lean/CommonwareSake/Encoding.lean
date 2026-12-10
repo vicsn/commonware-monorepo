@@ -31,7 +31,7 @@ theorem low_order_eq (t : Term) : formal.claims.terms.low_order t = RustM.ok (lo
 theorem steps_reject_low_order_true (law : Lawful HI A h) (input : (formal.claims.inputs.StepsRejectLowOrder D)) :
     formal.claims.steps_reject_low_order HI A h input = RustM.ok true := by
   obtain ⟨⟨early, transcript, now, window, signer, fresh⟩, peer, syn, secret, kept, synAck⟩ := input
-  simp only [formal.claims.steps_reject_low_order, clone_ok, terms_copy_ok, bind_ok,
+  simp only [formal.claims.steps_reject_low_order, clone_ok, bind_ok,
     hlisten_start_eq law, hdial_end_eq law, hListenStart, hDialEnd, low_order_eq, accepts]
   split_ifs <;> simp_all
 

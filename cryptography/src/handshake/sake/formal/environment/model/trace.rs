@@ -176,7 +176,7 @@ fn dial(
         early,
         transcript: symbolic::start(namespace, early),
         now,
-        window: Window { start, end },
+        window: &Window { start, end },
         signer: &signer,
         peer: &peer,
     };
@@ -225,7 +225,7 @@ fn listen(
         early,
         transcript: symbolic::start(namespace, early),
         now,
-        window: Window { start, end },
+        window: &Window { start, end },
         signer: &signer,
         peer: &peer,
     };

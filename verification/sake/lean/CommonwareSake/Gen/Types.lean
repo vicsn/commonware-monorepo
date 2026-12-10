@@ -401,7 +401,7 @@ structure formal.environment.model.trace.Trace where
   fresh : Std.Usize
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 119:0-144:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 111:0-136:1 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :

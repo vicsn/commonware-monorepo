@@ -81,7 +81,7 @@ theorem dial_accepts_only_true (law : Lawful HI A h) (input : (formal.claims.inp
 theorem listen_accepts_only_true (law : Lawful HI A h) (input : formal.claims.inputs.ListenAcceptsOnly) :
     formal.claims.listen_accepts_only HI A h input = RustM.ok true := by
   obtain ⟨⟨early, transcript, now, window, signer, fresh⟩, dialer, msg⟩ := input
-  simp only [formal.claims.listen_accepts_only, clone_ok, terms_copy_ok, claims_inside_ok, formal.environment.model.symbolic.identity,
+  simp only [formal.claims.listen_accepts_only, clone_ok, claims_inside_ok, formal.environment.model.symbolic.identity,
     bind_ok, hlisten_start_eq law, signed_by_eq]
   unfold hListenStart
   by_cases hw : inside window msg.time_ms

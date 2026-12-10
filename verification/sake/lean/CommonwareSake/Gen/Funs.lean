@@ -424,11 +424,6 @@ def formal.claims.terms.within
   then ok (time_ms < «end»)
   else ok false
 
-/-- [commonware_verification_sake::formal::claims::terms::copy]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 32:0-37:1 -/
-def formal.claims.terms.copy (window : rules.Window) : RustM rules.Window := do
-  ok window
-
 /-- [commonware_verification_sake::formal::environment::model::symbolic::{impl core::cmp::PartialEq<commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}::eq]:
     Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 70:4-88:5
     Visibility: public -/
@@ -701,7 +696,7 @@ def formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::signed_by]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 40:0-45:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 32:0-37:1 -/
 def formal.claims.terms.signed_by
   (signature : formal.environment.model.symbolic.Term) (participant : Std.U64)
   :
@@ -726,7 +721,7 @@ def formal.claims.terms.signed_by
   | formal.environment.model.symbolic.Term.Code _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::extends]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 79:0-87:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 71:0-79:1 -/
 def formal.claims.terms.extends
   (transcript : formal.environment.model.symbolic.Term)
   («prefix» : formal.environment.model.symbolic.Term) :
@@ -757,7 +752,7 @@ def formal.claims.terms.extends
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::signed_over]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 49:0-54:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 41:0-46:1 -/
 def formal.claims.terms.signed_over
   (signature : formal.environment.model.symbolic.Term) (participant : Std.U64)
   («prefix» : formal.environment.model.symbolic.Term) :
@@ -786,7 +781,7 @@ def formal.claims.terms.signed_over
   | formal.environment.model.symbolic.Term.Code _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::low_order]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 57:0-62:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 49:0-54:1 -/
 def formal.claims.terms.low_order
   (key : formal.environment.model.symbolic.Term) : RustM Bool := do
   match key with
@@ -806,7 +801,7 @@ def formal.claims.terms.low_order
   | formal.environment.model.symbolic.Term.Code _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::alike]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 66:0-76:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 58:0-68:1 -/
 def formal.claims.terms.alike
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -884,7 +879,7 @@ def formal.claims.terms.alike
     formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
 
 /-- [commonware_verification_sake::formal::claims::terms::both_finished]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 91:0-116:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 83:0-108:1 -/
 def formal.claims.terms.both_finished
   (trace : formal.environment.model.trace.Trace) (dialer : Std.U64)
   (listener : Std.U64) :
@@ -930,7 +925,7 @@ def formal.claims.terms.both_finished
     | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
 
 /-- [commonware_verification_sake::formal::claims::terms::satisfies]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 147:0-197:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 139:0-189:1 -/
 def formal.claims.terms.satisfies
   (event : formal.environment.model.trace.Event)
   (witness : formal.claims.terms.Witness) :
@@ -998,7 +993,7 @@ def formal.claims.terms.satisfies
       formal.claims.terms.extends transcript kept
 
 /-- [commonware_verification_sake::formal::claims::terms::witnessed]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 200:0-208:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 192:0-200:1 -/
 def formal.claims.terms.witnessed
   (events : Slice formal.environment.model.trace.Event) («from» : Std.Usize)
   («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
@@ -1021,7 +1016,7 @@ def formal.claims.terms.witnessed
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::computes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 211:0-216:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 203:0-208:1 -/
 def formal.claims.terms.computes
   (known : Slice formal.environment.model.symbolic.Term)
   (recipe : formal.attacker.Recipe)
@@ -1036,7 +1031,7 @@ def formal.claims.terms.computes
       transcript
 
 /-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 221:0-241:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 213:0-233:1 -/
 def formal.claims.terms.kept_secret
   (trace : formal.environment.model.trace.Trace) (time : Std.Usize)
   (peer : Std.U64) (transcript : formal.environment.model.symbolic.Term)
@@ -1547,7 +1542,7 @@ def formal.environment.harness.rejects_syn
     | rules.Rejection.Confirmation => ok false
 
 /-- [commonware_verification_sake::formal::environment::harness::listen_rejects_syn]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 97:0-132:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 97:0-129:1 -/
 def formal.environment.harness.listen_rejects_syn
   {H : Type _} {Clause0_Digest : Type _}
   (formal_hashHashHTermClause0_DigestInst : formal_hash.Hash H
@@ -1612,7 +1607,6 @@ def formal.claims.listen_draws_after_verifying
     let t1 ←
       formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
         input.listen.transcript
-    let w ← formal.claims.terms.copy input.listen.window
     let r ←
       rules.listen_start
         (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -1628,7 +1622,7 @@ def formal.claims.listen_draws_after_verifying
           early := input.listen.early,
           transcript := t1,
           now := input.listen.now,
-          window := w,
+          window := input.listen.window,
           signer := input.listen.signer,
           peer := { hash, identity := t }
         } () input.msg
@@ -1763,7 +1757,6 @@ def formal.claims.handshake_completes
       let t1 ← formal.environment.model.symbolic.identity input.listener
       let t2 ←
         formal.environment.model.symbolic.start input.namespace input.early
-      let w ← formal.claims.terms.copy input.dialer_window
       let (secret, kept, syn) ←
         rules.dial_start
           (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -1779,11 +1772,10 @@ def formal.claims.handshake_completes
             early := input.early,
             transcript := t2,
             now := input.dialer_now,
-            window := w,
+            window := input.dialer_window,
             signer := input.dialer,
             peer := { hash, identity := t1 }
           } input.dialer_secret
-      let w1 ← formal.claims.terms.copy input.listener_window
       let r ←
         rules.listen_start
           (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -1799,7 +1791,7 @@ def formal.claims.handshake_completes
             early := input.early,
             transcript := t2,
             now := input.listener_now,
-            window := w1,
+            window := input.listener_window,
             signer := input.listener,
             peer := { hash, identity := t }
           } input.listener_secret syn
@@ -1845,7 +1837,7 @@ impl_def formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm :
 }
 
 /-- [commonware_verification_sake::formal::environment::harness::dial_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 136:0-141:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 133:0-138:1 -/
 def formal.environment.harness.dial_checks
   (transcript : formal.environment.model.symbolic.Term) (time_ms : Std.U64)
   (epk : formal.environment.model.symbolic.Term) :
@@ -1959,7 +1951,6 @@ def formal.claims.listen_accepts_only
   let t1 ←
     formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
       input.listen.transcript
-  let w ← formal.claims.terms.copy input.listen.window
   let r ←
     rules.listen_start
       (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -1975,7 +1966,7 @@ def formal.claims.listen_accepts_only
         early := input.listen.early,
         transcript := t1,
         now := input.listen.now,
-        window := w,
+        window := input.listen.window,
         signer := input.listen.signer,
         peer := { hash, identity := t }
       } input.listen.fresh input.msg
@@ -2215,19 +2206,17 @@ def formal.claims.listener_signature_binds
   (input : formal.claims.inputs.ListenerSignatureBinds) :
   RustM Bool
   := do
-  let w ← formal.claims.terms.copy input.a.window
   let signature ←
     formal.environment.harness.listener_signature
       formal_hashHashHTermClause0_DigestInst
       coreconvertAsRefClause0_DigestSliceU8Inst hash input.a.namespace
-      input.a.early input.a.now w input.a.listener input.a.dialer
+      input.a.early input.a.now input.a.window input.a.listener input.a.dialer
       input.a.secret input.a.msg
-  let w1 ← formal.claims.terms.copy input.b.window
   let other ←
     formal.environment.harness.listener_signature
       formal_hashHashHTermClause0_DigestInst
       coreconvertAsRefClause0_DigestSliceU8Inst hash input.b.namespace
-      input.b.early input.b.now w1 input.b.listener input.b.dialer
+      input.b.early input.b.now input.b.window input.b.listener input.b.dialer
       input.b.secret input.b.msg
   match signature with
   | none => ok true
@@ -2358,12 +2347,11 @@ def formal.claims.roles_sign_different_transcripts
   (input : formal.claims.inputs.RolesSignDifferentTranscripts) :
   RustM Bool
   := do
-  let w ← formal.claims.terms.copy input.b.window
   let o ←
     formal.environment.harness.listener_signature
       formal_hashHashHTermClause0_DigestInst
       coreconvertAsRefClause0_DigestSliceU8Inst hash input.b.namespace
-      input.b.early input.b.now w input.b.listener input.b.dialer
+      input.b.early input.b.now input.b.window input.b.listener input.b.dialer
       input.b.secret input.b.msg
   match o with
   | none => ok true
@@ -3306,7 +3294,7 @@ def formal.claims.erasure
           ok true
 
 /-- [commonware_verification_sake::formal::environment::harness::listen_checks]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 145:0-160:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/harness.rs', lines 142:0-157:1 -/
 def formal.environment.harness.listen_checks
   (early : Bool) (transcript : formal.environment.model.symbolic.Term)
   (listener : formal.environment.model.instance.Signer)
@@ -3375,7 +3363,6 @@ def formal.claims.listener_rejects_other_version
   let checked ←
     formal.environment.harness.listen_checks (¬ input.early) t3 input.listener
       t syn
-  let w ← formal.claims.terms.copy input.listener_window
   let r ←
     rules.listen_start
       (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -3391,7 +3378,7 @@ def formal.claims.listener_rejects_other_version
         early := (¬ input.early),
         transcript := t3,
         now := input.listener_now,
-        window := w,
+        window := input.listener_window,
         signer := input.listener,
         peer := { hash, identity := t }
       } input.listener_secret syn
@@ -3424,7 +3411,6 @@ def formal.claims.dialer_rejects_other_version
   let t2 ←
     formal.environment.model.symbolic.start input.handshake.namespace
       input.handshake.early
-  let w ← formal.claims.terms.copy input.handshake.dialer_window
   let (secret, kept, _) ←
     rules.dial_start
       (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -3440,14 +3426,13 @@ def formal.claims.dialer_rejects_other_version
         early := input.handshake.early,
         transcript := t2,
         now := input.handshake.dialer_now,
-        window := w,
+        window := input.handshake.dialer_window,
         signer := input.handshake.dialer,
         peer := { hash, identity := t1 }
       } input.handshake.dialer_secret
   let t3 ←
     formal.environment.model.symbolic.start input.handshake.namespace (¬
       input.handshake.early)
-  let w1 ← formal.claims.terms.copy input.handshake.listener_window
   let r ←
     rules.listen_start
       (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -3463,7 +3448,7 @@ def formal.claims.dialer_rejects_other_version
         early := (¬ input.handshake.early),
         transcript := t3,
         now := input.handshake.listener_now,
-        window := w1,
+        window := input.handshake.listener_window,
         signer := input.handshake.listener,
         peer := { hash, identity := t }
       } input.handshake.listener_secret input.msg
@@ -3521,7 +3506,6 @@ def formal.claims.steps_reject_low_order
   let t1 ←
     formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
       input.listen.transcript
-  let w ← formal.claims.terms.copy input.listen.window
   let r ←
     rules.listen_start
       (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -3537,7 +3521,7 @@ def formal.claims.steps_reject_low_order
         early := input.listen.early,
         transcript := t1,
         now := input.listen.now,
-        window := w,
+        window := input.listen.window,
         signer := input.listen.signer,
         peer := { hash, identity := t }
       } input.listen.fresh input.syn
@@ -3646,7 +3630,6 @@ def formal.claims.listener_rejects_reencoded_key
       let checked ←
         formal.environment.harness.listen_checks input.handshake.early t2
           input.handshake.listener t { syn with epk := t3 }
-      let w ← formal.claims.terms.copy input.handshake.listener_window
       let r ←
         rules.listen_start
           (formal.environment.model.instance.Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
@@ -3662,7 +3645,7 @@ def formal.claims.listener_rejects_reencoded_key
             early := input.handshake.early,
             transcript := t2,
             now := input.handshake.listener_now,
-            window := w,
+            window := input.handshake.listener_window,
             signer := input.handshake.listener,
             peer := { hash, identity := t }
           } input.handshake.listener_secret { syn with epk := t3 }

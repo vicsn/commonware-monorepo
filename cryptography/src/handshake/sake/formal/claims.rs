@@ -27,7 +27,7 @@ use super::{
 };
 use crate::formal_hash::{Hash, is_collision};
 use terms::{
-    Witness, alike, both_finished, computes, copy, inside, kept_secret, low_order, signed_by,
+    Witness, alike, both_finished, computes, inside, kept_secret, low_order, signed_by,
     signed_over, too_long, within, witnessed,
 };
 
@@ -36,7 +36,7 @@ use terms::{
 /// secret panics. So a forged or stale `Syn` costs the listener no draw and no key generation,
 /// which bounds the work an attacker forces with `Syn`s it cannot sign. A listener that drew first,
 /// as `dial_start` does, reaches the panicking draw on every such `Syn` and breaks the claim.
-/// Depends 79% on trusted code (statement 15%, assumptions 51%, plumbing 13%) of 310 lines.
+/// Depends 79% on trusted code (statement 13%, assumptions 53%, plumbing 13%) of 301 lines.
 pub(crate) fn listen_draws_after_verifying<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenDrawsAfterVerifying,
@@ -66,7 +66,7 @@ where
         early: listen.early,
         transcript: listen.transcript.clone(),
         now: listen.now,
-        window: copy(&listen.window),
+        window: &listen.window,
         signer: &listen.signer,
         peer: &peer,
     };
@@ -83,7 +83,7 @@ where
 /// secret transcript, in either version, whatever the hash. The claims that limit what a step
 /// accepts hold for steps that reject everything; this one rules that out. It pins the result, two
 /// equal transcripts, not only that each step returns `Ok`.
-/// Depends 61% on trusted code (statement 19%, assumptions 42%, plumbing 0%) of 378 lines.
+/// Depends 60% on trusted code (statement 18%, assumptions 42%, plumbing 0%) of 372 lines.
 pub(crate) fn handshake_completes<H: Hash<Term>>(hash: &H, input: &inputs::Handshake) -> bool
 where
     H::Digest: AsRef<[u8]>,
@@ -110,7 +110,7 @@ where
             early: input.early,
             transcript: symbolic::start(input.namespace, input.early),
             now: input.dialer_now,
-            window: copy(&input.dialer_window),
+            window: &input.dialer_window,
             signer: &dialer_signer,
             peer: &listener_identity,
         },
@@ -122,7 +122,7 @@ where
             early: input.early,
             transcript: symbolic::start(input.namespace, input.early),
             now: input.listener_now,
-            window: copy(&input.listener_window),
+            window: &input.listener_window,
             signer: &listener_signer,
             peer: &dialer_identity,
         },
@@ -198,7 +198,7 @@ where
 /// the identity key of the dialer it expects. It rules out a listener that answers a `Syn` of
 /// another identity or from outside its window, for every hash. A step that skipped the window or
 /// verified against a key other than the expected dialer's would break it.
-/// Depends 75% on trusted code (statement 16%, assumptions 59%, plumbing 0%) of 257 lines.
+/// Depends 75% on trusted code (statement 14%, assumptions 61%, plumbing 0%) of 251 lines.
 pub(crate) fn listen_accepts_only<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenAcceptsOnly,
@@ -216,7 +216,7 @@ where
         early: listen.early,
         transcript: listen.transcript.clone(),
         now: listen.now,
-        window: copy(&listen.window),
+        window: &listen.window,
         signer: &listen.signer,
         peer: &peer,
     };
@@ -284,7 +284,7 @@ where
 /// timestamp as the listener received them, so an attacker cannot replace either key or move the
 /// answer to another handshake. A transcript that leaves out the `Syn`'s key, as `Unbound` does,
 /// lets two listeners that differ only in it sign alike without a collision.
-/// Depends 82% on trusted code (statement 20%, assumptions 50%, plumbing 12%) of 347 lines.
+/// Depends 81% on trusted code (statement 19%, assumptions 50%, plumbing 12%) of 341 lines.
 pub(crate) fn listener_signature_binds<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenerSignatureBinds,
@@ -299,7 +299,7 @@ where
         a.namespace,
         a.early,
         a.now,
-        copy(&a.window),
+        &a.window,
         a.listener,
         &a.dialer,
         a.secret,
@@ -310,7 +310,7 @@ where
         b.namespace,
         b.early,
         b.now,
-        copy(&b.window),
+        &b.window,
         b.listener,
         &b.dialer,
         b.secret,
@@ -345,7 +345,7 @@ where
 /// one role as that participant's signature in the other. Both roles sign under the same identity
 /// key and commit the same kinds of fields, so only the layout of the two transcripts keeps them
 /// apart.
-/// Depends 74% on trusted code (statement 14%, assumptions 43%, plumbing 17%) of 404 lines.
+/// Depends 73% on trusted code (statement 13%, assumptions 43%, plumbing 17%) of 398 lines.
 pub(crate) fn roles_sign_different_transcripts<H: Hash<Term>>(
     hash: &H,
     input: &inputs::RolesSignDifferentTranscripts,
@@ -360,7 +360,7 @@ where
         b.namespace,
         b.early,
         b.now,
-        copy(&b.window),
+        &b.window,
         b.listener,
         &b.dialer,
         b.secret,
@@ -690,7 +690,7 @@ pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
 /// versions, so the guarantees of each version describe only its own runs. Its hypothesis is met by
 /// every honest dialer, and both the committed version and the place of the dialer's identity keep
 /// the two transcripts apart.
-/// Depends 71% on trusted code (statement 16%, assumptions 48%, plumbing 7%) of 361 lines.
+/// Depends 70% on trusted code (statement 15%, assumptions 48%, plumbing 7%) of 355 lines.
 pub(crate) fn listener_rejects_other_version<H: Hash<Term>>(
     hash: &H,
     input: &inputs::Handshake,
@@ -715,7 +715,7 @@ where
             early: input.early,
             transcript: symbolic::start(input.namespace, input.early),
             now: input.dialer_now,
-            window: Window { start: 0, end: 0 },
+            window: &Window { start: 0, end: 0 },
             signer: &dialer_signer,
             peer: &listener_identity,
         },
@@ -732,7 +732,7 @@ where
         early: !input.early,
         transcript: symbolic::start(input.namespace, !input.early),
         now: input.listener_now,
-        window: copy(&input.listener_window),
+        window: &input.listener_window,
         signer: &listener_signer,
         peer: &dialer_identity,
     };
@@ -751,7 +751,7 @@ where
 /// `listener_rejects_other_version` it rules out a handshake whose peers run different versions, in
 /// either direction. It covers every `Syn`, including one the attacker forged for the listener's
 /// version, not only the dialer's own.
-/// Depends 65% on trusted code (statement 17%, assumptions 44%, plumbing 4%) of 389 lines.
+/// Depends 65% on trusted code (statement 16%, assumptions 45%, plumbing 4%) of 383 lines.
 pub(crate) fn dialer_rejects_other_version<H: Hash<Term>>(
     hash: &H,
     input: &inputs::DialerRejectsOtherVersion,
@@ -777,7 +777,7 @@ where
             early: run.early,
             transcript: symbolic::start(run.namespace, run.early),
             now: run.dialer_now,
-            window: copy(&run.dialer_window),
+            window: &run.dialer_window,
             signer: &dialer_signer,
             peer: &listener_identity,
         },
@@ -787,7 +787,7 @@ where
         early: !run.early,
         transcript: symbolic::start(run.namespace, !run.early),
         now: run.listener_now,
-        window: copy(&run.listener_window),
+        window: &run.listener_window,
         signer: &listener_signer,
         peer: &dialer_identity,
     };
@@ -819,7 +819,7 @@ where
 /// attacker knows without any secret key, so accepting it hands the attacker the session key. It
 /// holds only because both steps reject when `exchange` fails; a step that ignored its result would
 /// break it.
-/// Depends 69% on trusted code (statement 18%, assumptions 49%, plumbing 2%) of 307 lines.
+/// Depends 68% on trusted code (statement 16%, assumptions 50%, plumbing 2%) of 301 lines.
 pub(crate) fn steps_reject_low_order<H: Hash<Term>>(
     hash: &H,
     input: &inputs::StepsRejectLowOrder<H::Digest>,
@@ -837,7 +837,7 @@ where
         early: listen.early,
         transcript: listen.transcript.clone(),
         now: listen.now,
-        window: copy(&listen.window),
+        window: &listen.window,
         signer: &listen.signer,
         peer: &peer,
     };
@@ -870,7 +870,7 @@ where
 /// transcript commits the key's bytes, so a listener that accepted other bytes would commit a key
 /// the dialer never signed and end with a transcript the dialer does not compute. Since the
 /// re-encoded key gives the same secret, only the signature over the bytes stops it.
-/// Depends 72% on trusted code (statement 18%, assumptions 47%, plumbing 7%) of 373 lines.
+/// Depends 72% on trusted code (statement 17%, assumptions 48%, plumbing 7%) of 367 lines.
 pub(crate) fn listener_rejects_reencoded_key<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenerRejectsReencodedKey,
@@ -896,7 +896,7 @@ where
             early: run.early,
             transcript: symbolic::start(run.namespace, run.early),
             now: run.dialer_now,
-            window: Window { start: 0, end: 0 },
+            window: &Window { start: 0, end: 0 },
             signer: &dialer_signer,
             peer: &listener_identity,
         },
@@ -921,7 +921,7 @@ where
         early: run.early,
         transcript: symbolic::start(run.namespace, run.early),
         now: run.listener_now,
-        window: copy(&run.listener_window),
+        window: &run.listener_window,
         signer: &listener_signer,
         peer: &dialer_identity,
     };

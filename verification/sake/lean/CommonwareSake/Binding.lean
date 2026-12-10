@@ -77,7 +77,7 @@ theorem listenSigned_inj {ns ns' now now' : Std.U64} {early early' : Bool} {list
 theorem listener_signature_binds_true (law : Lawful HI A h) (input : formal.claims.inputs.ListenerSignatureBinds) :
     formal.claims.listener_signature_binds HI A h input = RustM.ok true := by
   obtain ⟨⟨ns, early, now, window, listener, dialer, secret, msg⟩, ⟨ns', early', now', window', listener', dialer', secret', msg'⟩⟩ := input
-  simp only [formal.claims.listener_signature_binds, terms_copy_ok, listener_signature_eq law, bind_ok]
+  simp only [formal.claims.listener_signature_binds, listener_signature_eq law, bind_ok]
   by_cases c1 : inside window msg.time_ms ∧
       hverifies law dialer (listenOpening early (start ns early) listener dialer msg) msg.sig
         = true ∧ lowOrder msg.epk = false
@@ -105,7 +105,7 @@ theorem listener_signature_binds_true (law : Lawful HI A h) (input : formal.clai
 theorem roles_sign_different_transcripts_true (law : Lawful HI A h) (input : formal.claims.inputs.RolesSignDifferentTranscripts) :
     formal.claims.roles_sign_different_transcripts HI A h input = RustM.ok true := by
   obtain ⟨⟨ns, early, now, dialer, listener, secret⟩, ⟨ns', early', now', window, listener', dialer', secret', msg⟩⟩ := input
-  simp only [formal.claims.roles_sign_different_transcripts, terms_copy_ok, listener_signature_eq law,
+  simp only [formal.claims.roles_sign_different_transcripts, listener_signature_eq law,
     dialer_signature_eq, bind_ok]
   split_ifs
   · have hne : dialSigned early (start ns early) now dialer listener secret ≠

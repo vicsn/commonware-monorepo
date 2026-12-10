@@ -255,7 +255,7 @@ where
             early,
             transcript: symbolic::start(namespace, early),
             now: dialer_now,
-            window: Window {
+            window: &Window {
                 start: dialer_window.start,
                 end: dialer_window.end,
             },
@@ -285,7 +285,7 @@ where
             early,
             transcript: symbolic::start(namespace, early),
             now: listener_now,
-            window: listener_window,
+            window: &listener_window,
             signer: &listener_signer,
             peer: &dialer_identity,
         },

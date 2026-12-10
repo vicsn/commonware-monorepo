@@ -33,7 +33,7 @@ where
         early,
         transcript: symbolic::start(namespace, early),
         now,
-        window: Window { start: 0, end: 0 },
+        window: &Window { start: 0, end: 0 },
         signer: &signer,
         peer: &peer,
     };
@@ -48,7 +48,7 @@ pub(crate) fn listener_signature<H: Hash<Term>>(
     namespace: u64,
     early: bool,
     now: u64,
-    window: Window,
+    window: &Window,
     listener: u64,
     dialer: &Term,
     secret: usize,
@@ -116,10 +116,7 @@ where
         early,
         transcript: transcript.clone(),
         now,
-        window: Window {
-            start: window.start,
-            end: window.end,
-        },
+        window,
         signer,
         peer: &peer,
     };

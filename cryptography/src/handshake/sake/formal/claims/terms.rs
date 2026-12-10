@@ -28,14 +28,6 @@ pub(crate) const fn within(start: u64, end: u64, time_ms: u64) -> bool {
     start <= time_ms && time_ms < end
 }
 
-/// A copy of `window`.
-pub(crate) const fn copy(window: &Window) -> Window {
-    Window {
-        start: window.start,
-        end: window.end,
-    }
-}
-
 /// Whether `signature` was made with the identity key of `participant`.
 pub(crate) fn signed_by(signature: &Term, participant: u64) -> bool {
     match signature {

@@ -17,11 +17,6 @@ def inside (window : rules.Window) (time : Std.U64) : Prop :=
 instance (window : rules.Window) (time : Std.U64) : Decidable (inside window time) := by
   unfold inside; infer_instance
 
-/-- A copy of a window is the window. -/
-@[simp] theorem terms_copy_ok (window : rules.Window) :
-    formal.claims.terms.copy window = RustM.ok window := by
-  cases window; rfl
-
 theorem contains_ok (window : rules.Window) (time : Std.U64) :
     rules.Window.contains window time = RustM.ok (decide (inside window time)) := by
   unfold rules.Window.contains inside

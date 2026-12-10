@@ -274,7 +274,7 @@ pub fn honest<H: Hash<Term, Digest = Vec<u8>>>(
             early,
             transcript: symbolic::start(handshake.namespace, early),
             now: handshake.dialer_now,
-            window: copy_window(&handshake.dialer_window),
+            window: &handshake.dialer_window,
             signer: &dialer,
             peer: &Keyed {
                 hash,
@@ -382,7 +382,7 @@ pub fn honest<H: Hash<Term, Digest = Vec<u8>>>(
             early,
             transcript: symbolic::start(handshake.namespace, early),
             now: handshake.listener_now,
-            window: copy_window(&handshake.listener_window),
+            window: &handshake.listener_window,
             signer: &listener,
             peer: &Keyed {
                 hash,
@@ -538,7 +538,7 @@ pub fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
             early: s.dialer_v1,
             transcript: symbolic::start(u64::from(s.dialer_namespace), s.dialer_v1),
             now: s.dialer_now,
-            window: Window {
+            window: &Window {
                 start: s.dialer_window.0,
                 end: s.dialer_window.1,
             },
@@ -553,7 +553,7 @@ pub fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
             early: s.listener_v1,
             transcript: symbolic::start(u64::from(s.listener_namespace), s.listener_v1),
             now: s.listener_now,
-            window: Window {
+            window: &Window {
                 start: s.listener_window.0,
                 end: s.listener_window.1,
             },

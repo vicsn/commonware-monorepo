@@ -36,7 +36,7 @@ theorem handshake_completes_true (law : Lawful HI A h) (input : formal.claims.in
   obtain ⟨ns, early, dialer, listener, dialerNow, dialerWindow, dialerSecret, listenerNow, listenerWindow, listenerSecret⟩ := input
   by_cases hl : inside listenerWindow dialerNow
   · by_cases hd : inside dialerWindow listenerNow
-    · simp [formal.claims.handshake_completes, claims_inside_ok, hl, hd, formal.claims.terms.copy,
+    · simp [formal.claims.handshake_completes, claims_inside_ok, hl, hd,
         formal.environment.model.symbolic.start, formal.environment.model.symbolic.identity, hdial_start_eq,
         hlisten_start_eq law, hListenStart, hdial_end_eq law, hDialEnd, hlisten_end_eq law,
         hListenEnd]
