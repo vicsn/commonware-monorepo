@@ -1,7 +1,6 @@
 module
 
-public import CommonwareMerkle.RangeSide
-public import CommonwareMerkle.Pair
+public import CommonwareMerkle.RangeSingle
 
 /-! # Two range proofs that open a location to different elements under one root collide -/
 
@@ -25,6 +24,158 @@ variable (law : Lawful H A nodes) {AE : core.convert.AsRef E (Slice Std.U8)}
 
 set_option maxHeartbeats 8000000 in
 include law ae in
+/-- `single_of_range` turns a range proof that is listed and folded, and that opens a location,
+into a single-element proof of that location that `root_digest` accepts with the same root. -/
+theorem single_of_range.spec (location n s : Std.U64) (i : Std.Usize) (els : Slice E)
+    (digests : Slice D) (L : range.Listed D) (u : alloc.vec.Vec (Std.U64 × D)) (f : D)
+    (hl : range.range_list H AE nodes n i s (UScalar.cast .U64 els.len) els digests false
+      (alloc.vec.Vec.new (Std.U64 × D)) = ok (.Ok L, u))
+    (hf : foldPeaksN law L.list.val L.to_fold.val = some f)
+    (inr : s.val ≤ location.val ∧ location.val - s.val < els.length) :
+    single_of_range H AE nodes location n i s els digests ⦃ r => ∃ ds, r = some ds ∧
+      ds.val.length < Usize.max ∧ location.val < n.val ∧
+      Accepts law n i location (elemF ae (els.val[location.val - s.val]'inr.2)) ds.deref
+        (commitF law n i f) ⦄ := by
+  -- What the listing says.
+  have sp := range_list.spec law ae n i s (UScalar.cast .U64 els.len) els digests
+    (alloc.vec.Vec.new (Std.U64 × D))
+  rw [hl, Std.WP.spec_ok] at sp
+  obtain ⟨hu, LL⟩ := sp
+  have L0 := LL L rfl
+  simp only at hu
+  subst hu
+  have hs : range.range_list H AE nodes n i s (UScalar.cast .U64 els.len) els digests false
+      (alloc.vec.Vec.new (Std.U64 × D)) ⦃ r => r = (.Ok L, alloc.vec.Vec.new (Std.U64 × D)) ⦄ := by
+    rw [hl]; simp
+  have hc := cast_len_u64 els
+  obtain ⟨pk, last, ds0, hpk, h64, hvk, hc0, hsnk, hel, hi, hfl, hll, heb, -, hmid, hlast, hfold,
+    htail, htf, hhead, hhd, hrb, hlist⟩ := id L0
+  simp only [vec_length] at h64 hi hll
+  -- One peak holds the location, and the layout of the location opens it.
+  obtain ⟨kk, hk, hold⟩ := validFrom_cover pk.val 0 _ hvk location.val (Nat.zero_le _)
+    (by omega)
+  have kb := k_bounds pk.val n.val s.val (UScalar.cast .U64 els.len).val L.first.val last kk
+    location.val hvk hll heb hlast (by omega) hk hold
+  have hloc : location.val < n.val := by omega
+  obtain ⟨lay, hlay, ltf, lbef, laft, lpos, lhei, lsta⟩ := single_layout_of law n i location pk
+    hpk h64 hvk hloc hi kk hk hold
+  have e1 : H.peaks nodes n = ok (some pk) := by
+    obtain ⟨x, hx, hxp⟩ := spec_exists (peaks.spec law n)
+    rw [hx, hxp, hpk]
+  have hnn : ¬ location ≥ n := by scalar_tac
+  have hrl : ∀ (b : Bool) (e : Std.U64), b = backwardF law → e.val = location.val + 1 →
+      range.range_layout pk.deref i b location e ⦃ o => ∃ l, o = some l ∧ l.first.val = kk ∧
+        l.last.val = kk + 1 ∧ l.folded.val = cutN (backwardF law) i.val kk ∧
+        l.listed_after.val = afterN (backwardF law) i.val kk pk.deref.length ⦄ := by
+    intro b e hb he
+    subst hb
+    exact range_layout_one pk.deref i _ location e n (by simpa [deref_val] using hvk) he
+      (by simpa [Slice.length, deref_val] using hi) kk
+      (by simpa [Slice.length, deref_val] using hk) (by simpa [deref_val] using hold)
+  have hcL : L.folded.val ≤ cutN (backwardF law) i.val kk := by
+    rw [hfold]; simp only [cutN]; split_ifs <;> omega
+  have hck : cutN (backwardF law) i.val kk ≤ kk := by simp only [cutN]; split_ifs <;> omega
+  have hτL : kk + 1 + afterN (backwardF law) i.val kk pk.val.length ≤ L.tail.val := by
+    rw [htail]; simp only [afterN, vec_length]; split_ifs <;> omega
+  have hrc : ∀ (c τ : Std.Usize), c.val = cutN (backwardF law) i.val kk →
+      τ.val = kk + 1 + afterN (backwardF law) i.val kk pk.val.length →
+      recut H nodes L c τ ⦃ o => ∃ out, o = some out ∧
+        foldPeaksN law out.val (foldCountN c.val i.val) = some f ∧
+        out.val.length = leadN c.val + (τ.val - c.val) +
+          (if τ.val < pk.length then 1 else 0) ∧
+        ∃ cj, ∃ dk : List D × D, ∃ ck, rebuildPeaksN law ae s.val (s.val + els.length) els.val
+            (digests.val.drop L.head.val) pk.val L.first.val kk 0 = some (dk.1, cj) ∧
+          rebuildN law ae s.val (s.val + els.length) els.val (digests.val.drop L.head.val)
+            pk.val[kk].position pk.val[kk].height.val pk.val[kk].start.val cj =
+            some (dk.2, ck) ∧
+          out.val[leadN c.val + (kk - c.val)]? = some dk.2 ⦄ := fun c τ h1 h2 =>
+    recut_side law ae n i s els digests L f L0 hf pk hpk location.val kk inr hk hold c τ
+      (by omega) (by omega) (by omega) (by omega)
+      (fun b => by rw [h1, h2]; simp only [cutN, afterN, b, ↓reduceIte]; omega)
+      (fun b => by
+        rw [h2]; simp only [afterN, b, ↓reduceIte, Bool.false_eq_true, vec_length]; omega)
+  have hdl : pk.deref.length = pk.val.length := by simp [Slice.length, deref_val]
+  simp only [vec_length] at laft
+  have haf : kk + 1 + afterN (backwardF law) i.val kk pk.val.length ≤ pk.val.length := by
+    simp only [afterN]; split_ifs <;> omega
+  have hp := hold
+  simp only [HoldsLoc] at hp
+  have hus : 200 < Usize.max := by
+    rcases Usize.bounds_eq with h | h <;> rw [h] <;>
+      simp [U32.max, U64.max, U32.numBits, U64.numBits]
+
+  unfold single_of_range
+  step
+  subst_vars
+  step with hs
+  subst_vars
+  simp only [e1, hnn, ↓reduceIte, bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
+  step*
+  all_goals try (split <;> step*)
+  -- No overflow, and the range ends inside the structure.
+  all_goals first
+    | ((try simp only [u64_max_val, u64_rmax] at *); scalar_tac; done)
+    | (exfalso; simp only [u64_max_val, u64_rmax] at *; scalar_tac; done)
+    | skip
+  -- The layout and the re-cut list.
+  all_goals
+    obtain rfl : l = layout := Option.some.inj (o1_post.symm.trans ‹o1 = some layout›)
+    have elist := o2_post.symm.trans ‹o2 = some list›
+    simp only [Option.some.injEq] at elist
+    subst elist
+    have e10 : i10.val = s.val + els.length := by rw [i10_post, i9_post, hc]
+    have eτ : tail.val = kk + 1 + afterN (backwardF law) i.val kk pk.val.length := by
+      rw [tail_post, o1_post1, o1_post3, hdl]
+    rw [o1_post2] at o2_post1 o2_post5
+    rw [o1_post2, eτ, vec_length] at o2_post2
+    simp only [e10, s2_post, deref_val, kk_post] at r1_post
+    have e7 : i7.val = leadN (cutN (backwardF law) i.val kk) +
+        (kk - cutN (backwardF law) i.val kk) := by
+      simp only [leadN]; split_ifs <;> scalar_tac
+    have hol : out.val.length ≤ 66 := by
+      rw [out_post, deref_val]
+      simp only [List.length_append, List.length_take, List.length_drop, o2_post2, leadN]
+      split_ifs <;> omega
+  -- The peaks before the one that holds the location are rebuilt.
+  all_goals first
+    | (exfalso; rw [‹r1 = core.result.Result.Err _›] at r1_post; simp only at r1_post
+       rw [o2_post3] at r1_post; cases r1_post; done)
+    | skip
+  all_goals
+    rw [‹r1 = core.result.Result.Ok _›] at r1_post
+    obtain ⟨dsr, hdsr, -⟩ := r1_post
+    rw [o2_post3] at hdsr
+    simp only [Option.some.injEq, Prod.mk.injEq] at hdsr
+    obtain ⟨-, ecj⟩ := hdsr
+    have hph : p.height.val < 64 := by rw [p_post]; simp only [kk_post]; exact hp.1
+  -- Room for the opening.
+  all_goals first
+    | (show _ + _ < Usize.max; omega)
+    | skip
+  -- The opening of the peak.
+  all_goals
+    subst p_post
+    simp only [e10, s2_post, kk_post, ← ecj] at o3_post
+    obtain ⟨lp0, hsome, -⟩ := openN_recon law ae s.val (s.val + els.length) els.val
+      (digests.val.drop L.head.val) location.val inr.1 (by omega) inr.2 _ _ _ cj dk.2 ck
+      hp.2.1 (by omega) o2_post4
+    rcases o3_post with ⟨hno, hn⟩ | ⟨lp, cu, hop, hcu, hout1, hlp⟩
+  all_goals first
+    | (exfalso; rw [hsome] at hno; cases hno; done)
+    | (exfalso; have := hcu.symm.trans ‹o3 = none›; cases this; done)
+    | skip
+  all_goals
+    refine ⟨out1, rfl, ?_, hloc, ?_⟩
+    · rw [hout1, List.length_append, hlp]; omega
+    · exact single_accepts law ae n i location lay hlay _ _ pk.val.length kk _ f dk.2 lbef laft ltf
+        hck o2_post1 o2_post2 o2_post5 s.val (s.val + els.length) els.val
+        (digests.val.drop L.head.val) inr.1 (by omega) inr.2 (by rw [lhei, lsta]; exact hp) cj ck
+        (by rw [lpos, lhei, lsta]; exact o2_post4) lp cu.val
+        (by rw [lpos, lhei, lsta]; exact hop) out1.deref
+        (by rw [deref_val, hout1, out_post, deref_val, e7])
+
+set_option maxHeartbeats 4000000 in
+include law ae in
 /-- `extract_range` finds a collision for two range proofs that are listed and folded to roots
 of the same bytes and open a location to different elements. -/
 theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
@@ -46,239 +197,16 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
       ∃ c, r = some c ∧
       Collides law (elemF ae (ea.val[location.val - sa.val]'ina.2))
         (elemF ae (eb.val[location.val - sb.val]'inb.2)) c ⦄ := by
-  -- What the listings say.
-  have sa_ := range_list.spec law ae na ia sa (UScalar.cast .U64 ea.len) ea da
-    (alloc.vec.Vec.new (Std.U64 × D))
-  rw [hla] at sa_
-  rw [Std.WP.spec_ok] at sa_
-  obtain ⟨hua, LA⟩ := sa_
-  have LA0 := LA La rfl
-  have sb_ := range_list.spec law ae nb ib sb (UScalar.cast .U64 eb.len) eb db
-    (alloc.vec.Vec.new (Std.U64 × D))
-  rw [hlb] at sb_
-  rw [Std.WP.spec_ok] at sb_
-  obtain ⟨hub, LB⟩ := sb_
-  have LB0 := LB Lb rfl
-  simp only at hua hub
-  subst hua
-  have hsa : range.range_list H AE nodes na ia sa (UScalar.cast .U64 ea.len) ea da false
-      (alloc.vec.Vec.new (Std.U64 × D)) ⦃ r => r = (.Ok La, alloc.vec.Vec.new (Std.U64 × D)) ⦄ := by
-    rw [hla]; simp
-  have hsb : range.range_list H AE nodes nb ib sb (UScalar.cast .U64 eb.len) eb db false
-      (alloc.vec.Vec.new (Std.U64 × D)) ⦃ r => r = (.Ok Lb, ub) ⦄ := by
-    rw [hlb]; simp
+  obtain ⟨o, ho, dsa, rfl, rooma, hna, acca⟩ := spec_exists (single_of_range.spec law ae location
+    na sa ia ea da La ua fa hla hfa ina)
+  obtain ⟨o1, ho1, dsb, rfl, roomb, hnb, accb⟩ := spec_exists (single_of_range.spec law ae
+    location nb sb ib eb db Lb ub fb hlb hfb inb)
   unfold extract_range
-  step
-  subst_vars
-  step with hsa
-  subst_vars
-  simp only
-  step
-  subst_vars
-  step with hsb
-  subst_vars
-  simp only
-  step*
-  all_goals try (rw [deref_val, hfa] at o_post)
-  all_goals try (rw [deref_val, hfb] at o1_post)
-  -- A fold that fails: excluded.
-  all_goals first
-    | (exfalso; rw [‹o = none›] at o_post; cases o_post)
-    | (exfalso; rw [‹o1 = none›] at o1_post; cases o1_post)
-    | skip
-  all_goals
-    have e1 : folded = fa := by rw [‹o = some folded›] at o_post; exact Option.some.inj o_post
-    have e2 : folded1 = fb := by rw [‹o1 = some folded1›] at o1_post; exact Option.some.inj o1_post
-    subst e1 e2
-  -- Different sizes or folds: the commitments collide.
-  all_goals first
-    | (refine ⟨_, rfl, ?_⟩; simp only [Collides]
-       exact ⟨fun h => ‹¬na = nb› h.1, same_root⟩)
-    | (refine ⟨_, rfl, ?_⟩; simp only [Collides]
-       exact ⟨fun h => ‹¬ia = ib› h.2.1, by subst_vars; exact same_root⟩)
-    | (refine ⟨_, rfl, ?_⟩; simp only [Collides]
-       exact ⟨fun h => ‹¬b1 = true› (b1_post.mpr h.2.2), by subst_vars; exact same_root⟩)
-    | skip
-  -- Both proofs list the peaks of one structure; one of them holds the location.
-  subst_vars
-  have hca := cast_len_u64 ea
-  have hcb := cast_len_u64 eb
-  obtain ⟨pk, _, _, hpk, h64, hvk, _, hsnk, _⟩ := id LA0
-  obtain ⟨pkb, _, _, hpkb, _, _, _, hsnb, _⟩ := id LB0
-  have epk : pk = pkb := by rw [hpk] at hpkb; exact Option.some.inj hpkb
-  subst epk
-  obtain ⟨kk, hk, hold⟩ := validFrom_cover pk.val 0 _ hvk location.val (Nat.zero_le _)
-    (by simp only [vec_length] at *; omega)
-  have geoA := listing_geo law ae _ _ _ _ _ _ LA0 pk hpk location.val kk ina hk hold
-  have geoB := listing_geo law ae _ _ _ _ _ _ LB0 pk hpk location.val kk inb hk hold
-  obtain ⟨cut, hcut, hcv⟩ : ∃ c : Std.Usize, (if La.folded > Lb.folded then ok La.folded
-      else ok Lb.folded : Result Std.Usize) = ok c ∧
-      c.val = max La.folded.val Lb.folded.val := by
-    split_ifs with h
-    · exact ⟨_, rfl, by rw [max_def]; split_ifs <;> scalar_tac⟩
-    · exact ⟨_, rfl, by rw [max_def]; split_ifs <;> scalar_tac⟩
-  obtain ⟨tail, htl, htv⟩ : ∃ c : Std.Usize, (if La.tail < Lb.tail then ok La.tail
-      else ok Lb.tail : Result Std.Usize) = ok c ∧
-      c.val = min La.tail.val Lb.tail.val := by
-    split_ifs with h
-    · exact ⟨_, rfl, by rw [min_def]; split_ifs <;> scalar_tac⟩
-    · exact ⟨_, rfl, by rw [min_def]; split_ifs <;> scalar_tac⟩
-  rw [hcut]
-  simp only [bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
-  rw [htl]
-  simp only [bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
-  have hmax : max La.folded.val Lb.folded.val = _ := max_def _ _
-  have hmin : min La.tail.val Lb.tail.val = _ := min_def _ _
-  step with recut_side law ae _ _ _ _ _ La _ LA0 hfa pk hpk location.val kk ina hk hold cut tail
-    (by split_ifs at hmax <;> omega) (by split_ifs at hmax <;> omega)
-    (by split_ifs at hmin <;> omega) (by split_ifs at hmin <;> omega)
-    (fun b => by have := geoA.2.2.2.2.1 b; have := geoB.2.2.2.2.1 b
-                 split_ifs at hmax hmin <;> omega)
-    (fun b => by have := geoA.2.2.2.2.2 b; have := geoB.2.2.2.2.2 b
-                 split_ifs at hmin <;> omega)
-  subst o2_post
-  generalize out = outA at *
-  generalize cj = cjA at *
-  generalize dk = dkA at *
-  generalize ck = ckA at *
-  have fA := o2_post1
-  have lA := o2_post2
-  have pA := o2_post3
-  have rA := o2_post4
-  have gA := o2_post5
-  clear o2_post1 o2_post2 o2_post3 o2_post4 o2_post5
-  simp only
-  step with recut_side law ae _ _ _ _ _ Lb _ LB0 hfb pk hpk location.val kk inb hk hold cut tail
-    (by split_ifs at hmax <;> omega) (by split_ifs at hmax <;> omega)
-    (by split_ifs at hmin <;> omega) (by split_ifs at hmin <;> omega)
-    (fun b => by have := geoA.2.2.2.2.1 b; have := geoB.2.2.2.2.1 b
-                 split_ifs at hmax hmin <;> omega)
-    (fun b => by have := geoA.2.2.2.2.2 b; have := geoB.2.2.2.2.2 b
-                 split_ifs at hmin <;> omega)
-  subst o3_post
-  have fB := o3_post1
-  have lB := o3_post2
-  have pB := o3_post3
-  have rB := o3_post4
-  have gB := o3_post5
-  clear o3_post1 o3_post2 o3_post3 o3_post4 o3_post5
-  simp only
-  step
-  step with fold_both.spec law i4 outA.deref out.deref folded folded1
-    (by simp only [Slice.length, deref_val]; rw [lA, lB])
-    (by rw [deref_val, i4_post]; exact fA) (by rw [deref_val, i4_post]; exact fB)
-  subst o4_post
-  cases found with
-  | some c =>
-    step*
-    try exact ⟨c, rfl, o4_post1 c rfl _ _⟩
-  | none =>
-  -- The re-cut peak lists agree.
-  have hviews : outA.val.map (viewF law) = out.val.map (viewF law) := by
-    by_contra hne
-    exact o4_post2 (by simpa only [deref_val] using hne) (b1_post.mp rfl) rfl
-  simp only
-  -- The structure has the peaks both proofs list, and production's layout puts the one that
-  -- holds the location first.
-  have e1 : H.peaks nodes nb = ok (some pk) := by
-    obtain ⟨x, hx, hxp⟩ := spec_exists (peaks.spec law nb)
-    rw [hx, hxp, hpk]
-  obtain ⟨_, e2, lay, rfl, hkk⟩ := spec_exists (range_layout_holds pk.deref location nb
-    (by simpa [deref_val] using hvk) kk (by simpa [Slice.length, deref_val] using hk)
-    (by simpa [deref_val] using hold))
-  have hkl : lay.first.val < pk.val.length := by rw [hkk]; exact hk
-  simp only [e1, e2, bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
-  step*
-  all_goals
-    have hca' := cast_len_u64 ea
-    have hcb' := cast_len_u64 eb
-  all_goals first
-    | (exfalso; have := geoA.2.1; scalar_tac)
-    | (exfalso; have := geoB.2.1; scalar_tac)
-    | (exfalso; simp only [vec_length, u64_max_val, u64_rmax] at *; scalar_tac)
-    | ((try simp only [vec_length, u64_max_val, u64_rmax] at *); scalar_tac)
-    | skip
-  -- The inputs `rebuild_peaks` and `open_range` read.
-  all_goals try (
-    have e13 : i13.val = sa.val + ea.length := by rw [i13_post, i12_post, hca']
-    simp only [e13, s5_post, deref_val, hkk] at r2_post)
-  all_goals try (
-    have e16 : i16.val = sb.val + eb.length := by rw [i16_post, i15_post, hcb']
-    simp only [e16, s6_post, deref_val, hkk] at r3_post)
-  all_goals first
-    | (exfalso; rw [‹r2 = core.result.Result.Err _›] at r2_post; simp only at r2_post
-       rw [pA] at r2_post; cases r2_post)
-    | (exfalso; rw [‹r3 = core.result.Result.Err _›] at r3_post; simp only at r3_post
-       rw [pB] at r3_post; cases r3_post)
-    | skip
-  all_goals try (
-    rw [‹r2 = core.result.Result.Ok _›] at r2_post
-    obtain ⟨dsa, hdsa, hl2⟩ := r2_post
-    rw [pA] at hdsa
-    simp only [Option.some.injEq, Prod.mk.injEq] at hdsa
-    obtain ⟨rfl, ecA⟩ := hdsa)
-  all_goals try (
-    rw [‹r3 = core.result.Result.Ok _›] at r3_post
-    obtain ⟨dsb, hdsb, hl3⟩ := r3_post
-    rw [pB] at hdsb
-    simp only [Option.some.injEq, Prod.mk.injEq] at hdsb
-    obtain ⟨rfl, ecB⟩ := hdsb)
-  -- Room for the rebuilt peaks.
-  all_goals first
-    | (show _ + _ < Usize.max
-       have hus : 200 < Usize.max := by
-         rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
-       have hnew : (alloc.vec.Vec.new D).val = [] := rfl
-       simp only [Slice.length, deref_val, vec_length, hnew, List.length_nil] at h64 ⊢
-       omega)
-    | (show _ + _ < Usize.max
-       have := rebuildPeaksN_length law ae _ _ _ _ _ _ _ _ _ _ _ rfl pA
-       have hus : 200 < Usize.max := by
-         rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
-       have hnew : (alloc.vec.Vec.new D).val = [] := rfl
-       simp only [Slice.length, deref_val, vec_length, hl2, hnew, List.nil_append] at h64 ⊢
-       omega)
-    | skip
-  -- The peak both proofs open holds the location.
-  all_goals
-    have hp := hold
-    simp only [HoldsLoc] at hp
-    have hnew : (alloc.vec.Vec.new D).val = [] := rfl
-    subst p_post
-    simp only [hkk] at *
-  -- Room for the openings.
-  all_goals first
-    | (show _ + _ < Usize.max
-       have hus : 200 < Usize.max := by
-         rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
-       rw [hnew]
-       simp only [List.length_nil]
-       omega)
-    | skip
-  -- Both openings are accepted with the digests the proofs rebuild for the peak.
-  all_goals
-    simp only [e13, s5_post, ← ecA] at o8_post
-    obtain ⟨oa, recA⟩ := openN_opened law ae _ _ _ _ location.val ina.1 (by omega) ina.2 _ _ _ _ _ _
-      hp.2.1 (by omega) rA o8 _ path_a.val hnew o8_post
-  all_goals first
-    | exact absurd (Option.isNone_iff_eq_none.mp ‹o8.isNone = true›) oa
-    | skip
-  all_goals
-    simp only [e16, s6_post, ← ecB] at o9_post
-    obtain ⟨ob, recB⟩ := openN_opened law ae _ _ _ _ location.val inb.1 (by omega) inb.2 _ _ _ _ _ _
-      hp.2.1 (by omega) rB o9 _ path_b.val hnew o9_post
-  all_goals first
-    | exact absurd (Option.isNone_iff_eq_none.mp ‹o9.isNone = true›) ob
-    | skip
-  -- The peak lists agree at the peak, so `extract` finds a collision in it.
-  have hv : viewF law dkA.2 = viewF law dk.2 := by
-    have := congrArg (fun l => l[leadN cut.val + (kk - cut.val)]?) hviews
-    simp only [List.getElem?_map, gA, gB, Option.map_some] at this
-    exact Option.some.inj this
-  have hne := r_post1 differ hp.1 hp.2.1 hp.2.2 _ _ (by simp only [Slice.length, deref_val]; exact recA)
-    (by simp only [Slice.length, deref_val]; exact recB) hv
-  cases hr : r with
-  | none => exact absurd hr hne
-  | some c => exact ⟨c, rfl, r_post c hr⟩
+  simp only [ho, ho1, bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
+  apply Std.WP.spec_mono (extract_root.spec law location _ na ia dsa.deref location _ nb ib
+    dsb.deref (by simpa [Slice.length, deref_val] using rooma)
+    (by simpa [Slice.length, deref_val] using roomb))
+  intro r hr
+  exact hr (Or.inl ⟨differ, rfl⟩) _ _ hna acca hnb accb same_root
 
 end commonware_verification_merkle.formal

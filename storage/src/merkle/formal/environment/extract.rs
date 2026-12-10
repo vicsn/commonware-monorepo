@@ -4,11 +4,12 @@
 //! [`extract_range`] two range proofs and [`extract_multi`] two multi-proofs, and each returns
 //! where their computations first agree on different inputs. Where the two computations take
 //! the same steps, production's own code runs both at once over [`Pair`], whose hash operations
-//! record the collision. Two range proofs or multi-proofs take different steps inside a peak, so
-//! [`open_range`] and [`open_multi`] first turn each into an opening of the peak at the location,
-//! made of the digests production rebuilds for the subtrees off the path. No review is needed: a
-//! claim returns `true` only if `is_collision` accepts what they return, and Lean proves that the
-//! claims return `true`.
+//! record the collision. Two range proofs take different steps, so [`single_of_range`] first
+//! turns each into the single-element proof of the location that it holds, for [`extract_root`].
+//! Two multi-proofs take different steps inside a peak, so [`open_multi`] first turns each into
+//! an opening of the peak at the location, made of the digests production rebuilds for the
+//! subtrees off the path. No review is needed: a claim returns `true` only if `is_collision`
+//! accepts what they return, and Lean proves that the claims return `true`.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
 #![allow(
@@ -24,7 +25,7 @@ use super::super::{
             Nodes, Peak, bag_back, fold_from, fold_peaks, reconstruct, root_digest, root_folded,
         },
         multi::{Multi, child, multi_list, split},
-        range::{Inputs, Listed, range_layout, range_list, rebuild, rebuild_peaks, to_fold},
+        range::{Inputs, Listed, range_layout, range_list, rebuild, rebuild_peaks},
     },
     claims::terms::Collision,
 };
@@ -375,9 +376,9 @@ fn open_range<N: Nodes, E: AsRef<[u8]>>(
 
 /// The peak list of a range proof cut to fold its first `cut` peaks into the leading
 /// accumulator and to bag the peaks from `tail` onward into the trailing one, as its own fold
-/// does: `cut` is at least the peaks its leading accumulator stands for and at most `first`,
-/// and `tail` is at least `last` and at most where its trailing accumulator starts. Returns
-/// `None` if the list is too short for the cut.
+/// does: `cut` is at least the peaks its leading accumulator stands for, `tail` is at most
+/// where its trailing accumulator starts, and `cut` is below `tail`. Returns `None` if the list
+/// is too short for the cut.
 fn recut<N: Nodes>(
     nodes: &N,
     listed: &Listed<N::Digest>,
@@ -416,11 +417,113 @@ fn recut<N: Nodes>(
     Some(out)
 }
 
+/// `list` without its entry at index `at`.
+fn without<D: Copy>(list: &[D], at: usize) -> Vec<D> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < list.len() {
+        if i != at {
+            out.push(list[i]);
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The single-element proof of `location` that a range proof holds: the digests that
+/// production's `root_digest` reads for `location` in a structure with `leaves` leaves and
+/// `inactive` inactive peaks, from the range proof of `elements` from `start` with `digests`.
+/// They are the range proof's peak list, cut as the layout of the one location folds it, without
+/// the peak that holds `location`, and then the opening of that peak. Returns `None` if the
+/// range proof is rejected or does not hold `location`.
+fn single_of_range<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    location: u64,
+    leaves: u64,
+    inactive: usize,
+    start: u64,
+    elements: &[E],
+    digests: &[N::Digest],
+) -> Option<Vec<N::Digest>> {
+    let mut unused = Vec::new();
+    let listed = match range_list(
+        nodes,
+        leaves,
+        inactive,
+        start,
+        elements.len() as u64,
+        elements,
+        digests,
+        false,
+        &mut unused,
+    ) {
+        Ok(listed) => listed,
+        Err(_) => return None,
+    };
+    let peaks = match nodes.peaks(leaves) {
+        Some(peaks) => peaks,
+        None => return None,
+    };
+    if location >= leaves || elements.len() as u64 > u64::MAX - start {
+        return None;
+    }
+    // The layout of the one location: its first peak holds `location`.
+    let layout = match range_layout(&peaks, inactive, nodes.backward(), location, location + 1) {
+        Some(layout) => layout,
+        None => return None,
+    };
+    let k = layout.first;
+    let tail = layout.last + layout.listed_after;
+    if k < listed.first || tail > listed.tail {
+        return None;
+    }
+    let list = match recut(nodes, &listed, layout.folded, tail) {
+        Some(list) => list,
+        None => return None,
+    };
+    let leading = if layout.folded > 0 { 1 } else { 0 };
+    let mut out = without(&list, leading + k - layout.folded);
+    let inputs = Inputs {
+        start,
+        end: start + elements.len() as u64,
+        elements,
+        siblings: &digests[listed.head..],
+    };
+    let mut rebuilt = Vec::new();
+    let cursor = match rebuild_peaks(
+        nodes,
+        &peaks,
+        listed.first,
+        k,
+        &inputs,
+        0,
+        false,
+        &mut unused,
+        &mut rebuilt,
+    ) {
+        Ok(cursor) => cursor,
+        Err(_) => return None,
+    };
+    match open_range(
+        nodes,
+        peaks[k].position,
+        peaks[k].height,
+        peaks[k].start,
+        location,
+        &inputs,
+        cursor,
+        &mut out,
+    ) {
+        Some(_) => Some(out),
+        None => None,
+    }
+}
+
 /// Given two range proofs whose ranges both hold `location`, of the elements `ea` from `sa`
 /// with `na` leaves, `ia` inactive peaks and digests `da`, and of `eb` from `sb` with `nb`, `ib`
-/// and `db`, finds where their computations of the root first agree on different inputs: the
-/// commitment to the size, the folding of the peaks, or the peak that holds `location`, where
-/// the proofs give the elements `a` and `b`.
+/// and `db`, finds where their computations of the root first agree on different inputs: each
+/// holds a single-element proof of `location`, where the proofs give the elements `a` and `b`,
+/// and [`extract_root`] searches the two.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn extract_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
@@ -441,165 +544,15 @@ pub(crate) fn extract_range<N: Nodes, E: AsRef<[u8]>>(
 where
     N::Digest: AsRef<[u8]>,
 {
-    let mut unused = Vec::new();
-    let la = match range_list(
-        nodes,
-        na,
-        ia,
-        sa,
-        ea.len() as u64,
-        ea,
-        da,
-        false,
-        &mut unused,
-    ) {
-        Ok(listed) => listed,
-        Err(_) => return None,
-    };
-    let lb = match range_list(
-        nodes,
-        nb,
-        ib,
-        sb,
-        eb.len() as u64,
-        eb,
-        db,
-        false,
-        &mut unused,
-    ) {
-        Ok(listed) => listed,
-        Err(_) => return None,
-    };
-    let fa = match fold_peaks(nodes, la.to_fold, &la.list) {
-        Some(folded) => folded,
+    let pa = match single_of_range(nodes, location, na, ia, sa, ea, da) {
+        Some(digests) => digests,
         None => return None,
     };
-    let fb = match fold_peaks(nodes, lb.to_fold, &lb.list) {
-        Some(folded) => folded,
+    let pb = match single_of_range(nodes, location, nb, ib, sb, eb, db) {
+        Some(digests) => digests,
         None => return None,
     };
-    // Different sizes or folds: the commitments collide.
-    if !(na == nb && ia == ib && same(&fa, &fb)) {
-        return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
-    }
-    // The same size gives the same peaks. Cut both lists alike, then compare them.
-    let cut = if la.folded > lb.folded {
-        la.folded
-    } else {
-        lb.folded
-    };
-    let tail = if la.tail < lb.tail { la.tail } else { lb.tail };
-    let pa = match recut(nodes, &la, cut, tail) {
-        Some(list) => list,
-        None => return None,
-    };
-    let pb = match recut(nodes, &lb, cut, tail) {
-        Some(list) => list,
-        None => return None,
-    };
-    match fold_both(nodes, to_fold(cut, ia), &pa, &pb) {
-        None => return None,
-        Some(Some(collision)) => return Some(collision),
-        Some(None) => {}
-    }
-    // The peak lists agree, so the peak that holds `location` does: open it in both. It is the
-    // first peak that overlaps the locations from `location` on.
-    let peaks = match nodes.peaks(na) {
-        Some(peaks) => peaks,
-        None => return None,
-    };
-    let k = match range_layout(&peaks, 0, false, location, na) {
-        Some(layout) => layout.first,
-        None => return None,
-    };
-    if k < la.first || k < lb.first {
-        return None;
-    }
-    if ea.len() as u64 > u64::MAX - sa || eb.len() as u64 > u64::MAX - sb {
-        return None;
-    }
-    let inputs_a = Inputs {
-        start: sa,
-        end: sa + ea.len() as u64,
-        elements: ea,
-        siblings: &da[la.head..],
-    };
-    let inputs_b = Inputs {
-        start: sb,
-        end: sb + eb.len() as u64,
-        elements: eb,
-        siblings: &db[lb.head..],
-    };
-    let mut list = Vec::new();
-    let cursor_a = match rebuild_peaks(
-        nodes,
-        &peaks,
-        la.first,
-        k,
-        &inputs_a,
-        0,
-        false,
-        &mut unused,
-        &mut list,
-    ) {
-        Ok(cursor) => cursor,
-        Err(_) => return None,
-    };
-    let cursor_b = match rebuild_peaks(
-        nodes,
-        &peaks,
-        lb.first,
-        k,
-        &inputs_b,
-        0,
-        false,
-        &mut unused,
-        &mut list,
-    ) {
-        Ok(cursor) => cursor,
-        Err(_) => return None,
-    };
-    let mut path_a = Vec::new();
-    if open_range(
-        nodes,
-        peaks[k].position,
-        peaks[k].height,
-        peaks[k].start,
-        location,
-        &inputs_a,
-        cursor_a,
-        &mut path_a,
-    )
-    .is_none()
-    {
-        return None;
-    }
-    let mut path_b = Vec::new();
-    if open_range(
-        nodes,
-        peaks[k].position,
-        peaks[k].height,
-        peaks[k].start,
-        location,
-        &inputs_b,
-        cursor_b,
-        &mut path_b,
-    )
-    .is_none()
-    {
-        return None;
-    }
-    extract(
-        nodes,
-        peaks[k].position,
-        peaks[k].height,
-        peaks[k].start,
-        location,
-        a,
-        &path_a,
-        b,
-        &path_b,
-    )
+    extract_root(nodes, location, a, na, ia, &pa, location, b, nb, ib, &pb)
 }
 
 /// Walks one multi-proof from the subtree at `position` with `2^height` leaves, the first at

@@ -229,7 +229,7 @@ where
 /// root, against `verify_range_inclusion` itself. The ranges may start and end anywhere, so the
 /// location may sit in different peaks of different layouts, and a `range_root` that did not tie
 /// each element to its position would break it.
-/// Depends 57% on trusted code (statement 10%, assumptions 1%, plumbing 46%) of 998 lines.
+/// Depends 47% on trusted code (statement 10%, assumptions 0%, plumbing 37%) of 1046 lines.
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::RangeBinding<N::Digest, E>,

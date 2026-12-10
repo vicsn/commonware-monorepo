@@ -50,49 +50,6 @@ variable (law : Lawful H A nodes) {AE : core.convert.AsRef E (Slice Std.U8)}
   (ae : ∀ e, ∃ s, AE.as_ref e = ok s)
 
 omit law in
-/-- Over valid peaks, exactly one peak overlaps a range of one location: the first that does
-not end before it. -/
-theorem one_overlap (peaks : List element.Peak) (n s : Nat) (v : ValidFrom peaks 0 n)
-    (first last : Nat) (hfl : first < last) (hl : last ≤ peaks.length)
-    (hne : ∀ h : first < peaks.length, ¬EndsBefore peaks[first] s)
-    (hmid : ∀ j (h : j < peaks.length), first ≤ j → j < last → peaks[j].start.val < s + 1) :
-    last = first + 1 ∧
-      ∃ h : first < peaks.length, peaks[first].height.val < 64 ∧ peaks[first].start.val ≤ s ∧
-        s - peaks[first].start.val < 2 ^ peaks[first].height.val ∧
-        peaks[first].start.val + 2 ^ peaks[first].height.val ≤ U64.max := by
-  have hmax : ∀ (ps : List element.Peak) (x n : Nat), ValidFrom ps x n →
-      ∀ j (h : j < ps.length), ps[j].start.val + 2 ^ ps[j].height.val ≤ U64.max := by
-    intro ps
-    induction ps with
-    | nil => intro x n _ j h; simp at h
-    | cons p ps ih =>
-      intro x n hv j hj
-      simp only [ValidFrom] at hv
-      cases j with
-      | zero =>
-        simp only [List.getElem_cons_zero]
-        omega
-      | succ j =>
-        simp only [List.getElem_cons_succ]
-        exact ih _ n hv.2.2.2 j (by simpa using hj)
-  have hf : first < peaks.length := by omega
-  have hnf := hne hf
-  have hmf := hmid first hf (Nat.le_refl _) hfl
-  have hg := validFrom_get peaks 0 n v first hf
-  have hx := hmax peaks 0 n v first hf
-  have hh := hg.2.1
-  have hlt : s - peaks[first].start.val < 2 ^ peaks[first].height.val := by
-    by_contra hc
-    exact hnf ⟨hh, by omega, by omega⟩
-  have hl1 : last = first + 1 := by
-    by_contra hc
-    have hf1 : first + 1 < peaks.length := by omega
-    have hm1 := hmid (first + 1) hf1 (by omega) (by omega)
-    have hmono := validFrom_mono peaks 0 n v first (first + 1) hf hf1 (by omega)
-    omega
-  exact ⟨hl1, hf, hh, by omega, hlt, hx⟩
-
-omit law in
 /-- A rebuild of an opening never moves the cursor back. -/
 theorem reconN_cursor_ge (law : Lawful H A nodes) (e : Slice Std.U8) (s : List D) (n : Nat) :
     ∀ p o c d c', reconN law e s p n o c = some (d, c') → c ≤ c' := by

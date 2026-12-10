@@ -206,7 +206,7 @@ inductive element.Error where
 | MissingElements : element.Error
 
 /-- [commonware_verification_merkle::formal::environment::extract::Found]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 42:0-47:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 43:0-48:1 -/
 @[discriminant isize]
 inductive formal.environment.extract.Found (D : Type _) where
 | Nothing : formal.environment.extract.Found D
@@ -215,14 +215,14 @@ inductive formal.environment.extract.Found (D : Type _) where
   formal.environment.extract.Found D
 
 /-- [commonware_verification_merkle::formal::environment::extract::Both]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 53:0-60:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 54:0-61:1 -/
 structure formal.environment.extract.Both (D : Type _) where
   a : D
   b : D
   found : formal.environment.extract.Found D
 
 /-- [commonware_verification_merkle::formal::environment::extract::Pair]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 66:0-71:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 67:0-72:1 -/
 structure formal.environment.extract.Pair (N : Type _) where
   nodes : N
   b : Slice Std.U8
