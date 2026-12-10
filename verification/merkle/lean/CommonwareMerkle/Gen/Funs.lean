@@ -3700,34 +3700,8 @@ def frame.keyless_variable
     | none => frame.commit_variable SinkInst PartInst PartInst1 sink none floor
     | some _ => frame.commit_variable SinkInst PartInst PartInst1 sink o floor
 
-/-- [commonware_verification_merkle::qmdb_formal::environment::harness::push_all]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 39:4-42:5 -/
-@[rust_loop]
-def qmdb_formal.environment.harness.push_all_loop
-  (bytes : alloc.vec.Vec Std.U8) (part : Slice Std.U8) (i : Std.Usize) :
-  RustM (alloc.vec.Vec Std.U8)
-  := do
-  let i1 := Slice.len part
-  if i < i1
-  then
-    let i2 ← Slice.index_usize part i
-    let bytes1 ← alloc.vec.Vec.push bytes i2
-    let i3 ← i + 1#usize
-    qmdb_formal.environment.harness.push_all_loop bytes1 part i3
-  else ok bytes
-partial_fixpoint
-
-/-- [commonware_verification_merkle::qmdb_formal::environment::harness::push_all]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 37:0-43:1 -/
-@[reducible]
-def qmdb_formal.environment.harness.push_all
-  (bytes : alloc.vec.Vec Std.U8) (part : Slice Std.U8) :
-  RustM (alloc.vec.Vec Std.U8)
-  := do
-  qmdb_formal.environment.harness.push_all_loop bytes part 0#usize
-
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink> for alloc::vec::Vec<u8>}::write_to]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 31:4-33:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 27:4-29:5 -/
 def
   alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to
   (self : alloc.vec.Vec Std.U8)
@@ -3735,37 +3709,20 @@ def
   RustM qmdb_formal.environment.harness.ByteSink
   := do
   let s := alloc.vec.Vec.deref self
-  let v ← qmdb_formal.environment.harness.push_all sink.bytes s
+  let v ← alloc.vec.Vec.extend_from_slice core.clone.CloneU8 sink.bytes s
   ok { bytes := v }
 
-/-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}::put_zeros]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 22:8-25:9 -/
-@[rust_loop]
-def
-  qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
-  (self : qmdb_formal.environment.harness.ByteSink) (count : Std.Usize)
-  (i : Std.Usize) :
-  RustM qmdb_formal.environment.harness.ByteSink
-  := do
-  if i < count
-  then
-    let v ← alloc.vec.Vec.push self.bytes 0#u8
-    let i1 ← i + 1#usize
-    qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
-      { bytes := v } count i1
-  else ok self
-partial_fixpoint
-
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}::put_zeros]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 20:4-26:5 -/
-@[reducible]
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 20:4-22:5 -/
 def
   qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros
   (self : qmdb_formal.environment.harness.ByteSink) (count : Std.Usize) :
   RustM qmdb_formal.environment.harness.ByteSink
   := do
-  qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
-    self count 0#usize
+  let i := alloc.vec.Vec.len self.bytes
+  let i1 ← i + count
+  let v ← alloc.vec.Vec.resize core.clone.CloneU8 self.bytes i1 0#u8
+  ok { bytes := v }
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}::put_u8]:
     Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 16:4-18:5 -/
@@ -3778,7 +3735,7 @@ def
   ok { bytes := v }
 
 /-- Trait implementation: [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}]
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 15:0-27:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 15:0-23:1 -/
 @[reducible]
 def
   qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
@@ -3790,7 +3747,7 @@ def
 }
 
 /-- Trait implementation: [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink> for alloc::vec::Vec<u8>}]
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 30:0-34:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 26:0-30:1 -/
 @[reducible]
 def alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink :
   frame.Part (alloc.vec.Vec Std.U8) qmdb_formal.environment.harness.ByteSink
@@ -3802,7 +3759,7 @@ def alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink :
 }
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::variable]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 46:0-50:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 33:0-37:1 -/
 def qmdb_formal.environment.harness.variable
   (op : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)) :
   RustM (alloc.vec.Vec Std.U8)
@@ -3907,7 +3864,7 @@ def frame.keyless_fixed
       frame.commit_fixed SinkInst PartInst PartInst1 sink o value_size floor
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::fixed]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 54:0-58:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 41:0-45:1 -/
 def qmdb_formal.environment.harness.fixed
   (op : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8))
   (value_size : Std.Usize) :

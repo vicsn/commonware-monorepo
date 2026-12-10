@@ -2,6 +2,7 @@ module
 
 public import CommonwareMerkle.Gen.Funs
 public import CommonwareVerification.Slice
+import all Aeneas.Data.List.List
 
 /-! # The encoding of keyless operations
 
@@ -55,20 +56,15 @@ def Conflict : Op → Op → Prop
 
 /-! ## Collecting bytes -/
 
-@[step] theorem push_all_loop.spec (bytes : alloc.vec.Vec Std.U8) (part : Slice Std.U8)
-    (i : Std.Usize) (le : i.val ≤ part.length)
-    (room : bytes.length + (part.length - i.val) < Usize.max) :
-    push_all_loop bytes part i ⦃ r => r.val = bytes.val ++ part.val.drop i.val ⦄ := by
-  unfold push_all_loop
-  step*
-  · simp_all; scalar_tac
-  · rw [r_post, bytes1_post, i3_post, i2_post,
-      List.drop_eq_getElem_cons (i := i.val) (by scalar_tac)]
-    simp
-  · have : part.val.length ≤ i.val := by scalar_tac
-    simp [List.drop_of_length_le this]
-termination_by part.length - i.val
-decreasing_by scalar_decr_tac
+@[step] theorem extend_from_slice.spec (v : alloc.vec.Vec Std.U8) (s : Slice Std.U8)
+    (room : v.length + s.length ≤ Usize.max) :
+    alloc.vec.Vec.extend_from_slice core.clone.CloneU8 v s ⦃ r => r.val = v.val ++ s.val ⦄ := by
+  unfold alloc.vec.Vec.extend_from_slice
+  rw [dite_eq_left_of_eq_true (eq_true room)]
+  apply Std.WP.spec_bind (List.clone_spec (by
+    intro x _; simp [core.clone.CloneU8, core.clone.impls.CloneU8.clone, liftFun1]))
+  intro l hl
+  simp [hl.1]
 
 @[step] theorem put_u8.spec (s : ByteSink) (b : Std.U8) (room : s.bytes.length < Usize.max) :
     ByteSink.Insts.Commonware_verification_merkleFrameSink.put_u8 s b ⦃ r =>
@@ -76,35 +72,26 @@ decreasing_by scalar_decr_tac
   unfold ByteSink.Insts.Commonware_verification_merkleFrameSink.put_u8
   step*
 
-@[step] theorem put_zeros_loop.spec (s : ByteSink) (count i : Std.Usize) (le : i.val ≤ count.val)
-    (room : s.bytes.length + (count.val - i.val) < Usize.max) :
-    ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop s count i ⦃ r =>
-      r.bytes.val = s.bytes.val ++ List.replicate (count.val - i.val) 0#u8 ⦄ := by
-  unfold ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
-  step*
-  · simp_all; scalar_tac
-  · have : count.val - i.val = (count.val - (i.val + 1)) + 1 := by scalar_tac
-    rw [r_post, v_post, i1_post, this, List.replicate_succ]
-    simp
-  · have : count.val - i.val = 0 := by scalar_tac
-    simp [this]
-termination_by count.val - i.val
-decreasing_by scalar_decr_tac
+/-- Growing a list by `count` elements appends `count` copies of the filler. -/
+theorem resize_grow (l : List Std.U8) (count : Nat) (x : Std.U8) :
+    l.resize (l.length + count) x = l ++ List.replicate count x := by
+  simp [List.resize]
 
 @[step] theorem put_zeros.spec (s : ByteSink) (count : Std.Usize)
     (room : s.bytes.length + count.val < Usize.max) :
     ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros s count ⦃ r =>
       r.bytes.val = s.bytes.val ++ List.replicate count.val 0#u8 ⦄ := by
   unfold ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros
-  simpa using put_zeros_loop.spec s count 0#usize (by simp) (by simpa using room)
+  step*
+  simp_all [resize_grow]
 
 @[step] theorem write_to.spec (part : alloc.vec.Vec Std.U8) (s : ByteSink)
     (room : s.bytes.length + part.length < Usize.max) :
     alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to part s ⦃ r =>
       r.bytes.val = s.bytes.val ++ part.val ⦄ := by
-  unfold alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to push_all
+  unfold alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to
   step*
-  · simpa [alloc.vec.Vec.deref] using room
+  · simp [alloc.vec.Vec.deref] at room ⊢; scalar_tac
   · simp_all [alloc.vec.Vec.deref]
 
 /-! ## The encodings -/

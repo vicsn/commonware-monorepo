@@ -18,27 +18,14 @@ impl Sink for ByteSink {
     }
 
     fn put_zeros(&mut self, count: usize) {
-        let mut i = 0;
-        while i < count {
-            self.bytes.push(0);
-            i += 1;
-        }
+        self.bytes.resize(self.bytes.len() + count, 0);
     }
 }
 
 /// A part given by its encoding.
 impl Part<ByteSink> for Vec<u8> {
     fn write_to(&self, sink: &mut ByteSink) {
-        push_all(&mut sink.bytes, self);
-    }
-}
-
-/// Appends `part` to `bytes`.
-fn push_all(bytes: &mut Vec<u8>, part: &[u8]) {
-    let mut i = 0;
-    while i < part.len() {
-        bytes.push(part[i]);
-        i += 1;
+        sink.bytes.extend_from_slice(self);
     }
 }
 
