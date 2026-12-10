@@ -5,8 +5,8 @@ public import CommonwareVerification.Slice
 
 /-! # What the extracted functions compute
 
-Specs of the extracted Rust: `subtree` and `siblings` return within their bounds, production's
-`element.reconstruct` rebuilds the honest digest from the honest siblings (completeness).
+Specs of the extracted Rust: production's `element.reconstruct` computes `reconN`, which
+rebuilds the honest digest `treeN` from the honest siblings `pathN` (completeness).
 Everything here is checked; nothing is trusted.
 -/
 
@@ -182,7 +182,7 @@ omit law in
   obtain ⟨z, e, v⟩ := one_shl_eq h bound
   rw [e]; simpa using v
 
-/-! ## Pure models of `subtree`, `siblings` and `element.reconstruct` -/
+/-! ## Pure models of the honest digest, the honest siblings and `element.reconstruct` -/
 
 /-- `children` at a height given as a natural number. -/
 noncomputable def childrenN (p : Std.U64) (n : Nat) : Std.U64 × Std.U64 :=
@@ -198,24 +198,25 @@ omit law in
 def elemAt (els : List (alloc.vec.Vec Std.U8)) (i : Nat) : Slice Std.U8 :=
   alloc.vec.Vec.deref (els.getD i (alloc.vec.Vec.new Std.U8))
 
-/-- The honest digest of the subtree at `p` with `2 ^ n` leaves, the first at index `f`. -/
-noncomputable def treeN (els : List (alloc.vec.Vec Std.U8)) : Std.U64 → Nat → Nat → D
-  | p, 0, f => leafF law p (elemAt els f)
+/-- The honest digest of the subtree at `p` with `2 ^ n` leaves, the first at index `f`, when
+the leaf at each index `i` holds `el i`. -/
+noncomputable def treeN (el : Nat → Slice Std.U8) : Std.U64 → Nat → Nat → D
+  | p, 0, f => leafF law p (el f)
   | p, n + 1, f =>
-    nodeF law p (treeN els (childrenN law p (n + 1)).1 n f)
-      (treeN els (childrenN law p (n + 1)).2 n (f + 2 ^ n))
+    nodeF law p (treeN el (childrenN law p (n + 1)).1 n f)
+      (treeN el (childrenN law p (n + 1)).2 n (f + 2 ^ n))
 
 /-- The honest siblings, in left-first order, of the leaf at offset `o` in that subtree. -/
-noncomputable def pathN (els : List (alloc.vec.Vec Std.U8)) :
+noncomputable def pathN (el : Nat → Slice Std.U8) :
     Std.U64 → Nat → Nat → Nat → List D
   | _, 0, _, _ => []
   | p, n + 1, f, o =>
     if o < 2 ^ n then
-      pathN els (childrenN law p (n + 1)).1 n f o ++
-        [treeN law els (childrenN law p (n + 1)).2 n (f + 2 ^ n)]
+      pathN el (childrenN law p (n + 1)).1 n f o ++
+        [treeN law el (childrenN law p (n + 1)).2 n (f + 2 ^ n)]
     else
-      treeN law els (childrenN law p (n + 1)).1 n f ::
-        pathN els (childrenN law p (n + 1)).2 n (f + 2 ^ n) (o - 2 ^ n)
+      treeN law el (childrenN law p (n + 1)).1 n f ::
+        pathN el (childrenN law p (n + 1)).2 n (f + 2 ^ n) (o - 2 ^ n)
 
 /-- What `element.reconstruct` computes, with the cursor as a natural number. -/
 noncomputable def reconN (e : Slice Std.U8) (s : List D) :
@@ -232,67 +233,13 @@ noncomputable def reconN (e : Slice Std.U8) (s : List D) :
       | some (d, c1) => some (nodeF law p s[c] d, c1)
     else none
 
-theorem pathN_length (els : List (alloc.vec.Vec Std.U8)) (p : Std.U64) (n f o : Nat) :
-    (pathN law els p n f o).length = n := by
+theorem pathN_length (el : Nat → Slice Std.U8) (p : Std.U64) (n f o : Nat) :
+    (pathN law el p n f o).length = n := by
   induction n generalizing p f o with
   | zero => simp [pathN]
   | succ n ih => unfold pathN; split <;> simp [ih]
 
 /-! ## The extracted functions compute their models -/
-
-/-- `subtree` returns `treeN` when its leaves lie inside `elements`. -/
-@[step] theorem subtree.spec (elements : Slice (alloc.vec.Vec Std.U8)) (p : Std.U64)
-    (height : Std.U32) (first : Std.U64) (bound : height.val < 64)
-    (inside : first.val + 2 ^ height.val ≤ elements.length) :
-    subtree H nodes p height elements first ⦃ d =>
-      d = treeN law elements.val p height.val first.val ⦄ := by
-  unfold subtree
-  step*
-  all_goals first
-    | (rw [i_post, cast_usize_val elements first ?_] <;> simp_all)
-    | (have := pow_halves ‹1 ≤ _› ‹_ = _ - 1›; have := slice_length_le_u64 elements; scalar_tac)
-    | skip
-  · have lt : first.val < elements.length := by
-      have h0 : height.val = 0 := by scalar_tac
-      simp [h0] at inside; omega
-    have hi : i.val = first.val := by rw [i_post]; exact cast_usize_val elements first lt
-    rw [d_post, v_post]
-    simp only [hi]
-    simp [treeN, elemAt, List.getD_eq_getElem?_getD, lt]
-  · have hh : height.val = i.val + 1 := by omega
-    have hc : childrenN law p (i.val + 1) = (left, right) := by
-      rw [← hh, childrenN_eq, left_post]
-    rw [d_post, left1_post, right1_post, hh, treeN, hc, i1_post, half_post]
-termination_by height.val
-decreasing_by all_goals scalar_decr_tac
-
-/-- `siblings` appends `pathN` to `out`. -/
-@[step] theorem siblings.spec (elements : Slice (alloc.vec.Vec Std.U8)) (p : Std.U64)
-    (height : Std.U32) (first offset : Std.U64) (out : alloc.vec.Vec D)
-    (bound : height.val < 64) (inside : first.val + 2 ^ height.val ≤ elements.length)
-    (offb : offset.val < 2 ^ height.val) (room : out.length + height.val ≤ 64) :
-    siblings H nodes p height elements first offset out ⦃ out' =>
-      out'.val = out.val ++ pathN law elements.val p height.val first.val offset.val ⦄ := by
-  unfold siblings
-  step*
-  all_goals first
-    | (have := pow_halves ‹1 ≤ _› ‹_ = _ - 1›; have := slice_length_le_u64 elements
-       scalar_tac)
-    | (simp only [out1_post, List.length_append, pathN_length]
-       have := pow_halves ‹1 ≤ _› ‹_ = _ - 1›; scalar_tac)
-    | skip
-  · simp [pathN]
-  all_goals
-    have hh : height.val = i.val + 1 := by omega
-    have hc : childrenN law p (i.val + 1) = (left, right) := by
-      rw [← hh, childrenN_eq, left_post]
-    rw [out'_post, out1_post, hh, pathN, hc]
-  · rw [if_pos (by rw [← half_post]; exact ‹offset < half›)]
-    simp [t_post, i1_post, half_post]
-  · rw [if_neg (by rw [← half_post]; exact ‹¬offset < half›)]
-    simp [t_post, i1_post, i2_post, half_post]
-termination_by height.val
-decreasing_by all_goals scalar_decr_tac
 
 /-- Production's `element.reconstruct` computes `reconN`, on every input. -/
 @[step] theorem reconstruct.spec (p : Std.U64) (height : Std.U32) (offset : Std.U64)
@@ -328,8 +275,8 @@ decreasing_by all_goals scalar_decr_tac
 
 omit law in
 /-- `fills` decides its three conditions. -/
-@[step] theorem fills.spec (height : Std.U32) (start : Std.U64)
-    (elements : Slice (alloc.vec.Vec Std.U8)) :
+@[step] theorem fills.spec {E : Type _} (height : Std.U32) (start : Std.U64)
+    (elements : Slice E) :
     fills height start elements ⦃ b =>
       (b = true ↔ height.val < 64 ∧ start.val + 2 ^ height.val ≤ elements.length) ⦄ := by
   unfold fills
@@ -360,10 +307,10 @@ variable (law : Lawful H A nodes)
 
 /-- From the honest siblings of the leaf at offset `o`, `reconN` rebuilds the honest digest
 and reads exactly those siblings. -/
-theorem reconN_honest (els : List (alloc.vec.Vec Std.U8)) :
+theorem reconN_honest (el : Nat → Slice Std.U8) :
     ∀ (n : Nat) (p : Std.U64) (f o : Nat) (pre post : List D), o < 2 ^ n →
-      reconN law (elemAt els (f + o)) (pre ++ pathN law els p n f o ++ post) p n o pre.length =
-        some (treeN law els p n f, pre.length + n) := by
+      reconN law (el (f + o)) (pre ++ pathN law el p n f o ++ post) p n o pre.length =
+        some (treeN law el p n f, pre.length + n) := by
   intro n
   induction n with
   | zero => intro p f o pre post lt; simp at lt; subst lt; simp [reconN, treeN, pathN]
@@ -371,14 +318,14 @@ theorem reconN_honest (els : List (alloc.vec.Vec Std.U8)) :
     intro p f o pre post lt
     by_cases half : o < 2 ^ n
     · have := ih (childrenN law p (n + 1)).1 f o pre
-        (treeN law els (childrenN law p (n + 1)).2 n (f + 2 ^ n) :: post) half
+        (treeN law el (childrenN law p (n + 1)).2 n (f + 2 ^ n) :: post) half
       simp only [List.append_assoc, List.cons_append] at this
       simp only [reconN, pathN, treeN, half, ↓reduceIte, List.append_assoc,
         List.cons_append, List.nil_append, this]
       simp [pathN_length]
       omega
     · have := ih (childrenN law p (n + 1)).2 (f + 2 ^ n) (o - 2 ^ n)
-        (pre ++ [treeN law els (childrenN law p (n + 1)).1 n f]) post (by omega)
+        (pre ++ [treeN law el (childrenN law p (n + 1)).1 n f]) post (by omega)
       have shift : f + o = (f + 2 ^ n) + (o - 2 ^ n) := by omega
       simp only [List.append_assoc, List.length_append, List.length_singleton,
         List.cons_append, List.nil_append] at this

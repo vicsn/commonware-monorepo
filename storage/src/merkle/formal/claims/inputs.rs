@@ -14,11 +14,11 @@ use alloc::vec::Vec;
 /// The input of [`super::completeness`]: the structure whose leaf at each location `i` holds
 /// `elements[i]`, one of its peaks, and the index of the leaf of that peak to open.
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-pub struct Completeness {
+pub struct Completeness<E> {
     /// The peak, trusted to have the shape it states.
     pub peak: Peak,
     /// The leaves of the structure, indexed by location.
-    pub elements: Vec<Vec<u8>>,
+    pub elements: Vec<E>,
     /// The index of the opened leaf among the peak's leaves.
     pub index: u64,
 }

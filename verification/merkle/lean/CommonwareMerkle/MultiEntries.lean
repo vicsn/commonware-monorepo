@@ -28,17 +28,17 @@ variable (law : Lawful H A nodes)
 postorder, each with its position and honest digest. -/
 noncomputable def entriesN (els : List (alloc.vec.Vec Std.U8)) :
     Std.U64 → Nat → Nat → List (Std.U64 × D)
-  | p, 0, f => [(p, treeN law els p 0 f)]
+  | p, 0, f => [(p, treeN law (elemAt els) p 0 f)]
   | p, n + 1, f =>
     entriesN els (childrenN law p (n + 1)).1 n f ++
       entriesN els (childrenN law p (n + 1)).2 n (f + 2 ^ n) ++
-      [(p, treeN law els p (n + 1) f)]
+      [(p, treeN law (elemAt els) p (n + 1) f)]
 
 omit law in
 /-- The honest digest of a peak. -/
 noncomputable def peakDigestN (law : Lawful H A nodes) (els : List (alloc.vec.Vec Std.U8))
     (pk : element.Peak) : D :=
-  treeN law els pk.position pk.height.val pk.start.val
+  treeN law (elemAt els) pk.position pk.height.val pk.start.val
 
 /-- The nodes of the peaks, oldest first. -/
 noncomputable def peakEntriesN (els : List (alloc.vec.Vec Std.U8)) :
@@ -59,7 +59,7 @@ theorem entriesN_length (els : List (alloc.vec.Vec Std.U8)) (p : Std.U64) (n f :
 
 /-- The tree's root is the last node listed. -/
 theorem entriesN_mem_root (els : List (alloc.vec.Vec Std.U8)) (p : Std.U64) (n f : Nat) :
-    (p, treeN law els p n f) ∈ entriesN law els p n f := by
+    (p, treeN law (elemAt els) p n f) ∈ entriesN law els p n f := by
   cases n with
   | zero => simp [entriesN, treeN]
   | succ n => simp [entriesN, treeN]
@@ -79,7 +79,7 @@ theorem entriesN_children (els : List (alloc.vec.Vec Std.U8)) (p : Std.U64) (n f
     (room : positions.length + 2 ^ (height.val + 1) ≤ Usize.max)
     (room' : digests.length + 2 ^ (height.val + 1) ≤ Usize.max) :
     formal.environment.model.nodes_of H nodes p height elements first positions digests ⦃ r =>
-      r.1 = treeN law elements.val p height.val first.val ∧
+      r.1 = treeN law (elemAt elements.val) p height.val first.val ∧
       r.2.1.val = positions.val ++ (entriesN law elements.val p height.val first.val).map Prod.fst ∧
       r.2.2.val = digests.val ++ (entriesN law elements.val p height.val first.val).map Prod.snd ⦄ := by
   unfold formal.environment.model.nodes_of

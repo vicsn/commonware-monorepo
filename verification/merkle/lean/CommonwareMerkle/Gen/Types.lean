@@ -75,7 +75,7 @@ structure formal.attacker.MultiProof (D : Type _) (E : Type _) where
   proof : formal.attacker.Proof D
 
 /-- [commonware_verification_merkle::formal::environment::model::Peak]
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 17:0-24:1
+    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 21:0-28:1
     Visibility: public -/
 structure formal.environment.model.Peak where
   position : Std.U64
@@ -85,9 +85,9 @@ structure formal.environment.model.Peak where
 /-- [commonware_verification_merkle::formal::claims::inputs::Completeness]
     Source: 'src/../../../storage/src/merkle/formal/claims/inputs.rs', lines 17:0-24:1
     Visibility: public -/
-structure formal.claims.inputs.Completeness where
+structure formal.claims.inputs.Completeness (E : Type _) where
   peak : formal.environment.model.Peak
-  elements : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  elements : alloc.vec.Vec E
   index : Std.U64
 
 /-- [commonware_verification_merkle::formal::claims::inputs::Binding]
@@ -186,6 +186,14 @@ structure element.Layout where
   start : Std.U64
   to_fold : Std.Usize
 
+/-- [commonware_verification_merkle::range::Inputs]
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 164:0-173:1 -/
+structure range.Inputs (E : Type _) (D : Type _) where
+  start : Std.U64
+  «end» : Std.U64
+  elements : Slice E
+  siblings : Slice D
+
 /-- [commonware_verification_merkle::element::Error]
     Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 86:0-99:1 -/
 @[discriminant isize]
@@ -226,14 +234,6 @@ structure range.RangeLayout where
   last : Std.Usize
   folded : Std.Usize
   listed_after : Std.Usize
-
-/-- [commonware_verification_merkle::range::Inputs]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 164:0-173:1 -/
-structure range.Inputs (E : Type _) (D : Type _) where
-  start : Std.U64
-  «end» : Std.U64
-  elements : Slice E
-  siblings : Slice D
 
 /-- [commonware_verification_merkle::range::Listed]
     Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 123:0-138:1 -/

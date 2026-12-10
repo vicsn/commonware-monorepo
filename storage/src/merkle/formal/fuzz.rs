@@ -16,7 +16,7 @@ use crate::merkle::{
         FamilyNodes, Proof,
         element::Nodes,
         multi::{Multi, multi_root},
-        range::{range_root, valid_peaks},
+        range::{Inputs, range_root, valid_peaks},
     },
 };
 use alloc::vec::Vec;
@@ -26,7 +26,7 @@ use commonware_cryptography::Digest;
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub enum Claim<D> {
     /// `claims::completeness`.
-    Completeness(inputs::Completeness),
+    Completeness(inputs::Completeness<Vec<u8>>),
     /// `claims::binding`.
     Binding(inputs::Binding<D>),
     /// `claims::root_binding`.
@@ -137,6 +137,10 @@ pub fn honest_peak<F: Family>(leaves: u64, location: u64) -> model::Peak {
 
 /// The honest opening of the leaf at `location` of `peak`, in the structure of family `F` whose
 /// leaf at each location `i` holds `elements[i]`.
+///
+/// # Panics
+///
+/// Panics if the peak's leaves are not among `elements`.
 pub fn honest_opening<F: Family, H: Hasher<F>>(
     hasher: &H,
     elements: &[Vec<u8>],
@@ -144,15 +148,24 @@ pub fn honest_opening<F: Family, H: Hasher<F>>(
     location: u64,
 ) -> attacker::PeakOpening<H::Digest> {
     let nodes = FamilyNodes::<F, H>::new(hasher);
-    let mut siblings = Vec::new();
-    model::siblings(
-        &nodes,
-        peak.position,
-        peak.height,
+    let all = Inputs {
+        start: 0,
+        end: elements.len() as u64,
         elements,
-        peak.start,
-        location - peak.start,
-        &mut siblings,
+        siblings: &[],
+    };
+    let mut siblings = Vec::new();
+    assert!(
+        model::siblings(
+            &nodes,
+            peak.position,
+            peak.height,
+            peak.start,
+            &all,
+            location - peak.start,
+            &mut siblings,
+        ),
+        "the peak's leaves are not among the elements"
     );
     attacker::PeakOpening {
         element: elements[location as usize].clone(),

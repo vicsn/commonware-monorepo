@@ -68,12 +68,12 @@ theorem multiPeaksN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.M
     set hi := splitN inputs.locations.val lo inputs.locations.length
       (pk.start.val + 2 ^ pk.height.val) with hhi
     have hroot : witnessN inputs pk.position.val =
-        some (treeN law els pk.position pk.height.val pk.start.val) :=
+        some (treeN law (elemAt els) pk.position pk.height.val pk.start.val) :=
       witnessN_entry inputs entries hl pk.position _
         (hentp _ (entriesN_mem_root law els pk.position pk.height.val pk.start.val))
     have hch : childMN law ae inputs pk.position pk.height.val pk.start.val lo hi
         (decide (hi - lo ≠ inputs.locations.length)) =
-        some (treeN law els pk.position pk.height.val pk.start.val) := by
+        some (treeN law (elemAt els) pk.position pk.height.val pk.start.val) := by
       unfold childMN
       by_cases he : hi ≤ lo
       · simp only [pickN, decide_eq_true he, ite_true]

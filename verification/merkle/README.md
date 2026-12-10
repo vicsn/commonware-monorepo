@@ -23,7 +23,7 @@ only with the `fuzzing` feature. Each follows the layout of
 | [`merkle/formal/claims/inputs.rs`](../../storage/src/merkle/formal/claims/inputs.rs) | One input struct per Merkle claim: the trusted peak, structure or location, and the adversary's openings and proofs. | All of it. |
 | [`merkle/formal/claims/terms.rs`](../../storage/src/merkle/formal/claims/terms.rs) | Strict order (`descends`), what a collision is (`Collision`, `is_collision`), which leaves a claim selects (`fills`, `selects`) and the layout of a structure with one peak (`one_peak`). Byte equality (`bytes_eq`, `same`) is the shared [`formal_hash`](../../cryptography/src/formal/environment.rs). | All of it. |
 | [`merkle/formal/attacker.rs`](../../storage/src/merkle/formal/attacker.rs) | What the adversary sends: a peak opening (`PeakOpening`), the size and digests of a proof (`Proof`), and single-element, range and multi-proofs (`Opening`, `RangeProof`, `MultiProof`). | All of it. |
-| [`merkle/formal/environment/model.rs`](../../storage/src/merkle/formal/environment/model.rs) | The trusted shape of a peak (`Peak`) and the honest structure, by the same geometry as production: the honest peak digest and opening (`subtree`, `siblings`), and the honest list of nodes (`nodes_of`, `peak_nodes`) ordered by position (`sort_nodes`). `completeness` and `multi_completeness` are stated over it. | All of it. |
+| [`merkle/formal/environment/model.rs`](../../storage/src/merkle/formal/environment/model.rs) | The trusted shape of a peak (`Peak`) and the honest structure, by the same geometry as production: the honest opening of a peak's leaf (`siblings`), whose digests production's `rebuild` of `range.rs` gives from all the leaves, and the honest list of nodes (`nodes_of`, `peak_nodes`) ordered by position (`sort_nodes`). `completeness` and `multi_completeness` are stated over it. | All of it. |
 | [`merkle/formal/environment/extract.rs`](../../storage/src/merkle/formal/environment/extract.rs) | The searches that find the collisions the claims report. Where two proofs take the same steps, production's own code runs both at once over `Pair`, whose hash operations record the collision. | None: a claim returns `true` only if `is_collision` accepts what they find. |
 | [`merkle/formal/fuzz.rs`](../../storage/src/merkle/formal/fuzz.rs) | `Claim` and `check`, which run any Merkle claim on production's structures; builders of claim inputs from production's proofs and honest structures (`range_proof`, `opening`, `multi_proof`, `honest_peak`, `honest_opening`, `range_claims`, `multi_binding_claim`, `multi_completeness_claim`); `multi_completeness_applies`; and the comparisons `check_range_verifier` and `check_multi_verifier`. Not extracted. | As tests. |
 | [`merkle/formal/tests.rs`](../../storage/src/merkle/formal/tests.rs) | Tests that run `multi_completeness` on production's MMR and MMB. | As tests. |
@@ -38,7 +38,7 @@ only with the `fuzzing` feature. Each follows the layout of
 
 | Property | Claims | Kind |
 | --- | --- | --- |
-| An honest opening of a peak's leaf is accepted with the honest peak digest. | `completeness` | Safety and liveness |
+| An honest opening of a peak's leaf is accepted with the digest `rebuild` gives the peak from all the leaves. | `completeness` | Safety and liveness |
 | Two openings of different elements at one location of a peak, accepted with one digest, give a collision. | `binding` | Safety |
 | A single-element proof binds its location, its element and the size it claims to the root. | `root_binding` | Safety |
 | Production's one-element range verification gives the root `root_digest` gives. | `single_range` | Safety |
@@ -64,6 +64,10 @@ family.
 
 - `completeness` and `binding` run production's `opened_peaks` with the layout `one_peak` gives:
   the peak is the only one, so the proof's digests are the siblings on the path.
+- In `completeness` the honest digests are what production's `rebuild` of `range.rs` gives from
+  all the leaves and no sibling: the digest of the peak, and of each subtree off the path. The
+  claim says that `rebuild` gives them and that `reconstruct` yields the same peak digest from
+  the opening. It does not compare either with a definition outside production.
 - `binding` trusts the peak's position, height and start; both openings are the adversary's.
 - `root_binding`, `range_binding` and `multi_binding` trust nothing about the structure: the
   leaf counts, inactive peaks, ranges, selected locations, their indices and the digest positions

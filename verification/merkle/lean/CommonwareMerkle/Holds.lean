@@ -20,11 +20,11 @@ open Aeneas Aeneas.Std Result CommonwareVerification
 namespace commonware_verification_merkle.formal.claims
 
 theorem completeness.holds : claim% completeness := by
-  intro N D H A nodes input
-    children leaf node fold commit backward peaks as_ref
+  intro N E D H AE A nodes input
+    children leaf node fold commit backward peaks ae as_ref
   exact ok_true (completeness_true
     ⟨children nodes, leaf nodes, node nodes, fold nodes, commit nodes,
-      backward nodes, peaks nodes, as_ref⟩ input)
+      backward nodes, peaks nodes, as_ref⟩ ae input)
 
 theorem binding.holds : claim% binding := by
   intro N D H A nodes input

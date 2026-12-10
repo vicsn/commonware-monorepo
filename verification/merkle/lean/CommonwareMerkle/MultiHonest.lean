@@ -117,7 +117,7 @@ theorem rebuildMN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.Mul
       (∀ j (hj : j < inputs.locations.length), lo ≤ j → j < hi →
         f ≤ inputs.locations.val[j].val ∧ inputs.locations.val[j].val < f + 2 ^ n) →
       (∀ e ∈ entriesN law els p n f, e ∈ entries) →
-      rebuildMN law ae inputs p n f lo hi = some (treeN law els p n f) := by
+      rebuildMN law ae inputs p n f lo hi = some (treeN law (elemAt els) p n f) := by
   have hlen := hc.len
   have hL : inputs.locations.length = inputs.locations.val.length := rfl
   have hE : inputs.elements.length = inputs.elements.val.length := rfl
@@ -148,11 +148,11 @@ theorem rebuildMN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.Mul
     have P := splitN_part inputs.locations.val s lo hi (f + 2 ^ n) (by omega) (by omega)
     have hc1 := entriesN_children law els p n f
     have W1 : witnessN inputs (childrenN law p (n + 1)).1.val =
-        some (treeN law els (childrenN law p (n + 1)).1 n f) :=
+        some (treeN law (elemAt els) (childrenN law p (n + 1)).1 n f) :=
       witnessN_entry inputs entries hl _ _
         (hent _ (hc1.1 _ (entriesN_mem_root law els _ n f)))
     have W2 : witnessN inputs (childrenN law p (n + 1)).2.val =
-        some (treeN law els (childrenN law p (n + 1)).2 n (f + 2 ^ n)) :=
+        some (treeN law (elemAt els) (childrenN law p (n + 1)).2 n (f + 2 ^ n)) :=
       witnessN_entry inputs entries hl _ _
         (hent _ (hc1.2 _ (entriesN_mem_root law els _ n (f + 2 ^ n))))
     rw [rebuildMN, dif_neg (by intro h; rcases h with h | h | h <;> omega),

@@ -12,11 +12,11 @@ use super::{
     super::proof::{
         element::{Nodes, fold_peaks, opened_peaks, root_digest},
         multi::{Multi, multi_root},
-        range::{range_root, valid_peaks},
+        range::{Inputs, range_root, rebuild, valid_peaks},
     },
     environment::{
         extract::{extract, extract_multi, extract_range, extract_root},
-        model::{peak_nodes, siblings, sort_nodes, subtree},
+        model::{peak_nodes, siblings, sort_nodes},
     },
 };
 use crate::formal_hash::{bytes_eq, same};
@@ -27,31 +27,50 @@ use terms::{descends, fills, is_collision, one_peak, selects};
 /// whose leaf at each location `i` holds `input.elements[i]`, and its peak `input.peak`, at
 /// `position` with `2^height` leaves from location `start`, the honest opening of the peak's leaf
 /// at `input.index` is accepted by production's `opened_peaks`, as the opening of a structure
-/// whose only peak it is, and yields the peak's digest. Without it, a `reconstruct` that rejects
-/// every opening would satisfy every binding claim. The hypothesis holds for every peak of
-/// an honest structure, and the claim pins the digest, not only acceptance: a `reconstruct` that
-/// put a sibling on the wrong side would yield another digest.
-/// Depends 49% on trusted code (statement 22%, assumptions 27%, plumbing 0%) of 184 lines.
-pub(crate) fn completeness<N: Nodes>(nodes: &N, input: &inputs::Completeness) -> bool
+/// whose only peak it is, and yields the peak's digest. The honest digests are those that
+/// production's `rebuild` of `range.rs` gives from all the elements and no sibling: the peak's
+/// digest is its result for the peak, and the honest opening holds its result for each subtree
+/// off the path. So the claim says that `rebuild` gives each of them and that `reconstruct`
+/// agrees with `rebuild` on honest data. Without it, a `reconstruct` that rejects every opening
+/// would satisfy every binding claim. The hypothesis holds for every peak of an honest structure,
+/// and the claim pins the digest, not only acceptance: a `reconstruct` that put a sibling on the
+/// wrong side would yield another digest than `rebuild`.
+/// Depends 40% on trusted code (statement 20%, assumptions 20%, plumbing 0%) of 275 lines.
+pub(crate) fn completeness<N: Nodes, E: AsRef<[u8]>>(
+    nodes: &N,
+    input: &inputs::Completeness<E>,
+) -> bool
 where
     N::Digest: AsRef<[u8]>,
 {
     let position = input.peak.position;
     let height = input.peak.height;
     let start = input.peak.start;
-    let elements: &[Vec<u8>] = &input.elements;
+    let elements: &[E] = &input.elements;
     let index = input.index;
     if !fills(height, start, elements) || index >= 1u64 << height {
         return true;
     }
-    let peak = subtree(nodes, position, height, elements, start);
+    let all = Inputs {
+        start: 0,
+        end: elements.len() as u64,
+        elements,
+        siblings: &[],
+    };
+    let mut unused = Vec::new();
+    let peak = match rebuild(nodes, position, height, start, &all, 0, false, &mut unused) {
+        Ok((peak, _)) => peak,
+        Err(_) => return false,
+    };
     let mut path = Vec::new();
-    siblings(nodes, position, height, elements, start, index, &mut path);
+    if !siblings(nodes, position, height, start, &all, index, &mut path) {
+        return false;
+    }
     match opened_peaks(
         nodes,
         &one_peak(position, height, start),
         start + index,
-        &elements[(start + index) as usize],
+        elements[(start + index) as usize].as_ref(),
         &path,
     ) {
         Ok(peaks) => same(&peaks[0], &peak),

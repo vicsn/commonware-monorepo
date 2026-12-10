@@ -245,8 +245,7 @@ def formal.claims.terms.one_peak
 /-- [commonware_verification_merkle::formal::claims::terms::fills]:
     Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 82:0-85:1 -/
 def formal.claims.terms.fills
-  (height : Std.U32) (start : Std.U64)
-  (elements : Slice (alloc.vec.Vec Std.U8)) :
+  {E : Type _} (height : Std.U32) (start : Std.U64) (elements : Slice E) :
   RustM Bool
   := do
   let i := Slice.len elements
@@ -294,6 +293,157 @@ def formal.claims.terms.selects
           formal.claims.terms.selects coreconvertAsRefESliceU8Inst chosen
             locations elements i5
         else ok false
+partial_fixpoint
+
+/-- [commonware_verification_merkle::range::rebuild]:
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 181:0-251:1 -/
+def range.rebuild
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8)) (nodes : N) (position : Std.U64)
+  (height : Std.U32) (first : Std.U64) (inputs : range.Inputs E Clause0_Digest)
+  (cursor : Std.Usize) (collect : Bool)
+  (collected : alloc.vec.Vec (Std.U64 × Clause0_Digest)) :
+  RustM ((core.result.Result (Clause0_Digest × Std.Usize) element.Error) ×
+    (alloc.vec.Vec (Std.U64 × Clause0_Digest)))
+  := do
+  if height >= 64#u32
+  then ok (core.result.Result.Err element.Error.InvalidSize, collected)
+  else
+    if first >= inputs.end
+    then
+      let i := Slice.len inputs.siblings
+      if cursor >= i
+      then ok (core.result.Result.Err element.Error.MissingDigests, collected)
+      else
+        let t ← Slice.index_usize inputs.siblings cursor
+        let i1 ← cursor + 1#usize
+        ok (core.result.Result.Ok (t, i1), collected)
+    else
+      if first < inputs.start
+      then
+        let i ← inputs.start - first
+        let i1 ← 1#u64 <<< height
+        if i >= i1
+        then
+          let i2 := Slice.len inputs.siblings
+          if cursor >= i2
+          then
+            ok (core.result.Result.Err element.Error.MissingDigests, collected)
+          else
+            let t ← Slice.index_usize inputs.siblings cursor
+            let i3 ← cursor + 1#usize
+            ok (core.result.Result.Ok (t, i3), collected)
+        else
+          if height = 0#u32
+          then
+            let index ← first - inputs.start
+            let i2 := Slice.len inputs.elements
+            let i3 ← lift (UScalar.cast .U64 i2)
+            if index >= i3
+            then
+              ok (core.result.Result.Err element.Error.MissingElements,
+                collected)
+            else
+              let i4 ← lift (UScalar.cast .Usize index)
+              let t ← Slice.index_usize inputs.elements i4
+              let s ← coreconvertAsRefESliceU8Inst.as_ref t
+              let digest ← elementNodesInst.leaf_digest nodes position s
+              ok (core.result.Result.Ok (digest, cursor), collected)
+          else
+            let (left, right) ←
+              elementNodesInst.children nodes position height
+            let i2 ← height - 1#u32
+            let half ← 1#u64 <<< i2
+            let i3 ← core.num.U64.MAX - first
+            if half > i3
+            then
+              ok (core.result.Result.Err element.Error.InvalidSize, collected)
+            else
+              let (r, collected1) ←
+                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                  nodes left i2 first inputs cursor collect collected
+              match r with
+              | core.result.Result.Ok result =>
+                let (left_digest, cursor1) := result
+                let i4 ← first + half
+                let (r1, collected2) ←
+                  range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                    nodes right i2 i4 inputs cursor1 collect collected1
+                match r1 with
+                | core.result.Result.Ok result1 =>
+                  let (right_digest, cursor2) := result1
+                  if collect
+                  then
+                    let collected3 ←
+                      alloc.vec.Vec.push collected2 (left, left_digest)
+                    let collected4 ←
+                      alloc.vec.Vec.push collected3 (right, right_digest)
+                    let t ←
+                      elementNodesInst.node_digest nodes position left_digest
+                        right_digest
+                    ok (core.result.Result.Ok (t, cursor2), collected4)
+                  else
+                    let t ←
+                      elementNodesInst.node_digest nodes position left_digest
+                        right_digest
+                    ok (core.result.Result.Ok (t, cursor2), collected2)
+                | core.result.Result.Err _ => ok (r1, collected2)
+              | core.result.Result.Err _ => ok (r, collected1)
+      else
+        if height = 0#u32
+        then
+          let index ← first - inputs.start
+          let i := Slice.len inputs.elements
+          let i1 ← lift (UScalar.cast .U64 i)
+          if index >= i1
+          then
+            ok (core.result.Result.Err element.Error.MissingElements,
+              collected)
+          else
+            let i2 ← lift (UScalar.cast .Usize index)
+            let t ← Slice.index_usize inputs.elements i2
+            let s ← coreconvertAsRefESliceU8Inst.as_ref t
+            let digest ← elementNodesInst.leaf_digest nodes position s
+            ok (core.result.Result.Ok (digest, cursor), collected)
+        else
+          let (left, right) ← elementNodesInst.children nodes position height
+          let i ← height - 1#u32
+          let half ← 1#u64 <<< i
+          let i1 ← core.num.U64.MAX - first
+          if half > i1
+          then ok (core.result.Result.Err element.Error.InvalidSize, collected)
+          else
+            let (r, collected1) ←
+              range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
+                left i first inputs cursor collect collected
+            match r with
+            | core.result.Result.Ok result =>
+              let (left_digest, cursor1) := result
+              let i2 ← first + half
+              let (r1, collected2) ←
+                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
+                  nodes right i i2 inputs cursor1 collect collected1
+              match r1 with
+              | core.result.Result.Ok result1 =>
+                let (right_digest, cursor2) := result1
+                if collect
+                then
+                  let collected3 ←
+                    alloc.vec.Vec.push collected2 (left, left_digest)
+                  let collected4 ←
+                    alloc.vec.Vec.push collected3 (right, right_digest)
+                  let t ←
+                    elementNodesInst.node_digest nodes position left_digest
+                      right_digest
+                  ok (core.result.Result.Ok (t, cursor2), collected4)
+                else
+                  let t ←
+                    elementNodesInst.node_digest nodes position left_digest
+                      right_digest
+                  ok (core.result.Result.Ok (t, cursor2), collected2)
+              | core.result.Result.Err _ => ok (r1, collected2)
+            | core.result.Result.Err _ => ok (r, collected1)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element::peak_list]: loop 0:
@@ -440,77 +590,66 @@ def element.opened_peaks
                     layout.before layout.after peak
                 ok (core.result.Result.Ok v)
 
-/-- [commonware_verification_merkle::formal::environment::model::subtree]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 28:0-43:1 -/
-def formal.environment.model.subtree
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (elements : Slice (alloc.vec.Vec Std.U8)) (first : Std.U64) :
-  RustM Clause0_Digest
-  := do
-  if height = 0#u32
-  then
-    let i ← lift (UScalar.cast .Usize first)
-    let v ← Slice.index_usize elements i
-    let s := alloc.vec.Vec.deref v
-    elementNodesInst.leaf_digest nodes position s
-  else
-    let (left, right) ← elementNodesInst.children nodes position height
-    let i ← height - 1#u32
-    let half ← 1#u64 <<< i
-    let left1 ←
-      formal.environment.model.subtree elementNodesInst nodes left i elements
-        first
-    let i1 ← first + half
-    let right1 ←
-      formal.environment.model.subtree elementNodesInst nodes right i elements
-        i1
-    elementNodesInst.node_digest nodes position left1 right1
-partial_fixpoint
-
 /-- [commonware_verification_merkle::formal::environment::model::siblings]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 48:0-77:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 35:0-85:1 -/
 def formal.environment.model.siblings
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (elements : Slice (alloc.vec.Vec Std.U8)) (first : Std.U64)
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8)) (nodes : N) (position : Std.U64)
+  (height : Std.U32) (first : Std.U64) (all : range.Inputs E Clause0_Digest)
   (offset : Std.U64) (out : alloc.vec.Vec Clause0_Digest) :
-  RustM (alloc.vec.Vec Clause0_Digest)
+  RustM (Bool × (alloc.vec.Vec Clause0_Digest))
   := do
   if height = 0#u32
-  then ok out
+  then ok (true, out)
   else
     let (left, right) ← elementNodesInst.children nodes position height
     let i ← height - 1#u32
     let half ← 1#u64 <<< i
     if offset < half
     then
-      let out1 ←
-        formal.environment.model.siblings elementNodesInst nodes left i
-          elements first offset out
-      let i1 ← first + half
-      let t ←
-        formal.environment.model.subtree elementNodesInst nodes right i
-          elements i1
-      alloc.vec.Vec.push out1 t
+      let (b, out1) ←
+        formal.environment.model.siblings elementNodesInst
+          coreconvertAsRefESliceU8Inst nodes left i first all offset out
+      if b
+      then
+        let i1 ← first + half
+        let (r, _) ←
+          range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
+            right i i1 all 0#usize false (alloc.vec.Vec.new (Std.U64 ×
+            Clause0_Digest))
+        match r with
+        | core.result.Result.Ok p =>
+          let (digest, _) := p
+          let out2 ← alloc.vec.Vec.push out1 digest
+          ok (true, out2)
+        | core.result.Result.Err _ => ok (false, out1)
+      else ok (false, out1)
     else
-      let t ←
-        formal.environment.model.subtree elementNodesInst nodes left i elements
-          first
-      let out1 ← alloc.vec.Vec.push out t
-      let i1 ← first + half
-      let i2 ← offset - half
-      formal.environment.model.siblings elementNodesInst nodes right i elements
-        i1 i2 out1
+      let (r, _) ←
+        range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes left
+          i first all 0#usize false (alloc.vec.Vec.new (Std.U64 ×
+          Clause0_Digest))
+      match r with
+      | core.result.Result.Ok p =>
+        let (digest, _) := p
+        let out1 ← alloc.vec.Vec.push out digest
+        let i1 ← first + half
+        let i2 ← offset - half
+        formal.environment.model.siblings elementNodesInst
+          coreconvertAsRefESliceU8Inst nodes right i i1 all i2 out1
+      | core.result.Result.Err _ => ok (false, out)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 35:0-60:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 39:0-79:1 -/
 def formal.claims.completeness
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
-  core.convert.AsRef Clause0_Digest (Slice Std.U8)) (nodes : N)
-  (input : formal.claims.inputs.Completeness) :
+  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
+  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
+  core.convert.AsRef E (Slice Std.U8))
+  (coreconvertAsRefClause0_DigestSliceU8Inst : core.convert.AsRef
+  Clause0_Digest (Slice Std.U8)) (nodes : N)
+  (input : formal.claims.inputs.Completeness E) :
   RustM Bool
   := do
   let elements := alloc.vec.Vec.deref input.elements
@@ -522,28 +661,42 @@ def formal.claims.completeness
     if input.index >= i
     then ok true
     else
-      let peak ←
-        formal.environment.model.subtree elementNodesInst nodes
-          input.peak.position input.peak.height elements input.peak.start
-      let path ←
-        formal.environment.model.siblings elementNodesInst nodes
-          input.peak.position input.peak.height elements input.peak.start
-          input.index (alloc.vec.Vec.new Clause0_Digest)
-      let l ←
-        formal.claims.terms.one_peak input.peak.position input.peak.height
-          input.peak.start
-      let i1 ← input.peak.start + input.index
-      let i2 ← lift (UScalar.cast .Usize i1)
-      let v ← Slice.index_usize elements i2
-      let s := alloc.vec.Vec.deref v
-      let s1 := alloc.vec.Vec.deref path
-      let r ← element.opened_peaks elementNodesInst nodes l i1 s s1
+      let i1 := Slice.len elements
+      let i2 ← lift (UScalar.cast .U64 i1)
+      let s ← lift (Array.to_slice (Std.Array.empty Clause0_Digest))
+      let (r, _) ←
+        range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
+          input.peak.position input.peak.height input.peak.start
+          { start := 0#u64, «end» := i2, elements, siblings := s } 0#usize
+          false (alloc.vec.Vec.new (Std.U64 × Clause0_Digest))
       match r with
-      | core.result.Result.Ok peaks =>
-        let t ←
-          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-            Clause0_Digest) peaks 0#usize
-        formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t peak
+      | core.result.Result.Ok p =>
+        let (peak, _) := p
+        let (b1, path) ←
+          formal.environment.model.siblings elementNodesInst
+            coreconvertAsRefESliceU8Inst nodes input.peak.position
+            input.peak.height input.peak.start
+            { start := 0#u64, «end» := i2, elements, siblings := s }
+            input.index (alloc.vec.Vec.new Clause0_Digest)
+        if b1
+        then
+          let l ←
+            formal.claims.terms.one_peak input.peak.position input.peak.height
+              input.peak.start
+          let i3 ← input.peak.start + input.index
+          let i4 ← lift (UScalar.cast .Usize i3)
+          let t ← Slice.index_usize elements i4
+          let s1 ← coreconvertAsRefESliceU8Inst.as_ref t
+          let s2 := alloc.vec.Vec.deref path
+          let r1 ← element.opened_peaks elementNodesInst nodes l i3 s1 s2
+          match r1 with
+          | core.result.Result.Ok peaks =>
+            let t1 ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                Clause0_Digest) peaks 0#usize
+            formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t1 peak
+          | core.result.Result.Err _ => ok false
+        else ok false
       | core.result.Result.Err _ => ok false
   else ok true
 
@@ -938,7 +1091,7 @@ def formal.environment.extract.extract
               elementNodesInst.coremarkerCopyInst peak.found
 
 /-- [commonware_verification_merkle::formal::claims::binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 71:0-102:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 90:0-121:1 -/
 def formal.claims.binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1352,7 +1505,7 @@ def formal.environment.extract.extract_root
     | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::root_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 116:0-152:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 135:0-171:1 -/
 def formal.claims.root_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -1455,157 +1608,6 @@ def formal.claims.root_binding
                 else ok true
         | core.result.Result.Err _ => ok true
       | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_merkle::range::rebuild]:
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 181:0-251:1 -/
-def range.rebuild
-  {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
-  element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
-  core.convert.AsRef E (Slice Std.U8)) (nodes : N) (position : Std.U64)
-  (height : Std.U32) (first : Std.U64) (inputs : range.Inputs E Clause0_Digest)
-  (cursor : Std.Usize) (collect : Bool)
-  (collected : alloc.vec.Vec (Std.U64 × Clause0_Digest)) :
-  RustM ((core.result.Result (Clause0_Digest × Std.Usize) element.Error) ×
-    (alloc.vec.Vec (Std.U64 × Clause0_Digest)))
-  := do
-  if height >= 64#u32
-  then ok (core.result.Result.Err element.Error.InvalidSize, collected)
-  else
-    if first >= inputs.end
-    then
-      let i := Slice.len inputs.siblings
-      if cursor >= i
-      then ok (core.result.Result.Err element.Error.MissingDigests, collected)
-      else
-        let t ← Slice.index_usize inputs.siblings cursor
-        let i1 ← cursor + 1#usize
-        ok (core.result.Result.Ok (t, i1), collected)
-    else
-      if first < inputs.start
-      then
-        let i ← inputs.start - first
-        let i1 ← 1#u64 <<< height
-        if i >= i1
-        then
-          let i2 := Slice.len inputs.siblings
-          if cursor >= i2
-          then
-            ok (core.result.Result.Err element.Error.MissingDigests, collected)
-          else
-            let t ← Slice.index_usize inputs.siblings cursor
-            let i3 ← cursor + 1#usize
-            ok (core.result.Result.Ok (t, i3), collected)
-        else
-          if height = 0#u32
-          then
-            let index ← first - inputs.start
-            let i2 := Slice.len inputs.elements
-            let i3 ← lift (UScalar.cast .U64 i2)
-            if index >= i3
-            then
-              ok (core.result.Result.Err element.Error.MissingElements,
-                collected)
-            else
-              let i4 ← lift (UScalar.cast .Usize index)
-              let t ← Slice.index_usize inputs.elements i4
-              let s ← coreconvertAsRefESliceU8Inst.as_ref t
-              let digest ← elementNodesInst.leaf_digest nodes position s
-              ok (core.result.Result.Ok (digest, cursor), collected)
-          else
-            let (left, right) ←
-              elementNodesInst.children nodes position height
-            let i2 ← height - 1#u32
-            let half ← 1#u64 <<< i2
-            let i3 ← core.num.U64.MAX - first
-            if half > i3
-            then
-              ok (core.result.Result.Err element.Error.InvalidSize, collected)
-            else
-              let (r, collected1) ←
-                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
-                  nodes left i2 first inputs cursor collect collected
-              match r with
-              | core.result.Result.Ok result =>
-                let (left_digest, cursor1) := result
-                let i4 ← first + half
-                let (r1, collected2) ←
-                  range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
-                    nodes right i2 i4 inputs cursor1 collect collected1
-                match r1 with
-                | core.result.Result.Ok result1 =>
-                  let (right_digest, cursor2) := result1
-                  if collect
-                  then
-                    let collected3 ←
-                      alloc.vec.Vec.push collected2 (left, left_digest)
-                    let collected4 ←
-                      alloc.vec.Vec.push collected3 (right, right_digest)
-                    let t ←
-                      elementNodesInst.node_digest nodes position left_digest
-                        right_digest
-                    ok (core.result.Result.Ok (t, cursor2), collected4)
-                  else
-                    let t ←
-                      elementNodesInst.node_digest nodes position left_digest
-                        right_digest
-                    ok (core.result.Result.Ok (t, cursor2), collected2)
-                | core.result.Result.Err _ => ok (r1, collected2)
-              | core.result.Result.Err _ => ok (r, collected1)
-      else
-        if height = 0#u32
-        then
-          let index ← first - inputs.start
-          let i := Slice.len inputs.elements
-          let i1 ← lift (UScalar.cast .U64 i)
-          if index >= i1
-          then
-            ok (core.result.Result.Err element.Error.MissingElements,
-              collected)
-          else
-            let i2 ← lift (UScalar.cast .Usize index)
-            let t ← Slice.index_usize inputs.elements i2
-            let s ← coreconvertAsRefESliceU8Inst.as_ref t
-            let digest ← elementNodesInst.leaf_digest nodes position s
-            ok (core.result.Result.Ok (digest, cursor), collected)
-        else
-          let (left, right) ← elementNodesInst.children nodes position height
-          let i ← height - 1#u32
-          let half ← 1#u64 <<< i
-          let i1 ← core.num.U64.MAX - first
-          if half > i1
-          then ok (core.result.Result.Err element.Error.InvalidSize, collected)
-          else
-            let (r, collected1) ←
-              range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
-                left i first inputs cursor collect collected
-            match r with
-            | core.result.Result.Ok result =>
-              let (left_digest, cursor1) := result
-              let i2 ← first + half
-              let (r1, collected2) ←
-                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
-                  nodes right i i2 inputs cursor1 collect collected1
-              match r1 with
-              | core.result.Result.Ok result1 =>
-                let (right_digest, cursor2) := result1
-                if collect
-                then
-                  let collected3 ←
-                    alloc.vec.Vec.push collected2 (left, left_digest)
-                  let collected4 ←
-                    alloc.vec.Vec.push collected3 (right, right_digest)
-                  let t ←
-                    elementNodesInst.node_digest nodes position left_digest
-                      right_digest
-                  ok (core.result.Result.Ok (t, cursor2), collected4)
-                else
-                  let t ←
-                    elementNodesInst.node_digest nodes position left_digest
-                      right_digest
-                  ok (core.result.Result.Ok (t, cursor2), collected2)
-              | core.result.Result.Err _ => ok (r1, collected2)
-            | core.result.Result.Err _ => ok (r, collected1)
-partial_fixpoint
 
 /-- [commonware_verification_merkle::range::rebuild_peaks]:
     Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 258:0-301:1 -/
@@ -1978,7 +1980,7 @@ def range.range_root
     ok (core.result.Result.Err error, collected1)
 
 /-- [commonware_verification_merkle::formal::claims::single_range]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 164:0-201:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 183:0-220:1 -/
 def formal.claims.single_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2454,7 +2456,7 @@ def formal.environment.extract.extract_range
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::range_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 214:0-290:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 233:0-309:1 -/
 def formal.claims.range_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3087,7 +3089,7 @@ def formal.environment.extract.extract_multi
               folded1))
 
 /-- [commonware_verification_merkle::formal::claims::multi_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 304:0-376:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 323:0-395:1 -/
 def formal.claims.multi_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3236,7 +3238,7 @@ def formal.claims.multi_binding
                                     else ok true
 
 /-- [commonware_verification_merkle::formal::environment::model::nodes_of]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 83:0-112:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 91:0-120:1 -/
 def formal.environment.model.nodes_of
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
@@ -3275,7 +3277,7 @@ def formal.environment.model.nodes_of
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::environment::model::peak_nodes]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 142:0-166:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 150:0-174:1 -/
 def formal.environment.model.peak_nodes
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (nodes : N) (peaks : Slice element.Peak) (k : Std.Usize)
@@ -3300,7 +3302,7 @@ def formal.environment.model.peak_nodes
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::environment::model::sort_nodes]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 118:0-138:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 126:0-146:1 -/
 def formal.environment.model.sort_nodes
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
   (positions : Slice Std.U64) (digests : Slice D) (i : Std.Usize)
@@ -3350,7 +3352,7 @@ def formal.environment.model.sort_nodes
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::multi_completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 398:0-466:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 417:0-485:1 -/
 def formal.claims.multi_completeness
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :

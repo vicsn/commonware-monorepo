@@ -79,7 +79,7 @@ pub(crate) const fn one_peak(position: u64, height: u32, start: u64) -> Layout {
 
 /// Whether the `2^height` leaves of a peak whose first leaf is at location `start` are among
 /// `elements`, the leaves of the structure indexed by location.
-pub(crate) const fn fills(height: u32, start: u64, elements: &[Vec<u8>]) -> bool {
+pub(crate) const fn fills<E>(height: u32, start: u64, elements: &[E]) -> bool {
     let len = elements.len() as u64;
     height < 64 && start <= len && 1u64 << height <= len - start
 }

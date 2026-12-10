@@ -1,12 +1,16 @@
 //! The trusted shape of a peak, [`Peak`], and the honest structure, which production computes in
 //! code that is not extracted: the digests and openings a structure whose leaf at each location
-//! holds a given element has, by the same geometry as production. The completeness claims in
+//! holds a given element has, by the same geometry as production. The honest digest of a subtree
+//! is the one production's [`rebuild`] gives from all the leaves and no sibling, so the honest
+//! opening, [`siblings`], only chooses which subtrees to rebuild. The honest list of nodes,
+//! [`nodes_of`] and [`peak_nodes`], is a recursion of its own. The completeness claims in
 //! [`super::super::claims`] say production accepts them, so these definitions are part of what
 //! the claims mean and need review.
 
 use super::super::super::proof::{
     element::{self, Nodes},
     multi::split,
+    range::{Inputs, rebuild},
 };
 use alloc::vec::Vec;
 
@@ -23,56 +27,60 @@ pub struct Peak {
     pub start: u64,
 }
 
-/// The digest of the honest subtree at `position` with `2^height` leaves, whose elements are
-/// `elements[first..first + 2^height]`.
-pub(crate) fn subtree<N: Nodes>(
-    nodes: &N,
-    position: u64,
-    height: u32,
-    elements: &[Vec<u8>],
-    first: u64,
-) -> N::Digest {
-    if height == 0 {
-        return nodes.leaf_digest(position, &elements[first as usize]);
-    }
-    let (left, right) = nodes.children(position, height);
-    let half = 1u64 << (height - 1);
-    let left = subtree(nodes, left, height - 1, elements, first);
-    let right = subtree(nodes, right, height - 1, elements, first + half);
-    nodes.node_digest(position, &left, &right)
-}
-
 /// Appends to `out` the honest siblings, in left-first order, on the path from the subtree at
-/// `position` with `2^height` leaves, whose elements are `elements[first..first + 2^height]`,
-/// down to its leaf at `offset`.
-pub(crate) fn siblings<N: Nodes>(
+/// `position` with `2^height` leaves, the first at location `first`, down to its leaf at
+/// `offset`: the digest that production's [`rebuild`] gives each subtree off the path from
+/// `all`, which holds every leaf of the structure and no sibling. Returns whether [`rebuild`]
+/// gave them all.
+pub(crate) fn siblings<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     position: u64,
     height: u32,
-    elements: &[Vec<u8>],
     first: u64,
+    all: &Inputs<'_, E, N::Digest>,
     offset: u64,
     out: &mut Vec<N::Digest>,
-) {
+) -> bool {
     if height == 0 {
-        return;
+        return true;
     }
     let (left, right) = nodes.children(position, height);
     let half = 1u64 << (height - 1);
+    let mut unused = Vec::new();
     if offset < half {
-        siblings(nodes, left, height - 1, elements, first, offset, out);
-        out.push(subtree(nodes, right, height - 1, elements, first + half));
+        if !siblings(nodes, left, height - 1, first, all, offset, out) {
+            return false;
+        }
+        match rebuild(
+            nodes,
+            right,
+            height - 1,
+            first + half,
+            all,
+            0,
+            false,
+            &mut unused,
+        ) {
+            Ok((digest, _)) => {
+                out.push(digest);
+                true
+            }
+            Err(_) => false,
+        }
     } else {
-        out.push(subtree(nodes, left, height - 1, elements, first));
+        match rebuild(nodes, left, height - 1, first, all, 0, false, &mut unused) {
+            Ok((digest, _)) => out.push(digest),
+            Err(_) => return false,
+        }
         siblings(
             nodes,
             right,
             height - 1,
-            elements,
             first + half,
+            all,
             offset - half,
             out,
-        );
+        )
     }
 }
 
