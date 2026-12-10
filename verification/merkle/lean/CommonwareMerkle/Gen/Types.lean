@@ -136,12 +136,12 @@ structure formal.claims.inputs.MultiBinding (D : Type _) (E : Type _) where
     Visibility: public -/
 structure formal.claims.inputs.MultiCompleteness (E : Type _) where
   inactive : Std.Usize
-  elements : alloc.vec.Vec (alloc.vec.Vec Std.U8)
+  elements : alloc.vec.Vec E
   locations : alloc.vec.Vec Std.U64
   chosen : alloc.vec.Vec E
 
 /-- [commonware_verification_merkle::formal::claims::terms::Collision]
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 24:0-36:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 23:0-35:1 -/
 @[discriminant isize]
 inductive formal.claims.terms.Collision (D : Type _) where
 | Leaf : Std.U64 → formal.claims.terms.Collision D

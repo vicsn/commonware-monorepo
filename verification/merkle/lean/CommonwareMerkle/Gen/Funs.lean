@@ -84,7 +84,7 @@ def formal_hash.is_collision
       hash collision.a collision.b
 
 /-- [commonware_verification_merkle::formal::claims::terms::descends]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 11:0-19:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 10:0-18:1 -/
 def formal.claims.terms.descends
   (values : Slice Std.U64) (i : Std.Usize) : RustM Bool := do
   let i1 ← i + 1#usize
@@ -100,7 +100,7 @@ def formal.claims.terms.descends
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::terms::{impl core::clone::Clone for commonware_verification_merkle::formal::claims::terms::Collision<D>}::clone]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 23:9-23:14
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 22:9-22:14
     Visibility: public -/
 def formal.claims.terms.Collision.Insts.CoreCloneClone.clone
   {D : Type _} (corecloneCloneInst : core.clone.Clone D)
@@ -136,7 +136,7 @@ def formal.claims.terms.Collision.Insts.CoreCloneClone.clone
     ok (formal.claims.terms.Collision.Commit i i1 t i2 i3 t1)
 
 /-- Trait implementation: [commonware_verification_merkle::formal::claims::terms::{impl core::clone::Clone for commonware_verification_merkle::formal::claims::terms::Collision<D>}]
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 23:9-23:14 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 22:9-22:14 -/
 @[reducible]
 def formal.claims.terms.Collision.Insts.CoreCloneClone {D : Type _}
   (corecloneCloneInst : core.clone.Clone D) : core.clone.Clone
@@ -146,7 +146,7 @@ def formal.claims.terms.Collision.Insts.CoreCloneClone {D : Type _}
 }
 
 /-- Trait implementation: [commonware_verification_merkle::formal::claims::terms::{impl core::marker::Copy for commonware_verification_merkle::formal::claims::terms::Collision<D>}]
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 23:16-23:20 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 22:16-22:20 -/
 @[reducible]
 def formal.claims.terms.Collision.Insts.CoreMarkerCopy {D : Type _}
   (coremarkerCopyInst : core.marker.Copy D) : core.marker.Copy
@@ -156,7 +156,7 @@ def formal.claims.terms.Collision.Insts.CoreMarkerCopy {D : Type _}
 }
 
 /-- [commonware_verification_merkle::formal::claims::terms::is_collision]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 39:0-64:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 38:0-63:1 -/
 def formal.claims.terms.is_collision
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -227,7 +227,7 @@ def formal.claims.terms.is_collision
       formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
 
 /-- [commonware_verification_merkle::formal::claims::terms::one_peak]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 69:0-78:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 68:0-77:1 -/
 def formal.claims.terms.one_peak
   (position : Std.U64) (height : Std.U32) (start : Std.U64) :
   RustM element.Layout
@@ -243,7 +243,7 @@ def formal.claims.terms.one_peak
     }
 
 /-- [commonware_verification_merkle::formal::claims::terms::fills]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 82:0-85:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 81:0-84:1 -/
 def formal.claims.terms.fills
   {E : Type _} (height : Std.U32) (start : Std.U64) (elements : Slice E) :
   RustM Bool
@@ -260,11 +260,11 @@ def formal.claims.terms.fills
   else ok false
 
 /-- [commonware_verification_merkle::formal::claims::terms::selects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 89:0-109:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 88:0-108:1 -/
 def formal.claims.terms.selects
   {E : Type _} (coreconvertAsRefESliceU8Inst : core.convert.AsRef E (Slice
-  Std.U8)) (chosen : Slice E) (locations : Slice Std.U64)
-  (elements : Slice (alloc.vec.Vec Std.U8)) (k : Std.Usize) :
+  Std.U8)) (chosen : Slice E) (locations : Slice Std.U64) (elements : Slice E)
+  (k : Std.Usize) :
   RustM Bool
   := do
   let i := Slice.len locations
@@ -284,8 +284,8 @@ def formal.claims.terms.selects
         let t ← Slice.index_usize chosen k
         let s ← coreconvertAsRefESliceU8Inst.as_ref t
         let i4 ← lift (UScalar.cast .Usize location)
-        let v ← Slice.index_usize elements i4
-        let s1 := alloc.vec.Vec.deref v
+        let t1 ← Slice.index_usize elements i4
+        let s1 ← coreconvertAsRefESliceU8Inst.as_ref t1
         let b ← formal_hash.bytes_eq s s1
         if b
         then
@@ -3237,122 +3237,53 @@ def formal.claims.multi_binding
                                           nodes a b collision
                                     else ok true
 
-/-- [commonware_verification_merkle::formal::environment::model::nodes_of]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 91:0-120:1 -/
-def formal.environment.model.nodes_of
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (elements : Slice (alloc.vec.Vec Std.U8)) (first : Std.U64)
-  (positions : alloc.vec.Vec Std.U64) (digests : alloc.vec.Vec Clause0_Digest)
-  :
-  RustM (Clause0_Digest × (alloc.vec.Vec Std.U64) × (alloc.vec.Vec
-    Clause0_Digest))
-  := do
-  let (positions1, digests1, digest) ←
-    if height = 0#u32
-    then
-      do
-      let i ← lift (UScalar.cast .Usize first)
-      let v ← Slice.index_usize elements i
-      let s := alloc.vec.Vec.deref v
-      let digest1 ← elementNodesInst.leaf_digest nodes position s
-      ok (positions, digests, digest1)
-    else
-      do
-      let (left, right) ← elementNodesInst.children nodes position height
-      let i ← height - 1#u32
-      let half ← 1#u64 <<< i
-      let (left1, positions2, digests2) ←
-        formal.environment.model.nodes_of elementNodesInst nodes left i
-          elements first positions digests
-      let i1 ← first + half
-      let (right1, positions3, digests3) ←
-        formal.environment.model.nodes_of elementNodesInst nodes right i
-          elements i1 positions2 digests2
-      let digest1 ← elementNodesInst.node_digest nodes position left1 right1
-      ok (positions3, digests3, digest1)
-  let positions2 ← alloc.vec.Vec.push positions1 position
-  let digests2 ← alloc.vec.Vec.push digests1 digest
-  ok (digest, positions2, digests2)
-partial_fixpoint
-
-/-- [commonware_verification_merkle::formal::environment::model::peak_nodes]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 150:0-174:1 -/
-def formal.environment.model.peak_nodes
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (peaks : Slice element.Peak) (k : Std.Usize)
-  (elements : Slice (alloc.vec.Vec Std.U8)) (positions : alloc.vec.Vec Std.U64)
-  (digests : alloc.vec.Vec Clause0_Digest)
-  (list : alloc.vec.Vec Clause0_Digest) :
-  RustM ((alloc.vec.Vec Std.U64) × (alloc.vec.Vec Clause0_Digest) ×
-    (alloc.vec.Vec Clause0_Digest))
-  := do
-  let i := Slice.len peaks
-  if k >= i
-  then ok (positions, digests, list)
-  else
-    let peak ← Slice.index_usize peaks k
-    let (digest, positions1, digests1) ←
-      formal.environment.model.nodes_of elementNodesInst nodes peak.position
-        peak.height elements peak.start positions digests
-    let list1 ← alloc.vec.Vec.push list digest
-    let i1 ← k + 1#usize
-    formal.environment.model.peak_nodes elementNodesInst nodes peaks i1
-      elements positions1 digests1 list1
-partial_fixpoint
-
 /-- [commonware_verification_merkle::formal::environment::model::sort_nodes]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 126:0-146:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 91:0-110:1 -/
 def formal.environment.model.sort_nodes
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D)
-  (positions : Slice Std.U64) (digests : Slice D) (i : Std.Usize)
+  (nodes : Slice (Std.U64 × D)) (i : Std.Usize)
   (out_positions : alloc.vec.Vec Std.U64) (out_digests : alloc.vec.Vec D) :
   RustM ((alloc.vec.Vec Std.U64) × (alloc.vec.Vec D))
   := do
-  let i1 := Slice.len positions
+  let i1 := Slice.len nodes
   if i >= i1
   then ok (out_positions, out_digests)
   else
-    let i2 := Slice.len digests
-    if i >= i2
-    then ok (out_positions, out_digests)
-    else
-      let position ← Slice.index_usize positions i
-      let s := alloc.vec.Vec.deref out_positions
-      let i3 := alloc.vec.Vec.len out_positions
-      let «at» ← multi.split s 0#usize i3 position
-      let i4 := alloc.vec.Vec.len out_positions
-      let (out_positions1, out_digests1) ←
+    let p ← Slice.index_usize nodes i
+    let (position, _) := p
+    let (_, digest) := p
+    let s := alloc.vec.Vec.deref out_positions
+    let i2 := alloc.vec.Vec.len out_positions
+    let «at» ← multi.split s 0#usize i2 position
+    let i3 := alloc.vec.Vec.len out_positions
+    let (out_positions1, out_digests1) ←
+      if «at» >= i3
+      then
+        do
+        let out_positions2 ← alloc.vec.Vec.push out_positions position
+        let out_digests2 ← alloc.vec.Vec.push out_digests digest
+        ok (out_positions2, out_digests2)
+      else
+        let i4 := alloc.vec.Vec.len out_digests
         if «at» >= i4
         then
           do
           let out_positions2 ← alloc.vec.Vec.push out_positions position
-          let t ← Slice.index_usize digests i
-          let out_digests2 ← alloc.vec.Vec.push out_digests t
+          let out_digests2 ← alloc.vec.Vec.push out_digests digest
           ok (out_positions2, out_digests2)
         else
-          let i5 := alloc.vec.Vec.len out_digests
-          if «at» >= i5
-          then
-            do
-            let out_positions2 ← alloc.vec.Vec.push out_positions position
-            let t ← Slice.index_usize digests i
-            let out_digests2 ← alloc.vec.Vec.push out_digests t
-            ok (out_positions2, out_digests2)
-          else
-            do
-            let out_positions2 ←
-              alloc.vec.Vec.insert out_positions «at» position
-            let t ← Slice.index_usize digests i
-            let out_digests2 ← alloc.vec.Vec.insert out_digests «at» t
-            ok (out_positions2, out_digests2)
-      let i5 ← i + 1#usize
-      formal.environment.model.sort_nodes coremarkerCopyInst positions digests
-        i5 out_positions1 out_digests1
+          do
+          let out_positions2 ←
+            alloc.vec.Vec.insert out_positions «at» position
+          let out_digests2 ← alloc.vec.Vec.insert out_digests «at» digest
+          ok (out_positions2, out_digests2)
+    let i4 ← i + 1#usize
+    formal.environment.model.sort_nodes coremarkerCopyInst nodes i4
+      out_positions1 out_digests1
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::multi_completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 417:0-485:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 424:0-478:1 -/
 def formal.claims.multi_completeness
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3390,65 +3321,50 @@ def formal.claims.multi_completeness
               locations elements 0#usize
           if b1
           then
-            let o ← elementNodesInst.peaks nodes leaves
-            match o with
-            | none => ok true
-            | some peaks =>
-              let i6 := alloc.vec.Vec.len peaks
-              if i6 > 64#usize
+            let s ← lift (Array.to_slice (Std.Array.empty Clause0_Digest))
+            let (r, honest_nodes) ←
+              range.range_root elementNodesInst coreconvertAsRefESliceU8Inst
+                nodes leaves input.inactive 0#u64 leaves elements s true
+                (alloc.vec.Vec.new (Std.U64 × Clause0_Digest))
+            match r with
+            | core.result.Result.Ok honest =>
+              let s1 := alloc.vec.Vec.deref honest_nodes
+              let (sorted_positions, sorted_digests) ←
+                formal.environment.model.sort_nodes
+                  elementNodesInst.coremarkerCopyInst s1 0#usize
+                  (alloc.vec.Vec.new Std.U64) (alloc.vec.Vec.new
+                  Clause0_Digest)
+              let s2 := alloc.vec.Vec.deref sorted_positions
+              let b2 ← formal.claims.terms.descends s2 0#usize
+              if b2
               then ok true
               else
-                let s := alloc.vec.Vec.deref peaks
-                let b2 ← range.valid_peaks s 0#usize 0#u64 leaves
-                if b2
-                then
-                  let s1 := alloc.vec.Vec.deref peaks
-                  let (positions, digests, list) ←
-                    formal.environment.model.peak_nodes elementNodesInst nodes
-                      s1 0#usize elements (alloc.vec.Vec.new Std.U64)
-                      (alloc.vec.Vec.new Clause0_Digest) (alloc.vec.Vec.new
-                      Clause0_Digest)
-                  let s2 := alloc.vec.Vec.deref positions
-                  let s3 := alloc.vec.Vec.deref digests
-                  let (sorted_positions, sorted_digests) ←
-                    formal.environment.model.sort_nodes
-                      elementNodesInst.coremarkerCopyInst s2 s3 0#usize
-                      (alloc.vec.Vec.new Std.U64) (alloc.vec.Vec.new
-                      Clause0_Digest)
-                  let s4 := alloc.vec.Vec.deref sorted_positions
-                  let b3 ← formal.claims.terms.descends s4 0#usize
-                  if b3
-                  then ok true
-                  else
-                    let s5 := alloc.vec.Vec.deref list
-                    let o1 ←
-                      element.fold_peaks elementNodesInst nodes input.inactive
-                        s5
-                    match o1 with
-                    | none => ok true
-                    | some folded =>
-                      let honest ←
-                        elementNodesInst.commit nodes leaves input.inactive
-                          folded
-                      let s6 := alloc.vec.Vec.deref sorted_positions
-                      let s7 := alloc.vec.Vec.deref sorted_digests
-                      let o2 ←
-                        multi.multi_root elementNodesInst
-                          coreconvertAsRefESliceU8Inst
-                          coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                          leaves input.inactive
-                          {
-                            locations,
-                            elements := chosen,
-                            positions := s6,
-                            digests := s7
-                          }
-                      match o2 with
-                      | none => ok false
-                      | some root =>
-                        formal_hash.same
-                          coreconvertAsRefClause0_DigestSliceU8Inst root honest
-                else ok true
+                let s3 := alloc.vec.Vec.deref sorted_positions
+                let s4 := alloc.vec.Vec.deref sorted_digests
+                let o ←
+                  multi.multi_root elementNodesInst
+                    coreconvertAsRefESliceU8Inst
+                    coreconvertAsRefClause0_DigestSliceU8Inst nodes leaves
+                    input.inactive
+                    {
+                      locations,
+                      elements := chosen,
+                      positions := s3,
+                      digests := s4
+                    }
+                match o with
+                | none => ok false
+                | some root =>
+                  formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst
+                    root honest
+            | core.result.Result.Err e =>
+              match e with
+              | element.Error.Outside => ok false
+              | element.Error.MissingDigests => ok false
+              | element.Error.ExtraDigests => ok false
+              | element.Error.InvalidSize => ok true
+              | element.Error.InvalidProof => ok true
+              | element.Error.MissingElements => ok false
           else ok true
 
 /-- Trait implementation: [commonware_verification_merkle::formal::environment::extract::{impl core::clone::Clone for commonware_verification_merkle::formal::environment::extract::Found<D>}]

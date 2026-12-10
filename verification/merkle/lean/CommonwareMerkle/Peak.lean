@@ -193,11 +193,6 @@ theorem childrenN_eq (p : Std.U64) (h : Std.U32) : childrenN law p h.val = child
   rw [dite_eq_left_of_eq_true (eq_true (by scalar_tac))]
   congr
 
-omit law in
-/-- The element at index `i` of `els`, or the empty slice past its end. -/
-def elemAt (els : List (alloc.vec.Vec Std.U8)) (i : Nat) : Slice Std.U8 :=
-  alloc.vec.Vec.deref (els.getD i (alloc.vec.Vec.new Std.U8))
-
 /-- The honest digest of the subtree at `p` with `2 ^ n` leaves, the first at index `f`, when
 the leaf at each index `i` holds `el i`. -/
 noncomputable def treeN (el : Nat → Slice Std.U8) : Std.U64 → Nat → Nat → D

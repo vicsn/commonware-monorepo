@@ -90,7 +90,7 @@ pub struct MultiCompleteness<E> {
     /// The number of inactive peaks of the honest root.
     pub inactive: usize,
     /// The leaves of the structure, indexed by location.
-    pub elements: Vec<Vec<u8>>,
+    pub elements: Vec<E>,
     /// The selected locations.
     pub locations: Vec<u64>,
     /// The elements given for the selected locations.

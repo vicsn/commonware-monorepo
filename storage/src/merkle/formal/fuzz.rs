@@ -14,9 +14,8 @@ use crate::merkle::{
     hasher::Hasher,
     proof::{
         FamilyNodes, Proof,
-        element::Nodes,
         multi::{Multi, multi_root},
-        range::{Inputs, range_root, valid_peaks},
+        range::{Inputs, range_root},
     },
 };
 use alloc::vec::Vec;
@@ -381,38 +380,33 @@ pub fn multi_completeness_claim<D>(elements: &[Vec<u8>], locations: &[u64]) -> C
 }
 
 /// Whether `claims::multi_completeness` says something about the structure of family `F` whose
-/// leaf at each location `i` holds `elements[i]`: its peaks tile the leaves and its nodes, sorted
-/// by position, have distinct positions. The claim returns `true` without a check otherwise, so
-/// the fuzzer asserts this to keep it from passing vacuously.
+/// leaf at each location `i` holds `elements[i]`: production's `range_root` gives the honest root
+/// from all the leaves, and the nodes it collects, sorted by position, have distinct positions.
+/// The claim returns `true` without a check otherwise, so the fuzzer asserts this to keep it
+/// from passing vacuously.
 pub fn multi_completeness_applies<F: Family, H: Hasher<F>>(
     hasher: &H,
     elements: &[Vec<u8>],
 ) -> bool {
     let nodes = FamilyNodes::<F, H>::new(hasher);
     let leaves = elements.len() as u64;
-    let Some(peaks) = nodes.peaks(leaves) else {
-        return false;
-    };
-    if peaks.len() > 64 || !valid_peaks(&peaks, 0, 0, leaves) {
+    let mut honest_nodes = Vec::new();
+    if range_root(
+        &nodes,
+        leaves,
+        0,
+        0,
+        leaves,
+        elements,
+        &[],
+        true,
+        &mut honest_nodes,
+    )
+    .is_err()
+    {
         return false;
     }
-    let (mut positions, mut digests, mut list) = (Vec::new(), Vec::new(), Vec::new());
-    model::peak_nodes(
-        &nodes,
-        &peaks,
-        0,
-        elements,
-        &mut positions,
-        &mut digests,
-        &mut list,
-    );
     let (mut sorted_positions, mut sorted_digests) = (Vec::new(), Vec::new());
-    model::sort_nodes(
-        &positions,
-        &digests,
-        0,
-        &mut sorted_positions,
-        &mut sorted_digests,
-    );
+    model::sort_nodes(&honest_nodes, 0, &mut sorted_positions, &mut sorted_digests);
     !claims::terms::descends(&sorted_positions, 0)
 }

@@ -10,13 +10,13 @@ pub(crate) mod terms;
 
 use super::{
     super::proof::{
-        element::{Nodes, fold_peaks, opened_peaks, root_digest},
+        element::{Error, Nodes, opened_peaks, root_digest},
         multi::{Multi, multi_root},
-        range::{Inputs, range_root, rebuild, valid_peaks},
+        range::{Inputs, range_root, rebuild},
     },
     environment::{
         extract::{extract, extract_multi, extract_range, extract_root},
-        model::{peak_nodes, siblings, sort_nodes},
+        model::{siblings, sort_nodes},
     },
 };
 use crate::formal_hash::{bytes_eq, same};
@@ -401,19 +401,26 @@ where
 /// proof lists every node of the structure with its honest digest, by position, in ascending
 /// order.
 ///
+/// The honest root and nodes are those that production's `range_root` of `range.rs` gives from
+/// all the leaves and no digest: the root it returns for the range of every location, and the
+/// nodes it collects on the way, which are every node of every peak. So the claim says that
+/// `multi_root` agrees with `range_root` on honest data.
+///
 /// The claim holds for every geometry, but speaks only of those whose nodes have distinct
 /// positions: it sorts the honest nodes by position with `sort_nodes` and returns `true` without a
-/// check if they do not ascend strictly then, if the peaks do not tile the leaves, or if the honest
-/// root does not exist for `input.inactive`. The honest root is the one `fold_peaks` and `commit`
-/// make of the honest peak digests, as `multi_root` makes its own. Listing every node, not only
-/// the witnesses that `multi_proof_positions` selects, shows that `multi.rs` rejects no honest
-/// proof; that those witnesses suffice is not proved, and the fuzzer checks it. The claim excludes
-/// structures of more than `usize::MAX / 4` leaves, which cannot exist in memory.
+/// check if they do not ascend strictly then, or if `range_root` reports `InvalidSize` or
+/// `InvalidProof`: the structure has no peaks for this size, more than 64 peaks or peaks that do
+/// not tile the leaves, or there is no fold for `input.inactive`. Any other error of `range_root`
+/// fails the claim, so the claim also says that `range_root` reports no other on all the leaves.
+/// Listing every node, not only the witnesses that `multi_proof_positions` selects, shows that
+/// `multi.rs` rejects no honest proof; that those witnesses suffice is not proved, and the fuzzer
+/// checks it. The claim excludes structures of more than `usize::MAX / 4` leaves, which cannot
+/// exist in memory.
 ///
 /// Without it, a `multi_root` that rejects every proof would satisfy `multi_binding`. The
 /// hypotheses hold on production's MMR and MMB, which the fuzzer asserts with
-/// `multi_completeness_applies`, and the claim pins the root to the honest one.
-/// Depends 39% on trusted code (statement 21%, assumptions 18%, plumbing 0%) of 463 lines.
+/// `multi_completeness_applies`, and the claim pins the root to the one `range_root` gives.
+/// Depends 16% on trusted code (statement 12%, assumptions 4%, plumbing 0%) of 718 lines.
 pub(crate) fn multi_completeness<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiCompleteness<E>,
@@ -422,7 +429,7 @@ where
     N::Digest: AsRef<[u8]>,
 {
     let inactive = input.inactive;
-    let elements: &[Vec<u8>] = &input.elements;
+    let elements: &[E] = &input.elements;
     let locations: &[u64] = &input.locations;
     let chosen: &[E] = &input.chosen;
     if elements.len() > usize::MAX / 4 {
@@ -436,42 +443,28 @@ where
     {
         return true;
     }
-    let peaks = match nodes.peaks(leaves) {
-        Some(peaks) => peaks,
-        None => return true,
-    };
-    if peaks.len() > 64 || !valid_peaks(&peaks, 0, 0, leaves) {
-        return true;
-    }
-    let mut positions = Vec::new();
-    let mut digests = Vec::new();
-    let mut list = Vec::new();
-    peak_nodes(
+    let mut honest_nodes = Vec::new();
+    let honest = match range_root(
         nodes,
-        &peaks,
+        leaves,
+        inactive,
         0,
+        leaves,
         elements,
-        &mut positions,
-        &mut digests,
-        &mut list,
-    );
+        &[],
+        true,
+        &mut honest_nodes,
+    ) {
+        Ok(honest) => honest,
+        Err(Error::InvalidSize) | Err(Error::InvalidProof) => return true,
+        Err(_) => return false,
+    };
     let mut sorted_positions = Vec::new();
     let mut sorted_digests = Vec::new();
-    sort_nodes(
-        &positions,
-        &digests,
-        0,
-        &mut sorted_positions,
-        &mut sorted_digests,
-    );
+    sort_nodes(&honest_nodes, 0, &mut sorted_positions, &mut sorted_digests);
     if descends(&sorted_positions, 0) {
         return true;
     }
-    let folded = match fold_peaks(nodes, inactive, &list) {
-        Some(folded) => folded,
-        None => return true,
-    };
-    let honest = nodes.commit(leaves, inactive, &folded);
     let inputs = Multi {
         locations,
         elements: chosen,

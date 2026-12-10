@@ -4,7 +4,6 @@
 
 use super::{super::super::proof::element::Layout, Nodes};
 use crate::formal_hash::{bytes_eq, same};
-use alloc::vec::Vec;
 
 /// Whether some entry of `values[i..]` is not below the entry after it, so `values[i..]` is not
 /// strictly ascending.
@@ -89,7 +88,7 @@ pub(crate) const fn fills<E>(height: u32, start: u64, elements: &[E]) -> bool {
 pub(crate) fn selects<E: AsRef<[u8]>>(
     chosen: &[E],
     locations: &[u64],
-    elements: &[Vec<u8>],
+    elements: &[E],
     k: usize,
 ) -> bool {
     if k >= locations.len() {
@@ -102,7 +101,7 @@ pub(crate) fn selects<E: AsRef<[u8]>>(
     if location >= elements.len() as u64 {
         return false;
     }
-    if !bytes_eq(chosen[k].as_ref(), &elements[location as usize]) {
+    if !bytes_eq(chosen[k].as_ref(), elements[location as usize].as_ref()) {
         return false;
     }
     selects(chosen, locations, elements, k + 1)

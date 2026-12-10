@@ -27,15 +27,15 @@ variable (law : Lawful H A nodes) {AE : core.convert.AsRef E (Slice Std.U8)}
 
 include law ae in
 /-- `multiPeaksN` over valid peaks gives the honest digests of the peaks. -/
-theorem multiPeaksN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.Multi E D)
+theorem multiPeaksN_honest (els : List E) (inputs : multi.Multi E D)
     (entries : List (Std.U64 × D)) (hl : Lists inputs entries) (hc : Chosen ae els inputs)
     (hels : els.length ≤ U64.max) (peaks : List element.Peak) :
     ∀ (k lo x n : Nat), ValidFrom (peaks.drop k) x n → n ≤ els.length →
       lo ≤ inputs.locations.length →
       (∀ j (hj : j < inputs.locations.length), lo ≤ j → x ≤ inputs.locations.val[j].val ∧
         inputs.locations.val[j].val < n) →
-      (∀ e ∈ peakEntriesN law els (peaks.drop k), e ∈ entries) →
-      multiPeaksN law ae inputs peaks k lo = some ((peaks.drop k).map (peakDigestN law els)) := by
+      (∀ e ∈ peakEntriesN law (elemOf ae els) (peaks.drop k), e ∈ entries) →
+      multiPeaksN law ae inputs peaks k lo = some ((peaks.drop k).map (peakDigestN law (elemOf ae els))) := by
   intro k
   induction hd : peaks.length - k using Nat.strong_induction_on generalizing k with
   | _ d ih =>
@@ -61,19 +61,19 @@ theorem multiPeaksN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.M
     have hdrop : peaks.drop k = pk :: peaks.drop (k + 1) := List.drop_eq_getElem_cons hk'
     rw [hdrop] at hent
     simp only [peakEntriesN] at hent
-    have hentp : ∀ e ∈ entriesN law els pk.position pk.height.val pk.start.val, e ∈ entries :=
+    have hentp : ∀ e ∈ entriesN law (elemOf ae els) pk.position pk.height.val pk.start.val, e ∈ entries :=
       fun e he => hent e (List.mem_append_left _ he)
-    have hentr : ∀ e ∈ peakEntriesN law els (peaks.drop (k + 1)), e ∈ entries :=
+    have hentr : ∀ e ∈ peakEntriesN law (elemOf ae els) (peaks.drop (k + 1)), e ∈ entries :=
       fun e he => hent e (List.mem_append_right _ he)
     set hi := splitN inputs.locations.val lo inputs.locations.length
       (pk.start.val + 2 ^ pk.height.val) with hhi
     have hroot : witnessN inputs pk.position.val =
-        some (treeN law (elemAt els) pk.position pk.height.val pk.start.val) :=
+        some (treeN law (elemOf ae els) pk.position pk.height.val pk.start.val) :=
       witnessN_entry inputs entries hl pk.position _
-        (hentp _ (entriesN_mem_root law els pk.position pk.height.val pk.start.val))
+        (hentp _ (entriesN_mem_root law (elemOf ae els) pk.position pk.height.val pk.start.val))
     have hch : childMN law ae inputs pk.position pk.height.val pk.start.val lo hi
         (decide (hi - lo ≠ inputs.locations.length)) =
-        some (treeN law (elemAt els) pk.position pk.height.val pk.start.val) := by
+        some (treeN law (elemOf ae els) pk.position pk.height.val pk.start.val) := by
       unfold childMN
       by_cases he : hi ≤ lo
       · simp only [pickN, decide_eq_true he, ite_true]

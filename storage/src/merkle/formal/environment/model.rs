@@ -1,14 +1,14 @@
-//! The trusted shape of a peak, [`Peak`], and the honest structure, which production computes in
-//! code that is not extracted: the digests and openings a structure whose leaf at each location
-//! holds a given element has, by the same geometry as production. The honest digest of a subtree
-//! is the one production's [`rebuild`] gives from all the leaves and no sibling, so the honest
-//! opening, [`siblings`], only chooses which subtrees to rebuild. The honest list of nodes,
-//! [`nodes_of`] and [`peak_nodes`], is a recursion of its own. The completeness claims in
-//! [`super::super::claims`] say production accepts them, so these definitions are part of what
-//! the claims mean and need review.
+//! The trusted shape of a peak, [`Peak`], and the honest structure: the digests and openings a
+//! structure whose leaf at each location holds a given element has. Production's range code
+//! computes its digests from all the leaves and no sibling: [`rebuild`] gives the digest of a
+//! subtree, and `range_root` over every location gives the root and, collecting, every node. The
+//! model only chooses among them: [`siblings`] picks the subtrees off a path, and [`sort_nodes`]
+//! orders the nodes by position. The completeness claims in [`super::super::claims`] say that the
+//! single-element and multi-proof code accepts them, so these definitions are part of what the
+//! claims mean and need review.
 
 use super::super::super::proof::{
-    element::{self, Nodes},
+    element::Nodes,
     multi::split,
     range::{Inputs, rebuild},
 };
@@ -84,91 +84,27 @@ pub(crate) fn siblings<N: Nodes, E: AsRef<[u8]>>(
     }
 }
 
-/// Appends to `positions` and `digests`, in postorder, every node of the honest subtree at
-/// `position` with `2^height` leaves, whose elements are `elements[first..first + 2^height]`,
-/// and returns the digest of its root. The first node pushed is the subtree's leftmost leaf and
-/// the last its root.
-pub(crate) fn nodes_of<N: Nodes>(
-    nodes: &N,
-    position: u64,
-    height: u32,
-    elements: &[Vec<u8>],
-    first: u64,
-    positions: &mut Vec<u64>,
-    digests: &mut Vec<N::Digest>,
-) -> N::Digest {
-    let digest = if height == 0 {
-        nodes.leaf_digest(position, &elements[first as usize])
-    } else {
-        let (left, right) = nodes.children(position, height);
-        let half = 1u64 << (height - 1);
-        let left = nodes_of(nodes, left, height - 1, elements, first, positions, digests);
-        let right = nodes_of(
-            nodes,
-            right,
-            height - 1,
-            elements,
-            first + half,
-            positions,
-            digests,
-        );
-        nodes.node_digest(position, &left, &right)
-    };
-    positions.push(position);
-    digests.push(digest);
-    digest
-}
-
-/// Appends to `out_positions` and `out_digests` the pairs of `positions[i..]` and `digests[i..]`,
-/// each placed before the first position in `out_positions` that is not below it. If the
-/// positions are distinct, `out_positions` ascends, and so does a list that the pairs were
-/// appended to if it ascended before. Ends when either list is exhausted.
+/// Appends to `out_positions` and `out_digests` the position and digest of each of `nodes[i..]`,
+/// placed before the first position in `out_positions` that is not below it. If the positions are
+/// distinct, `out_positions` ascends, and so does a list that the pairs were appended to if it
+/// ascended before.
 pub(crate) fn sort_nodes<D: Copy>(
-    positions: &[u64],
-    digests: &[D],
+    nodes: &[(u64, D)],
     i: usize,
     out_positions: &mut Vec<u64>,
     out_digests: &mut Vec<D>,
 ) {
-    if i >= positions.len() || i >= digests.len() {
+    if i >= nodes.len() {
         return;
     }
-    let position = positions[i];
+    let (position, digest) = nodes[i];
     let at = split(out_positions, 0, out_positions.len(), position);
     if at >= out_positions.len() || at >= out_digests.len() {
         out_positions.push(position);
-        out_digests.push(digests[i]);
+        out_digests.push(digest);
     } else {
         out_positions.insert(at, position);
-        out_digests.insert(at, digests[i]);
+        out_digests.insert(at, digest);
     }
-    sort_nodes(positions, digests, i + 1, out_positions, out_digests);
-}
-
-/// Appends to `positions` and `digests` the nodes of every peak of `peaks[k..]`, oldest first as
-/// [`nodes_of`] gives them, and to `list` the digests of the peaks.
-pub(crate) fn peak_nodes<N: Nodes>(
-    nodes: &N,
-    peaks: &[element::Peak],
-    k: usize,
-    elements: &[Vec<u8>],
-    positions: &mut Vec<u64>,
-    digests: &mut Vec<N::Digest>,
-    list: &mut Vec<N::Digest>,
-) {
-    if k >= peaks.len() {
-        return;
-    }
-    let peak = &peaks[k];
-    let digest = nodes_of(
-        nodes,
-        peak.position,
-        peak.height,
-        elements,
-        peak.start,
-        positions,
-        digests,
-    );
-    list.push(digest);
-    peak_nodes(nodes, peaks, k + 1, elements, positions, digests, list);
+    sort_nodes(nodes, i + 1, out_positions, out_digests);
 }

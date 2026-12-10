@@ -1,6 +1,7 @@
 module
 
 public import CommonwareMerkle.MultiRebuild
+public import CommonwareMerkle.Honest
 
 /-! # `selects`
 
@@ -23,11 +24,11 @@ variable {N D E : Type _}
 /-- `selects` checks that `chosen` holds the elements at `locations` from `k` on. -/
 @[step] theorem selects.spec {AE : core.convert.AsRef E (Slice Std.U8)}
     (ae : ∀ e, ∃ s, AE.as_ref e = ok s) (chosen : Slice E) (locations : Slice Std.U64)
-    (elements : Slice (alloc.vec.Vec Std.U8)) (k : Std.Usize) :
+    (elements : Slice E) (k : Std.Usize) :
     formal.claims.terms.selects AE chosen locations elements k ⦃ r =>
       (r = true ↔ ∀ j (hj : j < locations.length), k.val ≤ j →
         ∃ hc : j < chosen.length, locations.val[j].val < elements.length ∧
-          elemF ae chosen.val[j] = elemAt elements.val locations.val[j].val) ⦄ := by
+          elemF ae chosen.val[j] = elemOf ae elements.val locations.val[j].val) ⦄ := by
   unfold formal.claims.terms.selects
   step*
   · -- chosen is too short
@@ -59,11 +60,12 @@ variable {N D E : Type _}
     have hloc : location.val < elements.length := by scalar_tac
     have hi4 : i4.val = location.val := by
       rw [i4_post]; exact cast_usize_val elements location hloc
-    have hat : elemF ae chosen.val[k.val] = elemAt elements.val locations.val[k.val].val := by
+    have hat : elemF ae chosen.val[k.val] = elemOf ae elements.val locations.val[k.val].val := by
       have e1 : location.val = locations.val[k.val].val := by rw [location_post]
       have e2 : t = chosen.val[k.val] := by rw [t_post]
-      rw [← e1, ← e2, ← s_post, b_post.mp ‹_›, v_post]
-      simp [elemAt, hi4, List.getD_eq_getElem?_getD, hloc]
+      have hloc' : location.val < elements.val.length := hloc
+      rw [← e1, ← e2, ← s_post, b_post.mp ‹_›, s1_post, t1_post]
+      simp [elemOf, hi4, hloc']
     constructor
     · intro hr j hj hkj
       by_cases hjk : j = k.val
@@ -86,8 +88,9 @@ variable {N D E : Type _}
       refine absurd (b_post.mpr ?_) ‹¬b = true›
       have e1 : location.val = locations.val[k.val].val := by rw [location_post]
       have e2 : t = chosen.val[k.val] := by rw [t_post]
-      rw [s_post, e2, heq, v_post, ← e1]
-      simp [elemAt, hi4, List.getD_eq_getElem?_getD, hloc]
+      have hloc' : location.val < elements.val.length := hloc
+      rw [s_post, e2, heq, s1_post, t1_post, ← e1]
+      simp [elemOf, hi4, hloc']
 termination_by locations.length - k.val
 decreasing_by all_goals scalar_decr_tac
 

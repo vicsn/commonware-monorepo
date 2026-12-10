@@ -1,6 +1,7 @@
 module
 
 public import CommonwareMerkle.MultiEntries
+public import CommonwareMerkle.Honest
 public import CommonwareMerkle.MultiSort
 
 /-! # Rebuilding from the honest nodes
@@ -88,11 +89,11 @@ theorem witnessN_entry (inputs : multi.Multi E D) (entries : List (Std.U64 × D)
   simp [hdl, hi, hd]
 
 /-- The chosen elements are the elements of the structure at the selected locations. -/
-structure Chosen (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.Multi E D) : Prop where
+structure Chosen (els : List E) (inputs : multi.Multi E D) : Prop where
   len : inputs.locations.length = inputs.elements.length
   asc : AscFrom inputs.locations.val 0
   sel : ∀ j (hj : j < inputs.locations.length) (hc : j < inputs.elements.length),
-    elemF ae inputs.elements.val[j] = elemAt els inputs.locations.val[j].val
+    elemF ae inputs.elements.val[j] = elemOf ae els inputs.locations.val[j].val
 
 /-- A subtree whose honest digest is listed, and is rebuilt unless it is empty, is picked. -/
 theorem pickN_honest (inputs : multi.Multi E D) (q : Std.U64) (empty : Bool)
@@ -109,15 +110,15 @@ theorem pickN_honest (inputs : multi.Multi E D) (q : Std.U64) (empty : Bool)
 
 include law ae in
 /-- `rebuildMN` of a subtree that holds the selected elements `lo..hi` is its honest digest. -/
-theorem rebuildMN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.Multi E D)
+theorem rebuildMN_honest (els : List E) (inputs : multi.Multi E D)
     (entries : List (Std.U64 × D)) (hl : Lists inputs entries) (hc : Chosen ae els inputs)
     (hels : els.length ≤ U64.max) (n : Nat) :
     ∀ (p : Std.U64) (f lo hi : Nat), n < 64 → f + 2 ^ n ≤ els.length → lo < hi →
       hi ≤ inputs.locations.length →
       (∀ j (hj : j < inputs.locations.length), lo ≤ j → j < hi →
         f ≤ inputs.locations.val[j].val ∧ inputs.locations.val[j].val < f + 2 ^ n) →
-      (∀ e ∈ entriesN law els p n f, e ∈ entries) →
-      rebuildMN law ae inputs p n f lo hi = some (treeN law (elemAt els) p n f) := by
+      (∀ e ∈ entriesN law (elemOf ae els) p n f, e ∈ entries) →
+      rebuildMN law ae inputs p n f lo hi = some (treeN law (elemOf ae els) p n f) := by
   have hlen := hc.len
   have hL : inputs.locations.length = inputs.locations.val.length := rfl
   have hE : inputs.elements.length = inputs.elements.val.length := rfl
@@ -146,15 +147,15 @@ theorem rebuildMN_honest (els : List (alloc.vec.Vec Std.U8)) (inputs : multi.Mul
     have hpos : 0 < 2 ^ n := Nat.two_pow_pos n
     have bd := splitN_bounds inputs.locations.val lo hi (f + 2 ^ n) (by omega)
     have P := splitN_part inputs.locations.val s lo hi (f + 2 ^ n) (by omega) (by omega)
-    have hc1 := entriesN_children law els p n f
+    have hc1 := entriesN_children law (elemOf ae els) p n f
     have W1 : witnessN inputs (childrenN law p (n + 1)).1.val =
-        some (treeN law (elemAt els) (childrenN law p (n + 1)).1 n f) :=
+        some (treeN law (elemOf ae els) (childrenN law p (n + 1)).1 n f) :=
       witnessN_entry inputs entries hl _ _
-        (hent _ (hc1.1 _ (entriesN_mem_root law els _ n f)))
+        (hent _ (hc1.1 _ (entriesN_mem_root law (elemOf ae els) _ n f)))
     have W2 : witnessN inputs (childrenN law p (n + 1)).2.val =
-        some (treeN law (elemAt els) (childrenN law p (n + 1)).2 n (f + 2 ^ n)) :=
+        some (treeN law (elemOf ae els) (childrenN law p (n + 1)).2 n (f + 2 ^ n)) :=
       witnessN_entry inputs entries hl _ _
-        (hent _ (hc1.2 _ (entriesN_mem_root law els _ n (f + 2 ^ n))))
+        (hent _ (hc1.2 _ (entriesN_mem_root law (elemOf ae els) _ n (f + 2 ^ n))))
     rw [rebuildMN, dif_neg (by intro h; rcases h with h | h | h <;> omega),
       if_neg (by omega), if_neg (by simp only [Nat.add_sub_cancel]; omega)]
     simp only [Nat.add_sub_cancel]
