@@ -87,8 +87,7 @@ under the `fuzz` feature:
 
 | Property | Claims | Kind |
 | --- | --- | --- |
-| The Cantor basis is a basis: the change to polynomials, linear by the definition of `cantor_to_polynomial` so that XOR of elements is addition of polynomials, is injective | `cantor_basis_is_independent` | Safety |
-| The basis is a Cantor basis: its first element is one and every other element `b` satisfies `b^2 + b =` the element before it. The additive FFT and the formal derivative rest on this | `cantor_basis_is_cantor` | Safety |
+| `CANTOR_BASIS` is a Cantor basis. It is a basis: the change to polynomials, linear by the definition of `cantor_to_polynomial` so that XOR of elements is addition of polynomials, is injective. And it is Cantor's: its first element is one and every other element `b` satisfies `b^2 + b =` the element before it. The additive FFT and the formal derivative rest on this | `cantor_basis_is_cantor` | Safety |
 | The exponentiation table lists `x^0, x^1, ..., x^65535` and the logarithm table inverts it below 65535: the powers `x^0 .. x^65534` are distinct, `x^65535 = 1`, and every element but zero is the power its logarithm names. So `x` generates the multiplicative group | `exp_is_power_of_x`, `log_inverts_exp`, `exp_inverts_log` | Safety |
 | `mul(a, log_m)` is the product of the polynomials of `a` and of the element with logarithm `log_m`, modulo `GF_POLYNOMIAL`, for every `a` and every `log_m` including the two encodings `0` and `65535` of one | `mul_is_polynomial_mul` | Safety |
 | The polynomials modulo `GF_POLYNOMIAL` are a field: every element but zero has an inverse | `nonzero_has_inverse` | Safety |
@@ -117,7 +116,7 @@ path, so the claims constrain values and promise no successful result.
 
 ## The field, assumed nowhere
 
-The claims about the basis, the tables, `mul` and inverses (`cantor_basis_is_independent`,
+The claims about the basis, the tables, `mul` and inverses (`cantor_basis_is_cantor`,
 `exp_is_power_of_x`, `log_inverts_exp`, `exp_inverts_log`, `mul_is_polynomial_mul` and
 `nonzero_has_inverse`) say that production's tables and `mul` are
 the field of 65536 elements, written in the Cantor basis. No claim assumes that `GF_POLYNOMIAL`

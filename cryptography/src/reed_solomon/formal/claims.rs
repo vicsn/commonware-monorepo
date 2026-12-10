@@ -46,36 +46,33 @@ use super::{
     },
 };
 
-/// **The Cantor basis is a basis.** (Safety.) For all `a` and `b`, `a == b` or the polynomials of
-/// `a` and `b` differ. `cantor_to_polynomial` sums the basis polynomials of the set bits, so the
-/// change of basis is linear by its definition, and this claim makes it injective: `CANTOR_BASIS`
-/// is a basis, the values of a `u16` are exactly the elements of the field and no two shard values
-/// stand for the same element. It depends on production's sixteen constants: an entry of
-/// `CANTOR_BASIS` that is the XOR of others breaks it.
-/// Depends 74% on trusted code (statement 16%, assumptions 58%, plumbing 0%) of 19 lines.
-pub fn cantor_basis_is_independent(input: &inputs::CantorBasisIsIndependent) -> bool {
-    input.a == input.b || cantor_to_polynomial(input.a) != cantor_to_polynomial(input.b)
-}
-
-/// **The basis is a Cantor basis.** (Safety.) For `i == 0`, basis element zero is the polynomial
-/// one. For `0 < i < GF_BITS`, basis element `i`, which is `1 << i` in Cantor coordinates,
-/// satisfies `b^2 + b = ` basis element `i - 1`, with the square computed by production's `mul`. A
-/// larger `i` says nothing. The additive FFT and the formal derivative rest on this identity: the
-/// proof of `subspace_polynomial_is_shift` uses it, and that claim fixes the skew table and the
-/// novel basis. Most bases fail it, and so do tables built for another polynomial than the one
+/// **`CANTOR_BASIS` is a Cantor basis.** (Safety.) It is a basis: for all `a` and `b`, `a == b`
+/// or the polynomials of `a` and `b` differ. `cantor_to_polynomial` sums the basis polynomials of
+/// the set bits, so the change of basis is linear by its definition, and this makes it injective:
+/// the values of a `u16` are exactly the elements of the field and no two shard values stand for
+/// the same element. An entry of `CANTOR_BASIS` that is the XOR of others breaks it. And the basis
+/// is Cantor's: for `i == 0`, basis element zero is the polynomial one, and for `0 < i < GF_BITS`,
+/// basis element `i`, which is `1 << i` in Cantor coordinates, satisfies `b^2 + b = ` basis
+/// element `i - 1`, with the square computed by production's `mul`. A larger `i` adds nothing. The
+/// additive FFT and the formal derivative rest on this identity: the proof of
+/// `subspace_polynomial_is_shift` uses it, and that claim fixes the skew table and the novel
+/// basis. Most bases fail it, and so do tables built for another polynomial than the one
 /// `CANTOR_BASIS` is chosen for.
-/// Depends 14% on trusted code (statement 14%, assumptions 0%, plumbing 0%) of 90 lines.
+/// Depends 26% on trusted code (statement 15%, assumptions 11%, plumbing 0%) of 104 lines.
 pub fn cantor_basis_is_cantor(input: &inputs::CantorBasisIsCantor) -> bool {
+    let a = input.a;
+    let b = input.b;
     let i = input.i;
+    let independent = a == b || cantor_to_polynomial(a) != cantor_to_polynomial(b);
     if i == 0 {
-        CANTOR_BASIS[0] == 1
+        independent && CANTOR_BASIS[0] == 1
     } else if i >= GF_BITS {
-        true
+        independent
     } else {
         let tables = new_exp_log();
-        let b: GfElement = 1 << i;
-        let square = mul(b, tables.log[b as usize], &tables.exp, &tables.log);
-        square ^ b == 1 << (i - 1)
+        let basis: GfElement = 1 << i;
+        let square = mul(basis, tables.log[basis as usize], &tables.exp, &tables.log);
+        independent && square ^ basis == 1 << (i - 1)
     }
 }
 

@@ -25,8 +25,6 @@ use arbitrary::Unstructured;
 /// The input of one claim.
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub enum Claim {
-    /// The input of [`claims::cantor_basis_is_independent`].
-    CantorBasisIsIndependent(inputs::CantorBasisIsIndependent),
     /// The input of [`claims::cantor_basis_is_cantor`].
     CantorBasisIsCantor(inputs::CantorBasisIsCantor),
     /// The input of [`claims::exp_is_power_of_x`].
@@ -82,7 +80,6 @@ pub enum Claim {
 /// Runs the claim that `claim` holds the input of.
 pub fn check(claim: &Claim) -> bool {
     match claim {
-        Claim::CantorBasisIsIndependent(input) => claims::cantor_basis_is_independent(input),
         Claim::CantorBasisIsCantor(input) => claims::cantor_basis_is_cantor(input),
         Claim::ExpIsPowerOfX(input) => claims::exp_is_power_of_x(input),
         Claim::LogInvertsExp(input) => claims::log_inverts_exp(input),
@@ -175,8 +172,7 @@ pub fn engine_claims(u: &mut Unstructured<'_>) -> arbitrary::Result<Vec<Claim>> 
     let mut zero_suffix = shards.clone();
     zero_suffix[pos + transform_truncated..pos + size].fill(0);
     Ok(vec![
-        Claim::CantorBasisIsIndependent(inputs::CantorBasisIsIndependent { a, b }),
-        Claim::CantorBasisIsCantor(inputs::CantorBasisIsCantor { i }),
+        Claim::CantorBasisIsCantor(inputs::CantorBasisIsCantor { a, b, i }),
         Claim::ExpIsPowerOfX(inputs::ExpIsPowerOfX { e: a }),
         Claim::LogInvertsExp(inputs::LogInvertsExp { e: a }),
         Claim::ExpInvertsLog(inputs::ExpInvertsLog { a }),

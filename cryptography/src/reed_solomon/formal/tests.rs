@@ -44,26 +44,21 @@ fn each_value(mut check: impl FnMut(GfElement)) {
 }
 
 #[test]
-fn cantor_basis_is_a_basis() {
+fn cantor_basis_is_cantor() {
     each_value(|a| {
         each_value(|b| {
-            assert!(claims::cantor_basis_is_independent(
-                &inputs::CantorBasisIsIndependent { a, b }
-            ));
+            for i in [0, 1, 7, 15, 16, 17, usize::MAX] {
+                assert!(claims::cantor_basis_is_cantor(
+                    &inputs::CantorBasisIsCantor { a, b, i }
+                ));
+            }
         });
     });
-}
-
-#[test]
-fn cantor_basis_is_cantor() {
     for i in 0..=17 {
         assert!(claims::cantor_basis_is_cantor(
-            &inputs::CantorBasisIsCantor { i }
+            &inputs::CantorBasisIsCantor { a: 1, b: 2, i }
         ));
     }
-    assert!(claims::cantor_basis_is_cantor(
-        &inputs::CantorBasisIsCantor { i: usize::MAX }
-    ));
 }
 
 #[test]

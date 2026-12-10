@@ -88,20 +88,23 @@ theorem u16_lt (x : Std.U16) : x.val < 65536 := by scalar_tac
       rw [h.log_pw _ hx0 hxlt]
     rw [fmul, ← h1, ofPoly_toPoly _ (u16_lt r)]
 
-theorem cantor_basis_is_independent_true (input : formal.claims.inputs.CantorBasisIsIndependent) :
-    formal.claims.cantor_basis_is_independent input = RustM.ok true := by
-  obtain ⟨a, b⟩ := input
-  apply ok_true
-  unfold formal.claims.cantor_basis_is_independent
-  simp only []
-  step*
-  have hne : ¬ a = b := by assumption
-  simp only [bne_iff_ne, ne_eq]
-  intro e
-  apply hne
-  apply UScalar.eq_of_val_eq
-  apply toPoly_inj _ _ (u16_lt a) (u16_lt b)
-  rw [← i_post, ← i1_post, e]
+/-- Two elements are equal or their polynomials differ. -/
+theorem independent.spec (a b : Std.U16) :
+    (if a = b then RustM.ok true else do
+      let i ← formal.environment.model.reference.cantor_to_polynomial a
+      let i1 ← formal.environment.model.reference.cantor_to_polynomial b
+      RustM.ok (i != i1)) ⦃ r => r = true ⦄ := by
+  split
+  · simp
+  · rename_i hne
+    step as ⟨i, i_post⟩
+    step as ⟨i1, i1_post⟩
+    simp only [bne_iff_ne, ne_eq]
+    intro e
+    apply hne
+    apply UScalar.eq_of_val_eq
+    apply toPoly_inj _ _ (u16_lt a) (u16_lt b)
+    rw [← i_post, ← i1_post, e]
 
 /-- Squaring an element through its own logarithm. -/
 theorem fmul_self (exp log : Table) (h : TableSpec exp log) (a : Nat) (h0 : a ≠ 0)
@@ -115,11 +118,14 @@ theorem cantor_square : ∀ i < 16, i ≠ 0 →
 
 theorem cantor_basis_is_cantor_true (input : formal.claims.inputs.CantorBasisIsCantor) :
     formal.claims.cantor_basis_is_cantor input = RustM.ok true := by
-  obtain ⟨idx⟩ := input
+  obtain ⟨a, b, idx⟩ := input
   apply ok_true
   unfold formal.claims.cantor_basis_is_cantor
   simp only []
   simp only [engine.field.GF_BITS]
+  step with independent.spec a b as ⟨independent, hind⟩
+  subst hind
+  simp only [↓reduceIte]
   have shl : ∀ n < 16, 1 <<< n % U16.size = 2 ^ n := by
     intro n hn
     have : U16.size = 65536 := by scalar_tac
@@ -134,7 +140,7 @@ theorem cantor_basis_is_cantor_true (input : formal.claims.inputs.CantorBasisIsC
     rfl
   · have hi : idx.val < 16 := by scalar_tac
     have hi0 : idx.val ≠ 0 := by scalar_tac
-    have hb : b.val = 2 ^ idx.val := by rw [b_post, shl _ hi]
+    have hb : basis.val = 2 ^ idx.val := by rw [basis_post, shl _ hi]
     have hblt : (2 : Nat) ^ idx.val < 65536 :=
       Nat.lt_of_lt_of_le (Nat.pow_lt_pow_right (by decide) hi) (by decide)
     have h2 : i1.val = get tables.log (2 ^ idx.val) := by

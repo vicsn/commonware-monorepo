@@ -25,9 +25,6 @@ open commonware_verification_reed_solomon.field commonware_verification_reed_sol
 open commonware_verification_reed_solomon.chunk
 open commonware_verification_reed_solomon.subspace commonware_verification_reed_solomon.skew
 
-theorem cantor_basis_is_independent.holds : claim% cantor_basis_is_independent := by
-  intros; apply cantor_basis_is_independent_true
-
 theorem cantor_basis_is_cantor.holds : claim% cantor_basis_is_cantor := by
   intros; apply cantor_basis_is_cantor_true
 

@@ -6,18 +6,13 @@
 
 use super::super::super::engine::field::{GfElement, SHARD_CHUNK_BYTES};
 
-/// The input of [`cantor_basis_is_independent`](super::cantor_basis_is_independent).
+/// The input of [`cantor_basis_is_cantor`](super::cantor_basis_is_cantor).
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-pub struct CantorBasisIsIndependent {
+pub struct CantorBasisIsCantor {
     /// An element, in Cantor coordinates.
     pub a: GfElement,
     /// Another element, in Cantor coordinates.
     pub b: GfElement,
-}
-
-/// The input of [`cantor_basis_is_cantor`](super::cantor_basis_is_cantor).
-#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-pub struct CantorBasisIsCantor {
     /// The index of the basis element.
     pub i: usize,
 }

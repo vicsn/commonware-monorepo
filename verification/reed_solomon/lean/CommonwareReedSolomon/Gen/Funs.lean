@@ -22,68 +22,6 @@ set_option maxRecDepth 2048
 
 namespace commonware_verification_reed_solomon
 
-/-- [commonware_verification_reed_solomon::engine::field::CANTOR_BASIS]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 35:0-38:2
-    Visibility: public -/
-@[global_simps, irreducible]
-def engine.field.CANTOR_BASIS : Array Std.U16 16#usize :=
-  Array.make 16#usize [
-    1#u16, 44234#u16, 15374#u16, 5694#u16, 50562#u16, 60718#u16, 37196#u16,
-    16402#u16, 27800#u16, 4312#u16, 27250#u16, 47360#u16, 64952#u16, 64308#u16,
-    65336#u16, 39198#u16
-    ]
-
-/-- [commonware_verification_reed_solomon::engine::field::GF_BITS]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 11:0-11:30
-    Visibility: public -/
-@[global_simps, irreducible] def engine.field.GF_BITS : Std.Usize := 16#usize
-
-/-- [commonware_verification_reed_solomon::formal::environment::model::reference::cantor_to_polynomial]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 48:4-53:5
-    Visibility: public -/
-@[rust_loop]
-def formal.environment.model.reference.cantor_to_polynomial_loop
-  (value : Std.U16) (polynomial : Std.U16) (i : Std.Usize) :
-  RustM Std.U16
-  := do
-  if i < engine.field.GF_BITS
-  then
-    let i1 ← value >>> i
-    let i2 ← lift (i1 &&& 1#u16)
-    let polynomial1 ←
-      if i2 = 1#u16
-      then
-        do
-        let i3 ← Array.index_usize engine.field.CANTOR_BASIS i
-        ok (polynomial ^^^ i3)
-      else ok polynomial
-    let i3 ← i + 1#usize
-    formal.environment.model.reference.cantor_to_polynomial_loop value
-      polynomial1 i3
-  else ok polynomial
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::formal::environment::model::reference::cantor_to_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 45:0-55:1
-    Visibility: public -/
-@[reducible]
-def formal.environment.model.reference.cantor_to_polynomial
-  (value : Std.U16) : RustM Std.U16 := do
-  formal.environment.model.reference.cantor_to_polynomial_loop value 0#u16
-    0#usize
-
-/-- [commonware_verification_reed_solomon::formal::claims::cantor_basis_is_independent]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 56:0-58:1
-    Visibility: public -/
-def formal.claims.cantor_basis_is_independent
-  (input : formal.claims.inputs.CantorBasisIsIndependent) : RustM Bool := do
-  if input.a = input.b
-  then ok true
-  else
-    let i ← formal.environment.model.reference.cantor_to_polynomial input.a
-    let i1 ← formal.environment.model.reference.cantor_to_polynomial input.b
-    ok (i != i1)
-
 /-- [commonware_verification_reed_solomon::engine::field::GF_MODULUS]
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 17:0-17:40
     Visibility: public -/
@@ -152,6 +90,22 @@ def engine.field.fill_logarithms
   RustM (Array Std.U16 65536#usize)
   := do
   engine.field.fill_logarithms_loop exp log 0#usize
+
+/-- [commonware_verification_reed_solomon::engine::field::CANTOR_BASIS]
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 35:0-38:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def engine.field.CANTOR_BASIS : Array Std.U16 16#usize :=
+  Array.make 16#usize [
+    1#u16, 44234#u16, 15374#u16, 5694#u16, 50562#u16, 60718#u16, 37196#u16,
+    16402#u16, 27800#u16, 4312#u16, 27250#u16, 47360#u16, 64952#u16, 64308#u16,
+    65336#u16, 39198#u16
+    ]
+
+/-- [commonware_verification_reed_solomon::engine::field::GF_BITS]
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 11:0-11:30
+    Visibility: public -/
+@[global_simps, irreducible] def engine.field.GF_BITS : Std.Usize := 16#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_cantor_polynomials]: loop 1:
     Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 134:8-137:9 -/
@@ -277,28 +231,77 @@ def engine.field.mul
     let i3 ← lift (UScalar.cast .Usize i2)
     Array.index_usize exp i3
 
+/-- [commonware_verification_reed_solomon::formal::environment::model::reference::cantor_to_polynomial]: loop 0:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 48:4-53:5
+    Visibility: public -/
+@[rust_loop]
+def formal.environment.model.reference.cantor_to_polynomial_loop
+  (value : Std.U16) (polynomial : Std.U16) (i : Std.Usize) :
+  RustM Std.U16
+  := do
+  if i < engine.field.GF_BITS
+  then
+    let i1 ← value >>> i
+    let i2 ← lift (i1 &&& 1#u16)
+    let polynomial1 ←
+      if i2 = 1#u16
+      then
+        do
+        let i3 ← Array.index_usize engine.field.CANTOR_BASIS i
+        ok (polynomial ^^^ i3)
+      else ok polynomial
+    let i3 ← i + 1#usize
+    formal.environment.model.reference.cantor_to_polynomial_loop value
+      polynomial1 i3
+  else ok polynomial
+partial_fixpoint
+
+/-- [commonware_verification_reed_solomon::formal::environment::model::reference::cantor_to_polynomial]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 45:0-55:1
+    Visibility: public -/
+@[reducible]
+def formal.environment.model.reference.cantor_to_polynomial
+  (value : Std.U16) : RustM Std.U16 := do
+  formal.environment.model.reference.cantor_to_polynomial_loop value 0#u16
+    0#usize
+
 /-- [commonware_verification_reed_solomon::formal::claims::cantor_basis_is_cantor]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 68:0-80:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 62:0-77:1
     Visibility: public -/
 def formal.claims.cantor_basis_is_cantor
   (input : formal.claims.inputs.CantorBasisIsCantor) : RustM Bool := do
-  if input.i = 0#usize
-  then
-    let i ← Array.index_usize engine.field.CANTOR_BASIS 0#usize
-    ok (i = 1#u16)
-  else
-    if input.i >= engine.field.GF_BITS
+  let independent ←
+    if input.a = input.b
     then ok true
     else
+      do
+      let i ← formal.environment.model.reference.cantor_to_polynomial input.a
+      let i1 ←
+        formal.environment.model.reference.cantor_to_polynomial input.b
+      ok (i != i1)
+  if input.i = 0#usize
+  then
+    if independent
+    then
+      let i ← Array.index_usize engine.field.CANTOR_BASIS 0#usize
+      ok (i = 1#u16)
+    else ok false
+  else
+    if input.i >= engine.field.GF_BITS
+    then ok independent
+    else
       let tables ← engine.field.new_exp_log
-      let b ← 1#u16 <<< input.i
-      let i ← lift (UScalar.cast .Usize b)
+      let basis ← 1#u16 <<< input.i
+      let i ← lift (UScalar.cast .Usize basis)
       let i1 ← Array.index_usize tables.log i
-      let square ← engine.field.mul b i1 tables.exp tables.log
-      let i2 ← lift (square ^^^ b)
-      let i3 ← input.i - 1#usize
-      let i4 ← 1#u16 <<< i3
-      ok (i2 = i4)
+      let square ← engine.field.mul basis i1 tables.exp tables.log
+      if independent
+      then
+        let i2 ← lift (square ^^^ basis)
+        let i3 ← input.i - 1#usize
+        let i4 ← 1#u16 <<< i3
+        ok (i2 = i4)
+      else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::times_x]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 16:0-24:1
@@ -314,7 +317,7 @@ def formal.environment.model.reference.times_x
   else ok (UScalar.cast .U16 shifted)
 
 /-- [commonware_verification_reed_solomon::formal::claims::exp_is_power_of_x]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 89:0-98:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 86:0-95:1
     Visibility: public -/
 def formal.claims.exp_is_power_of_x
   (input : formal.claims.inputs.ExpIsPowerOfX) : RustM Bool := do
@@ -336,7 +339,7 @@ def formal.claims.exp_is_power_of_x
     ok (i5 = i6)
 
 /-- [commonware_verification_reed_solomon::formal::claims::log_inverts_exp]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 107:0-115:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 104:0-112:1
     Visibility: public -/
 def formal.claims.log_inverts_exp
   (input : formal.claims.inputs.LogInvertsExp) : RustM Bool := do
@@ -355,7 +358,7 @@ def formal.claims.log_inverts_exp
     ok (i3 = input.e)
 
 /-- [commonware_verification_reed_solomon::formal::claims::exp_inverts_log]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 123:0-132:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 120:0-129:1
     Visibility: public -/
 def formal.claims.exp_inverts_log
   (input : formal.claims.inputs.ExpInvertsLog) : RustM Bool := do
@@ -404,7 +407,7 @@ def formal.environment.model.reference.polynomial_mul
   formal.environment.model.reference.polynomial_mul_loop b 0#u16 a 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul_is_polynomial_mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 142:0-150:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 139:0-147:1
     Visibility: public -/
 def formal.claims.mul_is_polynomial_mul
   (input : formal.claims.inputs.MulIsPolynomialMul) : RustM Bool := do
@@ -419,7 +422,7 @@ def formal.claims.mul_is_polynomial_mul
   ok (i1 = i4)
 
 /-- [commonware_verification_reed_solomon::formal::claims::nonzero_has_inverse]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 158:0-163:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 155:0-160:1
     Visibility: public -/
 def formal.claims.nonzero_has_inverse
   (input : formal.claims.inputs.NonzeroHasInverse) : RustM Bool := do
@@ -435,7 +438,7 @@ def formal.claims.nonzero_has_inverse
     ok (i2 = i3)
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul_distributes_over_xor]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 171:0-178:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 168:0-175:1
     Visibility: public -/
 def formal.claims.mul_distributes_over_xor
   (input : formal.claims.inputs.MulDistributesOverXor) : RustM Bool := do
@@ -448,7 +451,7 @@ def formal.claims.mul_distributes_over_xor
   ok (sum = i3)
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul_adds_logarithms]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 186:0-198:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 183:0-195:1
     Visibility: public -/
 def formal.claims.mul_adds_logarithms
   (input : formal.claims.inputs.MulAddsLogarithms) : RustM Bool := do
@@ -470,7 +473,7 @@ def engine.field.sub_mod (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
   ok (UScalar.cast .U16 i3)
 
 /-- [commonware_verification_reed_solomon::formal::claims::add_mod_and_sub_mod_are_modular]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 207:0-215:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 204:0-212:1
     Visibility: public -/
 def formal.claims.add_mod_and_sub_mod_are_modular
   (input : formal.claims.inputs.AddModAndSubModAreModular) : RustM Bool := do
@@ -571,7 +574,7 @@ def engine.field.mul16_entry
   engine.field.mul16_entry_loop log_m exp log lut 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul16_is_mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 223:0-229:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 220:0-226:1
     Visibility: public -/
 def formal.claims.mul16_is_mul
   (input : formal.claims.inputs.Mul16IsMul) : RustM Bool := do
@@ -639,7 +642,7 @@ def engine.field.element
   ok (i2 ||| i7)
 
 /-- [commonware_verification_reed_solomon::formal::claims::chunk_mul_is_elementwise]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 238:0-251:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 235:0-248:1
     Visibility: public -/
 def formal.claims.chunk_mul_is_elementwise
   (input : formal.claims.inputs.ChunkMulIsElementwise) : RustM Bool := do
@@ -696,7 +699,7 @@ def engine.field.mul16_add_chunk
   engine.field.mul16_add_chunk_loop lut x y 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::chunk_mul_add_is_elementwise]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 260:0-275:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 257:0-272:1
     Visibility: public -/
 def formal.claims.chunk_mul_add_is_elementwise
   (input : formal.claims.inputs.ChunkMulAddIsElementwise) : RustM Bool := do
@@ -755,7 +758,7 @@ def formal.environment.model.reference.subspace_polynomial
     1#u16 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::subspace_polynomial_is_shift]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 285:0-294:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 282:0-291:1
     Visibility: public -/
 def formal.claims.subspace_polynomial_is_shift
   (input : formal.claims.inputs.SubspacePolynomialIsShift) : RustM Bool := do
@@ -963,7 +966,7 @@ def engine.field.new_skew
   engine.field.fill_skew a exp log
 
 /-- [commonware_verification_reed_solomon::formal::claims::skew_holds_shifted_offsets]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 303:0-320:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 300:0-317:1
     Visibility: public -/
 def formal.claims.skew_holds_shifted_offsets
   (input : formal.claims.inputs.SkewHoldsShiftedOffsets) : RustM Bool := do
@@ -1397,7 +1400,7 @@ def formal.environment.model.reference.indicator
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::convolve_sums_logarithms]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 331:0-346:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 328:0-343:1
     Visibility: public -/
 def formal.claims.convolve_sums_logarithms
   (input : formal.claims.inputs.ConvolveSumsLogarithms) : RustM Bool := do
@@ -1499,7 +1502,7 @@ def formal.environment.model.reference.locator_product
     i exp log 1#u16 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::locator_multiplies]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 358:0-377:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 355:0-374:1
     Visibility: public -/
 def formal.claims.locator_multiplies
   (input : formal.claims.inputs.LocatorMultiplies) : RustM Bool := do
@@ -1967,7 +1970,7 @@ def
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::fft_evaluates_novel_basis]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 388:0-413:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 385:0-410:1
     Visibility: public -/
 def formal.claims.fft_evaluates_novel_basis
   (input : formal.claims.inputs.FftEvaluatesNovelBasis) : RustM Bool := do
@@ -2282,7 +2285,7 @@ def
 }
 
 /-- [commonware_verification_reed_solomon::formal::claims::ifft_interpolates_novel_basis]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 428:0-453:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 425:0-450:1
     Visibility: public -/
 def formal.claims.ifft_interpolates_novel_basis
   (input : formal.claims.inputs.IfftInterpolatesNovelBasis) : RustM Bool := do
@@ -2465,7 +2468,7 @@ def formal.environment.model.reference.derivative_coefficient
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::formal_derivative_is_coefficientwise]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 463:0-481:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 460:0-478:1
     Visibility: public -/
 def formal.claims.formal_derivative_is_coefficientwise
   (input : formal.claims.inputs.FormalDerivativeIsCoefficientwise) :
@@ -2857,7 +2860,7 @@ def formal.environment.model.rate.ElementWork.new
   ok { elements := { data, exp := tables.exp, log := tables.log }, skew }
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 497:0-532:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 494:0-529:1
     Visibility: public -/
 def formal.claims.encode_high_evaluates_codeword_polynomial
   (input : formal.claims.inputs.EncodeHighEvaluatesCodewordPolynomial) :
@@ -2941,7 +2944,7 @@ def formal.environment.harness.xor_elements_high
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 544:0-568:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 541:0-565:1
     Visibility: public -/
 def formal.claims.encode_high_is_linear
   (input : formal.claims.inputs.EncodeHighIsLinear) : RustM Bool := do
@@ -3330,7 +3333,7 @@ def formal.environment.harness.place_received_high
     received recovery_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_high_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 589:0-651:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 586:0-648:1
     Visibility: public -/
 def formal.claims.decode_high_restores_erasures
   (input : formal.claims.inputs.DecodeHighRestoresErasures) : RustM Bool := do
@@ -3591,7 +3594,7 @@ def formal.environment.model.reference.is_codeword_polynomial_low
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 666:0-699:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 663:0-696:1
     Visibility: public -/
 def formal.claims.encode_low_evaluates_codeword_polynomial
   (input : formal.claims.inputs.EncodeLowEvaluatesCodewordPolynomial) :
@@ -3673,7 +3676,7 @@ def formal.environment.harness.xor_elements_low
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 711:0-735:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 708:0-732:1
     Visibility: public -/
 def formal.claims.encode_low_is_linear
   (input : formal.claims.inputs.EncodeLowIsLinear) : RustM Bool := do
@@ -4110,7 +4113,7 @@ def formal.environment.harness.place_received_low
     received original_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_low_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 759:0-826:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 756:0-823:1
     Visibility: public -/
 def formal.claims.decode_low_restores_erasures
   (input : formal.claims.inputs.DecodeLowRestoresErasures) : RustM Bool := do

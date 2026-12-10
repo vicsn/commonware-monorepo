@@ -18,7 +18,6 @@ Lean's standard axioms. The proofs it checks need no review.
 /--
 info: checked the claims [add_mod_and_sub_mod_are_modular,
  cantor_basis_is_cantor,
- cantor_basis_is_independent,
  chunk_mul_add_is_elementwise,
  chunk_mul_is_elementwise,
  convolve_sums_logarithms,
