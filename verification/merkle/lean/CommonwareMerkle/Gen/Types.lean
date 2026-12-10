@@ -245,20 +245,6 @@ structure range.Listed (D : Type _) where
   tail : Std.Usize
   head : Std.Usize
 
-/-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 445:73-447:9 -/
-def formal.environment.extract.walk_range.closure_1 (N : Type _) (E : Type _)
-  (Clause0_Digest : Type _) :=
-  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest
-
-/-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 398:73-400:9 -/
-def formal.environment.extract.walk_range.closure (N : Type _) (E : Type _)
-  (Clause0_Digest : Type _) :=
-  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest
-
 /-- [commonware_verification_merkle::multi::Multi]
     Source: 'src/../../../storage/src/merkle/proof/multi.rs', lines 25:0-34:1 -/
 structure multi.Multi (E : Type _) (D : Type _) where
@@ -268,14 +254,14 @@ structure multi.Multi (E : Type _) (D : Type _) where
   digests : Slice D
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 830:73-832:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 798:73-800:9 -/
 def formal.environment.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 796:73-798:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 764:73-766:9 -/
 def formal.environment.extract.walk_multi.closure (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×

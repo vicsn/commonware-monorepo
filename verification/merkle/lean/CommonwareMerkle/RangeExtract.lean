@@ -41,7 +41,9 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
     (inb : sb.val ≤ location.val ∧ location.val - sb.val < eb.length)
     (differ : elemF ae (ea.val[location.val - sa.val]'ina.2) ≠
       elemF ae (eb.val[location.val - sb.val]'inb.2)) :
-    extract_range H AE A nodes location na ia sa ea da nb ib sb eb db ⦃ r => ∃ c, r = some c ∧
+    extract_range H AE A nodes location (elemF ae (ea.val[location.val - sa.val]'ina.2))
+        (elemF ae (eb.val[location.val - sb.val]'inb.2)) na ia sa ea da nb ib sb eb db ⦃ r =>
+      ∃ c, r = some c ∧
       Collides law (elemF ae (ea.val[location.val - sa.val]'ina.2))
         (elemF ae (eb.val[location.val - sb.val]'inb.2)) c ⦄ := by
   -- What the listings say.
@@ -95,7 +97,7 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
     | (refine ⟨_, rfl, ?_⟩; simp only [Collides]
        exact ⟨fun h => ‹¬ia = ib› h.2.1, by subst_vars; exact same_root⟩)
     | (refine ⟨_, rfl, ?_⟩; simp only [Collides]
-       exact ⟨fun h => ‹¬b = true› (b_post.mpr h.2.2), by subst_vars; exact same_root⟩)
+       exact ⟨fun h => ‹¬b1 = true› (b1_post.mpr h.2.2), by subst_vars; exact same_root⟩)
     | skip
   -- Both proofs list the peaks of one structure; one of them holds the location.
   subst_vars
@@ -174,7 +176,7 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
   -- The re-cut peak lists agree.
   have hviews : outA.val.map (viewF law) = out.val.map (viewF law) := by
     by_contra hne
-    exact o4_post2 (by simpa only [deref_val] using hne) (b_post.mp rfl) rfl
+    exact o4_post2 (by simpa only [deref_val] using hne) (b1_post.mp rfl) rfl
   simp only
   step*
   -- The structure has peaks: the ones both proofs list.
@@ -240,40 +242,46 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
        simp only [Slice.length, deref_val, vec_length, hl2, hnew, List.nil_append] at h64 ⊢
        omega)
     | skip
-  -- The peak `walk_range` enters holds the location.
-  all_goals try (
-    rw [p_post]
-    have h := hold
-    simp only [HoldsLoc] at h
-    simp only [hkk]
-    scalar_tac)
-  -- What `walk_range` rebuilt, in the terms of `recut_side`.
-  all_goals try (
-    have e14 : i14.val = sa.val + ea.length := by rw [i14_post, i13_post, hca']
-    have e17 : i17.val = sb.val + eb.length := by rw [i17_post, i16_post, hcb']
+  -- The peak both proofs open holds the location.
+  all_goals
+    have hp := hold
+    simp only [HoldsLoc] at hp
+    have hnew : (alloc.vec.Vec.new D).val = [] := rfl
     subst p_post
-    simp only [e14, e17, s4_post, s5_post, ← ecA, ← ecB, hkk] at o7_post)
+    simp only [hkk] at *
+  -- Room for the openings.
   all_goals first
-    | (subst ‹_ = (none : Option (D × Std.Usize × D × Std.Usize × Option (Collision D)))›
-       rcases o7_post with h | h
-       · rw [rA] at h; cases h
-       · rw [rB] at h; cases h)
-    | (subst ‹_ = (some _ : Option (D × Std.Usize × D × Std.Usize × Option (Collision D)))›
-       rcases t with ⟨da', ca', db', cb', found⟩
-       obtain ⟨ha, hb, hc1, hc2⟩ := o7_post
-       rw [rA] at ha
-       rw [rB] at hb
-       simp only [Option.some.injEq, Prod.mk.injEq] at ha hb
-       obtain ⟨rfl, -⟩ := ha
-       obtain ⟨rfl, -⟩ := hb
-       have hv : viewF law dkA.2 = viewF law dk.2 := by
-         have := congrArg (fun l => l[leadN cut.val + (kk - cut.val)]?) hviews
-         simp only [List.getElem?_map, gA, gB, Option.map_some] at this
-         exact Option.some.inj this
-       cases found with
-       | some c =>
-         step*
-         try exact ⟨c, rfl, hc1 c rfl⟩
-       | none => exact absurd rfl (hc2 differ hv))
+    | (show _ + _ < Usize.max
+       have hus : 200 < Usize.max := by
+         rcases Usize.bounds_eq with h | h <;> rw [h] <;> simp [U32.max, U64.max, U32.numBits, U64.numBits]
+       rw [hnew]
+       simp only [List.length_nil]
+       omega)
+    | skip
+  -- Both openings are accepted with the digests the proofs rebuild for the peak.
+  all_goals
+    simp only [e14, s4_post, ← ecA] at o7_post
+    obtain ⟨oa, recA⟩ := openN_opened law ae _ _ _ _ location.val ina.1 (by omega) ina.2 _ _ _ _ _ _
+      hp.2.1 (by omega) rA o7 _ path_a.val hnew o7_post
+  all_goals first
+    | exact absurd (Option.isNone_iff_eq_none.mp ‹o7.isNone = true›) oa
+    | skip
+  all_goals
+    simp only [e17, s5_post, ← ecB] at o8_post
+    obtain ⟨ob, recB⟩ := openN_opened law ae _ _ _ _ location.val inb.1 (by omega) inb.2 _ _ _ _ _ _
+      hp.2.1 (by omega) rB o8 _ path_b.val hnew o8_post
+  all_goals first
+    | exact absurd (Option.isNone_iff_eq_none.mp ‹o8.isNone = true›) ob
+    | skip
+  -- The peak lists agree at the peak, so `extract` finds a collision in it.
+  have hv : viewF law dkA.2 = viewF law dk.2 := by
+    have := congrArg (fun l => l[leadN cut.val + (kk - cut.val)]?) hviews
+    simp only [List.getElem?_map, gA, gB, Option.map_some] at this
+    exact Option.some.inj this
+  have hne := r_post1 differ hp.1 hp.2.1 hp.2.2 _ _ (by simp only [Slice.length, deref_val]; exact recA)
+    (by simp only [Slice.length, deref_val]; exact recB) hv
+  cases hr : r with
+  | none => exact absurd hr hne
+  | some c => exact ⟨c, rfl, r_post c hr⟩
 
 end commonware_verification_merkle.formal

@@ -1,6 +1,6 @@
 module
 
-public import CommonwareMerkle.RangeWalk
+public import CommonwareMerkle.RangeOpen
 
 /-! # Where the peaks lie
 

@@ -80,6 +80,7 @@ theorem range_binding_true (input : claims.inputs.RangeBinding D E) :
   have differ : elemF ae (ea.val[location.val - sa.val]'ina.2) ≠
       elemF ae (eb.val[location.val - sb.val]'inb.2) := by
     rw [← ea_eq, ← eb_eq]; exact fun h => ‹¬b1 = true› (b1_post.mpr h)
+  rw [ea_eq, eb_eq]
   step with extract_range.spec law ae location na nb sa sb ia ib ea eb da db La Lb ua ub fa fb
     hla hlb hfa hfb (b2_post.mp ‹_›) ina inb differ
   rw [← ea_eq, ← eb_eq] at *

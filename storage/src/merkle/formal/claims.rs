@@ -210,7 +210,7 @@ where
 /// root, against `verify_range_inclusion` itself. The ranges may start and end anywhere, so the
 /// location may sit in different peaks of different layouts, and a `range_root` that did not tie
 /// each element to its position would break it.
-/// Depends 61% on trusted code (statement 10%, assumptions 1%, plumbing 50%) of 974 lines.
+/// Depends 58% on trusted code (statement 10%, assumptions 1%, plumbing 47%) of 1013 lines.
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::RangeBinding<N::Digest, E>,
@@ -278,7 +278,9 @@ where
             if !same(&ra, &rb) {
                 return true;
             }
-            match extract_range(nodes, location, na, ia, sa, ea, da, nb, ib, sb, eb, db) {
+            match extract_range(
+                nodes, location, a, b, na, ia, sa, ea, da, nb, ib, sb, eb, db,
+            ) {
                 None => false,
                 Some(collision) => is_collision(nodes, a, b, collision),
             }

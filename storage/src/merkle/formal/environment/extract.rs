@@ -299,52 +299,27 @@ where
     }
 }
 
-/// One step of [`walk_range`]: the digests both proofs give for a subtree, the indices of their
-/// first unread siblings, and the lowest collision found on the way up.
-type RangeWalk<D> = (D, usize, D, usize, Option<Collision<D>>);
-
-/// Rebuilds, as `rebuild` does for each, the subtree at `position` with `2^height` leaves, the
-/// first at location `first`, from two range proofs whose ranges both hold `location`, a leaf of
-/// the subtree: `a` from its siblings at `cursor_a` onward, and `b` likewise. Returns `None` if a
-/// proof is rejected. If the elements the two proofs give for `location` differ, the walk
-/// records the lowest node or leaf on the path to `location` where they agree on the digest,
-/// which is a collision.
+/// Walks one range proof from the subtree at `position` with `2^height` leaves, the first at
+/// location `first`, down to its leaf at `location`, and appends to `out` the digests that
+/// `rebuild` gives the subtrees off the path, from the siblings at `cursor` onward, in the order
+/// `reconstruct` reads them. Returns the index of the first unread sibling, or `None` if the
+/// proof is rejected.
 #[allow(clippy::too_many_arguments)]
-fn walk_range<N: Nodes, E: AsRef<[u8]>>(
+fn open_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     position: u64,
     height: u32,
     first: u64,
     location: u64,
-    a: &Inputs<'_, E, N::Digest>,
-    cursor_a: usize,
-    b: &Inputs<'_, E, N::Digest>,
-    cursor_b: usize,
-) -> Option<RangeWalk<N::Digest>>
-where
-    N::Digest: AsRef<[u8]>,
-{
+    inputs: &Inputs<'_, E, N::Digest>,
+    cursor: usize,
+    out: &mut Vec<N::Digest>,
+) -> Option<usize> {
     if height >= 64 {
         return None;
     }
     if height == 0 {
-        if location < a.start
-            || location - a.start >= a.elements.len() as u64
-            || location < b.start
-            || location - b.start >= b.elements.len() as u64
-        {
-            return None;
-        }
-        let ea = a.elements[(location - a.start) as usize].as_ref();
-        let eb = b.elements[(location - b.start) as usize].as_ref();
-        let da = nodes.leaf_digest(position, ea);
-        let db = nodes.leaf_digest(position, eb);
-        let found = if !bytes_eq(ea, eb) && same(&da, &db) {
-            Some(Collision::Leaf(position))
-        } else {
-            None
-        };
-        return Some((da, cursor_a, db, cursor_b, found));
+        return Some(cursor);
     }
     let (left, right) = nodes.children(position, height);
     let half = 1u64 << (height - 1);
@@ -353,99 +328,62 @@ where
     }
     let mut unused = Vec::new();
     if location < first || location - first < half {
-        let (la, cursor_a, lb, cursor_b, found) = match walk_range(
+        let cursor = match open_range(
             nodes,
             left,
             height - 1,
             first,
             location,
-            a,
-            cursor_a,
-            b,
-            cursor_b,
+            inputs,
+            cursor,
+            out,
         ) {
-            Some(result) => result,
+            Some(cursor) => cursor,
             None => return None,
         };
-        let (ra, cursor_a) = match rebuild(
+        match rebuild(
             nodes,
             right,
             height - 1,
             first + half,
-            a,
-            cursor_a,
+            inputs,
+            cursor,
             false,
             &mut unused,
         ) {
-            Ok(result) => result,
-            Err(_) => return None,
-        };
-        let (rb, cursor_b) = match rebuild(
-            nodes,
-            right,
-            height - 1,
-            first + half,
-            b,
-            cursor_b,
-            false,
-            &mut unused,
-        ) {
-            Ok(result) => result,
-            Err(_) => return None,
-        };
-        let da = nodes.node_digest(position, &la, &ra);
-        let db = nodes.node_digest(position, &lb, &rb);
-        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
-            Collision::Node(position, la, ra, lb, rb)
-        });
-        Some((da, cursor_a, db, cursor_b, found))
+            Ok((digest, cursor)) => {
+                out.push(digest);
+                Some(cursor)
+            }
+            Err(_) => None,
+        }
     } else {
-        let (la, cursor_a) = match rebuild(
+        let cursor = match rebuild(
             nodes,
             left,
             height - 1,
             first,
-            a,
-            cursor_a,
+            inputs,
+            cursor,
             false,
             &mut unused,
         ) {
-            Ok(result) => result,
+            Ok((digest, cursor)) => {
+                out.push(digest);
+                cursor
+            }
             Err(_) => return None,
         };
-        let (lb, cursor_b) = match rebuild(
-            nodes,
-            left,
-            height - 1,
-            first,
-            b,
-            cursor_b,
-            false,
-            &mut unused,
-        ) {
-            Ok(result) => result,
-            Err(_) => return None,
-        };
-        let (ra, cursor_a, rb, cursor_b, found) = match walk_range(
+        open_range(
             nodes,
             right,
             height - 1,
             first + half,
             location,
-            a,
-            cursor_a,
-            b,
-            cursor_b,
-        ) {
-            Some(result) => result,
-            None => return None,
-        };
-        let da = nodes.node_digest(position, &la, &ra);
-        let db = nodes.node_digest(position, &lb, &rb);
-        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
-            Collision::Node(position, la, ra, lb, rb)
-        });
-        Some((da, cursor_a, db, cursor_b, found))
+            inputs,
+            cursor,
+            out,
+        )
     }
 }
 
@@ -520,11 +458,14 @@ const fn fold_count(cut: usize, inactive: usize) -> usize {
 /// Given two range proofs whose ranges both hold `location`, of the elements `ea` from `sa`
 /// with `na` leaves, `ia` inactive peaks and digests `da`, and of `eb` from `sb` with `nb`, `ib`
 /// and `db`, finds where their computations of the root first agree on different inputs: the
-/// commitment to the size, the folding of the peaks, or the peak that holds `location`.
+/// commitment to the size, the folding of the peaks, or the peak that holds `location`, where
+/// the proofs give the elements `a` and `b`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn extract_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     location: u64,
+    a: &[u8],
+    b: &[u8],
     na: u64,
     ia: usize,
     sa: u64,
@@ -600,7 +541,7 @@ where
         Some(Some(collision)) => return Some(collision),
         Some(None) => {}
     }
-    // The peak lists agree, so the peak that holds `location` does: walk into it.
+    // The peak lists agree, so the peak that holds `location` does: open it in both.
     let peaks = match nodes.peaks(na) {
         Some(peaks) => peaks,
         None => return None,
@@ -660,7 +601,8 @@ where
         Ok(cursor) => cursor,
         Err(_) => return None,
     };
-    match walk_range(
+    let mut path_a = Vec::new();
+    if open_range(
         nodes,
         peaks[k].position,
         peaks[k].height,
@@ -668,12 +610,38 @@ where
         location,
         &inputs_a,
         cursor_a,
+        &mut path_a,
+    )
+    .is_none()
+    {
+        return None;
+    }
+    let mut path_b = Vec::new();
+    if open_range(
+        nodes,
+        peaks[k].position,
+        peaks[k].height,
+        peaks[k].start,
+        location,
         &inputs_b,
         cursor_b,
-    ) {
-        None => None,
-        Some((_, _, _, _, found)) => found,
+        &mut path_b,
+    )
+    .is_none()
+    {
+        return None;
     }
+    extract(
+        nodes,
+        peaks[k].position,
+        peaks[k].height,
+        peaks[k].start,
+        location,
+        a,
+        &path_a,
+        b,
+        &path_b,
+    )
 }
 
 /// One step of [`walk_multi`]: the digests both multi-proofs give for a subtree, and the lowest
