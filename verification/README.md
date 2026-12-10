@@ -13,7 +13,7 @@ that every claim returns `true` on every input.
 | [`sake/`](sake/README.md) | The SAKE handshake against a Dolev-Yao attacker. |
 | [`coding/`](coding/README.md) | The commitment and decode guarantees of the Reed-Solomon coding scheme, for every hash, vector commitment and MDS code. |
 | [`reed_solomon/`](reed_solomon/README.md) | The Reed-Solomon codec over GF(2^16): its field arithmetic, transforms, and MDS recovery of both rates on shards of one field element. |
-| [`coverage/`](coverage) | Which public entrypoints reach proved functions, for every target. |
+| [`coverage/`](coverage) | Which public entrypoints reach proved functions, for every target (`run.sh`), and how much of what each claim runs is trusted (`trusted.sh`). |
 
 A target `T` has the crate `T/Cargo.toml` and `T/src/lib.rs`, the Lean package `T/lean` (library
 `CommonwareT`, its extraction in `Gen/`, its proofs, `Holds.lean` with one `<claim>.holds` theorem
@@ -113,6 +113,7 @@ A claim's doc comment has the form
 ```text
 /// **Title.** (Kind.) Statement, in terms of the arguments, with every exception named. Why the
 /// statement matters and why it is not trivial.
+/// Depends P% on trusted code: T of the N source lines it runs are in formal modules.
 ```
 
 - The title is a short sentence in the present tense stating the property. Properties are not
@@ -132,6 +133,13 @@ A claim's doc comment has the form
   reason (its hypothesis is satisfiable by an honest run, a weaker implementation would break it,
   or it pins down a value rather than its type). A claim that cannot say this is merged into its
   neighbour or removed.
+- The last line says how much of what the claim runs an auditor must read rather than Lean
+  proves about production: of the source lines of the claim and of every extracted function it
+  reaches, the share in formal modules (`formal.rs` and `formal/`), against production elsewhere
+  in the repository. Lines of Rust's core library count as neither, and the trait
+  implementations a claim is given are not reached. `verification/coverage/trusted.sh --write`
+  writes this line and `--check` fails if it is stale. In this line only, *trusted* means the
+  formal modules, not the trusted base above.
 
 ### Lean
 

@@ -31,6 +31,7 @@ use terms::{descends, fills, is_collision, selects};
 /// rejects every opening would satisfy every binding claim. The hypothesis holds for every peak of
 /// an honest structure, and the claim pins the digest, not only acceptance: a `reconstruct` that
 /// put a sibling on the wrong side would yield another digest.
+/// Depends 73% on trusted code: 125 of the 172 source lines it runs are in formal modules.
 pub(crate) fn completeness<N: Nodes>(nodes: &N, input: &inputs::Completeness) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -67,6 +68,7 @@ where
 /// leaf of a peak to two elements, the step that `root_binding` extends to the root. The digests of
 /// the openings are arbitrary, and a `reconstruct` that left an input out of a hash would let two
 /// openings agree with no collision.
+/// Depends 83% on trusted code: 229 of the 276 source lines it runs are in formal modules.
 pub(crate) fn binding<N: Nodes>(nodes: &N, input: &inputs::Binding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -110,6 +112,7 @@ where
 /// carries it to production's verifier, and `value_binding` and `commit_binding` build on it. The
 /// sizes are the adversary's, so a `root_digest` that did not commit the leaf count and inactive
 /// peaks would break it.
+/// Depends 66% on trusted code: 327 of the 494 source lines it runs are in formal modules.
 pub(crate) fn root_binding<N: Nodes>(nodes: &N, input: &inputs::RootBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -157,6 +160,7 @@ where
 /// those claims would be about code that does not ship. It equates the roots of two different
 /// reconstructions, so a `range.rs` that read the digests in another order or bagged the peaks
 /// differently would break it, and every honest one-element proof meets its hypothesis.
+/// Depends 16% on trusted code: 101 of the 640 source lines it runs are in formal modules.
 pub(crate) fn single_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::SingleRange<N::Digest, E>,
@@ -213,6 +217,7 @@ where
 /// root, against `verify_range_inclusion` itself. The ranges may start and end anywhere, so the
 /// location may sit in different peaks of different layouts, and a `range_root` that did not tie
 /// each element to its position would break it.
+/// Depends 60% on trusted code: 572 of the 952 source lines it runs are in formal modules.
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::RangeBinding<N::Digest, E>,
@@ -300,6 +305,7 @@ where
 /// location through `verify_multi_inclusion`, including one proof that lists a location twice with
 /// two elements (take `input.a` and `input.b` to be the same proof). The positions are the
 /// adversary's, so a `multi_root` that trusted them to place an element would break it.
+/// Depends 61% on trusted code: 448 of the 730 source lines it runs are in formal modules.
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiBinding<N::Digest, E>,
@@ -393,6 +399,7 @@ where
 /// Without it, a `multi_root` that rejects every proof would satisfy `multi_binding`. The
 /// hypotheses hold on production's MMR and MMB, which the fuzzer asserts with
 /// `multi_completeness_applies`, and the claim pins the root to the honest one.
+/// Depends 40% on trusted code: 191 of the 473 source lines it runs are in formal modules.
 pub(crate) fn multi_completeness<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiCompleteness<E>,

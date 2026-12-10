@@ -3,8 +3,8 @@ import Lean
 /-! # Which extracted functions the claims of a module reach
 
 `#claim_coverage ns` prints, for every claim of the Rust module `ns` (each definition directly in
-the namespace), every extracted function (or constant) that the claim calls, directly or through other
-extracted functions, one per line as tab-separated fields: the claim, the Lean name, the Rust
+the namespace), the claim itself and every extracted function (or constant) that the claim calls,
+directly or through other extracted functions, one per line as tab-separated fields: the claim, the Lean name, the Rust
 path and the source file and lines that Aeneas records in the function's doc comment.
 
 It follows the bodies of definitions, not proofs, and from a block of mutually recursive
@@ -86,7 +86,7 @@ elab "#claim_coverage " ns:ident : command => do
   let claims := claims.qsort (·.toString < ·.toString)
   let blocks := projections env root
   for claim in claims do
-    for c in (reach env blocks root claim).qsort (·.toString < ·.toString) do
+    for c in #[claim] ++ (reach env blocks root claim).qsort (·.toString < ·.toString) do
       let some (.defnInfo _) := env.find? c | continue
       let some doc ← findDocString? env c | continue
       let some loc := location doc | continue

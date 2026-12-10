@@ -1098,7 +1098,7 @@ def index_formal.environment.harness.visit
   | some entry => alloc.vec.Vec.push seen entry.value
 
 /-- [commonware_verification_qmdb::index_formal::claims::chain_visits]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 23:0-33:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 24:0-34:1 -/
 def index_formal.claims.chain_visits
   (input : index_formal.claims.inputs.Chain) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.chain
@@ -1232,7 +1232,7 @@ def index_formal.environment.harness.updated
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::update_replaces]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 41:0-54:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 43:0-56:1 -/
 def index_formal.claims.update_replaces
   (input : index_formal.claims.inputs.UpdateReplaces) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.chain.chain
@@ -1372,7 +1372,7 @@ def index_formal.environment.harness.appended
     ok (some entry.value, overflow1)
 
 /-- [commonware_verification_qmdb::index_formal::claims::insert_appends]:
-    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 62:0-74:1 -/
+    Source: 'src/../../../storage/src/index/formal/claims.rs', lines 65:0-77:1 -/
 def index_formal.claims.insert_appends
   (input : index_formal.claims.inputs.InsertAppends) : RustM Bool := do
   let s := alloc.vec.Vec.deref input.chain.chain
@@ -1689,7 +1689,7 @@ def ordered.formal.environment.harness.excluded_by
     query
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_sound]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 18:0-27:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 19:0-28:1 -/
 def ordered.formal.claims.exclusion_sound
   (input : ordered.formal.claims.inputs.ExclusionSound) : RustM Bool := do
   let keys := alloc.vec.Vec.deref input.state.keys
@@ -1747,7 +1747,7 @@ def ordered.formal.environment.harness.excluding
     0#usize
 
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_complete]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 35:0-43:1 -/
+    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 37:0-45:1 -/
 def ordered.formal.claims.exclusion_complete
   (input : ordered.formal.claims.inputs.ExclusionComplete) : RustM Bool := do
   let keys := alloc.vec.Vec.deref input.state.keys
@@ -1902,7 +1902,7 @@ def formal.environment.harness.drive
   formal.environment.harness.drive_loop active stop walk1 0#usize true
 
 /-- [commonware_verification_qmdb::formal::claims::walk_keeps_floor]:
-    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 27:0-40:1 -/
+    Source: 'src/../../../storage/src/qmdb/floor/formal/claims.rs', lines 28:0-41:1 -/
 def formal.claims.walk_keeps_floor
   (input : formal.claims.inputs.WalkKeepsFloor) : RustM Bool := do
   let active := alloc.vec.Vec.deref input.active
