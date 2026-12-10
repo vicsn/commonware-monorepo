@@ -44,8 +44,8 @@ theorem or_bytes (lo hi : Nat) (hlo : lo < 256) : lo ||| hi <<< 8 = lo + 256 * h
   omega
 
 @[step] theorem element.spec (chunk : Chunk) (i : Std.Usize) (hi : i.val < 32) :
-    formal.environment.model.reference.element chunk i ⦃ r => r.val = elem chunk i.val ⦄ := by
-  unfold formal.environment.model.reference.element
+    engine.field.element chunk i ⦃ r => r.val = elem chunk i.val ⦄ := by
+  unfold engine.field.element
   simp only [engine.field.SHARD_CHUNK_BYTES]
   step*
   have h2 : i2.val = byte chunk i.val := by rw [i2_post, U8.cast_U16_val_eq, i1_post, byte_eq]

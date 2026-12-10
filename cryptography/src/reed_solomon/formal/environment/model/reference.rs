@@ -6,10 +6,7 @@
 
 use super::{
     super::super::super::{
-        engine::field::{
-            CANTOR_BASIS, Exp, GF_BITS, GF_ORDER, GF_POLYNOMIAL, GfElement, Log, SHARD_CHUNK_BYTES,
-            mul,
-        },
+        engine::field::{CANTOR_BASIS, Exp, GF_BITS, GF_ORDER, GF_POLYNOMIAL, GfElement, Log, mul},
         rate::schedule::Received as _,
     },
     rate::Flags,
@@ -55,12 +52,6 @@ pub const fn cantor_to_polynomial(value: GfElement) -> GfElement {
         i += 1;
     }
     polynomial
-}
-
-/// Element `i` of a chunk: its low byte is byte `i` and its high byte is byte
-/// `i + SHARD_CHUNK_BYTES / 2`.
-pub const fn element(chunk: &[u8; SHARD_CHUNK_BYTES], i: usize) -> GfElement {
-    chunk[i] as GfElement | ((chunk[i + SHARD_CHUNK_BYTES / 2] as GfElement) << 8)
 }
 
 /// The product of the elements `a` and `b`, by production's `mul`: zero if `b` is zero, which

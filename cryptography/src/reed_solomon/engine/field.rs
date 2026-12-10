@@ -194,6 +194,13 @@ pub(crate) const fn mul16_entry(log_m: GfElement, exp: &Exp, log: &Log) -> Mul16
     lut
 }
 
+/// Element `i` of a chunk: its low byte is byte `i` and its high byte is byte
+/// `i + SHARD_CHUNK_BYTES / 2`.
+#[inline(always)]
+pub(crate) const fn element(chunk: &[u8; SHARD_CHUNK_BYTES], i: usize) -> GfElement {
+    chunk[i] as GfElement | ((chunk[i + SHARD_CHUNK_BYTES / 2] as GfElement) << 8)
+}
+
 /// Multiplies the element with low byte `lo` and high byte `hi` by the multiplier of `lut`,
 /// with one lookup per nibble.
 #[inline(always)]

@@ -16,8 +16,8 @@ use super::{
         engine::{
             field::{
                 CANTOR_BASIS, GF_BITS, GF_MODULUS, GF_ORDER, GfElement, SHARD_CHUNK_BYTES, add_mod,
-                mul, mul16, mul16_add_chunk, mul16_chunk, mul16_entry, new_exp_log, new_skew,
-                sub_mod,
+                element, mul, mul16, mul16_add_chunk, mul16_chunk, mul16_entry, new_exp_log,
+                new_skew, sub_mod,
             },
             fwht::{convolve, new_log_walsh},
             transform::{fft, formal_derivative, ifft, transform_fits},
@@ -37,7 +37,7 @@ use super::{
             elements::Elements,
             rate::{ElementWork, Flags},
             reference::{
-                cantor_to_polynomial, derivative_coefficient, element, indicator,
+                cantor_to_polynomial, derivative_coefficient, indicator,
                 is_codeword_polynomial_high, is_codeword_polynomial_low, is_zero, locator_product,
                 logarithm_sum, novel_basis_eval, polynomial_mul, product, received_count_high,
                 received_count_low, subspace_polynomial, times_x,
@@ -234,7 +234,7 @@ pub fn mul16_is_mul(input: &inputs::Mul16IsMul) -> bool {
 /// split between byte `i` and byte `i + SHARD_CHUNK_BYTES / 2`, so a layout bug would mix
 /// neighbouring elements. This is what lets results about one element per shard apply to this
 /// primitive on chunks.
-/// Depends 14% on trusted code (statement 12%, assumptions 2%, plumbing 0%) of 122 lines.
+/// Depends 11% on trusted code (statement 11%, assumptions 0%, plumbing 0%) of 122 lines.
 pub fn chunk_mul_is_elementwise(input: &inputs::ChunkMulIsElementwise) -> bool {
     let chunk = input.chunk;
     let log_m = input.log_m;
@@ -256,7 +256,7 @@ pub fn chunk_mul_is_elementwise(input: &inputs::ChunkMulIsElementwise) -> bool {
 /// elements are. It is the butterfly step of the `Scalar` transforms on chunks. As in
 /// `chunk_mul_is_elementwise`, the split of each element across two bytes rules out a layout that
 /// mixes neighbours.
-/// Depends 15% on trusted code (statement 13%, assumptions 2%, plumbing 0%) of 128 lines.
+/// Depends 13% on trusted code (statement 13%, assumptions 0%, plumbing 0%) of 128 lines.
 pub fn chunk_mul_add_is_elementwise(input: &inputs::ChunkMulAddIsElementwise) -> bool {
     let x = input.x;
     let y = input.y;

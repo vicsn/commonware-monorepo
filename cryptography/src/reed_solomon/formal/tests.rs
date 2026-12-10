@@ -367,7 +367,7 @@ fn elements_at(
     let (chunk, i) = (k / (SHARD_CHUNK_BYTES / 2), k % (SHARD_CHUNK_BYTES / 2));
     chunks
         .chunks(shard_chunks)
-        .map(|shard| super::environment::model::reference::element(&shard[chunk], i))
+        .map(|shard| engine::field::element(&shard[chunk], i))
         .collect()
 }
 

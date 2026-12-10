@@ -5,7 +5,9 @@ claims run these production files, which the crate here compiles unchanged:
 
 - [`engine/field.rs`](../../cryptography/src/reed_solomon/engine/field.rs), which imports only `Box`: the constants, `add_mod`
   and `sub_mod`, `mul`, the table generation `new_exp_log`, the `Scalar` engine's lookups
-  `mul16_entry`, `mul16`, `mul16_chunk` and `mul16_add_chunk`, and the generation
+  `mul16_entry`, `mul16`, `mul16_chunk` and `mul16_add_chunk`, the layout `element` of a chunk
+  (element `i` has its low byte at byte `i` and its high byte at byte `i + 32`), which the
+  `Naive` engine reads its elements with and the chunk claims compare through, and the generation
   `new_skew` of the table of butterfly coefficients of the additive FFT. Every engine multiplies
   through the logarithm tables that `new_exp_log` builds, and the portable `Scalar` engine
   multiplies whole chunks through the nibble lookups. The statics of `tables.rs` hold what these
@@ -44,8 +46,7 @@ under the `fuzz` feature:
   production with, so an auditor reads all of it. `times_x` multiplies a polynomial by `x` and `polynomial_mul` multiplies two polynomials
   over GF(2) modulo `GF_POLYNOMIAL` by shifting and reducing, without tables.
   `cantor_to_polynomial` gives the polynomial an element stands for: production stores an element
-  as its coordinates in `CANTOR_BASIS`. `element` reads element `i` of a chunk from byte `i` (low)
-  and byte `i + 32` (high). `product` multiplies two elements with production's `mul`, and
+  as its coordinates in `CANTOR_BASIS`. `product` multiplies two elements with production's `mul`, and
   `subspace_polynomial` is the product of `x + u` over the span of the first `m` basis elements.
   `derivative_coefficient` is coefficient `k` of a polynomial plus its derivative: element `k`
   plus the elements `k + 2^b` over the clear bits `b` of `k`.
