@@ -112,7 +112,7 @@ where
 /// carries it to production's verifier, and `value_binding` and `commit_binding` build on it. The
 /// sizes are the adversary's, so a `root_digest` that did not commit the leaf count and inactive
 /// peaks would break it.
-/// Depends 44% on trusted code (statement 13%, assumptions 1%, plumbing 30%) of 484 lines.
+/// Depends 44% on trusted code (statement 13%, assumptions 1%, plumbing 30%) of 486 lines.
 pub(crate) fn root_binding<N: Nodes>(nodes: &N, input: &inputs::RootBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -210,7 +210,7 @@ where
 /// root, against `verify_range_inclusion` itself. The ranges may start and end anywhere, so the
 /// location may sit in different peaks of different layouts, and a `range_root` that did not tie
 /// each element to its position would break it.
-/// Depends 58% on trusted code (statement 10%, assumptions 1%, plumbing 47%) of 1013 lines.
+/// Depends 57% on trusted code (statement 10%, assumptions 1%, plumbing 46%) of 998 lines.
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::RangeBinding<N::Digest, E>,
@@ -300,7 +300,7 @@ where
 /// location through `verify_multi_inclusion`, including one proof that lists a location twice with
 /// two elements (take `input.a` and `input.b` to be the same proof). The positions are the
 /// adversary's, so a `multi_root` that trusted them to place an element would break it.
-/// Depends 58% on trusted code (statement 13%, assumptions 1%, plumbing 44%) of 772 lines.
+/// Depends 54% on trusted code (statement 12%, assumptions 1%, plumbing 41%) of 799 lines.
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiBinding<N::Digest, E>,

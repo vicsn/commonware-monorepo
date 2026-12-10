@@ -495,6 +495,14 @@ decreasing_by all_goals scalar_decr_tac
 peaks and the proof commits `i` peaks as inactive. -/
 def foldCountN (f i : Nat) : Nat := if f = 0 then i else if f < i then i - f + 1 else 1
 
+omit law ae in
+@[step] theorem to_fold.spec (folded inactive : Std.Usize) :
+    range.to_fold folded inactive ⦃ r => r.val = foldCountN folded.val inactive.val ⦄ := by
+  unfold range.to_fold
+  step*
+  all_goals simp only [foldCountN]
+  all_goals split_ifs <;> scalar_tac
+
 /-- The number of leading accumulators: one if it stands for any peaks. -/
 def leadN (f : Nat) : Nat := if 0 < f then 1 else 0
 
@@ -579,8 +587,8 @@ include law ae in
       by scalar_tac, by scalar_tac, by scalar_tac, hl3, hl1, hl2, hl4, hl5,
       fun j h a b => by have := hl6 j h a b; scalar_tac,
       fun h => by have := hl7 h; scalar_tac, hl8,
-      by simp only; rw [i13_post, hl9],
-      by simp only [foldCountN]; split_ifs <;> scalar_tac,
+      by simp only; rw [i14_post, hl9],
+      i13_post,
       by simp only [leadN, trailN]; split_ifs <;> scalar_tac,
       by scalar_tac,
       by
@@ -593,7 +601,7 @@ include law ae in
     simp only
     try rw [‹list3.val = _›]
     rw [collected3_post1, hds1, collected1_post1]
-    simp only [leadN, trailN, listed_before_post, i13_post, Nat.add_sub_cancel_left,
+    simp only [leadN, trailN, listed_before_post, i14_post, Nat.add_sub_cancel_left,
       List.append_assoc, Nat.sub_zero]
     simp
     split_ifs
@@ -614,22 +622,41 @@ include law ae in
 /-! ## Re-cutting a peak list -/
 
 include law in
-/-- The first loop of `recut` folds the entries from `j` up to `cut - off` into `acc`. -/
-@[step] theorem recut_loop0.spec (l : alloc.vec.Vec D) (cut off : Std.Usize) (acc : D)
-    (j : Std.Usize) (le : off.val ≤ cut.val) (fits : cut.val - off.val ≤ l.length) :
-    recut_loop0 H nodes l cut off acc j ⦃ a =>
-      some a = foldFromN law l.val acc j.val (cut.val - off.val) ⦄ := by
+/-- A fold that ends within the list gives a digest. -/
+theorem foldFromN_some (l : List D) :
+    ∀ m i e acc, e - i = m → e ≤ l.length → ∃ a, foldFromN law l acc i e = some a := by
+  intro m
+  induction m with
+  | zero =>
+    intro i e acc hm _
+    exact ⟨acc, by rw [foldFromN, if_pos (by omega)]⟩
+  | succ m ih =>
+    intro i e acc hm le
+    rw [foldFromN, if_neg (by omega), dif_pos (by omega)]
+    exact ih (i + 1) e _ (by omega) le
+
+/-- The first loop of `recut` copies the entries from `i` up to `tail - off`. -/
+@[step] theorem recut_loop0.spec (l out : alloc.vec.Vec D) (tail off i : Std.Usize)
+    (le : off.val ≤ tail.val) (fits : tail.val - off.val ≤ l.length)
+    (room : out.length + (tail.val - off.val - i.val) < Usize.max) :
+    recut_loop0 l tail off out i ⦃ o =>
+      o.val = out.val ++ (l.val.drop i.val).take (tail.val - off.val - i.val) ⦄ := by
   unfold recut_loop0
   step*
-  · have lt : j.val < l.val.length := by scalar_tac
-    rw [‹some _ = _›]
-    conv_rhs => rw [foldFromN, if_neg (by scalar_tac), dif_pos lt]
-    rw [j1_post, acc1_post, t_post]
-  · rw [foldFromN, if_pos (by scalar_tac)]
-termination_by cut.val - off.val - j.val
+  all_goals first
+    | ((try simp only [vec_length] at *); scalar_tac; done)
+    | skip
+  · have hi : i.val < l.val.length := by scalar_tac
+    have hm : tail.val - off.val - i.val = (tail.val - off.val - i2.val) + 1 := by scalar_tac
+    rw [‹o.val = _›, out1_post, t_post, hm, List.drop_eq_getElem_cons hi, List.take_succ_cons,
+      i2_post]
+    simp
+  · have : tail.val - off.val - i.val = 0 := by scalar_tac
+    simp [this]
+termination_by tail.val - off.val - i.val
 decreasing_by all_goals scalar_decr_tac
 
-/-- The second loop of `recut` copies the entries from `i` up to `tail - off`. -/
+/-- The second loop of `recut` is the first for a cut of zero. -/
 @[step] theorem recut_loop1.spec (l out : alloc.vec.Vec D) (tail off i : Std.Usize)
     (le : off.val ≤ tail.val) (fits : tail.val - off.val ≤ l.length)
     (room : out.length + (tail.val - off.val - i.val) < Usize.max) :
@@ -649,47 +676,6 @@ decreasing_by all_goals scalar_decr_tac
     simp [this]
 termination_by tail.val - off.val - i.val
 decreasing_by all_goals scalar_decr_tac
-
-/-- The third loop of `recut` is the second for a cut of zero. -/
-@[step] theorem recut_loop2.spec (l out : alloc.vec.Vec D) (tail off i : Std.Usize)
-    (le : off.val ≤ tail.val) (fits : tail.val - off.val ≤ l.length)
-    (room : out.length + (tail.val - off.val - i.val) < Usize.max) :
-    recut_loop2 l tail off out i ⦃ o =>
-      o.val = out.val ++ (l.val.drop i.val).take (tail.val - off.val - i.val) ⦄ := by
-  unfold recut_loop2
-  step*
-  all_goals first
-    | ((try simp only [vec_length] at *); scalar_tac; done)
-    | skip
-  · have hi : i.val < l.val.length := by scalar_tac
-    have hm : tail.val - off.val - i.val = (tail.val - off.val - i2.val) + 1 := by scalar_tac
-    rw [‹o.val = _›, out1_post, t_post, hm, List.drop_eq_getElem_cons hi, List.take_succ_cons,
-      i2_post]
-    simp
-  · have : tail.val - off.val - i.val = 0 := by scalar_tac
-    simp [this]
-termination_by tail.val - off.val - i.val
-decreasing_by all_goals scalar_decr_tac
-
-include law in
-/-- `bag_tail` bags as `bagBackN` does. -/
-@[step] theorem bag_tail.spec (l : Slice D) (i : Std.Usize) (inside : i.val < l.length) :
-    bag_tail H nodes l i ⦃ d => d = bagBackN law l.val i.val inside ⦄ := by
-  unfold bag_tail
-  step*
-  · rw [bagBackN, dif_neg (by scalar_tac), d_post]
-  · rw [bagBackN, dif_pos (by scalar_tac), d_post, t_post, rest_post]
-    simp [i1_post]
-termination_by l.length - i.val
-decreasing_by all_goals scalar_decr_tac
-
-omit law ae in
-@[step] theorem fold_count.spec (cut inactive : Std.Usize) :
-    fold_count cut inactive ⦃ r => r.val = foldCountN cut.val inactive.val ⦄ := by
-  unfold fold_count
-  step*
-  all_goals simp only [foldCountN]
-  all_goals split_ifs <;> scalar_tac
 
 /-- The index in a peak list of the peak at index `g` among the structure's peaks, minus `g`:
 the leading accumulator stands for the first `f` peaks. -/
@@ -728,8 +714,15 @@ theorem recut_pos (L : range.Listed D) (c τ : Std.Usize) (pos : 0 < c.val)
     | ((try simp only [offN] at *); scalar_tac; done)
     | (exfalso; (try simp only [offN] at *); split_ifs at * <;> scalar_tac; done)
     | skip
+  all_goals first
+    | (exfalso
+       obtain ⟨a, ha⟩ := foldFromN_some law L.list.val _ 1 i3.val t rfl (by scalar_tac)
+       rw [‹o = none›, ha] at o_post
+       cases o_post
+       done)
+    | skip
   all_goals
-    refine ⟨_, acc1, rfl, ?_, ?_⟩
+    refine ⟨_, acc, rfl, ?_, ?_⟩
   all_goals simp only [recutN, offN, if_pos pos] at *
   all_goals split_ifs at * <;> simp_all
   all_goals scalar_tac

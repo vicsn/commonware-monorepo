@@ -314,8 +314,8 @@ theorem listing_one (n : Std.U64) (i : Std.Usize) (s : Std.U64) (els : Slice E)
     all_goals refine ⟨_, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals dsimp only
     all_goals
-      simp only [leadN, trailN, foldCountN] at htf ⊢
-      split_ifs at htf ⊢ <;> scalar_tac
+      simp only [leadN, trailN, foldCountN] at htf i6_post ⊢
+      split_ifs at htf i6_post ⊢ <;> scalar_tac
   obtain ⟨x, hx, l, rfl, htf', hbef, haft, hpos, hhei, hsta⟩ := spec_exists hlay
   subst hl1
   have hlen : els.val.length = 1 := one

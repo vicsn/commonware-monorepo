@@ -20,9 +20,11 @@
 
 use super::super::{
     super::proof::{
-        element::{Nodes, Peak, fold_peaks, reconstruct, root_digest, root_folded},
+        element::{
+            Nodes, Peak, bag_back, fold_from, fold_peaks, reconstruct, root_digest, root_folded,
+        },
         multi::{Multi, child, multi_list, split},
-        range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
+        range::{Inputs, Listed, range_layout, range_list, rebuild, rebuild_peaks, to_fold},
     },
     claims::terms::Collision,
 };
@@ -398,13 +400,10 @@ fn recut<N: Nodes>(
         if cut - offset > list.len() {
             return None;
         }
-        let mut acc = list[0];
-        let mut j = 1;
-        while j < cut - offset {
-            acc = nodes.fold(&acc, &list[j]);
-            j += 1;
+        match fold_from(nodes, list[0], list, 1, cut - offset) {
+            Some(acc) => out.push(acc),
+            None => return None,
         }
-        out.push(acc);
         i = cut - offset;
     }
     while i < tail - offset {
@@ -412,31 +411,9 @@ fn recut<N: Nodes>(
         i += 1;
     }
     if tail - offset < list.len() {
-        out.push(bag_tail(nodes, list, tail - offset));
+        out.push(bag_back(nodes, list, tail - offset));
     }
     Some(out)
-}
-
-/// Bags `list[i..]`, which is not empty, from the newest to the oldest, as `fold_peaks` does.
-fn bag_tail<N: Nodes>(nodes: &N, list: &[N::Digest], i: usize) -> N::Digest {
-    if i + 1 >= list.len() {
-        return list[i];
-    }
-    let rest = bag_tail(nodes, list, i + 1);
-    nodes.fold(&list[i], &rest)
-}
-
-/// The number of entries to fold oldest first in a peak list whose leading accumulator stands
-/// for `cut` peaks, for a proof that commits `inactive` peaks as inactive, as `range_list`
-/// computes it.
-const fn fold_count(cut: usize, inactive: usize) -> usize {
-    if cut == 0 {
-        inactive
-    } else if inactive > cut {
-        inactive - cut + 1
-    } else {
-        1
-    }
 }
 
 /// Given two range proofs whose ranges both hold `location`, of the elements `ea` from `sa`
@@ -520,25 +497,22 @@ where
         Some(list) => list,
         None => return None,
     };
-    match fold_both(nodes, fold_count(cut, ia), &pa, &pb) {
+    match fold_both(nodes, to_fold(cut, ia), &pa, &pb) {
         None => return None,
         Some(Some(collision)) => return Some(collision),
         Some(None) => {}
     }
-    // The peak lists agree, so the peak that holds `location` does: open it in both.
+    // The peak lists agree, so the peak that holds `location` does: open it in both. It is the
+    // first peak that overlaps the locations from `location` on.
     let peaks = match nodes.peaks(na) {
         Some(peaks) => peaks,
         None => return None,
     };
-    let mut k = 0;
-    while k < peaks.len()
-        && !(peaks[k].height < 64
-            && peaks[k].start <= location
-            && location - peaks[k].start < 1u64 << peaks[k].height)
-    {
-        k += 1;
-    }
-    if k >= peaks.len() || k < la.first || k < lb.first {
+    let k = match range_layout(&peaks, 0, false, location, na) {
+        Some(layout) => layout.first,
+        None => return None,
+    };
+    if k < la.first || k < lb.first {
         return None;
     }
     if ea.len() as u64 > u64::MAX - sa || eb.len() as u64 > u64::MAX - sb {
@@ -708,19 +682,6 @@ where
     }
 }
 
-/// The index of the first peak from `k` on that holds `location`, or `peaks.len()` if there is
-/// none.
-fn holding_peak(peaks: &[Peak], location: u64, k: usize) -> usize {
-    if k >= peaks.len() {
-        return k;
-    }
-    let peak = &peaks[k];
-    if peak.height < 64 && peak.start <= location && location - peak.start < 1u64 << peak.height {
-        return k;
-    }
-    holding_peak(peaks, location, k + 1)
-}
-
 /// Searches two multi-proofs that both select `location`, `a` in a structure with `na` leaves
 /// and `ia` inactive peaks and `b` with `nb` and `ib`, for where they first agree on different
 /// inputs: the commitment to the size, the folding of the peaks, or the peak that holds
@@ -767,15 +728,16 @@ where
         Some(Some(collision)) => return Some(collision),
         Some(None) => {}
     }
-    // The peak lists agree, so the peak that holds `location` does: open it in both.
+    // The peak lists agree, so the peak that holds `location` does: open it in both. It is the
+    // first peak that overlaps the locations from `location` on.
     let peaks = match nodes.peaks(na) {
         Some(peaks) => peaks,
         None => return None,
     };
-    let k = holding_peak(&peaks, location, 0);
-    if k >= peaks.len() {
-        return None;
-    }
+    let k = match range_layout(&peaks, 0, false, location, na) {
+        Some(layout) => layout.first,
+        None => return None,
+    };
     let peak = &peaks[k];
     let end = peak.start + (1u64 << peak.height);
     let alo = split(a.locations, 0, a.locations.len(), peak.start);

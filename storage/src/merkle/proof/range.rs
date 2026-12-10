@@ -104,6 +104,19 @@ pub(crate) fn sibling_count(height: u32, first: u64, start: u64, end: u64) -> us
     left + right
 }
 
+/// The number of entries to fold oldest first in a peak list whose leading accumulator stands
+/// for `folded` peaks, for a proof that commits `inactive` peaks as inactive: the accumulator
+/// counts as one inactive peak, with the inactive peaks it does not absorb after it.
+pub(crate) const fn to_fold(folded: usize, inactive: usize) -> usize {
+    if folded == 0 {
+        inactive
+    } else if inactive > folded {
+        inactive - folded + 1
+    } else {
+        1
+    }
+}
+
 /// The peak list of a range proof and how to fold it. The fields after `to_fold` are read by
 /// the claims in `formal/claims.rs`.
 #[cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
@@ -275,7 +288,15 @@ pub(crate) fn rebuild_peaks<N: Nodes, E: AsRef<[u8]>>(
     }
     list.push(digest);
     rebuild_peaks(
-        nodes, peaks, k + 1, last, inputs, cursor, collect, collected, list,
+        nodes,
+        peaks,
+        k + 1,
+        last,
+        inputs,
+        cursor,
+        collect,
+        collected,
+        list,
     )
 }
 
@@ -325,13 +346,6 @@ pub(crate) fn single_layout<N: Nodes>(
     let leading = if layout.folded > 0 { 1 } else { 0 };
     let after = peaks.len() - layout.last;
     let trailing = if layout.listed_after < after { 1 } else { 0 };
-    let to_fold = if layout.folded == 0 {
-        inactive
-    } else if inactive > layout.folded {
-        inactive - layout.folded + 1
-    } else {
-        1
-    };
     let peak = &peaks[layout.first];
     Some(Layout {
         before: leading + layout.first - layout.folded,
@@ -339,7 +353,7 @@ pub(crate) fn single_layout<N: Nodes>(
         position: peak.position,
         height: peak.height,
         start: peak.start,
-        to_fold,
+        to_fold: to_fold(layout.folded, inactive),
     })
 }
 
@@ -443,19 +457,9 @@ pub(crate) fn range_list<N: Nodes, E: AsRef<[u8]>>(
     if cursor != inputs.siblings.len() {
         return Err(Error::ExtraDigests);
     }
-
-    // The leading accumulator counts as one inactive peak, with the inactive peaks it does not
-    // absorb after it.
-    let to_fold = if layout.folded == 0 {
-        inactive
-    } else if inactive > layout.folded {
-        inactive - layout.folded + 1
-    } else {
-        1
-    };
     Ok(Listed {
         list,
-        to_fold,
+        to_fold: to_fold(layout.folded, inactive),
         folded: layout.folded,
         first: layout.first,
         tail: layout.last + layout.listed_after,

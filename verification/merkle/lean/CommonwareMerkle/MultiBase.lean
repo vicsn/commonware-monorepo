@@ -5,8 +5,8 @@ public import CommonwareMerkle.RangeClaim
 /-! # The helpers of multi-proof verification
 
 Pure models of the binary searches, the ascending check and the witness lookup of
-`storage/src/merkle/proof/multi.rs`, the comparison of digests by bytes, and the search for the
-peak that holds a location in `formal/environment/extract.rs`. Checked; nothing here is trusted.
+`storage/src/merkle/proof/multi.rs`, and the comparison of digests by bytes. Checked; nothing
+here is trusted.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -193,31 +193,5 @@ def witnessN (inputs : multi.Multi E D) (p : Nat) : Option D :=
   · subst ‹o = some index›
     have : ¬index.val < inputs.digests.length := by scalar_tac
     simp [this]
-
-/-- The search stops at the first peak from `k` on that holds `location`. -/
-@[step] theorem holding_peak.spec (peaks : Slice element.Peak) (location : Std.U64)
-    (k : Std.Usize) (le : k.val ≤ peaks.length) :
-    holding_peak peaks location k ⦃ r => k.val ≤ r.val ∧ r.val ≤ peaks.length ∧
-      (∀ j (h : j < peaks.length), k.val ≤ j → j < r.val → ¬HoldsLoc peaks.val[j] location.val) ∧
-      (∀ h : r.val < peaks.length, HoldsLoc peaks.val[r.val] location.val) ⦄ := by
-  unfold holding_peak
-  step*
-  all_goals try (have hp : peaks.val[k.val]'(by scalar_tac) = peak := by rw [peak_post])
-  · exact ⟨le_refl _, le, fun j _ h1 h2 => absurd h2 (by omega),
-      fun h => absurd h (by scalar_tac)⟩
-  · refine ⟨le_refl _, le, fun j _ h1 h2 => absurd h2 (by omega), fun _ => ?_⟩
-    rw [hp]; simp only [HoldsLoc]
-    have := one_shl_eq peak.height ‹_›
-    scalar_tac
-  all_goals
-    refine ⟨by scalar_tac, r_post1, fun j h hi hj => ?_, r_post3⟩
-    by_cases hji : j = k.val
-    · subst hji; rw [hp]; simp only [HoldsLoc]
-      first
-        | (have := one_shl_eq peak.height ‹_›; scalar_tac)
-        | scalar_tac
-    · exact r_post2 j h (by scalar_tac) hj
-termination_by peaks.length - k.val
-decreasing_by all_goals scalar_decr_tac
 
 end commonware_verification_merkle.formal

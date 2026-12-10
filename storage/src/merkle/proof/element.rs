@@ -154,7 +154,7 @@ pub(crate) fn reconstruct<N: Nodes>(
 }
 
 /// Folds `peaks[i..end]` into `acc`, oldest first, or `None` if `peaks` ends before `end`.
-fn fold_from<N: Nodes>(
+pub(crate) fn fold_from<N: Nodes>(
     nodes: &N,
     acc: N::Digest,
     peaks: &[N::Digest],
@@ -172,7 +172,7 @@ fn fold_from<N: Nodes>(
 }
 
 /// Bags `peaks[i..]`, which is not empty, from the newest to the oldest.
-fn bag_back<N: Nodes>(nodes: &N, peaks: &[N::Digest], i: usize) -> N::Digest {
+pub(crate) fn bag_back<N: Nodes>(nodes: &N, peaks: &[N::Digest], i: usize) -> N::Digest {
     if i + 1 >= peaks.len() {
         return peaks[i];
     }

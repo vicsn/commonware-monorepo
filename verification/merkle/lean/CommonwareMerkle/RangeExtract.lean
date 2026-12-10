@@ -178,21 +178,18 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
     by_contra hne
     exact o4_post2 (by simpa only [deref_val] using hne) (b1_post.mp rfl) rfl
   simp only
+  -- The structure has the peaks both proofs list, and production's layout puts the one that
+  -- holds the location first.
+  have e1 : H.peaks nodes nb = ok (some pk) := by
+    obtain ⟨x, hx, hxp⟩ := spec_exists (peaks.spec law nb)
+    rw [hx, hxp, hpk]
+  obtain ⟨_, e2, lay, rfl, hkk⟩ := spec_exists (range_layout_holds pk.deref location nb
+    (by simpa [deref_val] using hvk) kk (by simpa [Slice.length, deref_val] using hk)
+    (by simpa [deref_val] using hold))
+  have hkl : lay.first.val < pk.val.length := by rw [hkk]; exact hk
+  simp only [e1, e2, bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
   step*
-  -- The structure has peaks: the ones both proofs list.
-  all_goals first
-    | (exfalso; rw [‹o6 = none›, hpk] at o6_post; cases o6_post)
-    | skip
   all_goals
-    have hpe : peaks = pk := by rw [‹o6 = some peaks›, hpk] at o6_post; exact Option.some.inj o6_post
-    subst hpe
-  -- The search stops at the peak that holds the location.
-  all_goals first
-    | (exfalso; exact k_post2 kk hk (Nat.zero_le _) (by scalar_tac) hold)
-    | skip
-  all_goals
-    have hkl : k.val < peaks.val.length := by scalar_tac
-    have hkk : k.val = kk := validFrom_unique _ 0 _ hvk _ _ _ hkl hk (k_post3 hkl) hold
     have hca' := cast_len_u64 ea
     have hcb' := cast_len_u64 eb
   all_goals first
@@ -203,11 +200,11 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
     | skip
   -- The inputs `rebuild_peaks` and `open_range` read.
   all_goals try (
-    have e14 : i14.val = sa.val + ea.length := by rw [i14_post, i13_post, hca']
-    simp only [e14, s4_post, deref_val, hkk] at r2_post)
+    have e13 : i13.val = sa.val + ea.length := by rw [i13_post, i12_post, hca']
+    simp only [e13, s5_post, deref_val, hkk] at r2_post)
   all_goals try (
-    have e17 : i17.val = sb.val + eb.length := by rw [i17_post, i16_post, hcb']
-    simp only [e17, s5_post, deref_val, hkk] at r3_post)
+    have e16 : i16.val = sb.val + eb.length := by rw [i16_post, i15_post, hcb']
+    simp only [e16, s6_post, deref_val, hkk] at r3_post)
   all_goals first
     | (exfalso; rw [‹r2 = core.result.Result.Err _›] at r2_post; simp only at r2_post
        rw [pA] at r2_post; cases r2_post)
@@ -260,18 +257,18 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
     | skip
   -- Both openings are accepted with the digests the proofs rebuild for the peak.
   all_goals
-    simp only [e14, s4_post, ← ecA] at o7_post
+    simp only [e13, s5_post, ← ecA] at o8_post
     obtain ⟨oa, recA⟩ := openN_opened law ae _ _ _ _ location.val ina.1 (by omega) ina.2 _ _ _ _ _ _
-      hp.2.1 (by omega) rA o7 _ path_a.val hnew o7_post
+      hp.2.1 (by omega) rA o8 _ path_a.val hnew o8_post
   all_goals first
-    | exact absurd (Option.isNone_iff_eq_none.mp ‹o7.isNone = true›) oa
+    | exact absurd (Option.isNone_iff_eq_none.mp ‹o8.isNone = true›) oa
     | skip
   all_goals
-    simp only [e17, s5_post, ← ecB] at o8_post
+    simp only [e16, s6_post, ← ecB] at o9_post
     obtain ⟨ob, recB⟩ := openN_opened law ae _ _ _ _ location.val inb.1 (by omega) inb.2 _ _ _ _ _ _
-      hp.2.1 (by omega) rB o8 _ path_b.val hnew o8_post
+      hp.2.1 (by omega) rB o9 _ path_b.val hnew o9_post
   all_goals first
-    | exact absurd (Option.isNone_iff_eq_none.mp ‹o8.isNone = true›) ob
+    | exact absurd (Option.isNone_iff_eq_none.mp ‹o9.isNone = true›) ob
     | skip
   -- The peak lists agree at the peak, so `extract` finds a collision in it.
   have hv : viewF law dkA.2 = viewF law dk.2 := by

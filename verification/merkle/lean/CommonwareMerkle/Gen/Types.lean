@@ -198,7 +198,7 @@ inductive element.Error where
 | MissingElements : element.Error
 
 /-- [commonware_verification_merkle::formal::environment::extract::Found]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 40:0-45:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 42:0-47:1 -/
 @[discriminant isize]
 inductive formal.environment.extract.Found (D : Type _) where
 | Nothing : formal.environment.extract.Found D
@@ -207,14 +207,14 @@ inductive formal.environment.extract.Found (D : Type _) where
   formal.environment.extract.Found D
 
 /-- [commonware_verification_merkle::formal::environment::extract::Both]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 51:0-58:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 53:0-60:1 -/
 structure formal.environment.extract.Both (D : Type _) where
   a : D
   b : D
   found : formal.environment.extract.Found D
 
 /-- [commonware_verification_merkle::formal::environment::extract::Pair]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 64:0-69:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 66:0-71:1 -/
 structure formal.environment.extract.Pair (N : Type _) where
   nodes : N
   b : Slice Std.U8
@@ -228,7 +228,7 @@ structure range.RangeLayout where
   listed_after : Std.Usize
 
 /-- [commonware_verification_merkle::range::Inputs]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 151:0-160:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 164:0-173:1 -/
 structure range.Inputs (E : Type _) (D : Type _) where
   start : Std.U64
   «end» : Std.U64
@@ -236,7 +236,7 @@ structure range.Inputs (E : Type _) (D : Type _) where
   siblings : Slice D
 
 /-- [commonware_verification_merkle::range::Listed]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 110:0-125:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 123:0-138:1 -/
 structure range.Listed (D : Type _) where
   list : alloc.vec.Vec D
   to_fold : Std.Usize

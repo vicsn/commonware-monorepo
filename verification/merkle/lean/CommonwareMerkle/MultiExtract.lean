@@ -129,32 +129,29 @@ theorem extract_multi.spec (location na nb : Std.U64) (ia ib : Std.Usize)
       hka1
     rw [hka2] at this; exact this
   obtain ⟨kk, hk, hold⟩ := validFrom_cover pk.val 0 _ hv location.val (Nat.zero_le _) hloc
+  -- Production's layout puts the peak that holds the location first.
+  have e1 : H.peaks nodes na = ok (some pk) := by
+    obtain ⟨x, hx, hxp⟩ := spec_exists (peaks.spec law na)
+    rw [hx, hxp, hpk]
+  obtain ⟨_, e2, lay, rfl, hkk⟩ := spec_exists (range_layout_holds pk.deref location na
+    (by simpa [deref_val] using hv) kk (by simpa [Slice.length, deref_val] using hk)
+    (by simpa [deref_val] using hold))
+  have hkl : lay.first.val < pk.val.length := by rw [hkk]; exact hk
+  simp only [e1, e2, bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
   step*
   all_goals
-    have hpe : peaks = pk := by
-      rw [‹o6 = some peaks›, hpk] at o6_post; exact Option.some.inj o6_post
-    subst hpe
-  · intro _ _
-    exfalso
-    simp only [deref_val] at k_post2
-    exact k_post2 kk (by simpa [deref_val] using hk) (Nat.zero_le _) (by simp only [Slice.length, deref_val] at *; scalar_tac) (by simpa using hold)
-  all_goals
-    have hkl : k.val < peaks.val.length := by simp only [Slice.length, deref_val] at *; scalar_tac
-    have hkk : k.val = kk := validFrom_unique _ 0 _ hv _ _ _ hkl hk
-      (by simpa [deref_val] using k_post3 (by simpa [deref_val] using hkl)) hold
-    have hg := validFrom_get peaks.val 0 _ hv kk hk
-    have hpeak : peak = peaks.val[kk] := by rw [peak_post]; simp only [hkk]
+    have hg := validFrom_get pk.val 0 _ hv kk hk
+    have hpeak : peak = pk.val[kk] := by rw [peak_post]; simp only [hkk]
     have hholds := hold
     rw [← hpeak] at hg hholds
     simp only [HoldsLoc] at hholds
-  · exact hg.2.1
-  · rw [i1_post]; have := na.hmax; scalar_tac
+  · rw [i_post]; have := na.hmax; scalar_tac
   · -- Both proofs select the location in the peak.
     have ha_len : a.locations.len.val = a.locations.length := rfl
     have hb_len : b.locations.len.val = b.locations.length := rfl
     rw [ha_len] at alo_post ahi_post
     rw [hb_len] at blo_post bhi_post
-    have hend : «end».val = peak.start.val + 2 ^ peak.height.val := by rw [end_post, i1_post]
+    have hend : «end».val = peak.start.val + 2 ^ peak.height.val := by rw [end_post, i_post]
     have shA : SelectsAt a location.val alo.val ahi.val ka := by
       refine ⟨?_, ?_, ?_, by simpa [Slice.length] using alen, asorted, by simpa using hka1, hka2⟩
       · rw [alo_post]
@@ -186,15 +183,15 @@ theorem extract_multi.spec (location na nb : Std.U64) (ia ib : Std.Usize)
       by_contra hc
       have := (splitN_part l s 0 n 0 (Nat.zero_le _) hn).1 0 (by omega) (le_refl _) (by omega)
       omega
-    have hma' : multiPeaksN law ae a peaks.val 0
+    have hma' : multiPeaksN law ae a pk.val 0
         (splitN a.locations.val 0 a.locations.length 0) = some la := by
       rw [z0 a.locations.val asorted a.locations.length (le_refl _)]; exact hma
-    have hmb' : multiPeaksN law ae b peaks.val 0
+    have hmb' : multiPeaksN law ae b pk.val 0
         (splitN b.locations.val 0 b.locations.length 0) = some lb := by
       rw [z0 b.locations.val bsorted b.locations.length (le_refl _)]; exact hmb
-    obtain ⟨dA, gA, rA⟩ := multiPeaksN_get law ae a peaks.val 0 0 _ la asorted (by simpa using hv)
+    obtain ⟨dA, gA, rA⟩ := multiPeaksN_get law ae a pk.val 0 0 _ la asorted (by simpa using hv)
       hma' kk (Nat.zero_le _) hk
-    obtain ⟨dB, gB, rB⟩ := multiPeaksN_get law ae b peaks.val 0 0 _ lb bsorted (by simpa using hv)
+    obtain ⟨dB, gB, rB⟩ := multiPeaksN_get law ae b pk.val 0 0 _ lb bsorted (by simpa using hv)
       hmb' kk (Nat.zero_le _) hk
     rw [← hpeak, ← alo_post, ← hend, ← ahi_post] at rA
     rw [← hpeak, ← blo_post, ← hend, ← bhi_post] at rB

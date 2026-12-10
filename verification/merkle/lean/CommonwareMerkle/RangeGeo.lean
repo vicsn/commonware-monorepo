@@ -4,8 +4,7 @@ public import CommonwareMerkle.RangeOpen
 
 /-! # Where the peaks lie
 
-Facts about valid peak lists, and the search in `extract_range` for the peak that holds a
-location. -/
+Facts about valid peak lists, and where `range_layout` puts the peak that holds a location. -/
 
 set_option linter.unusedSimpArgs false
 
@@ -89,30 +88,35 @@ theorem validFrom_unique (ps : List element.Peak) (x n : Nat) (v : ValidFrom ps 
   · exact h
   · have := validFrom_mono ps x n v k j hk hj h; omega
 
-/-- The search stops at the first peak from `k` on that holds `location`. -/
-@[step] theorem extract_range_loop.spec (location : Std.U64) (peaks : alloc.vec.Vec element.Peak)
-    (k : Std.Usize) (le : k.val ≤ peaks.length) :
-    extract_range_loop location peaks k ⦃ r => k.val ≤ r.val ∧ r.val ≤ peaks.length ∧
-      (∀ j (h : j < peaks.length), k.val ≤ j → j < r.val → ¬HoldsLoc peaks.val[j] location.val) ∧
-      (∀ h : r.val < peaks.length, HoldsLoc peaks.val[r.val] location.val) ⦄ := by
-  unfold extract_range_loop
+/-- Among valid peaks, `range_layout` of the locations from `location` to the leaf count puts
+the peak that holds `location` first. -/
+theorem range_layout_holds (peaks : Slice element.Peak) (location n : Std.U64)
+    (hv : ValidFrom peaks.val 0 n.val) (kk : Nat) (hk : kk < peaks.length)
+    (hold : HoldsLoc peaks.val[kk] location.val) :
+    range.range_layout peaks 0#usize false location n ⦃ o =>
+      ∃ l, o = some l ∧ l.first.val = kk ⦄ := by
+  have gk := validFrom_get peaks.val 0 n.val hv kk hk
+  have hlen : peaks.length = peaks.val.length := rfl
+  unfold range.range_layout
   step*
-  all_goals try (have hp : peaks.val[k.val]'(by scalar_tac) = p := by rw [p_post])
-  · refine ⟨le_refl _, le, fun j _ h1 h2 => absurd h2 (by omega), fun _ => ?_⟩
-    rw [hp]; simp only [HoldsLoc]
-    have := one_shl_eq p.height ‹_›
-    scalar_tac
-  all_goals try (
-    refine ⟨by scalar_tac, r_post1, fun j h hi hj => ?_, r_post3⟩
-    by_cases hji : j = k.val
-    · subst hji; rw [hp]; simp only [HoldsLoc]
-      first
-        | (have := one_shl_eq p.height ‹_›; scalar_tac)
-        | scalar_tac
-    · exact r_post2 j h (by scalar_tac) hj)
-  · exact ⟨le_refl _, le, fun j _ h1 h2 => absurd h2 (by omega),
-      fun h => absurd h (by scalar_tac)⟩
-termination_by peaks.length - k.val
-decreasing_by all_goals scalar_decr_tac
+  all_goals
+    have hf : first.val = kk := by
+      by_contra hne
+      rcases Nat.lt_or_gt_of_ne hne with lt | gt
+      · have m := validFrom_mono peaks.val 0 n.val hv first.val kk (by omega) hk lt
+        have g := validFrom_get peaks.val 0 n.val hv first.val (by omega)
+        have := Nat.two_pow_pos (peaks.val[first.val]'(by omega)).height.val
+        simp only [HoldsLoc] at hold
+        exact first_post3 (by omega) ⟨g.2.1, by omega, by omega⟩
+      · have h2 := first_post2 kk hk (Nat.zero_le _) gt
+        simp only [HoldsLoc, EndsBefore] at h2 hold
+        omega
+  · exfalso
+    have h0 : last.val = kk := by rw [← hf, ‹first = last›]
+    have h3 := last_post3 (by omega)
+    simp only [h0] at h3
+    have := Nat.two_pow_pos peaks.val[kk].height.val
+    omega
+  · exact ⟨_, rfl, hf⟩
 
 end commonware_verification_merkle.formal
