@@ -18,8 +18,9 @@
 //! - `environment`: what the claims run on. Its `environment::model` is the honest structure,
 //!   which production computes in code that is not extracted, and the trusted shape of a peak;
 //!   the completeness claims are stated over it, so an auditor reads it too. Its
-//!   `environment::harness` runs production's code for the claims, such as `reconstruct` on one
-//!   peak; the claims hold for every implementation of `Nodes`, so it needs little review. Its
+//!   `environment::harness` runs production's code for the claims, over a `Nodes` with
+//!   production's single-element layout; the claims hold for every implementation of `Nodes`, so
+//!   it needs little review. Its
 //!   `environment::extract` holds the searches that find the collisions the claims report, which
 //!   need no review: a claim returns `true` only if `is_collision` accepts what they find.
 //!

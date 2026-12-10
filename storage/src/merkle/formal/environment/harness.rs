@@ -1,9 +1,9 @@
 //! Runs production's code for the claims in [`super::super::claims`]: an implementation of
-//! [`Nodes`] with production's single-element layout, and production's `reconstruct` on one
-//! peak. The claims hold for every implementation of [`Nodes`], so these need little review.
+//! [`Nodes`] with production's single-element layout. The claims hold for every implementation of
+//! [`Nodes`], so it needs little review.
 
 use super::super::super::proof::{
-    element::{Error, Layout, Nodes, Peak, reconstruct},
+    element::{Layout, Nodes, Peak},
     range::single_layout,
 };
 use alloc::vec::Vec;
@@ -57,40 +57,5 @@ impl<N: Nodes> Nodes for Ranged<'_, N> {
 
     fn peaks(&self, leaves: u64) -> Option<Vec<Peak>> {
         self.nodes.peaks(leaves)
-    }
-}
-
-/// The digest of the peak at `position` with `2^height` leaves, the first at `start`, when
-/// `element` is the leaf at `location` and `siblings` are the digests of the other subtrees on
-/// its path, in left-first order. Every sibling must be used.
-pub(crate) fn peak_digest<N: Nodes>(
-    nodes: &N,
-    position: u64,
-    height: u32,
-    start: u64,
-    location: u64,
-    element: &[u8],
-    siblings: &[N::Digest],
-) -> Result<N::Digest, Error> {
-    if height >= 64 || location < start || location - start >= 1u64 << height {
-        return Err(Error::Outside);
-    }
-    match reconstruct(
-        nodes,
-        position,
-        height,
-        location - start,
-        element,
-        siblings,
-        0,
-    ) {
-        None => Err(Error::MissingDigests),
-        Some((digest, cursor)) => {
-            if cursor == siblings.len() {
-                Ok(digest)
-            } else {
-                Err(Error::ExtraDigests)
-            }
-        }
     }
 }

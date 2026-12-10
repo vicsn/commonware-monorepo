@@ -355,33 +355,6 @@ omit law in
        have := Nat.one_le_two_pow (n := height.val)
        omega)
 
-/-- `peak_digest` accepts exactly when its checks pass and `reconN` reads every sibling. -/
-@[step] theorem peak_digest.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
-    (e : Slice Std.U8) (s : Slice D) :
-    peak_digest H nodes p height start location e s ⦃ r => ∀ d,
-      (r = .Ok d ↔ height.val < 64 ∧ start.val ≤ location.val ∧
-        location.val - start.val < 2 ^ height.val ∧
-        reconN law e s.val p height.val (location.val - start.val) 0 = some (d, s.length)) ⦄ := by
-  unfold peak_digest
-  step*
-  · intro d
-    rw [i_post] at o_post
-    subst_vars
-    simp only [Option.map_none] at o_post
-    simp [← o_post]
-  · rcases p with ⟨digest, cursor⟩
-    rw [i_post] at o_post
-    subst_vars
-    simp only [Option.map_some] at o_post
-    have bounds : height.val < 64 ∧ start.val ≤ location.val ∧
-        location.val - start.val < 2 ^ height.val := ⟨by scalar_tac, i_post1, by scalar_tac⟩
-    simp only [bounds, ← o_post, true_and, Option.some.injEq, Prod.mk.injEq]
-    by_cases same : cursor = s.len
-    · have : cursor.val = s.length := by rw [same]; simp
-      simp [same, this, eq_comm]
-    · have : cursor.val ≠ s.length := fun e => same (UScalar.eq_of_val_eq (by simpa using e))
-      simp [same, this]
-
 omit law in
 /-- `bytes_eq` accepts equal slices. -/
 theorem bytes_eq_refl (a : Slice Std.U8) : bytes_eq a a ⦃ r => r = true ⦄ := by

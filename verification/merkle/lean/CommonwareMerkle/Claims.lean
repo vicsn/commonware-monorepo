@@ -32,7 +32,7 @@ theorem completeness_true (law : Lawful H A nodes) (input : claims.inputs.Comple
   unfold completeness
   dsimp only
   generalize alloc.vec.Vec.deref elementsV = elements
-  simp only [same_eq law]
+  simp only [same_eq law, one_peak_eq, bind_ok]
   step*
   all_goals
     obtain ⟨hh, fits⟩ := b_post.mp ‹_›
@@ -53,15 +53,17 @@ theorem completeness_true (law : Lawful H A nodes) (input : claims.inputs.Comple
     simp only [List.nil_append, List.append_nil, List.length_nil, Nat.zero_add] at honest
     have hplen : path.deref.length = height.val := by
       simp [hp, pathN_length]
-    have accept := (r_post peak).mpr ⟨hh, by scalar_tac, by scalar_tac, by
+    have recon : reconN law v.deref path.deref.val p height.val (i1.val - start.val) 0 =
+        some (peak, path.deref.length) := by
       rw [show i1.val - start.val = index.val by scalar_tac, hv, hp, hplen]
-      simpa [peak_post] using honest⟩
-  · have : digest = peak := by
-      rename_i hr
-      rw [hr] at accept; simpa using accept
-    simp [this]
-  · rename_i hr
-    rw [hr] at accept; simp at accept
+      simpa [peak_post] using honest
+  · rw [‹r = core.result.Result.Ok peaks›] at r_post
+    obtain ⟨d, hd, _, _, _, hrec⟩ := r_post
+    rw [recon] at hrec
+    simp only [Option.some.injEq, Prod.mk.injEq] at hrec
+    simp [t_post, hd, hrec.1]
+  · rw [‹r = core.result.Result.Err _›] at r_post
+    exact absurd ⟨hh, by scalar_tac, by scalar_tac, recon⟩ (r_post peak)
 
 theorem binding_true (law : Lawful H A nodes) (input : claims.inputs.Binding D) :
     binding H A nodes input ⦃ r => r = true ⦄ := by
@@ -72,6 +74,7 @@ theorem binding_true (law : Lawful H A nodes) (input : claims.inputs.Binding D) 
   generalize alloc.vec.Vec.deref paV = pa
   generalize alloc.vec.Vec.deref bV = b
   generalize alloc.vec.Vec.deref pbV = pb
+  simp only [one_peak_eq, bind_ok]
   step*
 
 theorem root_binding_true (law : Lawful H A nodes) (input : claims.inputs.RootBinding D) :

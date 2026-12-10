@@ -226,8 +226,24 @@ def formal.claims.terms.is_collision
       let t1 ← elementNodesInst.commit nodes m j g
       formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
 
+/-- [commonware_verification_merkle::formal::claims::terms::one_peak]:
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 69:0-78:1 -/
+def formal.claims.terms.one_peak
+  (position : Std.U64) (height : Std.U32) (start : Std.U64) :
+  RustM element.Layout
+  := do
+  ok
+    {
+      before := 0#usize,
+      after := 0#usize,
+      position,
+      height,
+      start,
+      to_fold := 0#usize
+    }
+
 /-- [commonware_verification_merkle::formal::claims::terms::fills]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 68:0-71:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 82:0-85:1 -/
 def formal.claims.terms.fills
   (height : Std.U32) (start : Std.U64)
   (elements : Slice (alloc.vec.Vec Std.U8)) :
@@ -245,7 +261,7 @@ def formal.claims.terms.fills
   else ok false
 
 /-- [commonware_verification_merkle::formal::claims::terms::selects]:
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 75:0-95:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 89:0-109:1 -/
 def formal.claims.terms.selects
   {E : Type _} (coreconvertAsRefESliceU8Inst : core.convert.AsRef E (Slice
   Std.U8)) (chosen : Slice E) (locations : Slice Std.U64)
@@ -279,6 +295,150 @@ def formal.claims.terms.selects
             locations elements i5
         else ok false
 partial_fixpoint
+
+/-- [commonware_verification_merkle::element::peak_list]: loop 0:
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 222:4-225:5 -/
+@[rust_loop]
+def element.peak_list_loop0
+  {D : Type _} (digests : Slice D) (before : Std.Usize)
+  (peaks : alloc.vec.Vec D) (i : Std.Usize) :
+  RustM ((alloc.vec.Vec D) × Std.Usize)
+  := do
+  if i < before
+  then
+    let t ← Slice.index_usize digests i
+    let peaks1 ← alloc.vec.Vec.push peaks t
+    let i1 ← i + 1#usize
+    element.peak_list_loop0 digests before peaks1 i1
+  else ok (peaks, i)
+partial_fixpoint
+
+/-- [commonware_verification_merkle::element::peak_list]: loop 1:
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 227:4-230:5 -/
+@[rust_loop]
+def element.peak_list_loop1
+  {D : Type _} (digests : Slice D) (before : Std.Usize) (after : Std.Usize)
+  (peaks : alloc.vec.Vec D) (i : Std.Usize) :
+  RustM (alloc.vec.Vec D)
+  := do
+  let i1 ← before + after
+  if i < i1
+  then
+    let t ← Slice.index_usize digests i
+    let peaks1 ← alloc.vec.Vec.push peaks t
+    let i2 ← i + 1#usize
+    element.peak_list_loop1 digests before after peaks1 i2
+  else ok peaks
+partial_fixpoint
+
+/-- [commonware_verification_merkle::element::peak_list]:
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 219:0-232:1 -/
+def element.peak_list
+  {D : Type _} (coremarkerCopyInst : core.marker.Copy D) (digests : Slice D)
+  (before : Std.Usize) (after : Std.Usize) (peak : D) :
+  RustM (alloc.vec.Vec D)
+  := do
+  let (peaks, i) ←
+    element.peak_list_loop0 digests before (alloc.vec.Vec.new D) 0#usize
+  let peaks1 ← alloc.vec.Vec.push peaks peak
+  element.peak_list_loop1 digests before after peaks1 i
+
+/-- [commonware_verification_merkle::element::reconstruct]:
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 111:0-157:1 -/
+def element.reconstruct
+  {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
+  (offset : Std.U64) (element1 : Slice Std.U8)
+  (siblings : Slice Clause0_Digest) (cursor : Std.Usize) :
+  RustM (Option (Clause0_Digest × Std.Usize))
+  := do
+  if height = 0#u32
+  then
+    let t ← NodesInst.leaf_digest nodes position element1
+    ok (some (t, cursor))
+  else
+    let (left, right) ← NodesInst.children nodes position height
+    let i ← height - 1#u32
+    let half ← 1#u64 <<< i
+    if offset < half
+    then
+      let o ←
+        element.reconstruct NodesInst nodes left i offset element1 siblings
+          cursor
+      match o with
+      | none => ok none
+      | some result =>
+        let (digest, cursor1) := result
+        let i1 := Slice.len siblings
+        if cursor1 >= i1
+        then ok none
+        else
+          let t ← Slice.index_usize siblings cursor1
+          let t1 ← NodesInst.node_digest nodes position digest t
+          let i2 ← cursor1 + 1#usize
+          ok (some (t1, i2))
+    else
+      let i1 := Slice.len siblings
+      if cursor >= i1
+      then ok none
+      else
+        let sibling ← Slice.index_usize siblings cursor
+        let i2 ← offset - half
+        let i3 ← cursor + 1#usize
+        let o ←
+          element.reconstruct NodesInst nodes right i i2 element1 siblings i3
+        match o with
+        | none => ok none
+        | some result =>
+          let (digest, cursor1) := result
+          let t ← NodesInst.node_digest nodes position sibling digest
+          ok (some (t, cursor1))
+partial_fixpoint
+
+/-- [commonware_verification_merkle::element::opened_peaks]:
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 237:0-270:1 -/
+def element.opened_peaks
+  {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
+  Clause0_Digest) (nodes : N) (layout : element.Layout) (location : Std.U64)
+  (element1 : Slice Std.U8) (digests : Slice Clause0_Digest) :
+  RustM (core.result.Result (alloc.vec.Vec Clause0_Digest) element.Error)
+  := do
+  let i := Slice.len digests
+  if layout.before > i
+  then ok (core.result.Result.Err element.Error.MissingDigests)
+  else
+    let i1 := Slice.len digests
+    let i2 ← i1 - layout.before
+    if layout.after > i2
+    then ok (core.result.Result.Err element.Error.MissingDigests)
+    else
+      if layout.height >= 64#u32
+      then ok (core.result.Result.Err element.Error.Outside)
+      else
+        if location < layout.start
+        then ok (core.result.Result.Err element.Error.Outside)
+        else
+          let i3 ← location - layout.start
+          let i4 ← 1#u64 <<< layout.height
+          if i3 >= i4
+          then ok (core.result.Result.Err element.Error.Outside)
+          else
+            let i5 ← layout.before + layout.after
+            let o ←
+              element.reconstruct NodesInst nodes layout.position layout.height
+                i3 element1 digests i5
+            match o with
+            | none => ok (core.result.Result.Err element.Error.MissingDigests)
+            | some p =>
+              let (peak, cursor) := p
+              let i6 := Slice.len digests
+              if cursor != i6
+              then ok (core.result.Result.Err element.Error.ExtraDigests)
+              else
+                let v ←
+                  element.peak_list NodesInst.coremarkerCopyInst digests
+                    layout.before layout.after peak
+                ok (core.result.Result.Ok v)
 
 /-- [commonware_verification_merkle::formal::environment::model::subtree]:
     Source: 'src/../../../storage/src/merkle/formal/environment/model.rs', lines 28:0-43:1 -/
@@ -344,92 +504,8 @@ def formal.environment.model.siblings
         i1 i2 out1
 partial_fixpoint
 
-/-- [commonware_verification_merkle::element::reconstruct]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 111:0-157:1 -/
-def element.reconstruct
-  {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (offset : Std.U64) (element1 : Slice Std.U8)
-  (siblings : Slice Clause0_Digest) (cursor : Std.Usize) :
-  RustM (Option (Clause0_Digest × Std.Usize))
-  := do
-  if height = 0#u32
-  then
-    let t ← NodesInst.leaf_digest nodes position element1
-    ok (some (t, cursor))
-  else
-    let (left, right) ← NodesInst.children nodes position height
-    let i ← height - 1#u32
-    let half ← 1#u64 <<< i
-    if offset < half
-    then
-      let o ←
-        element.reconstruct NodesInst nodes left i offset element1 siblings
-          cursor
-      match o with
-      | none => ok none
-      | some result =>
-        let (digest, cursor1) := result
-        let i1 := Slice.len siblings
-        if cursor1 >= i1
-        then ok none
-        else
-          let t ← Slice.index_usize siblings cursor1
-          let t1 ← NodesInst.node_digest nodes position digest t
-          let i2 ← cursor1 + 1#usize
-          ok (some (t1, i2))
-    else
-      let i1 := Slice.len siblings
-      if cursor >= i1
-      then ok none
-      else
-        let sibling ← Slice.index_usize siblings cursor
-        let i2 ← offset - half
-        let i3 ← cursor + 1#usize
-        let o ←
-          element.reconstruct NodesInst nodes right i i2 element1 siblings i3
-        match o with
-        | none => ok none
-        | some result =>
-          let (digest, cursor1) := result
-          let t ← NodesInst.node_digest nodes position sibling digest
-          ok (some (t, cursor1))
-partial_fixpoint
-
-/-- [commonware_verification_merkle::formal::environment::harness::peak_digest]:
-    Source: 'src/../../../storage/src/merkle/formal/environment/harness.rs', lines 66:0-96:1 -/
-def formal.environment.harness.peak_digest
-  {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (position : Std.U64) (height : Std.U32)
-  (start : Std.U64) (location : Std.U64) (element1 : Slice Std.U8)
-  (siblings : Slice Clause0_Digest) :
-  RustM (core.result.Result Clause0_Digest element.Error)
-  := do
-  if height >= 64#u32
-  then ok (core.result.Result.Err element.Error.Outside)
-  else
-    if location < start
-    then ok (core.result.Result.Err element.Error.Outside)
-    else
-      let i ← location - start
-      let i1 ← 1#u64 <<< height
-      if i >= i1
-      then ok (core.result.Result.Err element.Error.Outside)
-      else
-        let o ←
-          element.reconstruct elementNodesInst nodes position height i element1
-            siblings 0#usize
-        match o with
-        | none => ok (core.result.Result.Err element.Error.MissingDigests)
-        | some p =>
-          let (digest, cursor) := p
-          let i2 := Slice.len siblings
-          if cursor = i2
-          then ok (core.result.Result.Ok digest)
-          else ok (core.result.Result.Err element.Error.ExtraDigests)
-
 /-- [commonware_verification_merkle::formal::claims::completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 35:0-62:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 36:0-61:1 -/
 def formal.claims.completeness
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -453,17 +529,21 @@ def formal.claims.completeness
         formal.environment.model.siblings elementNodesInst nodes
           input.peak.position input.peak.height elements input.peak.start
           input.index (alloc.vec.Vec.new Clause0_Digest)
+      let l ←
+        formal.claims.terms.one_peak input.peak.position input.peak.height
+          input.peak.start
       let i1 ← input.peak.start + input.index
       let i2 ← lift (UScalar.cast .Usize i1)
       let v ← Slice.index_usize elements i2
       let s := alloc.vec.Vec.deref v
       let s1 := alloc.vec.Vec.deref path
-      let r ←
-        formal.environment.harness.peak_digest elementNodesInst nodes
-          input.peak.position input.peak.height input.peak.start i1 s s1
+      let r ← element.opened_peaks elementNodesInst nodes l i1 s s1
       match r with
-      | core.result.Result.Ok digest =>
-        formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst digest peak
+      | core.result.Result.Ok peaks =>
+        let t ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            Clause0_Digest) peaks 0#usize
+        formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t peak
       | core.result.Result.Err _ => ok false
   else ok true
 
@@ -874,7 +954,7 @@ def formal.environment.extract.extract
               elementNodesInst.coremarkerCopyInst peak.found
 
 /-- [commonware_verification_merkle::formal::claims::binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 72:0-102:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 72:0-103:1 -/
 def formal.claims.binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -890,20 +970,25 @@ def formal.claims.binding
   if b1
   then ok true
   else
+    let layout ←
+      formal.claims.terms.one_peak input.peak.position input.peak.height
+        input.peak.start
     let r ←
-      formal.environment.harness.peak_digest elementNodesInst nodes
-        input.peak.position input.peak.height input.peak.start input.location a
-        pa
+      element.opened_peaks elementNodesInst nodes layout input.location a pa
     let r1 ←
-      formal.environment.harness.peak_digest elementNodesInst nodes
-        input.peak.position input.peak.height input.peak.start input.location b
-        pb
+      element.opened_peaks elementNodesInst nodes layout input.location b pb
     match r with
     | core.result.Result.Ok da =>
       match r1 with
       | core.result.Result.Ok db =>
+        let t ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            Clause0_Digest) da 0#usize
+        let t1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            Clause0_Digest) db 0#usize
         let b2 ←
-          formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst da db
+          formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst t t1
         if b2
         then
           let o ←
@@ -919,98 +1004,6 @@ def formal.claims.binding
         else ok true
       | core.result.Result.Err _ => ok true
     | core.result.Result.Err _ => ok true
-
-/-- [commonware_verification_merkle::element::peak_list]: loop 0:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 222:4-225:5 -/
-@[rust_loop]
-def element.peak_list_loop0
-  {D : Type _} (digests : Slice D) (before : Std.Usize)
-  (peaks : alloc.vec.Vec D) (i : Std.Usize) :
-  RustM ((alloc.vec.Vec D) × Std.Usize)
-  := do
-  if i < before
-  then
-    let t ← Slice.index_usize digests i
-    let peaks1 ← alloc.vec.Vec.push peaks t
-    let i1 ← i + 1#usize
-    element.peak_list_loop0 digests before peaks1 i1
-  else ok (peaks, i)
-partial_fixpoint
-
-/-- [commonware_verification_merkle::element::peak_list]: loop 1:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 227:4-230:5 -/
-@[rust_loop]
-def element.peak_list_loop1
-  {D : Type _} (digests : Slice D) (before : Std.Usize) (after : Std.Usize)
-  (peaks : alloc.vec.Vec D) (i : Std.Usize) :
-  RustM (alloc.vec.Vec D)
-  := do
-  let i1 ← before + after
-  if i < i1
-  then
-    let t ← Slice.index_usize digests i
-    let peaks1 ← alloc.vec.Vec.push peaks t
-    let i2 ← i + 1#usize
-    element.peak_list_loop1 digests before after peaks1 i2
-  else ok peaks
-partial_fixpoint
-
-/-- [commonware_verification_merkle::element::peak_list]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 219:0-232:1 -/
-def element.peak_list
-  {D : Type _} (coremarkerCopyInst : core.marker.Copy D) (digests : Slice D)
-  (before : Std.Usize) (after : Std.Usize) (peak : D) :
-  RustM (alloc.vec.Vec D)
-  := do
-  let (peaks, i) ←
-    element.peak_list_loop0 digests before (alloc.vec.Vec.new D) 0#usize
-  let peaks1 ← alloc.vec.Vec.push peaks peak
-  element.peak_list_loop1 digests before after peaks1 i
-
-/-- [commonware_verification_merkle::element::opened_peaks]:
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 237:0-270:1 -/
-def element.opened_peaks
-  {N : Type _} {Clause0_Digest : Type _} (NodesInst : element.Nodes N
-  Clause0_Digest) (nodes : N) (layout : element.Layout) (location : Std.U64)
-  (element1 : Slice Std.U8) (digests : Slice Clause0_Digest) :
-  RustM (core.result.Result (alloc.vec.Vec Clause0_Digest) element.Error)
-  := do
-  let i := Slice.len digests
-  if layout.before > i
-  then ok (core.result.Result.Err element.Error.MissingDigests)
-  else
-    let i1 := Slice.len digests
-    let i2 ← i1 - layout.before
-    if layout.after > i2
-    then ok (core.result.Result.Err element.Error.MissingDigests)
-    else
-      if layout.height >= 64#u32
-      then ok (core.result.Result.Err element.Error.Outside)
-      else
-        if location < layout.start
-        then ok (core.result.Result.Err element.Error.Outside)
-        else
-          let i3 ← location - layout.start
-          let i4 ← 1#u64 <<< layout.height
-          if i3 >= i4
-          then ok (core.result.Result.Err element.Error.Outside)
-          else
-            let i5 ← layout.before + layout.after
-            let o ←
-              element.reconstruct NodesInst nodes layout.position layout.height
-                i3 element1 digests i5
-            match o with
-            | none => ok (core.result.Result.Err element.Error.MissingDigests)
-            | some p =>
-              let (peak, cursor) := p
-              let i6 := Slice.len digests
-              if cursor != i6
-              then ok (core.result.Result.Err element.Error.ExtraDigests)
-              else
-                let v ←
-                  element.peak_list NodesInst.coremarkerCopyInst digests
-                    layout.before layout.after peak
-                ok (core.result.Result.Ok v)
 
 /-- [commonware_verification_merkle::element::bag_back]:
     Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 178:0-184:1 -/
@@ -1191,7 +1184,7 @@ def formal.environment.extract.extract_root
     | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::root_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 116:0-152:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 117:0-153:1 -/
 def formal.claims.root_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -2126,7 +2119,7 @@ def
 }
 
 /-- [commonware_verification_merkle::formal::claims::single_range]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 164:0-208:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 165:0-209:1 -/
 def formal.claims.single_range
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -2865,7 +2858,7 @@ def formal.environment.extract.extract_range
   | core.result.Result.Err _ => ok none
 
 /-- [commonware_verification_merkle::formal::claims::range_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 221:0-295:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 222:0-296:1 -/
 def formal.claims.range_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -3771,7 +3764,7 @@ def formal.environment.extract.extract_multi
               folded1))
 
 /-- [commonware_verification_merkle::formal::claims::multi_binding]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 309:0-381:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 310:0-382:1 -/
 def formal.claims.multi_binding
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :
@@ -4034,7 +4027,7 @@ def formal.environment.model.sort_nodes
 partial_fixpoint
 
 /-- [commonware_verification_merkle::formal::claims::multi_completeness]:
-    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 403:0-471:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims.rs', lines 404:0-472:1 -/
 def formal.claims.multi_completeness
   {N : Type _} {E : Type _} {Clause0_Digest : Type _} (elementNodesInst :
   element.Nodes N Clause0_Digest) (coreconvertAsRefESliceU8Inst :

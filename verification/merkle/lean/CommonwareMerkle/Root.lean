@@ -230,6 +230,61 @@ include law
     simp only [Option.some.injEq, Prod.mk.injEq] at hr
     exact differ hr.2
 
+omit law in
+/-- The peak list of a lone peak is that peak. -/
+theorem peak_list_one (C : core.marker.Copy D) (digests : Slice D) (peak : D) :
+    element.peak_list C digests 0#usize 0#usize peak ⦃ r => r.val = [peak] ⦄ := by
+  unfold element.peak_list element.peak_list_loop0
+  simp only [show ¬(0#usize < 0#usize) by scalar_tac, ↓reduceIte, bind_ok]
+  step
+  unfold element.peak_list_loop1
+  step*
+
+omit law in
+theorem one_peak_eq (p : Std.U64) (height : Std.U32) (start : Std.U64) :
+    one_peak p height start = ok ⟨0#usize, 0#usize, p, height, start, 0#usize⟩ := rfl
+
+/-- `opened_peaks` with the layout of a lone peak returns that peak exactly when its checks pass
+and `reconN` reads every sibling. -/
+@[step] theorem opened_one.spec (p : Std.U64) (height : Std.U32) (start location : Std.U64)
+    (e : Slice Std.U8) (s : Slice D) :
+    element.opened_peaks H nodes ⟨0#usize, 0#usize, p, height, start, 0#usize⟩ location e s ⦃ r =>
+      match r with
+      | .Ok v => ∃ d, v.val = [d] ∧ height.val < 64 ∧ start.val ≤ location.val ∧
+          location.val - start.val < 2 ^ height.val ∧
+          reconN law e s.val p height.val (location.val - start.val) 0 = some (d, s.length)
+      | .Err _ => ∀ d, ¬(height.val < 64 ∧ start.val ≤ location.val ∧
+          location.val - start.val < 2 ^ height.val ∧
+          reconN law e s.val p height.val (location.val - start.val) 0 = some (d, s.length)) ⦄ := by
+  unfold element.opened_peaks
+  simp only
+  step*
+  · intro d ⟨_, _, _, hr⟩
+    rw [← i3_post, show (0 : Nat) = i5.val by scalar_tac, ← o_post, ‹o = none›] at hr
+    simp at hr
+  · rename_i ho
+    subst ho
+    rcases p with ⟨peak, cursor⟩
+    simp only [Option.map_some] at o_post
+    have hr : reconN law e s.val p height.val (location.val - start.val) 0 =
+        some (peak, cursor.val) := by
+      rw [← i3_post, show (0 : Nat) = i5.val by scalar_tac, ← o_post]
+    by_cases same : cursor = s.len
+    · have hc : cursor.val = s.length := by rw [same]; simp
+      show (if (cursor != s.len) = true then _ else _) ⦃ _ ⦄
+      rw [if_neg (by simp [same])]
+      step with peak_list_one
+      exact ⟨peak, v_post, by scalar_tac, by scalar_tac, by scalar_tac, by rw [hr, hc]⟩
+    · have differ : cursor.val ≠ s.val.length := fun h =>
+        same (UScalar.eq_of_val_eq (by simpa using h))
+      show (if (cursor != s.len) = true then _ else _) ⦃ _ ⦄
+      rw [if_pos (by simpa using same)]
+      simp only [Std.WP.spec_ok]
+      intro d ⟨_, _, _, h⟩
+      rw [hr] at h
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      exact differ h.2
+
 end Opened
 
 section RootDigest

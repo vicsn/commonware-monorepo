@@ -1,8 +1,8 @@
-//! The terms the claims of [`super`] are stated in: strict order, what a collision is and which
-//! leaves a claim selects. Byte equality comes from the shared hash model, [`crate::formal_hash`].
+//! The terms the claims of [`super`] are stated in: strict order, what a collision is, which
+//! leaves a claim selects and the layout of a lone peak. Byte equality comes from the shared hash model, [`crate::formal_hash`].
 //! Lean checks every function of [`super`] as a claim, so these live in a module of their own.
 
-use super::Nodes;
+use super::{super::super::proof::element::Layout, Nodes};
 use crate::formal_hash::{bytes_eq, same};
 use alloc::vec::Vec;
 
@@ -60,6 +60,20 @@ where
             !(n == m && i == j && same(&f, &g))
                 && same(&nodes.commit(n, i, &f), &nodes.commit(m, j, &g))
         }
+    }
+}
+
+/// The layout of a single-element proof in a structure whose only peak is the subtree at
+/// `position` with `2^height` leaves from location `start`: the proof's digests are the siblings
+/// on the path, and there are no other peaks to fold.
+pub(crate) const fn one_peak(position: u64, height: u32, start: u64) -> Layout {
+    Layout {
+        before: 0,
+        after: 0,
+        position,
+        height,
+        start,
+        to_fold: 0,
     }
 }
 

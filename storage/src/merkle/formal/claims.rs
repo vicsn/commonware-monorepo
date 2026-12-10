@@ -10,28 +10,29 @@ pub(crate) mod terms;
 
 use super::{
     super::proof::{
-        element::{Nodes, fold_peaks, root_digest},
+        element::{Nodes, fold_peaks, opened_peaks, root_digest},
         multi::{Multi, multi_root},
         range::{range_root, valid_peaks},
     },
     environment::{
         extract::{extract, extract_multi, extract_range, extract_root},
-        harness::{Ranged, peak_digest},
+        harness::Ranged,
         model::{peak_nodes, siblings, sort_nodes, subtree},
     },
 };
 use crate::formal_hash::{bytes_eq, same};
 use alloc::vec::Vec;
-use terms::{descends, fills, is_collision, selects};
+use terms::{descends, fills, is_collision, one_peak, selects};
 
 /// **An honest opening is accepted with the peak's digest.** (Safety and liveness.) For a structure
 /// whose leaf at each location `i` holds `input.elements[i]`, and its peak `input.peak`, at
 /// `position` with `2^height` leaves from location `start`, the honest opening of the peak's leaf
-/// at `input.index` is accepted and yields the peak's digest. Without it, a `reconstruct` that
-/// rejects every opening would satisfy every binding claim. The hypothesis holds for every peak of
+/// at `input.index` is accepted by production's `opened_peaks`, as the opening of a structure
+/// whose only peak it is, and yields the peak's digest. Without it, a `reconstruct` that rejects
+/// every opening would satisfy every binding claim. The hypothesis holds for every peak of
 /// an honest structure, and the claim pins the digest, not only acceptance: a `reconstruct` that
 /// put a sibling on the wrong side would yield another digest.
-/// Depends 70% on trusted code (statement 20%, assumptions 31%, plumbing 19%) of 159 lines.
+/// Depends 49% on trusted code (statement 22%, assumptions 27%, plumbing 0%) of 184 lines.
 pub(crate) fn completeness<N: Nodes>(nodes: &N, input: &inputs::Completeness) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -47,28 +48,27 @@ where
     let peak = subtree(nodes, position, height, elements, start);
     let mut path = Vec::new();
     siblings(nodes, position, height, elements, start, index, &mut path);
-    match peak_digest(
+    match opened_peaks(
         nodes,
-        position,
-        height,
-        start,
+        &one_peak(position, height, start),
         start + index,
         &elements[(start + index) as usize],
         &path,
     ) {
-        Ok(digest) => same(&digest, &peak),
+        Ok(peaks) => same(&peaks[0], &peak),
         Err(_) => false,
     }
 }
 
 /// **No leaf of a peak opens to two elements without a collision.** (Safety.) Two openings
 /// `input.a` and `input.b` of different elements at the same `input.location` of the peak
-/// `input.peak`, which `peak_digest` accepts with the same digest, yield a collision in the hash.
+/// `input.peak`, which production's `opened_peaks` accepts with the same digest, as openings of a
+/// structure whose only peak it is, yield a collision in the hash.
 /// Both openings are chosen by the adversary; the peak's shape is trusted. It rules out opening one
 /// leaf of a peak to two elements, the step that `root_binding` extends to the root. The digests of
 /// the openings are arbitrary, and a `reconstruct` that left an input out of a hash would let two
 /// openings agree with no collision.
-/// Depends 83% on trusted code (statement 20%, assumptions 2%, plumbing 61%) of 285 lines.
+/// Depends 70% on trusted code (statement 22%, assumptions 2%, plumbing 46%) of 313 lines.
 pub(crate) fn binding<N: Nodes>(nodes: &N, input: &inputs::Binding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -84,12 +84,13 @@ where
     if bytes_eq(a, b) {
         return true;
     }
+    let layout = one_peak(position, height, start);
     match (
-        peak_digest(nodes, position, height, start, location, a, pa),
-        peak_digest(nodes, position, height, start, location, b, pb),
+        opened_peaks(nodes, &layout, location, a, pa),
+        opened_peaks(nodes, &layout, location, b, pb),
     ) {
         (Ok(da), Ok(db)) => {
-            if !same(&da, &db) {
+            if !same(&da[0], &db[0]) {
                 return true;
             }
             match extract(nodes, position, height, start, location, a, pa, b, pb) {
