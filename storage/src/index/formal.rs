@@ -17,13 +17,15 @@
 //! only runs production's code. The code uses explicit loops and matches, which Aeneas translates
 //! without hand-written models.
 
-// Explicit matches and loops keep the code in the subset Aeneas translates.
+// Explicit matches and loops, and `mem::replace` over `mem::take`, keep the code in the subset
+// Aeneas translates.
 #![allow(
     clippy::option_if_let_else,
     clippy::manual_map,
     clippy::single_match,
     clippy::len_zero,
-    clippy::manual_unwrap_or_default
+    clippy::manual_unwrap_or_default,
+    clippy::mem_replace_with_default
 )]
 
 #[path = "formal/claims.rs"]

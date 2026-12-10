@@ -123,12 +123,12 @@ structure index_formal.claims.inputs.InsertAppends where
   new : Std.U64
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::Chains]
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 31:0-33:1 -/
-structure index_formal.environment.harness.Chains where
-  chain : Option (alloc.vec.Vec Std.U64)
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 32:0-32:46 -/
+@[reducible]
+def index_formal.environment.harness.Chains := alloc.vec.Vec Std.U64
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::Uncounted]
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 60:0-60:28 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 53:0-53:28 -/
 @[reducible]
 def index_formal.environment.harness.Uncounted := Unit
 

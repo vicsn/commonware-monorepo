@@ -18,7 +18,7 @@ set_option linter.unusedTactic false
 
 namespace commonware_verification_qmdb.index_formal
 open claims.terms environment.harness
-attribute [local step] vec_clone_spec visit_spec chains_spec values_spec
+attribute [local step] vec_clone_spec visit_spec values_spec
 
 theorem chain_visits_true (input : claims.inputs.Chain) :
     claims.chain_visits input ⦃ r => r = true ⦄ := by
@@ -33,10 +33,10 @@ theorem chain_visits_true (input : claims.inputs.Chain) :
     have : b = false := by simpa using h
     simpa [deref_val] using b_post this
   step with vec_clone_spec as ⟨cl, cl_post⟩
-  step with chains_spec as ⟨c0, c0_post⟩
   step with values_spec as ⟨expected, expected_post0⟩
+  · simp [chainsList, cl_post]; omega
   have expected_post : expected.val = orderM head chain.deref.val := by
-    rw [expected_post0, c0_post, cl_post, deref_val]
+    rw [expected_post0, chainsList, cl_post, deref_val]
   step with visit_spec as ⟨walked, walked_post⟩
   step with vec_clone_spec as ⟨back, back_post⟩
   step as ⟨back1, back1_post⟩
@@ -71,10 +71,10 @@ theorem update_replaces_true (input : claims.inputs.UpdateReplaces) :
   · simp
   rename_i hle
   step with vec_clone_spec as ⟨cl, cl_post⟩
-  step with chains_spec as ⟨c0, c0_post⟩
   step with values_spec as ⟨expected, expected_post0⟩
+  · simp [chainsList, cl_post]; omega
   have expected_post : expected.val = orderM head chain.deref.val := by
-    rw [expected_post0, c0_post, cl_post, deref_val]
+    rw [expected_post0, chainsList, cl_post, deref_val]
   step as ⟨i2, i2_post⟩
   step as ⟨elem, back, elem_post, back_post⟩
   case hbound =>
@@ -103,10 +103,10 @@ theorem insert_appends_true (input : claims.inputs.InsertAppends) :
     have : b = false := by simpa using h
     simpa [deref_val] using b_post this
   step with vec_clone_spec as ⟨cl, cl_post⟩
-  step with chains_spec as ⟨c0, c0_post⟩
   step with values_spec as ⟨expected, expected_post0⟩
+  · simp [chainsList, cl_post]; omega
   have expected_post : expected.val = orderM head chain.deref.val := by
-    rw [expected_post0, c0_post, cl_post, deref_val]
+    rw [expected_post0, chainsList, cl_post, deref_val]
   step as ⟨expected1, expected1_post⟩
   · simp [expected_post, orderM]; scalar_tac
   step with appended_spec as ⟨o, ov, ho, hov⟩

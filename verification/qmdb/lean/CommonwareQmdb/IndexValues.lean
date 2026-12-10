@@ -5,7 +5,7 @@ public import CommonwareVerification.Slice
 
 /-! # The iterator over a translated key's chain
 
-Proves `values_spec`, `get_spec` and `chains_spec`, in terms of the models of `IndexModel.lean`, about production's `chain::Values`, and specs of the helper functions of
+Proves `values_spec` and `get_spec`, in terms of the models of `IndexModel.lean`, about production's `chain::Values`, and specs of the helper functions of
 `storage/src/index/formal/environment/harness.rs` and `claims/terms.rs` the claims use. Checked; nothing here is trusted.
 -/
 
@@ -32,15 +32,6 @@ theorem vec_clone_spec (v : alloc.vec.Vec Std.U64) :
   step*
   subst s_post; rfl
 
-theorem chains_spec (chain : alloc.vec.Vec Std.U64) :
-    chains chain ⦃ o => chainsList o = chain.val ⦄ := by
-  unfold chains; step*
-  · simp [chainsList]
-    have : chain.len.val = 0 := by simp_all
-    simp [alloc.vec.Vec.len] at this
-    exact this
-  · simp [chainsList]
-
 theorem iv_rev_take_succ (l : List Std.U64) (i : Nat) (h : i < l.length) :
     (l.take (i + 1)).reverse = l[i] :: (l.take i).reverse := by
   rw [iv_take_succ_eq l i h]; simp [-List.take_append_getElem]
@@ -63,7 +54,7 @@ def InvV (v : chain.Values Unit Std.U64 Chains) : Prop :=
 theorem chains_chain_spec (o : Chains) :
     Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain o () ⦃ s => s.val = chainsList o ⦄ := by
   unfold Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain
-  cases h : o.chain <;> simp [chainsList, h, alloc.vec.Vec.deref, Std.Array.empty]
+  simp [chainsList, alloc.vec.Vec.deref]
 
 @[step]
 theorem values_new_spec (head : Std.U64) (o : Chains) :

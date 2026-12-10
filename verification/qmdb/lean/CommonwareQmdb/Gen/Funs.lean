@@ -794,19 +794,17 @@ def index_formal.claims.terms.too_long
   ok (i > i1)
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::environment::harness::Chains}::chain]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 51:4-56:5
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 47:4-49:5
     Visibility: public -/
 def
   index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.chain
   (self : index_formal.environment.harness.Chains) (_ : Unit) :
   RustM (Slice Std.U64)
   := do
-  match self.chain with
-  | none => ok (Array.to_slice (Std.Array.empty Std.U64))
-  | some chain1 => ok (alloc.vec.Vec.deref chain1)
+  ok (alloc.vec.Vec.deref self)
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::environment::harness::Chains}::put]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 47:4-49:5
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 43:4-45:5
     Visibility: public -/
 def
   index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.put
@@ -814,31 +812,30 @@ def
   (chain1 : alloc.vec.Vec Std.U64) :
   RustM index_formal.environment.harness.Chains
   := do
-  ok { chain := (some chain1) }
+  ok chain1
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::environment::harness::Chains}::take]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 40:4-45:5
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 39:4-41:5
     Visibility: public -/
 def
   index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.take
   (self : index_formal.environment.harness.Chains) (_ : Unit) :
   RustM ((alloc.vec.Vec Std.U64) × index_formal.environment.harness.Chains)
   := do
-  let (o, o1) := core.option.Option.take self.chain
-  match o with
-  | none => ok (alloc.vec.Vec.new Std.U64, { chain := o1 })
-  | some chain1 => ok (chain1, { chain := o1 })
+  let (v, v1) := core.mem.replace self (alloc.vec.Vec.new Std.U64)
+  ok (v, v1)
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::environment::harness::Chains}::is_empty]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 36:4-38:5
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 35:4-37:5
     Visibility: public -/
 def
   index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.is_empty
   (self : index_formal.environment.harness.Chains) : RustM Bool := do
-  ok (core.option.Option.is_none self.chain)
+  let i := alloc.vec.Vec.len self
+  ok (i = 0#usize)
 
 /-- Trait implementation: [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::environment::harness::Chains}]
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 35:0-57:1 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 34:0-50:1 -/
 @[reducible]
 def
   index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
@@ -854,7 +851,7 @@ def
 }
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::values]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 108:4-113:5 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 91:4-96:5 -/
 @[rust_loop]
 def index_formal.environment.harness.values_loop
   (seen : alloc.vec.Vec Std.U64)
@@ -877,7 +874,7 @@ def index_formal.environment.harness.values_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::values]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 104:0-115:1 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 87:0-98:1 -/
 def index_formal.environment.harness.values
   (head : Option Std.U64) (overflow : index_formal.environment.harness.Chains)
   :
@@ -890,19 +887,8 @@ def index_formal.environment.harness.values
   index_formal.environment.harness.values_loop (alloc.vec.Vec.new Std.U64)
     { values with key := () } true
 
-/-- [commonware_verification_qmdb::index_formal::environment::harness::chains]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 72:0-78:1 -/
-def index_formal.environment.harness.chains
-  (chain1 : alloc.vec.Vec Std.U64) :
-  RustM index_formal.environment.harness.Chains
-  := do
-  let i := alloc.vec.Vec.len chain1
-  if i = 0#usize
-  then ok { chain := none }
-  else ok { chain := (some chain1) }
-
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::environment::harness::Uncounted}::key_removed]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 67:4-67:28
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 60:4-60:28
     Visibility: public -/
 def
   index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.key_removed
@@ -910,7 +896,7 @@ def
   ok ()
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::environment::harness::Uncounted}::item_removed]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 65:4-65:29
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 58:4-58:29
     Visibility: public -/
 def
   index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_removed
@@ -918,7 +904,7 @@ def
   ok ()
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::environment::harness::Uncounted}::item_added]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 63:4-63:27
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 56:4-56:27
     Visibility: public -/
 def
   index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally.item_added
@@ -926,7 +912,7 @@ def
   ok ()
 
 /-- Trait implementation: [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::Tally for commonware_verification_qmdb::index_formal::environment::harness::Uncounted}]
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 62:0-68:1 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 55:0-61:1 -/
 @[reducible]
 def
   index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
@@ -992,7 +978,7 @@ def
 }
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::visit]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 88:8-93:9 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 71:8-76:9 -/
 @[rust_loop]
 def index_formal.environment.harness.visit_loop
   (back : chain.Cursor Std.U64 index_formal.environment.harness.Slot
@@ -1031,18 +1017,17 @@ def index_formal.environment.harness.visit_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::visit]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 82:0-101:1 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 65:0-84:1 -/
 def index_formal.environment.harness.visit
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) :
   RustM (alloc.vec.Vec Std.U64)
   := do
-  let overflow ← index_formal.environment.harness.chains chain1
   let (cursor, _) ←
     chain.Cursor.new
       index_formal.environment.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
       index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
-      { value := head } overflow ()
+      { value := head } chain1 ()
   let (seen, o, c, o1, s, u) ←
     index_formal.environment.harness.visit_loop
       (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
@@ -1073,9 +1058,8 @@ def index_formal.claims.chain_visits
   then ok true
   else
     let v ← alloc.vec.CloneVec.clone core.clone.CloneU64 input.chain
-    let c ← index_formal.environment.harness.chains v
     let expected ←
-      index_formal.environment.harness.values (some input.head) c
+      index_formal.environment.harness.values (some input.head) v
     let walked ← index_formal.environment.harness.visit input.head v
     let back ← alloc.vec.CloneVec.clone core.clone.CloneU64 expected
     let back1 ← alloc.vec.Vec.push back input.head
@@ -1094,7 +1078,7 @@ def index_formal.claims.chain_visits
     else ok false
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::updated]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 127:8-132:9 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 110:8-115:9 -/
 @[rust_loop]
 def index_formal.environment.harness.updated_loop
   (back : chain.Cursor Std.U64 index_formal.environment.harness.Slot
@@ -1134,19 +1118,18 @@ def index_formal.environment.harness.updated_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::updated]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 121:0-141:1 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 104:0-124:1 -/
 def index_formal.environment.harness.updated
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (steps : Std.Usize)
   (new : Std.U64) :
   RustM ((Option Std.U64) × index_formal.environment.harness.Chains)
   := do
-  let overflow ← index_formal.environment.harness.chains chain1
   let (cursor, new_back) ←
     chain.Cursor.new
       index_formal.environment.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
       index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
-      { value := head } overflow ()
+      { value := head } chain1 ()
   let (o, c, o1, s, u, back) ←
     index_formal.environment.harness.updated_loop
       (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
@@ -1181,8 +1164,8 @@ def index_formal.environment.harness.updated
                 (finish_back
                   { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
           }).overflow
-    let overflow1 := new_back { cursor with overflow := c2 }
-    ok (none, overflow1)
+    let overflow := new_back { cursor with overflow := c2 }
+    ok (none, overflow)
   | some entry =>
     let c2 :=
       back
@@ -1194,8 +1177,8 @@ def index_formal.environment.harness.updated
                 (finish_back
                   { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
           }).overflow
-    let overflow1 := new_back { cursor with overflow := c2 }
-    ok (some entry.value, overflow1)
+    let overflow := new_back { cursor with overflow := c2 }
+    ok (some entry.value, overflow)
 
 /-- [commonware_verification_qmdb::index_formal::claims::update_replaces]:
     Source: 'src/../../../storage/src/index/formal/claims.rs', lines 43:0-56:1 -/
@@ -1216,9 +1199,8 @@ def index_formal.claims.update_replaces
       else
         let v ←
           alloc.vec.CloneVec.clone core.clone.CloneU64 input.chain.chain
-        let c ← index_formal.environment.harness.chains v
         let expected ←
-          index_formal.environment.harness.values (some input.chain.head) c
+          index_formal.environment.harness.values (some input.chain.head) v
         let i2 ← input.steps - 1#usize
         let (_, index_mut_back) ←
           alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
@@ -1236,7 +1218,7 @@ def index_formal.claims.update_replaces
           index_formal.claims.terms.same_values s1 s2
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::appended]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 152:8-157:9 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 135:8-140:9 -/
 @[rust_loop]
 def index_formal.environment.harness.appended_loop
   (back : chain.Cursor Std.U64 index_formal.environment.harness.Slot
@@ -1275,18 +1257,17 @@ def index_formal.environment.harness.appended_loop
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::appended]:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 146:0-166:1 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 129:0-149:1 -/
 def index_formal.environment.harness.appended
   (head : Std.U64) (chain1 : alloc.vec.Vec Std.U64) (new : Std.U64) :
   RustM ((Option Std.U64) × index_formal.environment.harness.Chains)
   := do
-  let overflow ← index_formal.environment.harness.chains chain1
   let (cursor, new_back) ←
     chain.Cursor.new
       index_formal.environment.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
       index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       index_formal.environment.harness.Uncounted.Insts.Commonware_verification_qmdbChainTally
-      { value := head } overflow ()
+      { value := head } chain1 ()
   let (o, c, o1, s, u, back) ←
     index_formal.environment.harness.appended_loop
       (fun c1 => let ⟨ _, c2, _, _, _ ⟩ := c1
@@ -1321,8 +1302,8 @@ def index_formal.environment.harness.appended
                 (finish_back
                   { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
           }).overflow
-    let overflow1 := new_back { cursor with overflow := c2 }
-    ok (none, overflow1)
+    let overflow := new_back { cursor with overflow := c2 }
+    ok (none, overflow)
   | some entry =>
     let c2 :=
       back
@@ -1334,8 +1315,8 @@ def index_formal.environment.harness.appended
                 (finish_back
                   { cursor2 with overflow := (take_entry_back c1).overflow }).overflow
           }).overflow
-    let overflow1 := new_back { cursor with overflow := c2 }
-    ok (some entry.value, overflow1)
+    let overflow := new_back { cursor with overflow := c2 }
+    ok (some entry.value, overflow)
 
 /-- [commonware_verification_qmdb::index_formal::claims::insert_appends]:
     Source: 'src/../../../storage/src/index/formal/claims.rs', lines 65:0-77:1 -/
@@ -1347,9 +1328,8 @@ def index_formal.claims.insert_appends
   then ok true
   else
     let v ← alloc.vec.CloneVec.clone core.clone.CloneU64 input.chain.chain
-    let c ← index_formal.environment.harness.chains v
     let expected ←
-      index_formal.environment.harness.values (some input.chain.head) c
+      index_formal.environment.harness.values (some input.chain.head) v
     let expected1 ← alloc.vec.Vec.push expected input.new
     let (o, overflow) ←
       index_formal.environment.harness.appended input.chain.head v input.new

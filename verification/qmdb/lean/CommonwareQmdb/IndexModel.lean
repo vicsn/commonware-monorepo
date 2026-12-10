@@ -23,9 +23,6 @@ open claims.terms environment.harness
 def orderM (head : Std.U64) (chain : List Std.U64) : List Std.U64 := head :: chain.reverse
 
 /-- The overflow values the model map holds, oldest first. -/
-def chainsList (o : Chains) : List Std.U64 :=
-  match o.chain with
-  | none => []
-  | some c => c.val
+def chainsList (o : Chains) : List Std.U64 := (o : alloc.vec.Vec Std.U64).val
 
 end commonware_verification_qmdb.index_formal

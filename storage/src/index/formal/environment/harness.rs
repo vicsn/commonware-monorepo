@@ -27,32 +27,25 @@ impl IndexEntry<u64> for Slot {
     fn remove(self) {}
 }
 
-/// The overflow values of one translated key, oldest first, or `None` if it has none.
-pub(crate) struct Chains {
-    chain: Option<Vec<u64>>,
-}
+/// The overflow values of one translated key, oldest first; empty if it has none, as production
+/// stores only chains that are not empty.
+pub(crate) struct Chains(pub(crate) Vec<u64>);
 
 impl OverflowMap<(), u64> for Chains {
     fn is_empty(&self) -> bool {
-        self.chain.is_none()
+        self.0.len() == 0
     }
 
     fn take(&mut self, _: &()) -> Vec<u64> {
-        match self.chain.take() {
-            Some(chain) => chain,
-            None => Vec::new(),
-        }
+        core::mem::replace(&mut self.0, Vec::new())
     }
 
     fn put(&mut self, _: (), chain: Vec<u64>) {
-        self.chain = Some(chain);
+        self.0 = chain;
     }
 
     fn chain(&self, _: &()) -> &[u64] {
-        match &self.chain {
-            Some(chain) => chain,
-            None => &[],
-        }
+        &self.0
     }
 }
 
@@ -67,20 +60,10 @@ impl Tally for Uncounted {
     fn key_removed(&self) {}
 }
 
-/// The overflow map holding `chain` as the key's overflow values, as the index stores them: none
-/// when it is empty.
-pub(crate) fn chains(chain: Vec<u64>) -> Chains {
-    if chain.len() == 0 {
-        Chains { chain: None }
-    } else {
-        Chains { chain: Some(chain) }
-    }
-}
-
 /// The values a [`Cursor`] visits on the chain of `head` and `chain`, from its first `next()`
 /// until it returns `None`, followed by the inline value the cursor writes back.
 pub(crate) fn visit(head: u64, chain: Vec<u64>) -> Vec<u64> {
-    let mut overflow = chains(chain);
+    let mut overflow = Chains(chain);
     let mut seen = Vec::new();
     {
         let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, Uncounted);
@@ -119,7 +102,7 @@ pub(crate) fn values(head: Option<&u64>, overflow: &Chains) -> Vec<u64> {
 /// its inline value, if the entry remains, and its overflow values. `steps` must be at least one
 /// and at most the number of values, or `update` panics.
 pub(crate) fn updated(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> (Option<u64>, Chains) {
-    let mut overflow = chains(chain);
+    let mut overflow = Chains(chain);
     let mut written = None;
     {
         let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, Uncounted);
@@ -144,7 +127,7 @@ pub(crate) fn updated(head: u64, chain: Vec<u64>, steps: usize, new: u64) -> (Op
 /// `None`, `insert(new)` appends `new` and `finish()` writes the chain back: its inline value, if
 /// the entry remains, and its overflow values.
 pub(crate) fn appended(head: u64, chain: Vec<u64>, new: u64) -> (Option<u64>, Chains) {
-    let mut overflow = chains(chain);
+    let mut overflow = Chains(chain);
     let mut written = None;
     {
         let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, Uncounted);

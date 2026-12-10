@@ -9,7 +9,7 @@ pub(crate) mod inputs;
 #[path = "claims/terms.rs"]
 pub(crate) mod terms;
 
-use super::environment::harness::{appended, chains, updated, values, visit};
+use super::environment::harness::{Chains, appended, updated, values, visit};
 use terms::{same_values, too_long};
 
 /// **A cursor visits every value of a chain, in order.** (Safety.) On a chain whose inline value is
@@ -20,13 +20,13 @@ use terms::{same_values, too_long};
 /// where it moves from the inline value into the overflow values, would make a writer miss a
 /// location that `get` returns. It pins the exact sequence of values on every chain, including the
 /// collisions an adversary forces.
-/// Depends 46% on trusted code (statement 8%, assumptions 0%, plumbing 38%) of 221 lines.
+/// Depends 43% on trusted code (statement 8%, assumptions 0%, plumbing 35%) of 209 lines.
 pub(crate) fn chain_visits(input: &inputs::Chain) -> bool {
     let head = input.head;
     if too_long(&input.chain) {
         return true;
     }
-    let expected = values(Some(&head), &chains(input.chain.clone()));
+    let expected = values(Some(&head), &Chains(input.chain.clone()));
     let walked = visit(head, input.chain.clone());
     let mut back = expected.clone();
     back.push(head);
@@ -39,7 +39,7 @@ pub(crate) fn chain_visits(input: &inputs::Chain) -> bool {
 /// dropped the values after it or lost the inline value would silently remove the location of
 /// another key that shares the translated key. It pins every value of the resulting chain for
 /// every position a caller updates, the inline value and the last overflow value included.
-/// Depends 43% on trusted code (statement 8%, assumptions 0%, plumbing 35%) of 246 lines.
+/// Depends 40% on trusted code (statement 8%, assumptions 0%, plumbing 32%) of 234 lines.
 pub(crate) fn update_replaces(input: &inputs::UpdateReplaces) -> bool {
     let head = input.chain.head;
     let steps = input.steps;
@@ -47,7 +47,7 @@ pub(crate) fn update_replaces(input: &inputs::UpdateReplaces) -> bool {
     if too_long(&input.chain.chain) || steps == 0 || steps > input.chain.chain.len() + 1 {
         return true;
     }
-    let mut expected = values(Some(&head), &chains(input.chain.chain.clone()));
+    let mut expected = values(Some(&head), &Chains(input.chain.chain.clone()));
     expected[steps - 1] = new;
     match updated(head, input.chain.chain.clone(), steps, new) {
         (Some(head), overflow) => same_values(&values(Some(&head), &overflow), &expected),
@@ -61,14 +61,14 @@ pub(crate) fn update_replaces(input: &inputs::UpdateReplaces) -> bool {
 /// way, so a cursor that overwrote the last value instead, or lost the chain while creating its
 /// overflow values, would drop an existing key from the index. It pins the whole resulting chain,
 /// including on a chain with no overflow values yet.
-/// Depends 38% on trusted code (statement 7%, assumptions 0%, plumbing 31%) of 275 lines.
+/// Depends 35% on trusted code (statement 7%, assumptions 0%, plumbing 28%) of 263 lines.
 pub(crate) fn insert_appends(input: &inputs::InsertAppends) -> bool {
     let head = input.chain.head;
     let new = input.new;
     if too_long(&input.chain.chain) {
         return true;
     }
-    let mut expected = values(Some(&head), &chains(input.chain.chain.clone()));
+    let mut expected = values(Some(&head), &Chains(input.chain.chain.clone()));
     expected.push(new);
     match appended(head, input.chain.chain.clone(), new) {
         (Some(head), overflow) => same_values(&values(Some(&head), &overflow), &expected),
