@@ -8,7 +8,7 @@
 use super::{
     super::super::super::{
         engine::{
-            field::{GfElement, Skew, mul},
+            field::{ExpLog, GfElement, Skew, mul},
             transform::{self, ShardXor},
         },
         rate::schedule::{Received, Work},
@@ -22,6 +22,20 @@ pub struct ElementWork<'a> {
     pub elements: Elements<'a>,
     /// Logarithms of the butterfly coefficients.
     pub skew: &'a Skew,
+}
+
+impl<'a> ElementWork<'a> {
+    /// The shards `data` with production's tables.
+    pub fn new(data: Vec<GfElement>, tables: &'a ExpLog, skew: &'a Skew) -> Self {
+        Self {
+            elements: Elements {
+                data,
+                exp: &tables.exp,
+                log: &tables.log,
+            },
+            skew,
+        }
+    }
 }
 
 /// `data[start..end] = 0`

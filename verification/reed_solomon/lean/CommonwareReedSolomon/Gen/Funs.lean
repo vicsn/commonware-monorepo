@@ -2674,7 +2674,7 @@ def formal.environment.model.reference.is_codeword_polynomial_high
     chunk_size
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::formal_derivative]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 96:4-98:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 110:4-112:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
   (self : formal.environment.model.rate.ElementWork) :
@@ -2687,7 +2687,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::ifft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 85:4-94:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 99:4-108:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.ifft
   (self : formal.environment.model.rate.ElementWork) (pos : Std.Usize)
@@ -2702,7 +2702,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::fft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 74:4-83:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 88:4-97:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.fft
   (self : formal.environment.model.rate.ElementWork) (pos : Std.Usize)
@@ -2716,7 +2716,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::copy_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 41:4-45:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 55:4-59:5 -/
 @[rust_loop]
 def formal.environment.model.rate.copy_range_loop
   (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
@@ -2735,7 +2735,7 @@ def formal.environment.model.rate.copy_range_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::copy_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 39:0-46:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 53:0-60:1 -/
 @[reducible]
 def formal.environment.model.rate.copy_range
   (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
@@ -2745,7 +2745,7 @@ def formal.environment.model.rate.copy_range
   formal.environment.model.rate.copy_range_loop data src dest count 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::copy_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 70:4-72:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 84:4-86:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.copy_within
   (self : formal.environment.model.rate.ElementWork) (src : Std.Usize)
@@ -2758,7 +2758,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::xor_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 66:4-68:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 80:4-82:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.xor_within
   (self : formal.environment.model.rate.ElementWork) (x : Std.Usize)
@@ -2771,7 +2771,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 61:4-64:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 75:4-78:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.mul
   (self : formal.environment.model.rate.ElementWork) (i : Std.Usize)
@@ -2789,7 +2789,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::clear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 57:4-59:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 71:4-73:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.clear
   (self : formal.environment.model.rate.ElementWork) (i : Std.Usize) :
@@ -2802,7 +2802,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::zero_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 30:4-33:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 44:4-47:5 -/
 @[rust_loop]
 def formal.environment.model.rate.zero_range_loop
   (data : Slice Std.U16) («end» : Std.Usize) (i : Std.Usize) :
@@ -2817,7 +2817,7 @@ def formal.environment.model.rate.zero_range_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::zero_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 28:0-34:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 42:0-48:1 -/
 @[reducible]
 def formal.environment.model.rate.zero_range
   (data : Slice Std.U16) (start : Std.Usize) («end» : Std.Usize) :
@@ -2826,7 +2826,7 @@ def formal.environment.model.rate.zero_range
   formal.environment.model.rate.zero_range_loop data «end» start
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::zero]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 53:4-55:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 67:4-69:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.zero
   (self : formal.environment.model.rate.ElementWork) (start : Std.Usize)
@@ -2839,14 +2839,14 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::shard_count]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 49:4-51:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 63:4-65:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.shard_count
   (self : formal.environment.model.rate.ElementWork) : RustM Std.Usize := do
   ok (alloc.vec.Vec.len self.elements.data)
 
 /-- Trait implementation: [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 48:0-99:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 62:0-113:1 -/
 @[reducible]
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
@@ -2871,8 +2871,18 @@ def
     formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
 }
 
+/-- [commonware_verification_reed_solomon::formal::environment::model::rate::{commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'a>}::new]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 29:4-38:5
+    Visibility: public -/
+def formal.environment.model.rate.ElementWork.new
+  (data : alloc.vec.Vec Std.U16) (tables : engine.field.ExpLog)
+  (skew : Array Std.U16 65535#usize) :
+  RustM formal.environment.model.rate.ElementWork
+  := do
+  ok { elements := { data, exp := tables.exp, log := tables.log }, skew }
+
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 496:0-538:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 496:0-531:1
     Visibility: public -/
 def formal.claims.encode_high_evaluates_codeword_polynomial
   (input : formal.claims.inputs.EncodeHighEvaluatesCodewordPolynomial) :
@@ -2908,13 +2918,11 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
     if b1
     then
       let v ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.work
+      let work ← formal.environment.model.rate.ElementWork.new v tables skew
       let ew ←
         rate.schedule.encode_high
           formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-          {
-            elements := { data := v, exp := tables.exp, log := tables.log },
-            skew
-          } input.original_count input.recovery_count
+          work input.original_count input.recovery_count
       let x ← lift (UScalar.cast .U16 input.i)
       let i ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -2958,7 +2966,7 @@ def formal.environment.harness.xor_elements_high
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_high_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 550:0-595:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 543:0-567:1
     Visibility: public -/
 def formal.claims.encode_high_is_linear
   (input : formal.claims.inputs.EncodeHighIsLinear) : RustM Bool := do
@@ -2989,26 +2997,23 @@ def formal.claims.encode_high_is_linear
     let s1 := alloc.vec.Vec.deref input.b
     let sum ← formal.environment.harness.xor_elements_high s s1
     let v ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.a
+    let work_a ← formal.environment.model.rate.ElementWork.new v tables skew
     let ew ←
       rate.schedule.encode_high
         formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-        { elements := { data := v, exp := tables.exp, log := tables.log }, skew
-        } input.original_count input.recovery_count
+        work_a input.original_count input.recovery_count
     let v1 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.b
+    let work_b ← formal.environment.model.rate.ElementWork.new v1 tables skew
     let ew1 ←
       rate.schedule.encode_high
         formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-        {
-          elements := { data := v1, exp := tables.exp, log := tables.log },
-          skew
-        } input.original_count input.recovery_count
+        work_b input.original_count input.recovery_count
+    let work_sum ←
+      formal.environment.model.rate.ElementWork.new sum tables skew
     let ew2 ←
       rate.schedule.encode_high
         formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-        {
-          elements := { data := sum, exp := tables.exp, log := tables.log },
-          skew
-        } input.original_count input.recovery_count
+        work_sum input.original_count input.recovery_count
     let i ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
         ew2.elements.data input.i
@@ -3216,7 +3221,7 @@ def rate.schedule.decode_high
   else ok work2
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::environment::model::rate::Flags}::received]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 108:4-110:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 122:4-124:5 -/
 def
   formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
   (self : formal.environment.model.rate.Flags) (i : Std.Usize) :
@@ -3281,7 +3286,7 @@ def formal.environment.model.reference.received_count_high
     recovery_count chunk_size «end» 0#usize 0#usize
 
 /-- Trait implementation: [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::environment::model::rate::Flags}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 107:0-111:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 121:0-125:1 -/
 @[reducible]
 def
   formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
@@ -3350,7 +3355,7 @@ def formal.environment.harness.place_received_high
     received recovery_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_high_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 616:0-692:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 588:0-650:1
     Visibility: public -/
 def formal.claims.decode_high_restores_erasures
   (input : formal.claims.inputs.DecodeHighRestoresErasures) : RustM Bool := do
@@ -3393,13 +3398,12 @@ def formal.claims.decode_high_restores_erasures
         let tables ← engine.field.new_exp_log
         let skew ← engine.field.new_skew tables.exp tables.log
         let v1 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.work
+        let encoder ←
+          formal.environment.model.rate.ElementWork.new v1 tables skew
         let ew ←
           rate.schedule.encode_high
             formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-            {
-              elements := { data := v1, exp := tables.exp, log := tables.log },
-              skew
-            } input.original_count input.recovery_count
+            encoder input.original_count input.recovery_count
         let v2 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.shards
         let s := alloc.vec.Vec.deref input.work
         let s1 := alloc.vec.Vec.deref ew.elements.data
@@ -3417,17 +3421,15 @@ def formal.claims.decode_high_restores_erasures
         let (s4, deref_mut_back1) ← lift (alloc.vec.Vec.deref_mut erasures1)
         let s5 := alloc.vec.Vec.deref kernel
         let s6 ← engine.fwht.convolve s4 «end» s5
+        let decoder ←
+          formal.environment.model.rate.ElementWork.new shards tables skew
         let erasures2 := deref_mut_back1 s6
         let s7 := alloc.vec.Vec.deref erasures2
         let ew1 ←
           rate.schedule.decode_high
             formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
             formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
-            {
-              elements :=
-                { data := shards, exp := tables.exp, log := tables.log },
-              skew
-            } input.original_count input.recovery_count s7 { data := v }
+            decoder input.original_count input.recovery_count s7 { data := v }
             input.compute_recovery
         if input.i < input.recovery_count
         then
@@ -3614,7 +3616,7 @@ def formal.environment.model.reference.is_codeword_polynomial_low
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 707:0-747:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 665:0-698:1
     Visibility: public -/
 def formal.claims.encode_low_evaluates_codeword_polynomial
   (input : formal.claims.inputs.EncodeLowEvaluatesCodewordPolynomial) :
@@ -3647,13 +3649,11 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
     if b1
     then
       let v ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.work
+      let work ← formal.environment.model.rate.ElementWork.new v tables skew
       let ew ←
         rate.schedule.encode_low
           formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-          {
-            elements := { data := v, exp := tables.exp, log := tables.log },
-            skew
-          } input.original_count input.recovery_count
+          work input.original_count input.recovery_count
       let i ← chunk_size + input.i
       let x ← lift (UScalar.cast .U16 i)
       let i1 ←
@@ -3698,7 +3698,7 @@ def formal.environment.harness.xor_elements_low
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 759:0-804:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 710:0-734:1
     Visibility: public -/
 def formal.claims.encode_low_is_linear
   (input : formal.claims.inputs.EncodeLowIsLinear) : RustM Bool := do
@@ -3729,26 +3729,23 @@ def formal.claims.encode_low_is_linear
     let s1 := alloc.vec.Vec.deref input.b
     let sum ← formal.environment.harness.xor_elements_low s s1
     let v ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.a
+    let work_a ← formal.environment.model.rate.ElementWork.new v tables skew
     let ew ←
       rate.schedule.encode_low
         formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-        { elements := { data := v, exp := tables.exp, log := tables.log }, skew
-        } input.original_count input.recovery_count
+        work_a input.original_count input.recovery_count
     let v1 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.b
+    let work_b ← formal.environment.model.rate.ElementWork.new v1 tables skew
     let ew1 ←
       rate.schedule.encode_low
         formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-        {
-          elements := { data := v1, exp := tables.exp, log := tables.log },
-          skew
-        } input.original_count input.recovery_count
+        work_b input.original_count input.recovery_count
+    let work_sum ←
+      formal.environment.model.rate.ElementWork.new sum tables skew
     let ew2 ←
       rate.schedule.encode_low
         formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-        {
-          elements := { data := sum, exp := tables.exp, log := tables.log },
-          skew
-        } input.original_count input.recovery_count
+        work_sum input.original_count input.recovery_count
     let i ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
         ew2.elements.data input.i
@@ -4138,7 +4135,7 @@ def formal.environment.harness.place_received_low
     received original_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_low_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 828:0-909:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 758:0-825:1
     Visibility: public -/
 def formal.claims.decode_low_restores_erasures
   (input : formal.claims.inputs.DecodeLowRestoresErasures) : RustM Bool := do
@@ -4181,13 +4178,12 @@ def formal.claims.decode_low_restores_erasures
         let tables ← engine.field.new_exp_log
         let skew ← engine.field.new_skew tables.exp tables.log
         let v1 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.work
+        let encoder ←
+          formal.environment.model.rate.ElementWork.new v1 tables skew
         let ew ←
           rate.schedule.encode_low
             formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
-            {
-              elements := { data := v1, exp := tables.exp, log := tables.log },
-              skew
-            } input.original_count input.recovery_count
+            encoder input.original_count input.recovery_count
         let v2 ← alloc.vec.CloneVec.clone core.clone.CloneU16 input.shards
         let s := alloc.vec.Vec.deref input.work
         let s1 := alloc.vec.Vec.deref ew.elements.data
@@ -4197,16 +4193,14 @@ def formal.claims.decode_low_restores_erasures
         let erasures ←
           formal.environment.harness.erasures_low input.original_count
             input.recovery_count chunk_size size { data := v } tables
+        let decoder ←
+          formal.environment.model.rate.ElementWork.new shards tables skew
         let s2 := alloc.vec.Vec.deref erasures
         let ew1 ←
           rate.schedule.decode_low
             formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
             formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
-            {
-              elements :=
-                { data := shards, exp := tables.exp, log := tables.log },
-              skew
-            } input.original_count input.recovery_count s2 { data := v }
+            decoder input.original_count input.recovery_count s2 { data := v }
             input.compute_recovery
         if input.i < input.original_count
         then

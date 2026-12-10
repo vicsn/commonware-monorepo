@@ -203,6 +203,16 @@ decreasing_by all_goals scalar_decr_tac
 
 /-! ## The claims -/
 
+/-- Running a program on the work buffer that `ElementWork::new` builds runs it on the record of
+its arguments. -/
+theorem bind_element_work_new {β : Type} (d : alloc.vec.Vec Std.U16) (t : engine.field.ExpLog)
+    (s : Array Std.U16 65535#usize)
+    (f : formal.environment.model.rate.ElementWork → Result β) :
+    (do let w ← formal.environment.model.rate.ElementWork.new d t s; f w) =
+      f { elements := { data := d, exp := t.exp, log := t.log }, skew := s } := by
+  unfold formal.environment.model.rate.ElementWork.new
+  rw [bind_ok]
+
 theorem deref_val (v : alloc.vec.Vec Std.U16) : v.deref.val = v.val := by
   simp [alloc.vec.Vec.deref]
 

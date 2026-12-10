@@ -643,7 +643,7 @@ theorem decode_low_restores_erasures_true (input : formal.claims.inputs.DecodeLo
   obtain ⟨work, oc, rc, received, shards, cr, i⟩ := input
   apply ok_true
   unfold formal.claims.decode_low_restores_erasures
-  simp only [clone.bind_vec_clone_u16, clone.bind_vec_clone_bool]
+  simp only [clone.bind_vec_clone_u16, clone.bind_vec_clone_bool, bind_element_work_new]
   step with low_supports.spec as ⟨b, hb⟩
   split
   · obtain ⟨c, hoc, hrc, hc, hsup⟩ := hb (by assumption)

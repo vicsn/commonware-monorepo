@@ -492,7 +492,7 @@ pub fn formal_derivative_is_coefficientwise(
 /// originals or a wrong offset, and garbage after the originals cannot change them. Exactly one
 /// such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the hypothesis
 /// holds for every input and the claim fixes each recovery shard.
-/// Depends 34% on trusted code (statement 6%, assumptions 28%, plumbing 0%) of 690 lines.
+/// Depends 35% on trusted code (statement 5%, assumptions 30%, plumbing 0%) of 693 lines.
 pub fn encode_high_evaluates_codeword_polynomial(
     input: &inputs::EncodeHighEvaluatesCodewordPolynomial,
 ) -> bool {
@@ -522,14 +522,7 @@ pub fn encode_high_evaluates_codeword_polynomial(
         ) {
             true
         } else {
-            let mut work = ElementWork {
-                elements: Elements {
-                    data: work.clone(),
-                    exp: &tables.exp,
-                    log: &tables.log,
-                },
-                skew: &skew,
-            };
+            let mut work = ElementWork::new(work.clone(), &tables, &skew);
             encode_high(&mut work, original_count, recovery_count);
             let x = i as GfElement;
             work.elements.data[i] == novel_basis_eval(coefficients, x, &tables.exp, &tables.log)
@@ -546,7 +539,7 @@ pub fn encode_high_evaluates_codeword_polynomial(
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 30% on trusted code (statement 7%, assumptions 21%, plumbing 2%) of 640 lines.
+/// Depends 29% on trusted code (statement 4%, assumptions 23%, plumbing 2%) of 629 lines.
 pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
@@ -563,32 +556,11 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
         let tables = new_exp_log();
         let skew = new_skew(&tables.exp, &tables.log);
         let sum = xor_elements_high(a, b);
-        let mut work_a = ElementWork {
-            elements: Elements {
-                data: a.clone(),
-                exp: &tables.exp,
-                log: &tables.log,
-            },
-            skew: &skew,
-        };
+        let mut work_a = ElementWork::new(a.clone(), &tables, &skew);
         encode_high(&mut work_a, original_count, recovery_count);
-        let mut work_b = ElementWork {
-            elements: Elements {
-                data: b.clone(),
-                exp: &tables.exp,
-                log: &tables.log,
-            },
-            skew: &skew,
-        };
+        let mut work_b = ElementWork::new(b.clone(), &tables, &skew);
         encode_high(&mut work_b, original_count, recovery_count);
-        let mut work_sum = ElementWork {
-            elements: Elements {
-                data: sum,
-                exp: &tables.exp,
-                log: &tables.log,
-            },
-            skew: &skew,
-        };
+        let mut work_sum = ElementWork::new(sum, &tables, &skew);
         encode_high(&mut work_sum, original_count, recovery_count);
         work_sum.elements.data[i] == work_a.elements.data[i] ^ work_b.elements.data[i]
     }
@@ -612,7 +584,7 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// This is the MDS property: no choice of `original_count` received shards, and no leftover
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, and the claim fixes each restored value.
-/// Depends 27% on trusted code (statement 8%, assumptions 16%, plumbing 3%) of 961 lines.
+/// Depends 27% on trusted code (statement 7%, assumptions 17%, plumbing 3%) of 957 lines.
 pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -639,14 +611,7 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
             let skew = new_skew(&tables.exp, &tables.log);
 
             // The codeword.
-            let mut encoder = ElementWork {
-                elements: Elements {
-                    data: work.clone(),
-                    exp: &tables.exp,
-                    log: &tables.log,
-                },
-                skew: &skew,
-            };
+            let mut encoder = ElementWork::new(work.clone(), &tables, &skew);
             encode_high(&mut encoder, original_count, recovery_count);
 
             // The decoder's work buffer and erasure locator.
@@ -664,14 +629,7 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
             let end = indicator_high(&mut erasures, original_count, recovery_count, &received);
             convolve(&mut erasures, end, &kernel);
 
-            let mut decoder = ElementWork {
-                elements: Elements {
-                    data: shards,
-                    exp: &tables.exp,
-                    log: &tables.log,
-                },
-                skew: &skew,
-            };
+            let mut decoder = ElementWork::new(shards, &tables, &skew);
             decode_high(
                 &mut decoder,
                 original_count,
@@ -703,7 +661,7 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
 /// shards that are not values of the codeword, such as a wrong chunk offset or unzeroed padding.
 /// Exactly one such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the
 /// hypothesis holds for every input and the claim fixes each recovery shard.
-/// Depends 34% on trusted code (statement 6%, assumptions 28%, plumbing 0%) of 680 lines.
+/// Depends 35% on trusted code (statement 5%, assumptions 30%, plumbing 0%) of 683 lines.
 pub fn encode_low_evaluates_codeword_polynomial(
     input: &inputs::EncodeLowEvaluatesCodewordPolynomial,
 ) -> bool {
@@ -731,14 +689,7 @@ pub fn encode_low_evaluates_codeword_polynomial(
         ) {
             true
         } else {
-            let mut work = ElementWork {
-                elements: Elements {
-                    data: work.clone(),
-                    exp: &tables.exp,
-                    log: &tables.log,
-                },
-                skew: &skew,
-            };
+            let mut work = ElementWork::new(work.clone(), &tables, &skew);
             encode_low(&mut work, original_count, recovery_count);
             let x = (chunk_size + i) as GfElement;
             work.elements.data[i] == novel_basis_eval(coefficients, x, &tables.exp, &tables.log)
@@ -755,7 +706,7 @@ pub fn encode_low_evaluates_codeword_polynomial(
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 30% on trusted code (statement 7%, assumptions 21%, plumbing 2%) of 637 lines.
+/// Depends 29% on trusted code (statement 4%, assumptions 23%, plumbing 2%) of 626 lines.
 pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
@@ -772,32 +723,11 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
         let tables = new_exp_log();
         let skew = new_skew(&tables.exp, &tables.log);
         let sum = xor_elements_low(a, b);
-        let mut work_a = ElementWork {
-            elements: Elements {
-                data: a.clone(),
-                exp: &tables.exp,
-                log: &tables.log,
-            },
-            skew: &skew,
-        };
+        let mut work_a = ElementWork::new(a.clone(), &tables, &skew);
         encode_low(&mut work_a, original_count, recovery_count);
-        let mut work_b = ElementWork {
-            elements: Elements {
-                data: b.clone(),
-                exp: &tables.exp,
-                log: &tables.log,
-            },
-            skew: &skew,
-        };
+        let mut work_b = ElementWork::new(b.clone(), &tables, &skew);
         encode_low(&mut work_b, original_count, recovery_count);
-        let mut work_sum = ElementWork {
-            elements: Elements {
-                data: sum,
-                exp: &tables.exp,
-                log: &tables.log,
-            },
-            skew: &skew,
-        };
+        let mut work_sum = ElementWork::new(sum, &tables, &skew);
         encode_low(&mut work_sum, original_count, recovery_count);
         work_sum.elements.data[i] == work_a.elements.data[i] ^ work_b.elements.data[i]
     }
@@ -824,7 +754,7 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, it covers both paths of the erasure locator, and the claim fixes
 /// each restored value.
-/// Depends 28% on trusted code (statement 8%, assumptions 15%, plumbing 5%) of 1038 lines.
+/// Depends 27% on trusted code (statement 7%, assumptions 16%, plumbing 4%) of 1034 lines.
 pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -851,14 +781,7 @@ pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -
             let skew = new_skew(&tables.exp, &tables.log);
 
             // The codeword.
-            let mut encoder = ElementWork {
-                elements: Elements {
-                    data: work.clone(),
-                    exp: &tables.exp,
-                    log: &tables.log,
-                },
-                skew: &skew,
-            };
+            let mut encoder = ElementWork::new(work.clone(), &tables, &skew);
             encode_low(&mut encoder, original_count, recovery_count);
 
             // The decoder's work buffer and erasure locator.
@@ -880,14 +803,7 @@ pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -
                 &tables,
             );
 
-            let mut decoder = ElementWork {
-                elements: Elements {
-                    data: shards,
-                    exp: &tables.exp,
-                    log: &tables.log,
-                },
-                skew: &skew,
-            };
+            let mut decoder = ElementWork::new(shards, &tables, &skew);
             decode_low(
                 &mut decoder,
                 original_count,

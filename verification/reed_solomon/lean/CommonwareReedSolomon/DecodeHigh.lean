@@ -765,7 +765,7 @@ theorem decode_high_restores_erasures_true (input : formal.claims.inputs.DecodeH
   obtain ⟨work, O, R, flags, shards, cr, i⟩ := input
   apply ok_true
   unfold formal.claims.decode_high_restores_erasures
-  simp only [clone.bind_vec_clone_u16, clone.bind_vec_clone_bool]
+  simp only [clone.bind_vec_clone_u16, clone.bind_vec_clone_bool, bind_element_work_new]
   step with high_supports.spec O R as ⟨b, hb⟩
   split
   · obtain ⟨mu, c, hch⟩ := hb (by assumption)

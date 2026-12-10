@@ -442,7 +442,7 @@ theorem encode_low_evaluates_codeword_polynomial_true (input : formal.claims.inp
   obtain ⟨work, oc, rc, coefs, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_low_evaluates_codeword_polynomial
-  simp only [clone.bind_vec_clone_u16]
+  simp only [clone.bind_vec_clone_u16, bind_element_work_new]
   step with low_supports.spec as ⟨b, hb⟩
   split
   · obtain ⟨c, hoc, hrc, hc, hsup⟩ := hb (by assumption)
@@ -508,7 +508,7 @@ theorem encode_low_is_linear_true (input : formal.claims.inputs.EncodeLowIsLinea
   obtain ⟨a, b, oc, rc, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_low_is_linear
-  simp only [clone.bind_vec_clone_u16]
+  simp only [clone.bind_vec_clone_u16, bind_element_work_new]
   step with low_supports.spec as ⟨b1, hb1⟩
   split
   · obtain ⟨c, hoc, hrc, hc, hsup⟩ := hb1 (by assumption)

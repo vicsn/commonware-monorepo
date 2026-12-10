@@ -736,7 +736,7 @@ theorem encode_high_evaluates_codeword_polynomial_true (input : formal.claims.in
   obtain ⟨work, O, R, co, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_high_evaluates_codeword_polynomial
-  simp only [clone.bind_vec_clone_u16]
+  simp only [clone.bind_vec_clone_u16, bind_element_work_new]
   step with high_supports.spec O R as ⟨b, hb⟩
   split
   · obtain ⟨mu, c, hch⟩ := hb (by assumption)
@@ -850,7 +850,7 @@ theorem encode_high_is_linear_true (input : formal.claims.inputs.EncodeHighIsLin
   obtain ⟨a, b, O, R, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_high_is_linear
-  simp only [clone.bind_vec_clone_u16]
+  simp only [clone.bind_vec_clone_u16, bind_element_work_new]
   step with high_supports.spec O R as ⟨b1, hb⟩
   split
   · obtain ⟨mu, c, hch⟩ := hb (by assumption)
