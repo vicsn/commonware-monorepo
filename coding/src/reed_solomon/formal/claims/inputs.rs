@@ -76,15 +76,13 @@ pub(crate) struct ForgedCodewordFails {
 
 /// The input of [`decode_rejects_other_commitments`](super::decode_rejects_other_commitments).
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-pub(crate) struct DecodeRejectsOtherCommitments<P> {
+pub(crate) struct DecodeRejectsOtherCommitments {
     /// The configuration.
     pub(crate) params: Params,
     /// The commitment decoded under.
     pub(crate) root: Digest,
-    /// The commitment each shard is checked against, by position.
-    pub(crate) commitments: Vec<Digest>,
-    /// The shards.
-    pub(crate) chunks: Shards<P>,
+    /// Any checked shards, each with the commitment it was checked against.
+    pub(crate) chunks: Vec<CheckedShard>,
 }
 
 /// The input of [`check_binds`](super::check_binds).

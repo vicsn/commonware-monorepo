@@ -16,8 +16,9 @@ Only Rust. Everything added to verify the scheme lives in one module beside the 
 [`reed_solomon/formal.rs`](../../coding/src/reed_solomon/formal.rs), compiled only for tests and
 the `fuzzing` feature. Its files follow the [layout](../README.md#layout-of-a-formal-module):
 
-- [`formal/claims.rs`](../../coding/src/reed_solomon/formal/claims.rs): read all of it. Each claim takes the model and one
-  struct of [`claims/inputs.rs`](../../coding/src/reed_solomon/formal/claims/inputs.rs), also read in full;
+- [`formal/claims.rs`](../../coding/src/reed_solomon/formal/claims.rs): read all of it. Each claim takes the model, or
+  any `Backend` when it holds for every one (`decode_rejects_other_commitments`,
+  `decode_rejects_duplicates`), and one struct of [`claims/inputs.rs`](../../coding/src/reed_solomon/formal/claims/inputs.rs), also read in full;
   [`claims/terms.rs`](../../coding/src/reed_solomon/formal/claims/terms.rs) says what a hash or commitment collision is and what
   breaking the binding of a commitment is.
 - [`formal/attacker.rs`](../../coding/src/reed_solomon/formal/attacker.rs): read all of it. The shards an adversary hands out
@@ -58,10 +59,10 @@ named the same way (`opens`, `unopened`).
 | All or nothing: if one set checked against a commitment decodes to some data, every set of `min` or more distinct shards checked against it decodes to that data, unless one of its shards breaks the binding to that data's encoding | `decoding_is_all_or_nothing` | Safety and liveness |
 | Unique commitments: if shards checked against a commitment decode to some data, the commitment is the one `encode` returns for that data, unless the commitment has no opening for a position of that encoding | `decode_commits_canonically` | Safety |
 | Malicious encoder: if an encoder commits to any `total` values and hands out their openings, a successful decode of any of them returns data whose encoding is exactly those values, unless they collide; so a commitment to anything else fails, with every original present (re-encode and compare) or not (reconstruct and rebuild the root) | `forged_codeword_fails` | Safety |
-| Commitment binding: decode under a commitment rejects every set holding a shard checked against another commitment; if all were, the error is `CommitmentMismatch` unless the first shard is wider than any encoding | `decode_rejects_other_commitments` | Safety |
+| Commitment binding: on every backend, decode under a commitment rejects every set of checked shards holding one checked against another commitment, as the backend's `same` compares them; if all were, the error is `CommitmentMismatch` unless the first shard is wider than any encoding or the code does not support the shard counts | `decode_rejects_other_commitments` | Safety |
 | Check binding: two shards that pass `check` at one index against one commitment are equal, unless the commitment opens that index to two digests or the shards collide | `check_binds` | Safety |
 | Order independence: decoding a list of checked shards and any reordering of it both return the same data or both fail (no premise beyond the configuration) | `decode_ignores_order` | Safety |
-| Duplicate rejection: a repeated index makes decode fail, so no shard counts twice; when every shard passes the per-shard checks that come first, the error is `DuplicateIndex` of a repeated index | `decode_rejects_duplicates` | Safety |
+| Duplicate rejection: on every backend, a repeated index makes decode fail, so no shard counts twice; when the code supports the shard counts and every shard passes the per-shard checks that come first, the error is `DuplicateIndex` of a repeated index | `decode_rejects_duplicates` | Safety |
 
 `decoding_is_all_or_nothing` is liveness although its premise is a successful decode: from that
 decode it promises `Ok` with the data for every other eligible set, so no set may fail where another
@@ -109,6 +110,7 @@ requiring the same result. `minifuzz_claims` runs `fuzz`.
 | That production's codec is the MDS code the table models. | The algebraic assumption above; proved separately for `cryptography::reed_solomon`, and tested here. |
 | Collision resistance of `H`, and completeness and binding of the BMT. | Not assumed: the claims name the collisions instead. A BMT target could discharge `root_collision` and `binding_broken` as collisions of `H`. |
 | `reed_solomon.rs`: striping, tiling, thread-local coders, `check_many`, the codec of `Chunk`. | Outside `rules.rs`; tested. `check_many` calls the same `check_metadata` and `check_digest`. |
+| That production's `Backend::same` is digest equality. | `decode_rejects_other_commitments` and `decode_rejects_duplicates` hold for every backend, so they call a shard foreign when `same` says so; production's `same` is `a == b`. |
 | Encoding succeeds for every payload within the limits. | The claims say what happens when it does; liveness of `encode` is not claimed. |
 
 ## Running it

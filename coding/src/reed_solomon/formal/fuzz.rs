@@ -114,7 +114,7 @@ pub enum Claim {
     /// [`claims::forged_codeword_fails`].
     ForgedCodewordFails(inputs::ForgedCodewordFails),
     /// [`claims::decode_rejects_other_commitments`].
-    DecodeRejectsOtherCommitments(inputs::DecodeRejectsOtherCommitments<Proof>),
+    DecodeRejectsOtherCommitments(inputs::DecodeRejectsOtherCommitments),
     /// [`claims::check_binds`].
     CheckBinds(inputs::CheckBinds<Proof>),
     /// [`claims::decode_ignores_order`].
@@ -350,19 +350,17 @@ pub(crate) fn honest_claims(
         }),
     ];
 
-    // A shard of another encoding, checked against its own commitment.
+    // The checked shards with the first replaced by a shard of another encoding, checked against
+    // its own commitment.
     let mut other = data.to_vec();
     other.push(0);
     let (other_root, other_chunks) = commit(&codeword(total, min, &other));
-    let mut commitments = vec![root; set.len()];
-    let mut mixed = select(&chunks, set);
-    commitments[0] = other_root;
-    mixed[0] = select(&other_chunks, &set[..1]).remove(0);
+    let mut mixed = checked(model, total, &root, &select(&chunks, set));
+    mixed[0] = checked(model, total, &other_root, &select(&other_chunks, &set[..1])).remove(0);
     claims.push(Claim::DecodeRejectsOtherCommitments(
         inputs::DecodeRejectsOtherCommitments {
             params: params(total, min),
             root,
-            commitments,
             chunks: mixed,
         },
     ));

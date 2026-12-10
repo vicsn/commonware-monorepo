@@ -8,9 +8,9 @@
 //! The module is split by how much review each part needs, in the layout every formal module
 //! follows (`verification/README.md`):
 //!
-//! - [`claims`]: the claims, each taking the model and its input from [`claims::inputs`], and
-//!   in [`claims::terms`] what they are stated in, such as what a collision is. An auditor reads
-//!   all of it.
+//! - [`claims`]: the claims, each taking the model (or any `Backend`, for the claims that hold
+//!   on every one) and its input from [`claims::inputs`], and in [`claims::terms`] what they are
+//!   stated in, such as what a collision is. An auditor reads all of it.
 //! - [`attacker`]: what the adversary controls, the shards it hands out and the values it
 //!   commits to. An auditor reads all of it.
 //! - [`environment::model`]: the instance of production's `Backend` the claims run on: any hash

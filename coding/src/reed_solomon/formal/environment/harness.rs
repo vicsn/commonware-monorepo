@@ -108,35 +108,6 @@ pub(crate) fn open_at<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     Some(checked)
 }
 
-/// Check each of `chunks` at its own index against the commitment at its position in
-/// `commitments`, or `None` if a check fails.
-pub(crate) fn check_against<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
-    model: &Model<H, C>,
-    total: u16,
-    commitments: &[Digest],
-    chunks: &[Chunk<Vec<u8>, C::Proof>],
-) -> Option<Vec<CheckedShard>> {
-    let mut checked = Vec::new();
-    let mut i = 0;
-    while i < chunks.len() && i < commitments.len() {
-        let chunk = &chunks[i];
-        match check(
-            model,
-            total,
-            &commitments[i],
-            chunk.index,
-            &chunk.shard,
-            chunk.index,
-            &chunk.proof,
-        ) {
-            Ok(c) => checked.push(c),
-            Err(_) => return None,
-        }
-        i += 1;
-    }
-    Some(checked)
-}
-
 /// The shards of `chunks`, in order.
 pub(crate) fn shards_of<P>(chunks: &[Chunk<Vec<u8>, P>]) -> Vec<Vec<u8>> {
     let mut shards = Vec::new();

@@ -48,6 +48,6 @@ theorem decode_ignores_order.holds : claim% decode_ignores_order := by
   intros; apply order.decode_ignores_order_true <;> assumption
 
 theorem decode_rejects_duplicates.holds : claim% decode_rejects_duplicates := by
-  intros; apply rejections.decode_rejects_duplicates_true
+  intros; apply rejections.decode_rejects_duplicates_true <;> assumption
 
 end commonware_verification_coding.formal.claims

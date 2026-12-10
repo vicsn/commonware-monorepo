@@ -1,7 +1,7 @@
 //! What the claims are stated in.
 
 use super::super::{
-    super::rules::{Chunk, Error, MAX_DATA, check, codeword_fits, encode},
+    super::rules::{Backend, Chunk, Error, MAX_DATA, check, codeword_fits, encode},
     environment::{
         harness::{CheckedShard, digests_of, shards_of},
         model::{Commitment, Digest, Model},
@@ -234,12 +234,17 @@ fn breaks<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     }
 }
 
-/// The number of `commitments` that are not `root`.
-pub(crate) fn foreign(root: &Digest, commitments: &[Digest]) -> usize {
+/// The number of `chunks` checked against a commitment that `env` does not judge the same as
+/// `root`.
+pub(crate) fn foreign<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
+    env: &B,
+    root: &Digest,
+    chunks: &[CheckedShard],
+) -> usize {
     let mut count = 0;
     let mut i = 0;
-    while i < commitments.len() {
-        if commitments[i] != *root {
+    while i < chunks.len() {
+        if other(env, root, &chunks[i]) {
             count += 1;
         }
         i += 1;
@@ -247,20 +252,34 @@ pub(crate) fn foreign(root: &Digest, commitments: &[Digest]) -> usize {
     count
 }
 
+/// Whether `chunk` was checked against a commitment `env` does not judge the same as `root`.
+fn other<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
+    env: &B,
+    root: &Digest,
+    chunk: &CheckedShard,
+) -> bool {
+    !env.same(&chunk.root, root)
+}
+
 /// Whether decode rejects `chunks` before it indexes them by position: the first is wider
 /// than any encoding produces, or one was checked against another commitment, has another
-/// width than the first, or has an index out of range.
-pub(crate) fn rejects_before_slots(total: u16, root: &Digest, chunks: &[CheckedShard]) -> bool {
+/// width than the first, or has an index out of range, each as `env` judges it.
+pub(crate) fn rejects_before_slots<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
+    env: &B,
+    total: u16,
+    root: &Digest,
+    chunks: &[CheckedShard],
+) -> bool {
     if chunks.is_empty() {
         return true;
     }
-    let width = chunks[0].shard.len();
+    let width = env.bytes(&chunks[0].shard).len();
     if width > MAX_DATA || !codeword_fits(total as usize, width) {
         return true;
     }
     let mut i = 0;
     while i < chunks.len() {
-        if rejected(total, root, width, &chunks[i]) {
+        if rejected(env, total, root, width, &chunks[i]) {
             return true;
         }
         i += 1;
@@ -268,8 +287,14 @@ pub(crate) fn rejects_before_slots(total: u16, root: &Digest, chunks: &[CheckedS
     false
 }
 
-/// Whether `chunk` was checked against another commitment than `root`, is not `width` bytes
-/// wide, or has an index out of range.
-fn rejected(total: u16, root: &Digest, width: usize, chunk: &CheckedShard) -> bool {
-    chunk.root != *root || chunk.shard.len() != width || chunk.index >= total
+/// Whether `chunk` was checked against a commitment `env` does not judge the same as `root`,
+/// its bytes are not `width` long, or its index is out of range.
+fn rejected<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
+    env: &B,
+    total: u16,
+    root: &Digest,
+    width: usize,
+    chunk: &CheckedShard,
+) -> bool {
+    !env.same(&chunk.root, root) || env.bytes(&chunk.shard).len() != width || chunk.index >= total
 }

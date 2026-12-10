@@ -4,16 +4,17 @@
 //!
 //! The code is production's own: `encode`, `check` and `decode` in
 //! [`rules`](super::super::rules), run on the [`Model`] of [`super::environment::model`]. Each
-//! claim takes the model and one struct of [`inputs`]. The hash and the commitment are arbitrary,
+//! claim takes the model and one struct of [`inputs`]; the claims that hold for every
+//! implementation of production's [`Backend`] take any backend instead. The hash and the commitment are arbitrary,
 //! so the claims that need them to bind name what would break it, in [`terms`]. The claims that need the erasure code assume its table is maximum distance
 //! separable ([`mds`]).
 
 use super::{
-    super::rules::{Chunk, Error, check, decode, encode},
+    super::rules::{Backend, Chunk, Error, check, decode, encode},
     environment::{
         harness::{
-            CheckedShard, check_against, check_all, check_at, count_index, digests_of, distinct,
-            indices_of, open_at, permutation, reorder,
+            CheckedShard, check_all, check_at, count_index, digests_of, distinct, indices_of,
+            open_at, permutation, reorder,
         },
         model::{Commitment, Digest, Model, code::mds},
     },
@@ -226,39 +227,36 @@ pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commit
 }
 
 /// **Decode rejects a shard checked against another commitment.** (Safety.) Decoding under a
-/// commitment rejects any set holding a shard checked against another commitment, each of `chunks`
-/// checked against the commitment at its position in `commitments`. If every shard was, it rejects
-/// them with `CommitmentMismatch`, unless the first shard is wider than any encoding produces. This
-/// is the Commitment Binding guarantee of `Scheme::decode`: shards of separate encodings are never
-/// mixed into data neither committed to. The shards are arbitrary, so a foreign shard may carry the
+/// commitment rejects any set of checked shards holding one checked against another commitment, as
+/// production's `same` compares them. If every shard was, it rejects them with
+/// `CommitmentMismatch`, unless the first shard is wider than any encoding produces or the code
+/// does not support the shard counts. This is the Commitment Binding guarantee of
+/// `Scheme::decode`: shards of separate encodings are never mixed into data neither committed to.
+/// It holds for every backend and for arbitrary checked shards, so a foreign shard may carry the
 /// same bytes as an honest one; decode must reject it on the commitment it was checked against, not
 /// on its bytes.
-/// Depends 34% on trusted code (statement 7%, assumptions 23%, plumbing 4%) of 602 lines.
-pub(crate) fn decode_rejects_other_commitments<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
-    model: &Model<H, C>,
-    input: &inputs::DecodeRejectsOtherCommitments<C::Proof>,
+/// Depends 12% on trusted code (statement 12%, assumptions 0%, plumbing 0%) of 386 lines.
+pub(crate) fn decode_rejects_other_commitments<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
+    env: &B,
+    input: &inputs::DecodeRejectsOtherCommitments,
 ) -> bool {
     let total = input.params.total;
     let min = input.params.min;
     let root = &input.root;
-    let commitments: &[Digest] = &input.commitments;
-    let chunks: &[Chunk<Vec<u8>, C::Proof>] = &input.chunks;
-    if !valid(total, min) || commitments.len() != chunks.len() {
+    let chunks: &[CheckedShard] = &input.chunks;
+    if !valid(total, min) {
         return true;
     }
-    let checked = match check_against(model, total, commitments, chunks) {
-        Some(checked) => checked,
-        None => return true,
-    };
-    let foreign = foreign(root, commitments);
+    let foreign = foreign(env, root, chunks);
     if foreign == 0 {
         return true;
     }
-    match decode(model, total, min, root, &checked) {
+    match decode(env, total, min, root, chunks) {
         Ok(_) => false,
         Err(Error::CommitmentMismatch) => true,
         Err(Error::InvalidShardSize(_)) => true,
-        Err(_) => foreign < checked.len(),
+        Err(Error::UnsupportedShardCount(..)) => true,
+        Err(_) => foreign < chunks.len(),
     }
 }
 
@@ -331,14 +329,14 @@ pub(crate) fn decode_ignores_order<H: Hash<Vec<u8>, Digest = Digest>, C: Commitm
 }
 
 /// **Decode rejects a repeated index.** (Safety.) Decoding fails when two shards share an index, so
-/// no shard counts twice. When every shard passes the per-shard checks that come first, it fails
-/// with `DuplicateIndex` of a repeated index. It rules out reaching the `min` threshold by
-/// repeating one shard. A list of honest shards with one repeated meets the hypothesis, and a
-/// decode that overwrote the earlier shard at that position would count past `min` with fewer
-/// positions.
-/// Depends 37% on trusted code (statement 9%, assumptions 26%, plumbing 2%) of 534 lines.
-pub(crate) fn decode_rejects_duplicates<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
-    model: &Model<H, C>,
+/// no shard counts twice. When the code supports the shard counts and every shard passes the
+/// per-shard checks that come first, it fails with `DuplicateIndex` of a repeated index. It holds
+/// for every backend. It rules out reaching the `min` threshold by repeating one shard. A list of
+/// honest shards with one repeated meets the hypothesis, and a decode that overwrote the earlier
+/// shard at that position would count past `min` with fewer positions.
+/// Depends 17% on trusted code (statement 14%, assumptions 0%, plumbing 3%) of 406 lines.
+pub(crate) fn decode_rejects_duplicates<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
+    env: &B,
     input: &inputs::DecodeRejectsDuplicates,
 ) -> bool {
     let total = input.params.total;
@@ -353,10 +351,11 @@ pub(crate) fn decode_rejects_duplicates<H: Hash<Vec<u8>, Digest = Digest>, C: Co
     if i >= chunks.len() || j >= chunks.len() || i == j || chunks[i].index != chunks[j].index {
         return true;
     }
-    match decode(model, total, min, root, chunks) {
+    match decode(env, total, min, root, chunks) {
         Ok(_) => false,
         Err(Error::DuplicateIndex(index)) => count_index(chunks, index) >= 2,
-        Err(_) => rejects_before_slots(total, root, chunks),
+        Err(Error::UnsupportedShardCount(..)) => true,
+        Err(_) => rejects_before_slots(env, total, root, chunks),
     }
 }
 
