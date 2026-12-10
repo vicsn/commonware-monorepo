@@ -290,7 +290,7 @@ structure rate.schedule.Work (Self : Type _) where
   formal_derivative : Self → RustM Self
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 21:0-26:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 20:0-25:1
     Visibility: public -/
 structure formal.environment.model.rate.ElementWork where
   elements : formal.environment.model.elements.Elements
@@ -302,7 +302,7 @@ structure rate.schedule.Received (Self : Type _) where
   received : Self → Std.Usize → RustM Bool
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::Flags]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 103:0-106:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 102:0-105:1
     Visibility: public -/
 structure formal.environment.model.rate.Flags where
   data : alloc.vec.Vec Bool

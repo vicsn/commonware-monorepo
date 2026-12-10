@@ -23,7 +23,7 @@ use super::{
         },
         rate::schedule::{
             Received as _, decode_high, decode_low, encode_high, encode_low,
-            high_decoder_work_count, high_encoder_work_count, high_supports,
+            high_decoder_work_count, high_encoder_work_count, high_supports, indicator_high,
             low_decoder_work_count, low_encoder_work_count, low_supports, next_power_of_two,
         },
     },
@@ -34,7 +34,7 @@ use super::{
         },
         model::{
             elements::Elements,
-            rate::{ElementWork, Flags, locator_high},
+            rate::{ElementWork, Flags},
             reference::{
                 X, cantor_to_polynomial, derivative_coefficient, element, indicator,
                 is_codeword_polynomial_high, is_codeword_polynomial_low, is_zero, locator_product,
@@ -593,7 +593,8 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// `i` goes to position `i` and original `j` to position `chunk_size + j`. `shards` is the
 /// decoder's work buffer, of the `size` shards that production's `high_decoder_work_count` gives,
 /// before the received shards are put in, so every other position holds anything. If at least `original_count` shards are received, then after the erasure locator that
-/// the decoder computes (`locator_high`, on the kernel production generates for `size` positions)
+/// the decoder computes (`indicator_high` and `convolve` as `rate_high::eval_erasures` runs them,
+/// on the kernel production generates for `size` positions)
 /// and production's `decode_high`, every position of a missing original holds that original, and
 /// with `compute_recovery` every position of a missing recovery shard holds that recovery element.
 /// Stated on one element per shard, for position `i`.
@@ -601,7 +602,7 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// This is the MDS property: no choice of `original_count` received shards, and no leftover
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, and the claim fixes each restored value.
-/// Depends 28% on trusted code (statement 8%, assumptions 17%, plumbing 3%) of 976 lines.
+/// Depends 27% on trusted code (statement 8%, assumptions 16%, plumbing 3%) of 961 lines.
 pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -650,13 +651,8 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
             );
             let kernel = new_log_walsh(size, &tables.log);
             let mut erasures = vec![0; size];
-            locator_high(
-                &mut erasures,
-                original_count,
-                recovery_count,
-                &received,
-                &kernel,
-            );
+            let end = indicator_high(&mut erasures, original_count, recovery_count, &received);
+            convolve(&mut erasures, end, &kernel);
 
             let mut decoder = ElementWork {
                 elements: Elements {
@@ -808,7 +804,8 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// received shards are put in, so every other position holds anything. If at
 /// least `original_count` shards are received, then after the erasure locator that the decoder
 /// computes (`erasures_low`: `locator_direct` for a domain of at most `DIRECT_EVALUATION_LIMIT`
-/// positions, else `locator_low` on the kernel production generates for `size` positions) and
+/// positions, else `indicator_low`, `convolve` on the kernel production generates for `size`
+/// positions and `negate_logs`) and
 /// production's `decode_low`, every position of a missing original holds that original, and with
 /// `compute_recovery` every position of a missing recovery shard holds that recovery element.
 /// Stated on one element per shard, for position `i`.
@@ -817,7 +814,7 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, it covers both paths of the erasure locator, and the claim fixes
 /// each restored value.
-/// Depends 29% on trusted code (statement 8%, assumptions 16%, plumbing 5%) of 1053 lines.
+/// Depends 28% on trusted code (statement 8%, assumptions 15%, plumbing 5%) of 1038 lines.
 pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;

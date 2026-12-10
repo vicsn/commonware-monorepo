@@ -564,13 +564,13 @@ fn convolve_is_eval_poly() {
 mod rate_schedules {
     use super::super::environment::model::{
         elements::Elements,
-        rate::{ElementWork, Flags, locator_high, locator_low},
+        rate::{ElementWork, Flags},
     };
     use crate::reed_solomon::{
         decoder_result::RecoveryDecoderResult,
         engine::{
             DefaultEngine, Engine, GF_MODULUS, GF_ORDER, GfElement, Naive, SHARD_CHUNK_BYTES,
-            Scalar,
+            Scalar, fwht,
             tables::{get_exp_log, get_log_walsh, get_short_log_walsh, get_skew},
         },
         rate::{
@@ -781,25 +781,18 @@ mod rate_schedules {
                 get_short_log_walsh(work_count)
             };
             let expected = if high {
-                locator_high(
-                    &mut erasures,
-                    original_count,
-                    recovery_count,
-                    &flags,
-                    kernel,
-                );
+                let stop =
+                    schedule::indicator_high(&mut erasures, original_count, recovery_count, &flags);
+                fwht::convolve(&mut erasures, stop, kernel);
                 let mut expected = vec![0; work_count];
                 eval_erasures::<E>(&mut expected, original_count, recovery_count, &received);
                 expected.truncate(end);
                 expected
             } else {
-                locator_low(
-                    &mut erasures,
-                    original_count,
-                    recovery_count,
-                    &flags,
-                    kernel,
-                );
+                let stop =
+                    schedule::indicator_low(&mut erasures, original_count, recovery_count, &flags);
+                fwht::convolve(&mut erasures, stop, kernel);
+                schedule::negate_logs(&mut erasures, stop);
                 let expected =
                     with_erasures::<E, _>(original_count, recovery_count, &received, <[_]>::to_vec);
                 if end <= schedule::DIRECT_EVALUATION_LIMIT {

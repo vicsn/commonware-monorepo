@@ -600,13 +600,20 @@ theorem erasures_low.spec (oc rc c size : Std.Usize) (f : formal.environment.mod
     have hsl : er.slice.val.length = 2 ^ k := by
       rw [← hsize, ← hlen]
       rfl
-    step with low_locator.locator_low.spec k er.slice kernel.deref oc rc f t.exp t.log ht hk hoc
-      hsl (by
+    step with low_locator.indicator_low.spec er.slice oc rc f hoc (by
+        rw [hsl]
         intro j hj
         show ((er.val)[j]!).val = 0
         rw [hv]
-        simp [hsize, hj]) (by rw [fwht.deref_eq]; exact hkl)
-      (by intro j hj; rw [fwht.deref_eq]; exact hkz j hj) (by omega) as ⟨s1, hl1, hv1⟩
+        simp [hsize, hj]) (by omega) as ⟨stop1, e1, hp1, hp2, hp3⟩
+    rw [hsl] at hp2 hp3
+    step with fwht.convolve.spec k e1 kernel.deref stop1 hk hp2
+      (by rw [fwht.deref_eq]; exact hkl) (by omega) as ⟨e2, he2l, he2⟩
+    step with low_locator.negate_logs.spec e2 stop1 (by omega) as ⟨s1, hl1, hr1⟩
+    rw [he2l] at hl1 hr1
+    have hv1 := low_locator.locator_low_product k e1 e2 s1 kernel.deref oc.val rc.val stop1.val
+      f t.exp t.log ht hk (by intro j hj; rw [fwht.deref_eq]; exact hkz j hj) (by omega) hp1
+      hp3 he2 hr1
     rw [fwht.deref_eq]
     refine ⟨by show c.val + rc.val ≤ s1.val.length; omega, fun i hi => ?_⟩
     have := hv1 i (by omega)

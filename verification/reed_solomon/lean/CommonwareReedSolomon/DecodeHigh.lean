@@ -4,7 +4,7 @@ public import CommonwareReedSolomon.EncodeHigh
 /-! # The high-rate decoder
 
 Production's `decode_high` (`rate/schedule.rs`), run on shards of one field element each with
-the erasure locator of `formal::environment::model::rate::locator_high`, restores every erased value of the
+the erasure locator that `indicator_high` and `convolve` compute, restores every erased value of the
 codeword polynomial when the erased points are at most a chunk: `decode_high.spec`. The claim
 `decode_high_restores_erasures` follows from it and `encode_high.spec`. Checked; nothing here
 is trusted. -/
@@ -184,22 +184,17 @@ theorem sget_zero_of_ge (s : Slice Std.U16) (j : Nat) (h : s.val.length ≤ j) :
 
 /-- The erasure locator of the high-rate decoder: at every position the logarithms of the
 differences to the erased positions, summed modulo 65535. -/
-theorem locator_high.spec (er : Slice Std.U16) (O R : Std.Usize) (fl : Flags)
-    (kernel : Slice Std.U16) (k mu : Nat) (log : Table) (hk : k ≤ 16)
-    (hch : Chunk O.val R.val (2 ^ mu) mu) (hL : er.val.length = 2 ^ k)
-    (hend : 2 ^ mu + O.val ≤ 2 ^ k) (hz : ∀ j, sget er j = 0)
-    (hKl : kernel.val.length = 2 ^ k)
-    (hK : ∀ j < 2 ^ k, zf kernel j = 2 ^ (16 - k) * wht k (logZ log) j) :
-    formal.environment.model.rate.locator_high er O R fl kernel ⦃ r => r.val.length = 2 ^ k ∧
-      ∀ i < 2 ^ k, zf r i =
-        ∑ j ∈ (Er fl O.val R.val (2 ^ mu)).erase i, logZ log (i ^^^ j) ⦄ := by
-  unfold formal.environment.model.rate.locator_high
-  step with indicator_high.spec er O R fl mu hch (by omega) hz as ⟨e, er1, he, hl, hv⟩
-  step with convolve.spec k er1 kernel e hk (by omega) hKl (by omega) as ⟨r, hrl, hrz⟩
-  refine ⟨hrl, fun i hi => ?_⟩
+theorem locator_high_sum (er1 kernel r : Slice Std.U16) (O R e : Nat) (fl : Flags)
+    (k mu : Nat) (log : Table) (hk : k ≤ 16) (he : e = 2 ^ mu + O)
+    (hend : 2 ^ mu + O ≤ 2 ^ k)
+    (hv : ∀ j, sget er1 j = if j ∈ Er fl O R (2 ^ mu) then 1 else 0)
+    (hK : ∀ j < 2 ^ k, zf kernel j = 2 ^ (16 - k) * wht k (logZ log) j)
+    (hrz : ∀ i < 2 ^ k, zf r i = locator.convolve k e (zf kernel) (zf er1) i) :
+    ∀ i < 2 ^ k, zf r i = ∑ j ∈ (Er fl O R (2 ^ mu)).erase i, logZ log (i ^^^ j) := by
+  intro i hi
   rw [hrz i hi]
-  apply convolve_indicator k e.val hk (logZ log) _ _ (logZ_zero log) hK
-    (Er fl O.val R.val (2 ^ mu)) _ _ i hi
+  apply convolve_indicator k e hk (logZ log) _ _ (logZ_zero log) hK
+    (Er fl O R (2 ^ mu)) _ _ i hi
   · intro j hj
     simp only [Er, mem_filter, mem_range] at hj
     omega
@@ -842,16 +837,19 @@ theorem decode_high_restores_erasures_true (input : formal.claims.inputs.DecodeH
             step as ⟨erasures, hev, hel⟩
             have hev' : erasures.slice.val = List.replicate n.val 0#u16 := hev
             simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok]
-            step with locator_high.spec erasures.slice O R { data := flags } kernel.deref
-              kk mu tables.log hk16 hchunk (by rw [← hn2, ← hel]; rfl) (by omega)
-              (by
+            have hesl : erasures.slice.val.length = 2 ^ kk := by rw [← hn2, ← hel]; rfl
+            step with indicator_high.spec erasures.slice O R { data := flags } mu hchunk
+              (by omega) (by
                 intro j
                 unfold sget
                 rw [hev']
                 by_cases hj : j < n.val
                 · simp [hj]
-                · simp [hj])
-              (by rw [deref_eq]; exact hkl) (by rw [deref_eq]; exact hkz) as ⟨s5, hs5l, hs5z⟩
+                · simp [hj]) as ⟨e, er1, he, hl, hv⟩
+            step with convolve.spec kk er1 kernel.deref e hk16 (by omega)
+              (by rw [deref_eq]; exact hkl) (by omega) as ⟨s5, hs5l, hrz⟩
+            have hs5z := locator_high_sum er1 kernel.deref s5 O.val R.val e.val { data := flags }
+              kk mu tables.log hk16 he (by omega) hv (by rw [deref_eq]; exact hkz) hrz
             have hcard : (Er { data := flags } O.val R.val (2 ^ mu)).card ≤ 2 ^ mu := by
               have h1 := card_Er { data := flags } O.val R.val (2 ^ mu)
               have h2 : count.val = (Kn { data := flags } O.val R.val (2 ^ mu)).card := by

@@ -2658,7 +2658,7 @@ def formal.environment.model.reference.is_codeword_polynomial_high
     chunk_size
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::formal_derivative]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 97:4-99:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 96:4-98:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
   (self : formal.environment.model.rate.ElementWork) :
@@ -2671,7 +2671,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::ifft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 86:4-95:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 85:4-94:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.ifft
   (self : formal.environment.model.rate.ElementWork) (pos : Std.Usize)
@@ -2686,7 +2686,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::fft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 75:4-84:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 74:4-83:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.fft
   (self : formal.environment.model.rate.ElementWork) (pos : Std.Usize)
@@ -2700,7 +2700,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::copy_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 42:4-46:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 41:4-45:5 -/
 @[rust_loop]
 def formal.environment.model.rate.copy_range_loop
   (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
@@ -2719,7 +2719,7 @@ def formal.environment.model.rate.copy_range_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::copy_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 40:0-47:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 39:0-46:1 -/
 @[reducible]
 def formal.environment.model.rate.copy_range
   (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
@@ -2729,7 +2729,7 @@ def formal.environment.model.rate.copy_range
   formal.environment.model.rate.copy_range_loop data src dest count 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::copy_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 71:4-73:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 70:4-72:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.copy_within
   (self : formal.environment.model.rate.ElementWork) (src : Std.Usize)
@@ -2742,7 +2742,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::xor_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 67:4-69:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 66:4-68:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.xor_within
   (self : formal.environment.model.rate.ElementWork) (x : Std.Usize)
@@ -2755,7 +2755,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 62:4-65:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 61:4-64:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.mul
   (self : formal.environment.model.rate.ElementWork) (i : Std.Usize)
@@ -2773,7 +2773,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::clear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 58:4-60:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 57:4-59:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.clear
   (self : formal.environment.model.rate.ElementWork) (i : Std.Usize) :
@@ -2786,7 +2786,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::zero_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 31:4-34:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 30:4-33:5 -/
 @[rust_loop]
 def formal.environment.model.rate.zero_range_loop
   (data : Slice Std.U16) («end» : Std.Usize) (i : Std.Usize) :
@@ -2801,7 +2801,7 @@ def formal.environment.model.rate.zero_range_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::zero_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 29:0-35:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 28:0-34:1 -/
 @[reducible]
 def formal.environment.model.rate.zero_range
   (data : Slice Std.U16) (start : Std.Usize) («end» : Std.Usize) :
@@ -2810,7 +2810,7 @@ def formal.environment.model.rate.zero_range
   formal.environment.model.rate.zero_range_loop data «end» start
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::zero]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 54:4-56:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 53:4-55:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.zero
   (self : formal.environment.model.rate.ElementWork) (start : Std.Usize)
@@ -2823,14 +2823,14 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::shard_count]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 50:4-52:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 49:4-51:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.shard_count
   (self : formal.environment.model.rate.ElementWork) : RustM Std.Usize := do
   ok (alloc.vec.Vec.len self.elements.data)
 
 /-- Trait implementation: [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 49:0-100:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 48:0-99:1 -/
 @[reducible]
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
@@ -2912,7 +2912,7 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
   else ok true
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 18:4-21:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 20:4-23:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.xor_elements_high_loop
@@ -2933,7 +2933,7 @@ def formal.environment.harness.xor_elements_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 15:0-23:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 17:0-25:1
     Visibility: public -/
 @[reducible]
 def formal.environment.harness.xor_elements_high
@@ -3005,6 +3005,80 @@ def formal.claims.encode_high_is_linear
     let i3 ← lift (i1 ^^^ i2)
     ok (i = i3)
   else ok true
+
+/-- [commonware_verification_reed_solomon::rate::schedule::fill_ones]: loop 0:
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 406:4-409:5 -/
+@[rust_loop]
+def rate.schedule.fill_ones_loop
+  (erasures : Slice Std.U16) («end» : Std.Usize) (i : Std.Usize) :
+  RustM (Slice Std.U16)
+  := do
+  if i < «end»
+  then
+    let s ← Slice.update erasures i 1#u16
+    let i1 ← i + 1#usize
+    rate.schedule.fill_ones_loop s «end» i1
+  else ok erasures
+partial_fixpoint
+
+/-- [commonware_verification_reed_solomon::rate::schedule::fill_ones]:
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 404:0-410:1 -/
+@[reducible]
+def rate.schedule.fill_ones
+  (erasures : Slice Std.U16) (start : Std.Usize) («end» : Std.Usize) :
+  RustM (Slice Std.U16)
+  := do
+  rate.schedule.fill_ones_loop erasures «end» start
+
+/-- [commonware_verification_reed_solomon::rate::schedule::mark_missing]: loop 0:
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 395:4-400:5 -/
+@[rust_loop]
+def rate.schedule.mark_missing_loop
+  {R : Type _} (ReceivedInst : rate.schedule.Received R)
+  (erasures : Slice Std.U16) (received : R) («end» : Std.Usize)
+  (i : Std.Usize) :
+  RustM (Slice Std.U16)
+  := do
+  if i < «end»
+  then
+    let b ← ReceivedInst.received received i
+    let erasures1 ← if b
+                      then ok erasures
+                      else Slice.update erasures i 1#u16
+    let i1 ← i + 1#usize
+    rate.schedule.mark_missing_loop ReceivedInst erasures1 received «end» i1
+  else ok erasures
+partial_fixpoint
+
+/-- [commonware_verification_reed_solomon::rate::schedule::mark_missing]:
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 393:0-401:1 -/
+@[reducible]
+def rate.schedule.mark_missing
+  {R : Type _} (ReceivedInst : rate.schedule.Received R)
+  (erasures : Slice Std.U16) (received : R) (start : Std.Usize)
+  («end» : Std.Usize) :
+  RustM (Slice Std.U16)
+  := do
+  rate.schedule.mark_missing_loop ReceivedInst erasures received «end» start
+
+/-- [commonware_verification_reed_solomon::rate::schedule::indicator_high]:
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 417:0-429:1 -/
+def rate.schedule.indicator_high
+  {R : Type _} (ReceivedInst : rate.schedule.Received R)
+  (erasures : Slice Std.U16) (original_count : Std.Usize)
+  (recovery_count : Std.Usize) (received : R) :
+  RustM (Std.Usize × (Slice Std.U16))
+  := do
+  let chunk_size ← rate.schedule.next_power_of_two recovery_count
+  let «end» ← chunk_size + original_count
+  let erasures1 ←
+    rate.schedule.mark_missing ReceivedInst erasures received 0#usize
+      recovery_count
+  let erasures2 ← rate.schedule.fill_ones erasures1 recovery_count chunk_size
+  let erasures3 ←
+    rate.schedule.mark_missing ReceivedInst erasures2 received chunk_size
+      «end»
+  ok («end», erasures3)
 
 /-- [commonware_verification_reed_solomon::rate::schedule::scale_received]: loop 0:
     Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 257:4-264:5 -/
@@ -3126,7 +3200,7 @@ def rate.schedule.decode_high
   else ok work2
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::environment::model::rate::Flags}::received]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 109:4-111:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 108:4-110:5 -/
 def
   formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
   (self : formal.environment.model.rate.Flags) (i : Std.Usize) :
@@ -3190,82 +3264,8 @@ def formal.environment.model.reference.received_count_high
   formal.environment.model.reference.received_count_high_loop received
     recovery_count chunk_size «end» 0#usize 0#usize
 
-/-- [commonware_verification_reed_solomon::rate::schedule::fill_ones]: loop 0:
-    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 406:4-409:5 -/
-@[rust_loop]
-def rate.schedule.fill_ones_loop
-  (erasures : Slice Std.U16) («end» : Std.Usize) (i : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  if i < «end»
-  then
-    let s ← Slice.update erasures i 1#u16
-    let i1 ← i + 1#usize
-    rate.schedule.fill_ones_loop s «end» i1
-  else ok erasures
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::rate::schedule::fill_ones]:
-    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 404:0-410:1 -/
-@[reducible]
-def rate.schedule.fill_ones
-  (erasures : Slice Std.U16) (start : Std.Usize) («end» : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  rate.schedule.fill_ones_loop erasures «end» start
-
-/-- [commonware_verification_reed_solomon::rate::schedule::mark_missing]: loop 0:
-    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 395:4-400:5 -/
-@[rust_loop]
-def rate.schedule.mark_missing_loop
-  {R : Type _} (ReceivedInst : rate.schedule.Received R)
-  (erasures : Slice Std.U16) (received : R) («end» : Std.Usize)
-  (i : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  if i < «end»
-  then
-    let b ← ReceivedInst.received received i
-    let erasures1 ← if b
-                      then ok erasures
-                      else Slice.update erasures i 1#u16
-    let i1 ← i + 1#usize
-    rate.schedule.mark_missing_loop ReceivedInst erasures1 received «end» i1
-  else ok erasures
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::rate::schedule::mark_missing]:
-    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 393:0-401:1 -/
-@[reducible]
-def rate.schedule.mark_missing
-  {R : Type _} (ReceivedInst : rate.schedule.Received R)
-  (erasures : Slice Std.U16) (received : R) (start : Std.Usize)
-  («end» : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  rate.schedule.mark_missing_loop ReceivedInst erasures received «end» start
-
-/-- [commonware_verification_reed_solomon::rate::schedule::indicator_high]:
-    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 417:0-429:1 -/
-def rate.schedule.indicator_high
-  {R : Type _} (ReceivedInst : rate.schedule.Received R)
-  (erasures : Slice Std.U16) (original_count : Std.Usize)
-  (recovery_count : Std.Usize) (received : R) :
-  RustM (Std.Usize × (Slice Std.U16))
-  := do
-  let chunk_size ← rate.schedule.next_power_of_two recovery_count
-  let «end» ← chunk_size + original_count
-  let erasures1 ←
-    rate.schedule.mark_missing ReceivedInst erasures received 0#usize
-      recovery_count
-  let erasures2 ← rate.schedule.fill_ones erasures1 recovery_count chunk_size
-  let erasures3 ←
-    rate.schedule.mark_missing ReceivedInst erasures2 received chunk_size
-      «end»
-  ok («end», erasures3)
-
 /-- Trait implementation: [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::environment::model::rate::Flags}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 108:0-112:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 107:0-111:1 -/
 @[reducible]
 def
   formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
@@ -3274,23 +3274,8 @@ def
     formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
 }
 
-/-- [commonware_verification_reed_solomon::formal::environment::model::rate::locator_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 119:0-128:1
-    Visibility: public -/
-def formal.environment.model.rate.locator_high
-  (erasures : Slice Std.U16) (original_count : Std.Usize)
-  (recovery_count : Std.Usize) (received : formal.environment.model.rate.Flags)
-  (kernel : Slice Std.U16) :
-  RustM (Slice Std.U16)
-  := do
-  let («end», erasures1) ←
-    rate.schedule.indicator_high
-      formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
-      erasures original_count recovery_count received
-  engine.fwht.convolve erasures1 «end» kernel
-
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 40:4-51:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 42:4-53:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.place_received_high_loop
@@ -3335,7 +3320,7 @@ def formal.environment.harness.place_received_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 29:0-53:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 31:0-55:1
     Visibility: public -/
 def formal.environment.harness.place_received_high
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
@@ -3349,7 +3334,7 @@ def formal.environment.harness.place_received_high
     received recovery_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_high_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 605:0-686:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 606:0-682:1
     Visibility: public -/
 def formal.claims.decode_high_restores_erasures
   (input : formal.claims.inputs.DecodeHighRestoresErasures) : RustM Bool := do
@@ -3408,12 +3393,16 @@ def formal.claims.decode_high_restores_erasures
         let kernel ← engine.fwht.new_log_walsh size tables.log
         let erasures ← alloc.vec.from_elem core.clone.CloneU16 0#u16 size
         let (s2, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
-        let s3 := alloc.vec.Vec.deref kernel
-        let s4 ←
-          formal.environment.model.rate.locator_high s2 input.original_count
-            input.recovery_count { data := v } s3
-        let erasures1 := deref_mut_back s4
-        let s5 := alloc.vec.Vec.deref erasures1
+        let («end», s3) ←
+          rate.schedule.indicator_high
+            formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+            s2 input.original_count input.recovery_count { data := v }
+        let erasures1 := deref_mut_back s3
+        let (s4, deref_mut_back1) ← lift (alloc.vec.Vec.deref_mut erasures1)
+        let s5 := alloc.vec.Vec.deref kernel
+        let s6 ← engine.fwht.convolve s4 «end» s5
+        let erasures2 := deref_mut_back1 s6
+        let s7 := alloc.vec.Vec.deref erasures2
         let ew1 ←
           rate.schedule.decode_high
             formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
@@ -3422,7 +3411,7 @@ def formal.claims.decode_high_restores_erasures
               elements :=
                 { data := shards, exp := tables.exp, log := tables.log },
               skew
-            } input.original_count input.recovery_count s5 { data := v }
+            } input.original_count input.recovery_count s7 { data := v }
             input.compute_recovery
         if input.i < input.recovery_count
         then
@@ -3609,7 +3598,7 @@ def formal.environment.model.reference.is_codeword_polynomial_low
     0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_evaluates_codeword_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 701:0-741:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 697:0-737:1
     Visibility: public -/
 def formal.claims.encode_low_evaluates_codeword_polynomial
   (input : formal.claims.inputs.EncodeLowEvaluatesCodewordPolynomial) :
@@ -3663,7 +3652,7 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
   else ok true
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 59:4-62:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 61:4-64:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.xor_elements_low_loop
@@ -3684,7 +3673,7 @@ def formal.environment.harness.xor_elements_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 56:0-64:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 58:0-66:1
     Visibility: public -/
 @[reducible]
 def formal.environment.harness.xor_elements_low
@@ -3693,7 +3682,7 @@ def formal.environment.harness.xor_elements_low
     Std.U16) 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::encode_low_is_linear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 753:0-798:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 749:0-794:1
     Visibility: public -/
 def formal.claims.encode_low_is_linear
   (input : formal.claims.inputs.EncodeLowIsLinear) : RustM Bool := do
@@ -3963,11 +3952,6 @@ def rate.schedule.locator_direct
       { «end» := count }
   rate.schedule.direct_sums erasures s log
 
-/-- [commonware_verification_reed_solomon::rate::schedule::DIRECT_EVALUATION_LIMIT]
-    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 14:0-14:53 -/
-@[global_simps, irreducible]
-def rate.schedule.DIRECT_EVALUATION_LIMIT : Std.Usize := 32#usize
-
 /-- [commonware_verification_reed_solomon::rate::schedule::negate_logs]: loop 0:
     Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 463:4-467:5 -/
 @[rust_loop]
@@ -4036,24 +4020,13 @@ def rate.schedule.indicator_low
       received chunk_size «end» 0#usize
   ok («end», erasures1)
 
-/-- [commonware_verification_reed_solomon::formal::environment::model::rate::locator_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 135:0-145:1
-    Visibility: public -/
-def formal.environment.model.rate.locator_low
-  (erasures : Slice Std.U16) (original_count : Std.Usize)
-  (recovery_count : Std.Usize) (received : formal.environment.model.rate.Flags)
-  (kernel : Slice Std.U16) :
-  RustM (Slice Std.U16)
-  := do
-  let («end», erasures1) ←
-    rate.schedule.indicator_low
-      formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
-      erasures original_count recovery_count received
-  let erasures2 ← engine.fwht.convolve erasures1 «end» kernel
-  rate.schedule.negate_logs erasures2 «end»
+/-- [commonware_verification_reed_solomon::rate::schedule::DIRECT_EVALUATION_LIMIT]
+    Source: 'src/rate/../../../../cryptography/src/reed_solomon/rate/schedule.rs', lines 14:0-14:53 -/
+@[global_simps, irreducible]
+def rate.schedule.DIRECT_EVALUATION_LIMIT : Std.Usize := 32#usize
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::erasures_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 101:0-126:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 104:0-125:1
     Visibility: public -/
 def formal.environment.harness.erasures_low
   (original_count : Std.Usize) (recovery_count : Std.Usize)
@@ -4076,14 +4049,21 @@ def formal.environment.harness.erasures_low
     let kernel ← engine.fwht.new_log_walsh size tables.log
     let erasures ← alloc.vec.from_elem core.clone.CloneU16 0#u16 size
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
-    let s1 := alloc.vec.Vec.deref kernel
-    let s2 ←
-      formal.environment.model.rate.locator_low s original_count recovery_count
-        received s1
-    ok (deref_mut_back s2)
+    let (end1, s1) ←
+      rate.schedule.indicator_low
+        formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
+        s original_count recovery_count received
+    let erasures1 := deref_mut_back s1
+    let (s2, deref_mut_back1) ← lift (alloc.vec.Vec.deref_mut erasures1)
+    let s3 := alloc.vec.Vec.deref kernel
+    let s4 ← engine.fwht.convolve s2 end1 s3
+    let erasures2 := deref_mut_back1 s4
+    let (s5, deref_mut_back2) ← lift (alloc.vec.Vec.deref_mut erasures2)
+    let s6 ← rate.schedule.negate_logs s5 end1
+    ok (deref_mut_back2 s6)
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 81:4-92:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 83:4-94:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.place_received_low_loop
@@ -4128,7 +4108,7 @@ def formal.environment.harness.place_received_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 70:0-94:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 72:0-96:1
     Visibility: public -/
 def formal.environment.harness.place_received_low
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
@@ -4142,7 +4122,7 @@ def formal.environment.harness.place_received_low
     received original_count chunk_size «end» 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::decode_low_restores_erasures]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 821:0-902:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 818:0-899:1
     Visibility: public -/
 def formal.claims.decode_low_restores_erasures
   (input : formal.claims.inputs.DecodeLowRestoresErasures) : RustM Bool := do

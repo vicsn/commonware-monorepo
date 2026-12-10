@@ -9,10 +9,9 @@ use super::{
     super::super::super::{
         engine::{
             field::{GfElement, Skew, mul},
-            fwht,
             transform::{self, ShardXor},
         },
-        rate::schedule::{Received, Work, indicator_high, indicator_low, negate_logs},
+        rate::schedule::{Received, Work},
     },
     elements::Elements,
 };
@@ -109,37 +108,4 @@ impl Received for Flags {
     fn received(&self, i: usize) -> bool {
         i < self.data.len() && self.data[i]
     }
-}
-
-/// The logarithms of the high-rate erasure locator, as `rate_high::eval_erasures` computes them:
-/// the indicator of the erased positions convolved with `kernel`.
-///
-/// `erasures` must be zeroed and hold the domain end rounded up to a power of two entries.
-/// Production passes the Walsh transform of the logarithm table for that length as `kernel`.
-pub fn locator_high(
-    erasures: &mut [GfElement],
-    original_count: usize,
-    recovery_count: usize,
-    received: &Flags,
-    kernel: &[GfElement],
-) {
-    let end = indicator_high(erasures, original_count, recovery_count, received);
-    fwht::convolve(erasures, end, kernel);
-}
-
-/// The logarithms of the low-rate erasure locator, as `rate_low::eval_walsh` computes them: the
-/// indicator of the known positions convolved with `kernel`, negated.
-///
-/// `erasures` must be zeroed and hold the domain end rounded up to a power of two entries.
-/// Production passes the Walsh transform of the logarithm table for that length as `kernel`.
-pub fn locator_low(
-    erasures: &mut [GfElement],
-    original_count: usize,
-    recovery_count: usize,
-    received: &Flags,
-    kernel: &[GfElement],
-) {
-    let end = indicator_low(erasures, original_count, recovery_count, received);
-    fwht::convolve(erasures, end, kernel);
-    negate_logs(erasures, end);
 }

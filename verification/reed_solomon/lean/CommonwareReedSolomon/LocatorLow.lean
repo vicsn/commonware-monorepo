@@ -225,33 +225,26 @@ theorem negate_logs.spec (logs : Slice Std.U16) (stop : Std.Usize)
 
 /-! ## The locator through the Walsh transform -/
 
-/-- `locator_low` leaves at every position of the domain the logarithm of the product of
-`w i + w j` over the erased positions `j` other than `i`. -/
-theorem locator_low.spec (k : Nat) (erasures kernel : Slice Std.U16) (oc rc : Std.Usize)
+/-- The pipeline of the low-rate locator (`indicator_low`, `convolve`, `negate_logs`) leaves
+at every position of the domain the logarithm of the product of `w i + w j` over the erased
+positions `j` other than `i`. -/
+theorem locator_low_product (k : Nat) (e1 e2 r kernel : Slice Std.U16) (oc rc stop : Nat)
     (f : formal.environment.model.rate.Flags) (exp log : Table) (ht : TableSpec exp log) (hk : k ≤ 16)
-    (hoc : oc.val ≤ 65536) (hL : erasures.val.length = 2 ^ k)
-    (hz : ∀ j < 2 ^ k, sget erasures j = 0) (hKl : kernel.val.length = 2 ^ k)
     (hK : ∀ j < 2 ^ k, zf kernel j = 2 ^ (16 - k) * wht k (logZ log) j)
-    (hend : np2 oc.val + rc.val ≤ 2 ^ k) :
-    formal.environment.model.rate.locator_low erasures oc rc f kernel ⦃ r =>
-      r.val.length = 2 ^ k ∧
-      ∀ i < np2 oc.val + rc.val, gx (sget r i)
-        = locProd (erasedLow f oc.val (np2 oc.val) (np2 oc.val + rc.val) (2 ^ k)) i ⦄ := by
-  unfold formal.environment.model.rate.locator_low
-  step with indicator_low.spec erasures oc rc f hoc (by rw [hL]; exact hz) (by omega)
-    as ⟨stop, e1, hp1, hp2, hp3⟩
-  rw [hL] at hp2 hp3
-  step with convolve.spec k e1 kernel stop hk hp2 hKl (by omega) as ⟨e2, he2l, he2⟩
-  step with negate_logs.spec e2 stop (by omega) as ⟨r, hrl, hr⟩
-  rw [he2l] at hrl hr
-  refine ⟨hrl, ?_⟩
+    (hend : np2 oc + rc ≤ 2 ^ k) (hstop : stop = np2 oc + rc)
+    (hp3 : ∀ x < 2 ^ k, sget e1 x
+      = if x ∈ known f oc (np2 oc) (np2 oc + rc) then 1 else 0)
+    (he2 : ∀ i < 2 ^ k, zf e2 i = locator.convolve k stop (zf kernel) (zf e1) i)
+    (hr : ∀ x < 2 ^ k, sget r x = if x < stop then 65535 - sget e2 x else sget e2 x) :
+    ∀ i < np2 oc + rc, gx (sget r i)
+        = locProd (erasedLow f oc (np2 oc) (np2 oc + rc) (2 ^ k)) i := by
   intro i hi
   have hi' : i < 2 ^ k := by omega
   rw [hr i hi', ifp (by omega)]
-  have hsum : zf e2 i = ∑ j ∈ (known f oc.val (np2 oc.val) (np2 oc.val + rc.val)).erase i,
+  have hsum : zf e2 i = ∑ j ∈ (known f oc (np2 oc) (np2 oc + rc)).erase i,
       logZ log (i ^^^ j) := by
     rw [he2 i hi']
-    apply convolve_indicator k stop.val hk (logZ log) (zf kernel) (zf e1) (logZ_zero log) hK _ _ _
+    apply convolve_indicator k stop hk (logZ log) (zf kernel) (zf e1) (logZ_zero log) hK _ _ _
       i hi'
     · intro j hj
       rw [mem_known] at hj
