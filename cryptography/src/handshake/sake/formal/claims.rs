@@ -27,8 +27,8 @@ use super::{
 };
 use crate::formal_hash::{Hash, is_collision};
 use terms::{
-    Witness, alike, both_finished, computes, inside, kept_secret, low_order, signed_by,
-    signed_over, too_long, within, witnessed,
+    Answered, Finished, KeyLeaked, SessionLeaked, Started, alike, both_finished, computes, inside,
+    kept_secret, low_order, signed_by, signed_over, too_long, within, witnessed,
 };
 
 /// **A listener draws its ephemeral secret only after the dialer's signature verifies.** (Safety.)
@@ -427,7 +427,7 @@ pub(crate) fn handshake_reachable(input: &inputs::HandshakeReachable) -> bool {
 /// key. An honest run meets its hypothesis (`handshake_reachable`), and a listener signature that
 /// does not cover the dialer's key breaks it (`unbound_keys_admit_man_in_the_middle` in
 /// `tests.rs`).
-/// Depends 79% on trusted code (statement 14%, assumptions 65%, plumbing 0%) of 709 lines.
+/// Depends 78% on trusted code (statement 9%, assumptions 69%, plumbing 0%) of 671 lines.
 pub(crate) fn dialer_authentication(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -445,7 +445,7 @@ pub(crate) fn dialer_authentication(input: &inputs::AtTime) -> bool {
             &trace.events,
             0,
             input.time,
-            &Witness::Answered {
+            &Answered {
                 listener: *listener,
                 dialer: *dialer,
                 transcript: transcript.clone(),
@@ -462,7 +462,7 @@ pub(crate) fn dialer_authentication(input: &inputs::AtTime) -> bool {
 /// rests on the dialer's signature. It rules out impersonating the dialer to a listener. Resting on
 /// the signature alone, it holds even when what a peer kept leaked, where
 /// `listener_key_confirmation` says nothing.
-/// Depends 79% on trusted code (statement 14%, assumptions 65%, plumbing 0%) of 709 lines.
+/// Depends 78% on trusted code (statement 10%, assumptions 68%, plumbing 0%) of 680 lines.
 pub(crate) fn listener_authentication(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -480,7 +480,7 @@ pub(crate) fn listener_authentication(input: &inputs::AtTime) -> bool {
             &trace.events,
             0,
             input.time,
-            &Witness::Started {
+            &Started {
                 dialer: *dialer,
                 listener: *listener,
                 transcript: transcript.clone(),
@@ -498,7 +498,7 @@ pub(crate) fn listener_authentication(input: &inputs::AtTime) -> bool {
 /// attacker that computes it reads and forges the dialer's traffic. The signatures alone do not
 /// give it: the secret comes from the exchange of ephemeral keys, which an attacker who later
 /// learns both identity keys still cannot compute.
-/// Depends 80% on trusted code (statement 16%, assumptions 64%, plumbing 0%) of 727 lines.
+/// Depends 79% on trusted code (statement 12%, assumptions 67%, plumbing 0%) of 696 lines.
 pub(crate) fn dialer_secrecy(input: &inputs::Secrecy) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -523,7 +523,7 @@ pub(crate) fn dialer_secrecy(input: &inputs::Secrecy) -> bool {
 /// leaked, at any time. As for `dialer_secrecy`, an attacker that computes the transcript reads and
 /// forges the listener's traffic. It is stated for every finish of a listener, whether or not its
 /// dialer finished, which `dialer_secrecy` does not reach.
-/// Depends 80% on trusted code (statement 16%, assumptions 64%, plumbing 0%) of 725 lines.
+/// Depends 79% on trusted code (statement 12%, assumptions 67%, plumbing 0%) of 694 lines.
 pub(crate) fn listener_secrecy(input: &inputs::Secrecy) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -549,7 +549,7 @@ pub(crate) fn listener_secrecy(input: &inputs::Secrecy) -> bool {
 /// dialer's `Ack`: the attacker can send that confirmation in any run, and no dialer finished with
 /// that transcript. It closes the gap `listener_authentication` leaves, where a replayed `Syn` gets
 /// a listener to answer.
-/// Depends 80% on trusted code (statement 15%, assumptions 65%, plumbing 0%) of 718 lines.
+/// Depends 79% on trusted code (statement 13%, assumptions 66%, plumbing 0%) of 699 lines.
 pub(crate) fn listener_key_confirmation(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -568,7 +568,7 @@ pub(crate) fn listener_key_confirmation(input: &inputs::AtTime) -> bool {
                 &trace.events,
                 0,
                 input.time,
-                &Witness::Finished {
+                &Finished {
                     dialer: *dialer,
                     listener: *listener,
                     transcript: transcript.clone(),
@@ -577,7 +577,7 @@ pub(crate) fn listener_key_confirmation(input: &inputs::AtTime) -> bool {
                 &trace.events,
                 0,
                 input.time,
-                &Witness::SessionLeaked {
+                &SessionLeaked {
                     transcript: transcript.clone(),
                 },
             )
@@ -624,7 +624,7 @@ pub(crate) fn injective_agreement(input: &inputs::InjectiveAgreement) -> bool {
 /// `dial_end` and `listen_end` take it by value. It rules out recovering a finished session's key
 /// by compromising either peer later. A model whose last steps borrowed what was kept, leaving it
 /// in the session, would break it.
-/// Depends 80% on trusted code (statement 17%, assumptions 63%, plumbing 0%) of 736 lines.
+/// Depends 79% on trusted code (statement 13%, assumptions 66%, plumbing 0%) of 708 lines.
 pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -658,14 +658,14 @@ pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
         &trace.events,
         0,
         dialed,
-        &Witness::KeyLeaked {
+        &KeyLeaked {
             participant: *listener,
         },
     ) || witnessed(
         &trace.events,
         0,
         both,
-        &Witness::SessionLeaked {
+        &SessionLeaked {
             transcript: transcript.clone(),
         },
     ) || !computes(&trace.known, &input.recipe, transcript)

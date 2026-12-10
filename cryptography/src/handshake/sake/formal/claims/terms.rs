@@ -108,92 +108,129 @@ pub(crate) fn both_finished(trace: &Trace, dialer: u64, listener: u64) -> bool {
 }
 
 /// An earlier event that a claim asks for.
-pub(crate) enum Witness {
-    /// `listener` answered `dialer` with the secret `transcript`, or `listener`'s key leaked.
-    Answered {
-        listener: u64,
-        dialer: u64,
-        transcript: Term,
-    },
-    /// `dialer` started a handshake with `listener` and kept a transcript that `transcript`
-    /// extends, or `dialer`'s key leaked.
-    Started {
-        dialer: u64,
-        listener: u64,
-        transcript: Term,
-    },
-    /// `dialer` finished a handshake with `listener` and the secret `transcript`, or
-    /// `dialer`'s key leaked.
-    Finished {
-        dialer: u64,
-        listener: u64,
-        transcript: Term,
-    },
-    /// The identity key of `participant` leaked.
-    KeyLeaked { participant: u64 },
-    /// What a peer kept for a handshake leaked, and `transcript` extends what it kept.
-    SessionLeaked { transcript: Term },
+pub(crate) trait Witness {
+    /// Whether `event` is what this witness asks for.
+    fn satisfies(&self, event: &Event) -> bool;
 }
 
-/// Whether `event` is what `witness` asks for.
-pub(crate) fn satisfies(event: &Event, witness: &Witness) -> bool {
-    match (event, witness) {
-        (
+/// `listener` answered `dialer` with the secret `transcript`, or `listener`'s key leaked.
+pub(crate) struct Answered {
+    pub(crate) listener: u64,
+    pub(crate) dialer: u64,
+    pub(crate) transcript: Term,
+}
+
+impl Witness for Answered {
+    fn satisfies(&self, event: &Event) -> bool {
+        match event {
             Event::ListenAnswered {
-                listener: l,
-                dialer: d,
-                transcript: t,
-            },
-            Witness::Answered {
                 listener,
                 dialer,
                 transcript,
-            },
-        ) => *l == *listener && *d == *dialer && *t == *transcript,
-        (Event::KeyCompromised(p), Witness::Answered { listener, .. }) => *p == *listener,
-        (
+            } => {
+                *listener == self.listener
+                    && *dialer == self.dialer
+                    && *transcript == self.transcript
+            }
+            Event::KeyCompromised(p) => *p == self.listener,
+            _ => false,
+        }
+    }
+}
+
+/// `dialer` started a handshake with `listener` and kept a transcript that `transcript`
+/// extends, or `dialer`'s key leaked.
+pub(crate) struct Started {
+    pub(crate) dialer: u64,
+    pub(crate) listener: u64,
+    pub(crate) transcript: Term,
+}
+
+impl Witness for Started {
+    fn satisfies(&self, event: &Event) -> bool {
+        match event {
             Event::DialStarted {
-                dialer: d,
-                listener: l,
+                dialer,
+                listener,
                 transcript: kept,
-            },
-            Witness::Started {
-                dialer,
-                listener,
-                transcript,
-            },
-        ) => *d == *dialer && *l == *listener && extends(transcript, kept),
-        (Event::KeyCompromised(p), Witness::Started { dialer, .. }) => *p == *dialer,
-        (
+            } => {
+                *dialer == self.dialer
+                    && *listener == self.listener
+                    && extends(&self.transcript, kept)
+            }
+            Event::KeyCompromised(p) => *p == self.dialer,
+            _ => false,
+        }
+    }
+}
+
+/// `dialer` finished a handshake with `listener` and the secret `transcript`, or `dialer`'s
+/// key leaked.
+pub(crate) struct Finished {
+    pub(crate) dialer: u64,
+    pub(crate) listener: u64,
+    pub(crate) transcript: Term,
+}
+
+impl Witness for Finished {
+    fn satisfies(&self, event: &Event) -> bool {
+        match event {
             Event::DialFinished {
-                dialer: d,
-                listener: l,
-                transcript: t,
-            },
-            Witness::Finished {
                 dialer,
                 listener,
                 transcript,
-            },
-        ) => *d == *dialer && *l == *listener && *t == *transcript,
-        (Event::KeyCompromised(p), Witness::Finished { dialer, .. }) => *p == *dialer,
-        (Event::KeyCompromised(p), Witness::KeyLeaked { participant }) => *p == *participant,
-        (
+            } => {
+                *dialer == self.dialer
+                    && *listener == self.listener
+                    && *transcript == self.transcript
+            }
+            Event::KeyCompromised(p) => *p == self.dialer,
+            _ => false,
+        }
+    }
+}
+
+/// The identity key of `participant` leaked.
+pub(crate) struct KeyLeaked {
+    pub(crate) participant: u64,
+}
+
+impl Witness for KeyLeaked {
+    fn satisfies(&self, event: &Event) -> bool {
+        match event {
+            Event::KeyCompromised(p) => *p == self.participant,
+            _ => false,
+        }
+    }
+}
+
+/// What a peer kept for a handshake leaked, and `transcript` extends what it kept.
+pub(crate) struct SessionLeaked {
+    pub(crate) transcript: Term,
+}
+
+impl Witness for SessionLeaked {
+    fn satisfies(&self, event: &Event) -> bool {
+        match event {
             Event::SessionCompromised {
                 transcript: kept, ..
-            },
-            Witness::SessionLeaked { transcript },
-        ) => extends(transcript, kept),
-        _ => false,
+            } => extends(&self.transcript, kept),
+            _ => false,
+        }
     }
 }
 
 /// Whether an event at a position in `from..end` satisfies `witness`.
-pub(crate) fn witnessed(events: &[Event], from: usize, end: usize, witness: &Witness) -> bool {
+pub(crate) fn witnessed<W: Witness>(
+    events: &[Event],
+    from: usize,
+    end: usize,
+    witness: &W,
+) -> bool {
     if from >= end || from >= events.len() {
         return false;
     }
-    if satisfies(&events[from], witness) {
+    if witness.satisfies(&events[from]) {
         return true;
     }
     witnessed(events, from + 1, end, witness)
@@ -217,17 +254,14 @@ pub(crate) fn kept_secret(
     transcript: &Term,
     recipe: &Recipe,
 ) -> bool {
-    witnessed(
-        &trace.events,
-        0,
-        time,
-        &Witness::KeyLeaked { participant: peer },
-    ) || witnessed(
-        &trace.events,
-        0,
-        trace.events.len(),
-        &Witness::SessionLeaked {
-            transcript: transcript.clone(),
-        },
-    ) || !computes(&trace.known, recipe, transcript)
+    witnessed(&trace.events, 0, time, &KeyLeaked { participant: peer })
+        || witnessed(
+            &trace.events,
+            0,
+            trace.events.len(),
+            &SessionLeaked {
+                transcript: transcript.clone(),
+            },
+        )
+        || !computes(&trace.known, recipe, transcript)
 }

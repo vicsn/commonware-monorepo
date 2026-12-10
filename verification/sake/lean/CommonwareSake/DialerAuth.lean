@@ -127,7 +127,7 @@ theorem dialer_authentication_true (input : formal.claims.inputs.AtTime) :
     generalize he : w.events.val[time.val] = e
     cases e with
     | DialFinished d l t =>
-      simp only [bind_ok, clone_ok, witnessed_ok]
+      simp only [bind_ok, clone_ok, witnessed_answered_ok]
       have hev' : (alloc.vec.Vec.deref w.events).val = (prun actions.val).events := by
         simp [hev]
       obtain ⟨i, hi, hc⟩ := dial_auth_prun actions.val time.val (hev ▸ ht) d l t

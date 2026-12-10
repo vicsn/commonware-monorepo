@@ -406,29 +406,41 @@ structure formal.environment.model.trace.Trace where
   finished : alloc.vec.Vec Std.Usize
   fresh : Std.Usize
 
-/-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 111:0-136:1 -/
-@[discriminant isize]
-inductive formal.claims.terms.Witness where
-| Answered :
-  Std.U64 →
-  Std.U64 →
-  formal.environment.model.symbolic.Term →
-  formal.claims.terms.Witness
-| Started :
-  Std.U64 →
-  Std.U64 →
-  formal.environment.model.symbolic.Term →
-  formal.claims.terms.Witness
-| Finished :
-  Std.U64 →
-  Std.U64 →
-  formal.environment.model.symbolic.Term →
-  formal.claims.terms.Witness
-| KeyLeaked : Std.U64 → formal.claims.terms.Witness
-| SessionLeaked :
-  formal.environment.model.symbolic.Term →
-  formal.claims.terms.Witness
+/-- Trait declaration: [commonware_verification_sake::formal::claims::terms::Witness]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 111:0-114:1 -/
+structure formal.claims.terms.Witness (Self : Type _) where
+  satisfies : Self → formal.environment.model.trace.Event → RustM Bool
+
+/-- [commonware_verification_sake::formal::claims::terms::Answered]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 117:0-121:1 -/
+structure formal.claims.terms.Answered where
+  listener : Std.U64
+  dialer : Std.U64
+  transcript : formal.environment.model.symbolic.Term
+
+/-- [commonware_verification_sake::formal::claims::terms::Started]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 143:0-147:1 -/
+structure formal.claims.terms.Started where
+  dialer : Std.U64
+  listener : Std.U64
+  transcript : formal.environment.model.symbolic.Term
+
+/-- [commonware_verification_sake::formal::claims::terms::Finished]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 169:0-173:1 -/
+structure formal.claims.terms.Finished where
+  dialer : Std.U64
+  listener : Std.U64
+  transcript : formal.environment.model.symbolic.Term
+
+/-- [commonware_verification_sake::formal::claims::terms::KeyLeaked]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 194:0-196:1 -/
+structure formal.claims.terms.KeyLeaked where
+  participant : Std.U64
+
+/-- [commonware_verification_sake::formal::claims::terms::SessionLeaked]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 208:0-210:1 -/
+structure formal.claims.terms.SessionLeaked where
+  transcript : formal.environment.model.symbolic.Term
 
 /-- [commonware_verification_sake::rules::Rejection]
     Source: 'src/../../../cryptography/src/handshake/sake/rules.rs', lines 145:0-154:1 -/

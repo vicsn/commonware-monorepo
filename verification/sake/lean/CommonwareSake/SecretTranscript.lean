@@ -32,7 +32,7 @@ theorem kept_secret_ok (w : Trace) (time : Std.Usize) (peer : Std.U64) (t : Term
         satisfiesB w.events.val[j] (.SessionLeaked t) = true) ∨
       pderive w.known.val r ≠ some t)) := by
   unfold formal.claims.terms.kept_secret
-  simp only [bind_ok, witnessed_ok, clone_ok, computes_ok, deref_val]
+  simp only [bind_ok, witnessed_key_leaked_ok, witnessed_session_leaked_ok, clone_ok, computes_ok, deref_val]
   have h0 : (0#usize).val = 0 := rfl
   simp only [h0, Nat.zero_le, true_and, alloc.vec.Vec.len_val]
   split_ifs with hA hB

@@ -9,8 +9,16 @@ open Aeneas Aeneas.Std
 open formal.environment.model.symbolic formal.attacker formal.environment.model.instance formal.environment.model.trace formal.environment.harness formal.environment.extract formal.claims formal.claims.terms
 @[expose] public section
 
+/-- The witnesses of the claims, the types that implement `Witness`, as one type. -/
+inductive PWitness where
+  | Answered (l d : Std.U64) (t : Term)
+  | Started (d l : Std.U64) (t : Term)
+  | Finished (d l : Std.U64) (t : Term)
+  | KeyLeaked (p : Std.U64)
+  | SessionLeaked (t : Term)
+
 /-- Whether an event is what a witness asks for. -/
-def satisfiesB (e : Event) (w : Witness) : Bool :=
+def satisfiesB (e : Event) (w : PWitness) : Bool :=
   match e, w with
   | .ListenAnswered l' d' t', .Answered l d t => decide (l' = l ∧ d' = d ∧ t' = t)
   | .KeyCompromised q, .Answered l _ _ => decide (q = l)
@@ -22,15 +30,14 @@ def satisfiesB (e : Event) (w : Witness) : Bool :=
   | .SessionCompromised _ kept, .SessionLeaked t => extendsB t kept
   | _, _ => false
 
-theorem satisfies_ok (e : Event) (w : Witness) :
-    formal.claims.terms.satisfies e w = RustM.ok (satisfiesB e w) := by
-  cases e <;> cases w <;> simp [formal.claims.terms.satisfies, satisfiesB, extends_ok, Bool.and_assoc]
-
 open Classical in
-theorem witnessed_ok (es : Slice Event) (i n : Std.Usize) (q : Witness) :
-    formal.claims.terms.witnessed es i n q =
+open Classical in
+theorem witnessed_gen_ok {W : Type _} (inst : formal.claims.terms.Witness W) (q : W)
+    (f : Event → Bool) (hf : ∀ e, inst.satisfies q e = RustM.ok (f e))
+    (es : Slice Event) (i n : Std.Usize) :
+    formal.claims.terms.witnessed inst es i n q =
       RustM.ok (decide (∃ j, i.val ≤ j ∧ j < n.val ∧ ∃ h : j < es.val.length,
-        satisfiesB es.val[j] q = true)) := by
+        f es.val[j] = true)) := by
   generalize hk : es.val.length - i.val = k
   induction k generalizing i with
   | zero =>
@@ -49,9 +56,9 @@ theorem witnessed_ok (es : Slice Event) (i n : Std.Usize) (q : Witness) :
     · have hlt : ¬ i ≥ Slice.len es := by scalar_tac
       have hi : i.val < es.val.length := by omega
       obtain ⟨j, hj, hjv⟩ := add_one_ok i (by have := es.property; scalar_tac)
-      simp only [hn, ↓reduceIte, hlt, slice_index_ok _ _ hi, bind_ok, satisfies_ok, hj,
+      simp only [hn, ↓reduceIte, hlt, slice_index_ok _ _ hi, bind_ok, hf, hj,
         ih j (by omega)]
-      by_cases ha : satisfiesB es.val[i.val] q = true
+      by_cases ha : f es.val[i.val] = true
       · simp only [ha, ↓reduceIte]
         congr 1; symm; simp only [decide_eq_true_iff]
         exact ⟨i.val, le_refl _, by scalar_tac, hi, ha⟩
@@ -65,6 +72,53 @@ theorem witnessed_ok (es : Slice Event) (i n : Std.Usize) (q : Witness) :
           · omega
           · have : m = i.val := by omega
             subst this; exact absurd h4 ha
+
+/-! Each witness of the claims: `witnessed` finds an event that `satisfiesB` accepts. -/
+
+open Classical in
+theorem witnessed_answered_ok (es : Slice Event) (i n : Std.Usize) (l d : Std.U64) (t : Term) :
+    witnessed Answered.Insts.Commonware_verification_sakeFormalClaimsTermsWitness es i n ⟨l, d, t⟩ =
+      RustM.ok (decide (∃ j, i.val ≤ j ∧ j < n.val ∧ ∃ h : j < es.val.length,
+        satisfiesB es.val[j] (.Answered l d t) = true)) :=
+  witnessed_gen_ok _ _ (fun e => satisfiesB e (.Answered l d t)) (fun e => by
+    cases e <;> simp [Answered.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies,
+      satisfiesB]) es i n
+
+open Classical in
+theorem witnessed_started_ok (es : Slice Event) (i n : Std.Usize) (d l : Std.U64) (t : Term) :
+    witnessed Started.Insts.Commonware_verification_sakeFormalClaimsTermsWitness es i n ⟨d, l, t⟩ =
+      RustM.ok (decide (∃ j, i.val ≤ j ∧ j < n.val ∧ ∃ h : j < es.val.length,
+        satisfiesB es.val[j] (.Started d l t) = true)) :=
+  witnessed_gen_ok _ _ (fun e => satisfiesB e (.Started d l t)) (fun e => by
+    cases e <;> simp [Started.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies,
+      satisfiesB, extends_ok, Bool.and_assoc]) es i n
+
+open Classical in
+theorem witnessed_finished_ok (es : Slice Event) (i n : Std.Usize) (d l : Std.U64) (t : Term) :
+    witnessed Finished.Insts.Commonware_verification_sakeFormalClaimsTermsWitness es i n ⟨d, l, t⟩ =
+      RustM.ok (decide (∃ j, i.val ≤ j ∧ j < n.val ∧ ∃ h : j < es.val.length,
+        satisfiesB es.val[j] (.Finished d l t) = true)) :=
+  witnessed_gen_ok _ _ (fun e => satisfiesB e (.Finished d l t)) (fun e => by
+    cases e <;> simp [Finished.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies,
+      satisfiesB]) es i n
+
+open Classical in
+theorem witnessed_key_leaked_ok (es : Slice Event) (i n : Std.Usize) (p : Std.U64) :
+    witnessed KeyLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness es i n ⟨p⟩ =
+      RustM.ok (decide (∃ j, i.val ≤ j ∧ j < n.val ∧ ∃ h : j < es.val.length,
+        satisfiesB es.val[j] (.KeyLeaked p) = true)) :=
+  witnessed_gen_ok _ _ (fun e => satisfiesB e (.KeyLeaked p)) (fun e => by
+    cases e <;> simp [KeyLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies,
+      satisfiesB]) es i n
+
+open Classical in
+theorem witnessed_session_leaked_ok (es : Slice Event) (i n : Std.Usize) (t : Term) :
+    witnessed SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness es i n ⟨t⟩ =
+      RustM.ok (decide (∃ j, i.val ≤ j ∧ j < n.val ∧ ∃ h : j < es.val.length,
+        satisfiesB es.val[j] (.SessionLeaked t) = true)) :=
+  witnessed_gen_ok _ _ (fun e => satisfiesB e (.SessionLeaked t)) (fun e => by
+    cases e <;> simp [SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies,
+      satisfiesB, extends_ok]) es i n
 
 end
 end commonware_verification_sake.formal

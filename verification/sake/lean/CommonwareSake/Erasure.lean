@@ -269,7 +269,7 @@ theorem erasure_true (input : formal.claims.inputs.Erasure) :
         · by_cases ht : t' = t
           · subst hl' hd ht
             simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, ne_ok, ne_eq,
-              not_true_eq_false, decide_false, bind_ok, deref_val, clone_ok, witnessed_ok,
+              not_true_eq_false, decide_false, bind_ok, deref_val, clone_ok, witnessed_key_leaked_ok, witnessed_session_leaked_ok,
               computes_ok, ite_ok]
             have hmax : (if dialed < answered then answered else dialed).val =
                 max dialed.val answered.val := by

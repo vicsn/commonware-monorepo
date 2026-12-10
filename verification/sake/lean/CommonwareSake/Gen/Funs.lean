@@ -924,79 +924,171 @@ def formal.claims.terms.both_finished
     | formal.environment.model.trace.Event.KeyCompromised _ => ok false
     | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
 
-/-- [commonware_verification_sake::formal::claims::terms::satisfies]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 139:0-189:1 -/
-def formal.claims.terms.satisfies
-  (event : formal.environment.model.trace.Event)
-  (witness : formal.claims.terms.Witness) :
+/-- [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::Answered}::satisfies]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 124:4-138:5 -/
+def
+  formal.claims.terms.Answered.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+  (self : formal.claims.terms.Answered)
+  (event : formal.environment.model.trace.Event) :
   RustM Bool
   := do
   match event with
-  | formal.environment.model.trace.Event.DialStarted d l kept =>
-    match witness with
-    | formal.claims.terms.Witness.Answered _ _ _ => ok false
-    | formal.claims.terms.Witness.Started dialer listener transcript =>
-      if d = dialer
+  | formal.environment.model.trace.Event.DialStarted _ _ _ => ok false
+  | formal.environment.model.trace.Event.ListenAnswered listener dialer
+    transcript =>
+    if listener = self.listener
+    then
+      if dialer = self.dialer
       then
-        if l = listener
-        then formal.claims.terms.extends transcript kept
-        else ok false
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+          transcript self.transcript
       else ok false
-    | formal.claims.terms.Witness.Finished _ _ _ => ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.environment.model.trace.Event.ListenAnswered l d t =>
-    match witness with
-    | formal.claims.terms.Witness.Answered listener dialer transcript =>
-      if l = listener
-      then
-        if d = dialer
-        then
-          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
-            t transcript
-        else ok false
-      else ok false
-    | formal.claims.terms.Witness.Started _ _ _ => ok false
-    | formal.claims.terms.Witness.Finished _ _ _ => ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
-  | formal.environment.model.trace.Event.DialFinished d l t =>
-    match witness with
-    | formal.claims.terms.Witness.Answered _ _ _ => ok false
-    | formal.claims.terms.Witness.Started _ _ _ => ok false
-    | formal.claims.terms.Witness.Finished dialer listener transcript =>
-      if d = dialer
-      then
-        if l = listener
-        then
-          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
-            t transcript
-        else ok false
-      else ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
+    else ok false
+  | formal.environment.model.trace.Event.DialFinished _ _ _ => ok false
   | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok false
   | formal.environment.model.trace.Event.KeyCompromised p =>
-    match witness with
-    | formal.claims.terms.Witness.Answered listener _ _ => ok (p = listener)
-    | formal.claims.terms.Witness.Started dialer _ _ => ok (p = dialer)
-    | formal.claims.terms.Witness.Finished dialer _ _ => ok (p = dialer)
-    | formal.claims.terms.Witness.KeyLeaked participant => ok (p = participant)
-    | formal.claims.terms.Witness.SessionLeaked _ => ok false
+    ok (p = self.listener)
+  | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
+
+/-- Trait implementation: [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::Answered}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 123:0-139:1 -/
+@[reducible]
+def
+  formal.claims.terms.Answered.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+  : formal.claims.terms.Witness formal.claims.terms.Answered := {
+  satisfies :=
+    formal.claims.terms.Answered.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+}
+
+/-- [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::Started}::satisfies]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 150:4-164:5 -/
+def
+  formal.claims.terms.Started.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+  (self : formal.claims.terms.Started)
+  (event : formal.environment.model.trace.Event) :
+  RustM Bool
+  := do
+  match event with
+  | formal.environment.model.trace.Event.DialStarted dialer listener kept =>
+    if dialer = self.dialer
+    then
+      if listener = self.listener
+      then formal.claims.terms.extends self.transcript kept
+      else ok false
+    else ok false
+  | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok false
+  | formal.environment.model.trace.Event.DialFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.KeyCompromised p =>
+    ok (p = self.dialer)
+  | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
+
+/-- Trait implementation: [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::Started}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 149:0-165:1 -/
+@[reducible]
+def
+  formal.claims.terms.Started.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+  : formal.claims.terms.Witness formal.claims.terms.Started := {
+  satisfies :=
+    formal.claims.terms.Started.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+}
+
+/-- [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::Finished}::satisfies]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 176:4-190:5 -/
+def
+  formal.claims.terms.Finished.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+  (self : formal.claims.terms.Finished)
+  (event : formal.environment.model.trace.Event) :
+  RustM Bool
+  := do
+  match event with
+  | formal.environment.model.trace.Event.DialStarted _ _ _ => ok false
+  | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok false
+  | formal.environment.model.trace.Event.DialFinished dialer listener
+    transcript =>
+    if dialer = self.dialer
+    then
+      if listener = self.listener
+      then
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+          transcript self.transcript
+      else ok false
+    else ok false
+  | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.KeyCompromised p =>
+    ok (p = self.dialer)
+  | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
+
+/-- Trait implementation: [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::Finished}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 175:0-191:1 -/
+@[reducible]
+def
+  formal.claims.terms.Finished.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+  : formal.claims.terms.Witness formal.claims.terms.Finished := {
+  satisfies :=
+    formal.claims.terms.Finished.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+}
+
+/-- [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::KeyLeaked}::satisfies]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 199:4-204:5 -/
+def
+  formal.claims.terms.KeyLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+  (self : formal.claims.terms.KeyLeaked)
+  (event : formal.environment.model.trace.Event) :
+  RustM Bool
+  := do
+  match event with
+  | formal.environment.model.trace.Event.DialStarted _ _ _ => ok false
+  | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok false
+  | formal.environment.model.trace.Event.DialFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.KeyCompromised p =>
+    ok (p = self.participant)
+  | formal.environment.model.trace.Event.SessionCompromised _ _ => ok false
+
+/-- Trait implementation: [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::KeyLeaked}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 198:0-205:1 -/
+@[reducible]
+def
+  formal.claims.terms.KeyLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+  : formal.claims.terms.Witness formal.claims.terms.KeyLeaked := {
+  satisfies :=
+    formal.claims.terms.KeyLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+}
+
+/-- [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::SessionLeaked}::satisfies]:
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 213:4-220:5 -/
+def
+  formal.claims.terms.SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+  (self : formal.claims.terms.SessionLeaked)
+  (event : formal.environment.model.trace.Event) :
+  RustM Bool
+  := do
+  match event with
+  | formal.environment.model.trace.Event.DialStarted _ _ _ => ok false
+  | formal.environment.model.trace.Event.ListenAnswered _ _ _ => ok false
+  | formal.environment.model.trace.Event.DialFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok false
+  | formal.environment.model.trace.Event.KeyCompromised _ => ok false
   | formal.environment.model.trace.Event.SessionCompromised _ kept =>
-    match witness with
-    | formal.claims.terms.Witness.Answered _ _ _ => ok false
-    | formal.claims.terms.Witness.Started _ _ _ => ok false
-    | formal.claims.terms.Witness.Finished _ _ _ => ok false
-    | formal.claims.terms.Witness.KeyLeaked _ => ok false
-    | formal.claims.terms.Witness.SessionLeaked transcript =>
-      formal.claims.terms.extends transcript kept
+    formal.claims.terms.extends self.transcript kept
+
+/-- Trait implementation: [commonware_verification_sake::formal::claims::terms::{impl commonware_verification_sake::formal::claims::terms::Witness for commonware_verification_sake::formal::claims::terms::SessionLeaked}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 212:0-221:1 -/
+@[reducible]
+def
+  formal.claims.terms.SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+  : formal.claims.terms.Witness formal.claims.terms.SessionLeaked := {
+  satisfies :=
+    formal.claims.terms.SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness.satisfies
+}
 
 /-- [commonware_verification_sake::formal::claims::terms::witnessed]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 192:0-200:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 224:0-237:1 -/
 def formal.claims.terms.witnessed
+  {W : Type _} (WitnessInst : formal.claims.terms.Witness W)
   (events : Slice formal.environment.model.trace.Event) («from» : Std.Usize)
-  («end» : Std.Usize) (witness : formal.claims.terms.Witness) :
+  («end» : Std.Usize) (witness : W) :
   RustM Bool
   := do
   if «from» >= «end»
@@ -1007,16 +1099,16 @@ def formal.claims.terms.witnessed
     then ok false
     else
       let e ← Slice.index_usize events «from»
-      let b ← formal.claims.terms.satisfies e witness
+      let b ← WitnessInst.satisfies witness e
       if b
       then ok true
       else
         let i1 ← «from» + 1#usize
-        formal.claims.terms.witnessed events i1 «end» witness
+        formal.claims.terms.witnessed WitnessInst events i1 «end» witness
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::computes]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 203:0-208:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 240:0-245:1 -/
 def formal.claims.terms.computes
   (known : Slice formal.environment.model.symbolic.Term)
   (recipe : formal.attacker.Recipe)
@@ -1031,7 +1123,7 @@ def formal.claims.terms.computes
       transcript
 
 /-- [commonware_verification_sake::formal::claims::terms::kept_secret]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 213:0-233:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 250:0-267:1 -/
 def formal.claims.terms.kept_secret
   (trace : formal.environment.model.trace.Trace) (time : Std.Usize)
   (peer : Std.U64) (transcript : formal.environment.model.symbolic.Term)
@@ -1040,8 +1132,9 @@ def formal.claims.terms.kept_secret
   := do
   let s := alloc.vec.Vec.deref trace.events
   let b ←
-    formal.claims.terms.witnessed s 0#usize time
-      (formal.claims.terms.Witness.KeyLeaked peer)
+    formal.claims.terms.witnessed
+      formal.claims.terms.KeyLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+      s 0#usize time { participant := peer }
   if b
   then ok true
   else
@@ -1051,8 +1144,9 @@ def formal.claims.terms.kept_secret
       formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
         transcript
     let b1 ←
-      formal.claims.terms.witnessed s1 0#usize i
-        (formal.claims.terms.Witness.SessionLeaked t)
+      formal.claims.terms.witnessed
+        formal.claims.terms.SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+        s1 0#usize i { transcript := t }
     if b1
     then ok true
     else
@@ -3001,8 +3095,9 @@ def formal.claims.dialer_authentication
         let t ←
           formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
             transcript
-        formal.claims.terms.witnessed s2 0#usize input.time
-          (formal.claims.terms.Witness.Answered listener dialer t)
+        formal.claims.terms.witnessed
+          formal.claims.terms.Answered.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+          s2 0#usize input.time { listener, dialer, transcript := t }
       | formal.environment.model.trace.Event.ListenFinished _ _ _ => ok true
       | formal.environment.model.trace.Event.KeyCompromised _ => ok true
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
@@ -3035,8 +3130,9 @@ def formal.claims.listener_authentication
         let t ←
           formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
             transcript
-        formal.claims.terms.witnessed s2 0#usize input.time
-          (formal.claims.terms.Witness.Started dialer listener t)
+        formal.claims.terms.witnessed
+          formal.claims.terms.Started.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+          s2 0#usize input.time { dialer, listener, transcript := t }
       | formal.environment.model.trace.Event.KeyCompromised _ => ok true
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
@@ -3127,14 +3223,16 @@ def formal.claims.listener_key_confirmation
           formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
             transcript
         let b1 ←
-          formal.claims.terms.witnessed s2 0#usize input.time
-            (formal.claims.terms.Witness.Finished dialer listener t)
+          formal.claims.terms.witnessed
+            formal.claims.terms.Finished.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+            s2 0#usize input.time { dialer, listener, transcript := t }
         if b1
         then ok true
         else
           let s3 := alloc.vec.Vec.deref trace.events
-          formal.claims.terms.witnessed s3 0#usize input.time
-            (formal.claims.terms.Witness.SessionLeaked t)
+          formal.claims.terms.witnessed
+            formal.claims.terms.SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+            s3 0#usize input.time { transcript := t }
       | formal.environment.model.trace.Event.KeyCompromised _ => ok true
       | formal.environment.model.trace.Event.SessionCompromised _ _ => ok true
 
@@ -3257,8 +3355,9 @@ def formal.claims.erasure
                     else ok input.dialed
                   let s2 := alloc.vec.Vec.deref trace.events
                   let b2 ←
-                    formal.claims.terms.witnessed s2 0#usize input.dialed
-                      (formal.claims.terms.Witness.KeyLeaked listener)
+                    formal.claims.terms.witnessed
+                      formal.claims.terms.KeyLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+                      s2 0#usize input.dialed { participant := listener }
                   if b2
                   then ok true
                   else
@@ -3267,8 +3366,9 @@ def formal.claims.erasure
                       formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
                         transcript
                     let b3 ←
-                      formal.claims.terms.witnessed s3 0#usize both
-                        (formal.claims.terms.Witness.SessionLeaked t1)
+                      formal.claims.terms.witnessed
+                        formal.claims.terms.SessionLeaked.Insts.Commonware_verification_sakeFormalClaimsTermsWitness
+                        s3 0#usize both { transcript := t1 }
                     if b3
                     then ok true
                     else

@@ -423,7 +423,7 @@ theorem listener_key_confirmation_true (input : formal.claims.inputs.AtTime) :
     generalize he : w.events.val[time.val] = e
     cases e with
     | ListenFinished lis d t =>
-      simp only [bind_ok, clone_ok, witnessed_ok, deref_val]
+      simp only [bind_ok, clone_ok, witnessed_finished_ok, witnessed_session_leaked_ok, deref_val]
       obtain ⟨i, hi, hc⟩ := key_confirmed_prun actions.val (by omega) time.val
         (hev ▸ ht) lis d t (by simpa [hev] using he)
       have hil : i < w.events.val.length := by omega

@@ -174,7 +174,7 @@ theorem listener_authentication_true (input : formal.claims.inputs.AtTime) :
     generalize he : w.events.val[time.val] = e
     cases e with
     | ListenFinished l d t =>
-      simp only [bind_ok, clone_ok, witnessed_ok]
+      simp only [bind_ok, clone_ok, witnessed_started_ok]
       have hev' : (alloc.vec.Vec.deref w.events).val = (prun actions.val).events := by
         simp [hev]
       obtain ⟨i, hi, hc⟩ := listen_auth_prun actions.val time.val (hev ▸ ht) l d t
