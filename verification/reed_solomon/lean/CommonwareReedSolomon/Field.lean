@@ -129,7 +129,8 @@ theorem cantor_basis_is_cantor_true (input : formal.claims.inputs.CantorBasisIsC
   step*
   · simp only [decide_eq_true_eq]
     apply UScalar.eq_of_val_eq
-    rw [i_post, toPoly_one]
+    rw [i_post]
+    unfold engine.field.CANTOR_BASIS
     rfl
   · have hi : idx.val < 16 := by scalar_tac
     have hi0 : idx.val ≠ 0 := by scalar_tac

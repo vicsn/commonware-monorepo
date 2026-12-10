@@ -15,8 +15,9 @@ use super::{
     super::{
         engine::{
             field::{
-                GF_BITS, GF_MODULUS, GF_ORDER, GfElement, SHARD_CHUNK_BYTES, add_mod, mul, mul16,
-                mul16_add_chunk, mul16_chunk, mul16_entry, new_exp_log, new_skew, sub_mod,
+                CANTOR_BASIS, GF_BITS, GF_MODULUS, GF_ORDER, GfElement, SHARD_CHUNK_BYTES, add_mod,
+                mul, mul16, mul16_add_chunk, mul16_chunk, mul16_entry, new_exp_log, new_skew,
+                sub_mod,
             },
             fwht::{convolve, new_log_walsh},
             transform::{fft, formal_derivative, ifft, transform_fits},
@@ -63,11 +64,11 @@ pub fn cantor_basis_is_independent(input: &inputs::CantorBasisIsIndependent) -> 
 /// proof of `subspace_polynomial_is_shift` uses it, and that claim fixes the skew table and the
 /// novel basis. Most bases fail it, and so do tables built for another polynomial than the one
 /// `CANTOR_BASIS` is chosen for.
-/// Depends 24% on trusted code (statement 13%, assumptions 11%, plumbing 0%) of 101 lines.
+/// Depends 14% on trusted code (statement 14%, assumptions 0%, plumbing 0%) of 90 lines.
 pub fn cantor_basis_is_cantor(input: &inputs::CantorBasisIsCantor) -> bool {
     let i = input.i;
     if i == 0 {
-        cantor_to_polynomial(1) == 1
+        CANTOR_BASIS[0] == 1
     } else if i >= GF_BITS {
         true
     } else {
