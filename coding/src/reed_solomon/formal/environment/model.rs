@@ -25,7 +25,7 @@
 
 use super::super::super::rules::Backend;
 use crate::formal_hash::Hash;
-use code::{passes_through, shards_from, starts_with, well_formed};
+use code::{passes_through, starts_with, well_formed};
 
 #[path = "model/code.rs"]
 pub(crate) mod code;
@@ -96,7 +96,7 @@ impl<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment> Backend for Model<H, C> {
         let mut w = 0;
         while w < self.words.len() {
             if well_formed(&self.words[w], k + m) && starts_with(&self.words[w], originals) {
-                return Ok(shards_from(&self.words[w], k));
+                return Ok(self.words[w][k..].to_vec());
             }
             w += 1;
         }

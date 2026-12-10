@@ -81,14 +81,3 @@ pub(crate) fn passes_through(word: &[Vec<u8>], offset: usize, shards: &[(usize, 
     }
     true
 }
-
-/// Shards `from..word.len()` of `word`.
-pub(crate) fn shards_from(word: &[Vec<u8>], from: usize) -> Vec<Vec<u8>> {
-    let mut shards = Vec::new();
-    let mut i = from;
-    while i < word.len() {
-        shards.push(word[i].clone());
-        i += 1;
-    }
-    shards
-}

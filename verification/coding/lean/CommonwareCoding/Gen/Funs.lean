@@ -462,35 +462,6 @@ def
   formal.environment.model.Model.Insts.Commonware_verification_codingRulesBackendVecU8ArrayU832Clause1_TreeClause1_ProofTuple.recover_loop
     self k m originals recoveries 0#usize
 
-/-- [commonware_verification_coding::formal::environment::model::code::shards_from]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/model/code.rs', lines 89:4-92:5 -/
-@[rust_loop]
-def formal.environment.model.code.shards_from_loop
-  (word : Slice (alloc.vec.Vec Std.U8))
-  (shards : alloc.vec.Vec (alloc.vec.Vec Std.U8)) (i : Std.Usize) :
-  RustM (alloc.vec.Vec (alloc.vec.Vec Std.U8))
-  := do
-  let i1 := Slice.len word
-  if i < i1
-  then
-    let v ← Slice.index_usize word i
-    let v1 ← alloc.vec.CloneVec.clone core.clone.CloneU8 v
-    let shards1 ← alloc.vec.Vec.push shards v1
-    let i2 ← i + 1#usize
-    formal.environment.model.code.shards_from_loop word shards1 i2
-  else ok shards
-partial_fixpoint
-
-/-- [commonware_verification_coding::formal::environment::model::code::shards_from]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/environment/model/code.rs', lines 86:0-94:1 -/
-@[reducible]
-def formal.environment.model.code.shards_from
-  (word : Slice (alloc.vec.Vec Std.U8)) («from» : Std.Usize) :
-  RustM (alloc.vec.Vec (alloc.vec.Vec Std.U8))
-  := do
-  formal.environment.model.code.shards_from_loop word (alloc.vec.Vec.new
-    (alloc.vec.Vec Std.U8)) «from»
-
 /-- [commonware_verification_coding::formal::environment::model::code::starts_with]: loop 0:
     Source: 'src/../../../coding/src/reed_solomon/formal/environment/model/code.rs', lines 63:4-70:1 -/
 @[rust_loop]
@@ -548,8 +519,12 @@ def
       let b1 ← formal.environment.model.code.starts_with s1 originals
       if b1
       then
-        let s2 := alloc.vec.Vec.deref v
-        let v1 ← formal.environment.model.code.shards_from s2 k
+        let s2 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexRangeFromUsizeSlice
+            (alloc.vec.Vec Std.U8)) v { start := k }
+        let v1 ←
+          alloc.slice.Slice.to_vec (core.clone.CloneallocvecVec
+            core.clone.CloneU8) s2
         ok (core.result.Result.Ok v1)
       else
         let w1 ← w + 1#usize

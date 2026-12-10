@@ -380,21 +380,6 @@ decreasing_by all_goals (simp_all; scalar_tac)
 termination_by originals.length - i.val
 decreasing_by all_goals (simp_all; scalar_tac)
 
-@[step] theorem shards_from_loop.spec (word : Slice Shard) (shards : alloc.vec.Vec Shard)
-    (i : Std.Usize) (room : shards.length + (word.length - i.val) ≤ Usize.max) :
-    formal.environment.model.code.shards_from_loop word shards i ⦃ r =>
-      r.val = shards.val ++ word.val.drop i.val ⦄ := by
-  unfold formal.environment.model.code.shards_from_loop
-  step*
-  · simp_all [alloc.vec.Vec.length]; scalar_tac
-  · rw [r_post, shards1_post, i2_post, List.drop_eq_getElem_cons (i := i.val) (by scalar_tac),
-      v1_post, v_post]
-    simp
-  · have : word.val.length ≤ i.val := by scalar_tac
-    simp [List.drop_of_length_le this]
-termination_by word.length - i.val
-decreasing_by all_goals (simp_all; scalar_tac)
-
 @[step] theorem passes_through_loop.spec (word : Slice Shard) (off : Std.Usize)
     (shards : Slice (Std.Usize × Shard)) (i : Std.Usize)
     (hoff : ∀ q ∈ shards.val, off.val + q.1.val ≤ Usize.max) (hi : i.val ≤ shards.length) :
@@ -561,17 +546,22 @@ theorem encode_loop.spec (k m : Std.Usize) (originals : Slice Shard) (w : Std.Us
   · have h1 := (b_post.mp ‹b = true›).1
     simp only [basic.deref_val, i1_post] at h1
     simp only [Slice.length, basic.deref_val, h1] at hlen ⊢; omega
-  · simp; scalar_tac
+  · have h1 := (b_post.mp ‹b = true›).1
+    simp only [basic.deref_val, i1_post] at h1
+    simp only [alloc.vec.Vec.length, h1]; omega
+  · intro x _; exact basic.vec_clone x
   · have hwf := b_post.mp ‹b = true›
     simp only [basic.deref_val, i1_post] at hwf
     have hst := b1_post.mp ‹b1 = true›
     simp only [basic.deref_val] at hst
+    have hs2 : s2.val = v.val.drop k.val := by assumption
+    have hv1 : s2 = (v1).slice := by assumption
     refine ⟨v.val, ?_, hwf, ?_, ?_⟩
     · simp only [table, List.mem_map]
       exact ⟨v, by rw [v_post]; exact List.getElem_mem _, rfl⟩
     · rw [take_eq_iff _ _ _ hlen]
       intro j hj; exact hst j (Nat.zero_le _) (by simp only [Slice.length] at hlen ⊢; omega)
-    · simpa using v1_post
+    · rw [← hs2, hv1]; rfl
   · have hd := List.drop_eq_getElem_cons (l := model.words.val) (i := w.val) (by scalar_tac)
     cases r with
     | Ok rec => exact r_post
