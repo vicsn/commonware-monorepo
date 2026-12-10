@@ -369,8 +369,7 @@ fn step(trace: &mut Trace, action: &Action) {
         }
         Action::CompromiseSession(s) => compromise_session(trace, *s),
         Action::SendSyn { time_ms, epk, sig } => {
-            if let (Some(epk), Some(sig)) = (derive(&trace.known, epk), derive(&trace.known, sig))
-            {
+            if let (Some(epk), Some(sig)) = (derive(&trace.known, epk), derive(&trace.known, sig)) {
                 send(
                     trace,
                     Message::Syn(Syn {

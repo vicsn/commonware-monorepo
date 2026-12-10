@@ -48,9 +48,7 @@ pub(crate) fn signed_by(signature: &Term, participant: u64) -> bool {
 /// extends `prefix`.
 pub(crate) fn signed_over(signature: &Term, participant: u64, prefix: &Term) -> bool {
     match signature {
-        Term::Signature(key, signed) => {
-            **key == Term::Key(participant) && extends(signed, prefix)
-        }
+        Term::Signature(key, signed) => **key == Term::Key(participant) && extends(signed, prefix),
         _ => false,
     }
 }

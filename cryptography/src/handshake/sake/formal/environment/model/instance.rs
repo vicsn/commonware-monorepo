@@ -56,7 +56,10 @@ impl Terms for Native {
     }
 
     fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> Term {
-        Term::Code(Box::new(transcript.clone()), Box::new(symbolic::label(label)))
+        Term::Code(
+            Box::new(transcript.clone()),
+            Box::new(symbolic::label(label)),
+        )
     }
 
     fn same(&self, a: &Term, b: &Term) -> bool {
@@ -178,8 +181,7 @@ where
     fn verify(&self, transcript: &Term, signature: &Term) -> bool {
         match (&self.identity, signature) {
             (Term::Identity(public), Term::Signature(key, message)) => {
-                **public == **key
-                    && same(&self.hash.hash(message), &self.hash.hash(transcript))
+                **public == **key && same(&self.hash.hash(message), &self.hash.hash(transcript))
             }
             _ => false,
         }

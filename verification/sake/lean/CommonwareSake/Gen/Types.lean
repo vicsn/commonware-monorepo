@@ -196,7 +196,7 @@ structure formal.claims.inputs.HandshakeReachable where
   listener_end : Std.U64
 
 /-- [commonware_verification_sake::formal::environment::model::instance::Signer]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 69:0-69:41 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 72:0-72:41 -/
 @[reducible]
 def formal.environment.model.instance.Signer := Std.U64
 
@@ -401,7 +401,7 @@ structure formal.environment.model.trace.Trace where
   fresh : Std.Usize
 
 /-- [commonware_verification_sake::formal::claims::terms::Witness]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 121:0-146:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/claims/terms.rs', lines 119:0-144:1 -/
 @[discriminant isize]
 inductive formal.claims.terms.Witness where
 | Answered :
@@ -478,13 +478,13 @@ structure rules.Terms (Self : Type _) (Self_Transcript : Type _)
   same : Self → Self_Confirmation → Self_Confirmation → RustM Bool
 
 /-- [commonware_verification_sake::formal::environment::model::instance::Keyed]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 161:0-166:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 164:0-169:1 -/
 structure formal.environment.model.instance.Keyed (H : Type _) where
   hash : H
   identity : formal.environment.model.symbolic.Term
 
 /-- [commonware_verification_sake::formal::environment::model::instance::Hashed]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 121:0-124:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 124:0-127:1 -/
 structure formal.environment.model.instance.Hashed (H : Type _) where
   hash : H
 
@@ -494,12 +494,12 @@ structure formal.environment.model.instance.Hashed (H : Type _) where
 def formal.environment.model.instance.Native := Unit
 
 /-- [commonware_verification_sake::formal::environment::model::instance::Unavailable]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 111:0-111:30 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 114:0-114:30 -/
 @[reducible]
 def formal.environment.model.instance.Unavailable := Unit
 
 /-- [commonware_verification_sake::formal::environment::model::instance::Draw]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 102:0-102:41 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/instance.rs', lines 105:0-105:41 -/
 @[reducible]
 def formal.environment.model.instance.Draw := Std.Usize
 

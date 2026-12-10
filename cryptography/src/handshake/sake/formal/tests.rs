@@ -7,14 +7,14 @@ use super::{
     },
     attacker::{Action, Recipe, Unbound, derive, man_in_the_middle},
     claims::{self, inputs},
-    fuzz::{
-        Constant, Outcome, Rendered, Scenario, check_all, copy_syn, copy_syn_ack, honest, key,
-        production, run_production, run_symbolic, symbolic as outcome, version,
-    },
     environment::model::{
         instance::{Draw, Hashed, Keyed, Native, Signer},
         symbolic::{self, Term},
         trace::{Event, Trace, execute},
+    },
+    fuzz::{
+        Constant, Outcome, Rendered, Scenario, check_all, copy_syn, copy_syn_ack, honest, key,
+        production, run_production, run_symbolic, symbolic as outcome, version,
     },
 };
 use crate::{Signer as _, ed25519, formal_hash::Hash};
@@ -593,9 +593,8 @@ fn production_and_model_reject_reencoded_key() {
         let mut bytes = syn.encode().to_vec();
         // The key follows the 8 bytes of the timestamp; its last byte holds the top bit.
         bytes[8 + 31] ^= 0x80;
-        let reencoded =
-            super::super::Syn::<ed25519::Signature>::decode(Copying(bytes.as_slice()))
-                .unwrap_or_else(|_| panic!("a re-encoded key decodes"));
+        let reencoded = super::super::Syn::<ed25519::Signature>::decode(Copying(bytes.as_slice()))
+            .unwrap_or_else(|_| panic!("a re-encoded key decodes"));
         let production_error = listen_start(
             &mut rng,
             Ctx::new(&[1], 10, 0..100, key(2), key(1).public_key(), version(v1)),

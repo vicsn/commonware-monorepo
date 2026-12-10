@@ -260,7 +260,10 @@ pub(crate) fn honest_schedule(handshake: &inputs::Handshake) -> Schedule {
 
 /// The inputs of every claim, built from the honest messages of `handshake` on the hashed instance
 /// over `hash`, so that the claims about single steps run on messages that verify.
-pub fn honest<H: Hash<Term, Digest = Vec<u8>>>(hash: &H, handshake: &inputs::Handshake) -> Vec<Claim> {
+pub fn honest<H: Hash<Term, Digest = Vec<u8>>>(
+    hash: &H,
+    handshake: &inputs::Handshake,
+) -> Vec<Claim> {
     let early = handshake.early;
     let hashed = Hashed { hash };
     let dialer = Signer(handshake.dialer);
