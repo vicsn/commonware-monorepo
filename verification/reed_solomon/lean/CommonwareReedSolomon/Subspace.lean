@@ -52,13 +52,38 @@ theorem subspace_polynomial_loop.spec (x : Std.U16) (exp log : Table) (size : St
     formal.environment.model.reference.subspace_polynomial_loop x exp log size value u ⦃ r =>
       r.val = gprod (fun u => x.val ^^^ u) size.val ⦄ := by
   unfold formal.environment.model.reference.subspace_polynomial_loop
-  step*
-  · have hi : i.val = u.val := by
+  split
+  · step as ⟨i, i_post⟩
+    step as ⟨factor, factor_post⟩
+    have hi : i.val = u.val := by
       rw [i_post, UScalar.cast_val_eq]
       change _ % 2 ^ 16 = _
       simp only [Nat.reducePow]
       exact Nat.mod_eq_of_lt (by scalar_tac)
-    rw [u1_post, gprod, value1_post, hv, i1_post, UScalar.val_xor, hi]
+    have hmul : (if factor = 0#u16 then RustM.ok 0#u16 else do
+          let i1 ← lift (UScalar.cast .Usize factor)
+          let i2 ← Array.index_usize log i1
+          engine.field.mul value i2 exp log) ⦃ r => r.val = gmul value.val factor.val ⦄ := by
+      split
+      · rename_i hb
+        subst hb
+        simp [gmul_zero_right]
+      · rename_i hb
+        have hb0 : factor.val ≠ 0 := fun e => hb (UScalar.eq_of_val_eq (by simpa using e))
+        step as ⟨i1, i1_post⟩
+        step as ⟨i2, i2_post⟩
+        step as ⟨r, r_post⟩
+        have h1 : i2.val = get log factor.val := by
+          rw [i2_post, get_index _ _ (by scalar_tac), i1_post, U16.cast_Usize_val_eq]
+        rw [r_post, h1, fmul_log exp log h _ _ hb0 (u16_lt factor)]
+    step with hmul as ⟨value1, value1_post⟩
+    step as ⟨u1, u1_post⟩
+    step with subspace_polynomial_loop.spec x exp log size value1 u1 h (by scalar_tac) hs (by
+      rw [u1_post, gprod, value1_post, hv, factor_post, UScalar.val_xor, hi]) as ⟨r, hr⟩
+    exact hr
+  · have he : u.val = size.val := by scalar_tac
+    simp only [WP.spec_ok]
+    rw [hv, he]
 termination_by size.val - u.val
 decreasing_by all_goals scalar_decr_tac
 

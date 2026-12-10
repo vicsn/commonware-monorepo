@@ -75,13 +75,19 @@ pub const fn product(a: GfElement, b: GfElement, exp: &Exp, log: &Log) -> GfElem
 
 /// The value at `x` of the polynomial vanishing on the span of the first `m` basis elements:
 /// the product of `x + u` over the `2^m` elements `u` of the span, which are `0..2^m` in Cantor
-/// coordinates. Requires `m < GF_BITS`.
+/// coordinates, by production's `mul`. Requires `m < GF_BITS`.
 pub const fn subspace_polynomial(m: usize, x: GfElement, exp: &Exp, log: &Log) -> GfElement {
     let size = 1usize << m;
     let mut value = 1;
     let mut u = 0;
     while u < size {
-        value = product(value, x ^ (u as GfElement), exp, log);
+        let factor = x ^ (u as GfElement);
+        // Zero has no logarithm.
+        value = if factor == 0 {
+            0
+        } else {
+            mul(value, log[factor as usize], exp, log)
+        };
         u += 1;
     }
     value

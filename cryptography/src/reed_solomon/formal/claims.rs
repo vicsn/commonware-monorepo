@@ -281,7 +281,7 @@ pub fn chunk_mul_add_is_elementwise(input: &inputs::ChunkMulAddIsElementwise) ->
 /// these polynomials, and `skew_holds_shifted_offsets` relies on their values. It computes each
 /// value as `2^m` products through production's `mul` and holds only for a Cantor basis
 /// (`cantor_basis_is_cantor`).
-/// Depends 26% on trusted code (statement 10%, assumptions 16%, plumbing 0%) of 104 lines.
+/// Depends 25% on trusted code (statement 10%, assumptions 15%, plumbing 0%) of 103 lines.
 pub fn subspace_polynomial_is_shift(input: &inputs::SubspacePolynomialIsShift) -> bool {
     let m = input.m;
     let x = input.x;

@@ -715,23 +715,8 @@ def formal.claims.chunk_mul_add_is_elementwise
     let i4 ← lift (i3 ^^^ product)
     ok (i2 = i4)
 
-/-- [commonware_verification_reed_solomon::formal::environment::model::reference::product]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 68:0-74:1
-    Visibility: public -/
-def formal.environment.model.reference.product
-  (a : Std.U16) (b : Std.U16) (exp : Array Std.U16 65536#usize)
-  (log : Array Std.U16 65536#usize) :
-  RustM Std.U16
-  := do
-  if b = 0#u16
-  then ok 0#u16
-  else
-    let i ← lift (UScalar.cast .Usize b)
-    let i1 ← Array.index_usize log i
-    engine.field.mul a i1 exp log
-
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::subspace_polynomial]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 83:4-86:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 83:4-92:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.subspace_polynomial_loop
@@ -743,8 +728,15 @@ def formal.environment.model.reference.subspace_polynomial_loop
   if u < size
   then
     let i ← lift (UScalar.cast .U16 u)
-    let i1 ← lift (x ^^^ i)
-    let value1 ← formal.environment.model.reference.product value i1 exp log
+    let factor ← lift (x ^^^ i)
+    let value1 ←
+      if factor = 0#u16
+      then ok 0#u16
+      else
+        do
+        let i1 ← lift (UScalar.cast .Usize factor)
+        let i2 ← Array.index_usize log i1
+        engine.field.mul value i2 exp log
     let u1 ← u + 1#usize
     formal.environment.model.reference.subspace_polynomial_loop x exp log size
       value1 u1
@@ -752,7 +744,7 @@ def formal.environment.model.reference.subspace_polynomial_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::subspace_polynomial]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 79:0-88:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 79:0-94:1
     Visibility: public -/
 def formal.environment.model.reference.subspace_polynomial
   (m : Std.Usize) (x : Std.U16) (exp : Array Std.U16 65536#usize)
@@ -1317,7 +1309,7 @@ def engine.fwht.convolve
   engine.fwht.fwht data2 i
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::logarithm_sum]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 129:4-134:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 135:4-140:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.logarithm_sum_loop
@@ -1351,7 +1343,7 @@ def formal.environment.model.reference.logarithm_sum_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::logarithm_sum]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 126:0-136:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 132:0-142:1
     Visibility: public -/
 @[reducible]
 def formal.environment.model.reference.logarithm_sum
@@ -1363,7 +1355,7 @@ def formal.environment.model.reference.logarithm_sum
     log 0#u64 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::indicator]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 115:4-120:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 121:4-126:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.indicator_loop
@@ -1394,7 +1386,7 @@ def formal.environment.model.reference.indicator_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::indicator]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 112:0-122:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 118:0-128:1
     Visibility: public -/
 def formal.environment.model.reference.indicator
   (erased : Slice Bool) (truncated_size : Std.Usize) :
@@ -1446,8 +1438,23 @@ def formal.claims.convolve_sums_logarithms
           ok (i2 = i4)
   else ok true
 
+/-- [commonware_verification_reed_solomon::formal::environment::model::reference::product]:
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 68:0-74:1
+    Visibility: public -/
+def formal.environment.model.reference.product
+  (a : Std.U16) (b : Std.U16) (exp : Array Std.U16 65536#usize)
+  (log : Array Std.U16 65536#usize) :
+  RustM Std.U16
+  := do
+  if b = 0#u16
+  then ok 0#u16
+  else
+    let i ← lift (UScalar.cast .Usize b)
+    let i1 ← Array.index_usize log i
+    engine.field.mul a i1 exp log
+
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::locator_product]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 150:4-155:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 156:4-161:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.locator_product_loop
@@ -1481,7 +1488,7 @@ def formal.environment.model.reference.locator_product_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::locator_product]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 141:0-157:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 147:0-163:1
     Visibility: public -/
 @[reducible]
 def formal.environment.model.reference.locator_product
@@ -1709,7 +1716,7 @@ def engine.transform.transform_fits
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::novel_basis_term]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 171:4-176:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 177:4-182:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.novel_basis_term_loop
@@ -1735,7 +1742,7 @@ def formal.environment.model.reference.novel_basis_term_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::novel_basis_term]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 162:0-178:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 168:0-184:1
     Visibility: public -/
 @[reducible]
 def formal.environment.model.reference.novel_basis_term
@@ -1747,7 +1754,7 @@ def formal.environment.model.reference.novel_basis_term
     coefficient 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::novel_basis_eval]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 190:4-193:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 196:4-199:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.novel_basis_eval_loop
@@ -1770,7 +1777,7 @@ def formal.environment.model.reference.novel_basis_eval_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::novel_basis_eval]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 182:0-195:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 188:0-201:1
     Visibility: public -/
 @[reducible]
 def formal.environment.model.reference.novel_basis_eval
@@ -2147,7 +2154,7 @@ def engine.transform.ifft
   else ok shards1
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_zero]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 201:4-206:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 207:4-212:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.is_zero_loop
@@ -2166,7 +2173,7 @@ def formal.environment.model.reference.is_zero_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_zero]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 198:0-208:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 204:0-214:1
     Visibility: public -/
 @[reducible]
 def formal.environment.model.reference.is_zero
@@ -2421,7 +2428,7 @@ def engine.transform.formal_derivative
   else engine.transform.derivative_passes ShardXorInst shards1 fused4_end
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::derivative_coefficient]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 100:4-106:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 106:4-112:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.derivative_coefficient_loop
@@ -2451,7 +2458,7 @@ def formal.environment.model.reference.derivative_coefficient_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::derivative_coefficient]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 97:0-108:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 103:0-114:1
     Visibility: public -/
 def formal.environment.model.reference.derivative_coefficient
   (data : Slice Std.U16) (k : Std.Usize) : RustM Std.U16 := do
@@ -2620,7 +2627,7 @@ def rate.schedule.high_supports
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 231:4-238:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 237:4-244:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.is_codeword_polynomial_high_loop
@@ -2651,7 +2658,7 @@ def formal.environment.model.reference.is_codeword_polynomial_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 220:0-240:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 226:0-246:1
     Visibility: public -/
 def formal.environment.model.reference.is_codeword_polynomial_high
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
@@ -3227,7 +3234,7 @@ def
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 254:4-259:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 260:4-265:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.received_count_high_loop
@@ -3266,7 +3273,7 @@ def formal.environment.model.reference.received_count_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 245:0-261:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 251:0-267:1
     Visibility: public -/
 def formal.environment.model.reference.received_count_high
   (received : formal.environment.model.rate.Flags) (original_count : Std.Usize)
@@ -3564,7 +3571,7 @@ def rate.schedule.low_supports
   else ok false
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 283:4-289:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 289:4-295:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.is_codeword_polynomial_low_loop
@@ -3594,7 +3601,7 @@ def formal.environment.model.reference.is_codeword_polynomial_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::is_codeword_polynomial_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 273:0-291:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 279:0-297:1
     Visibility: public -/
 def formal.environment.model.reference.is_codeword_polynomial_low
   (coefficients : Slice Std.U16) (originals : Slice Std.U16)
@@ -3785,7 +3792,7 @@ def rate.schedule.low_decoder_work_count
   rate.schedule.next_power_of_two i1
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 305:4-310:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 311:4-316:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.reference.received_count_low_loop
@@ -3824,7 +3831,7 @@ def formal.environment.model.reference.received_count_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::reference::received_count_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 296:0-312:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/reference.rs', lines 302:0-318:1
     Visibility: public -/
 def formal.environment.model.reference.received_count_low
   (received : formal.environment.model.rate.Flags) (original_count : Std.Usize)
