@@ -1398,17 +1398,6 @@ def ordered.formal.claims.terms.linked
     then ordered.formal.claims.terms.linked_loop keys nexts 0#usize
     else ok false
 
-/-- [commonware_verification_qmdb::ordered::formal::environment::harness::excluded_by]:
-    Source: 'src/../../../storage/src/qmdb/current/ordered/formal/environment/harness.rs', lines 25:0-27:1 -/
-def ordered.formal.environment.harness.excluded_by
-  (keys : Slice Std.U64) (nexts : Slice Std.U64) (i : Std.Usize)
-  (query : Std.U64) :
-  RustM Bool
-  := do
-  let i1 ← Slice.index_usize keys i
-  let i2 ← Slice.index_usize nexts i
-  ordered.exclusion.excludes core.cmp.PartialOrdU64 i1 i2 query
-
 /-- [commonware_verification_qmdb::ordered::formal::claims::exclusion_sound]:
     Source: 'src/../../../storage/src/qmdb/current/ordered/formal/claims.rs', lines 21:0-30:1 -/
 def ordered.formal.claims.exclusion_sound
@@ -1422,9 +1411,10 @@ def ordered.formal.claims.exclusion_sound
     let b ← ordered.formal.claims.terms.linked keys nexts
     if b
     then
+      let i1 ← Slice.index_usize keys input.i
+      let i2 ← Slice.index_usize nexts input.i
       let b1 ←
-        ordered.formal.environment.harness.excluded_by keys nexts input.i
-          input.query
+        ordered.exclusion.excludes core.cmp.PartialOrdU64 i1 i2 input.query
       if b1
       then
         let b2 ← ordered.formal.claims.terms.active keys input.query
@@ -1443,13 +1433,15 @@ def ordered.formal.environment.harness.excluding_loop
   let i1 := Slice.len keys
   if i < i1
   then
-    let b ← ordered.formal.environment.harness.excluded_by keys nexts i query
+    let i2 ← Slice.index_usize keys i
+    let i3 ← Slice.index_usize nexts i
+    let b ← ordered.exclusion.excludes core.cmp.PartialOrdU64 i2 i3 query
     let count1 ← if b
                    then count + 1#usize
                    else ok count
-    let i2 ← i + 1#usize
+    let i4 ← i + 1#usize
     ordered.formal.environment.harness.excluding_loop keys nexts query count1
-      i2
+      i4
   else ok count
 partial_fixpoint
 

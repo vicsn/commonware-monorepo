@@ -59,13 +59,6 @@ theorem eq_u64 : core.cmp.PartialOrdU64.partialEqInst.eq = fun a b => ok (decide
 def exclB (ks ns : List Std.U64) (j : Nat) (q : Nat) : Bool :=
   decide (q ≠ kN ks j ∧ spansA (kN ks j) (kN ns j) q)
 
-@[step] theorem excluded_by.spec (ks ns : Slice Std.U64) (i : Std.Usize) (q : Std.U64)
-    (h : i.val < ks.length) (h' : i.val < ns.length) :
-    excluded_by ks ns i q ⦃ r => r = exclB ks.val ns.val i.val q.val ⦄ := by
-  unfold excluded_by
-  step*
-  rw [r_post, exclB, kN_eq _ _ h, kN_eq _ _ h', i1_post, i2_post]
-
 /-- The keys are strictly ascending. -/
 def Asc (u : List Std.U64) : Prop := ∀ a b, a < b → b < u.length → kN u a < kN u b
 
@@ -233,10 +226,10 @@ decreasing_by all_goals scalar_decr_tac
     have hr : List.range' i.val (ks.length - i.val) =
         i.val :: List.range' (i.val + 1) (ks.length - (i.val + 1)) := by
       rw [show ks.length - i.val = (ks.length - (i.val + 1)) + 1 by omega, List.range'_succ]
-    rw [hr, List.filter_cons]
-    split
-    · step*
-    · step*
+    have hx : exclB ks.val ns.val i.val q.val = b := by
+      rw [b_post, exclB, kN_eq _ _ hlt, kN_eq _ _ (by scalar_tac), ← i2_post, ← i3_post]
+    rw [hr, List.filter_cons, hx]
+    split <;> step*
   · have : ks.length - i.val = 0 := by scalar_tac
     simp [this]
 termination_by ks.length - i.val
@@ -266,17 +259,17 @@ theorem exclusion_sound_true (input : claims.inputs.ExclusionSound) :
   generalize alloc.vec.Vec.deref keys = keys
   generalize alloc.vec.Vec.deref nexts = nexts
   step*
-  have hi : i.val < keys.length := by scalar_tac
+  case hbound => have := (b_post ‹_›).1; scalar_tac
+  have hik : i.val < keys.length := by scalar_tac
   have hL := b_post ‹_›
-  have hn : i.val < nexts.length := by have := hL.1; scalar_tac
-  step*
-  have hx : exclB keys.val nexts.val i.val (query.val) = true := b1_post ▸ ‹b1 = true›
+  have hin : i.val < nexts.length := by have := hL.1; scalar_tac
+  have hx : exclB keys.val nexts.val i.val (query.val) = true := by
+    rwa [exclB, kN_eq _ _ hik, kN_eq _ _ hin, ← i1_post, ← i2_post, ← b1_post]
   simp only [exclB, decide_eq_true_eq] at hx
   simp only [decide_eq_true_eq]
   rw [b2_post]
   rintro ⟨j, -, hj, hk⟩
-  have hL' := b_post ‹_›
-  exact not_spans_key _ _ _ _ j (List.mem_range.2 hj) (hL'.2.2 i.val (by scalar_tac)) (hk ▸ hx.2)
+  exact not_spans_key _ _ _ _ j (List.mem_range.2 hj) (hL.2.2 i.val hik) (hk ▸ hx.2)
 
 theorem exclusion_complete_true (input : claims.inputs.ExclusionComplete) :
     claims.exclusion_complete input ⦃ r => r = true ⦄ := by

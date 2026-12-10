@@ -8,7 +8,7 @@ pub(crate) mod inputs;
 #[path = "claims/terms.rs"]
 pub(crate) mod terms;
 
-use super::environment::harness::{excluded_by, excluding};
+use super::{super::exclusion::excludes, environment::harness::excluding};
 use terms::{active, linked};
 
 /// **An accepted exclusion proves that the key is not active.** (Safety.) In a database whose
@@ -17,13 +17,13 @@ use terms::{active, linked};
 /// a server denying that an active key exists. Every honest database is linked, and an `excludes`
 /// that omitted the `query == key` check, included `next` in the span or treated every span as
 /// wrapping would accept an active key.
-/// Depends 61% on trusted code (statement 57%, assumptions 0%, plumbing 4%) of 76 lines.
+/// Depends 59% on trusted code (statement 59%, assumptions 0%, plumbing 0%) of 73 lines.
 pub(crate) fn exclusion_sound(input: &inputs::ExclusionSound) -> bool {
     let keys: &[u64] = &input.state.keys;
     let nexts: &[u64] = &input.state.nexts;
     let i = input.i;
     let query = input.query;
-    if i >= keys.len() || !linked(keys, nexts) || !excluded_by(keys, nexts, i, query) {
+    if i >= keys.len() || !linked(keys, nexts) || !excludes(&keys[i], &nexts[i], &query) {
         return true;
     }
     !active(keys, query)
@@ -35,7 +35,7 @@ pub(crate) fn exclusion_sound(input: &inputs::ExclusionSound) -> bool {
 /// disagree on whose span holds it. An `excludes` that ignored the span wrapping past the largest
 /// key would leave keys below the smallest and above the largest without a proof, and one that
 /// treated every span as wrapping would let several updates claim the same key.
-/// Depends 65% on trusted code (statement 49%, assumptions 0%, plumbing 16%) of 86 lines.
+/// Depends 64% on trusted code (statement 51%, assumptions 0%, plumbing 13%) of 83 lines.
 pub(crate) fn exclusion_complete(input: &inputs::ExclusionComplete) -> bool {
     let keys: &[u64] = &input.state.keys;
     let nexts: &[u64] = &input.state.nexts;
