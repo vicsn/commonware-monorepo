@@ -63,17 +63,17 @@ theorem ent_eq (lut : Lut) (r j : Nat) (hr : r < lut.val.length)
     (hj : j < (lut.val[r]'hr).val.length) : ((lut.val[r]'hr).val[j]'hj).val = ent lut r j := by
   simp [ent, List.getElem?_eq_getElem hr, List.getElem?_eq_getElem hj]
 
-/-- What `fill_mul16_entry` writes for the multiplier with logarithm `n`. -/
+/-- What `mul16_entry` writes for the multiplier with logarithm `n`. -/
 def LutSpec (lut : Lut) (n : Nat) : Prop :=
   ∀ k < 16, ent lut 0 k = fmul k n ∧ ent lut 1 k = fmul (16 * k) n ∧
     ent lut 2 k = fmul (256 * k) n ∧ ent lut 3 k = fmul (4096 * k) n
 
-theorem fill_mul16_entry_loop.spec (lut : Lut) (log_m : Std.U16) (exp log : Table)
+theorem mul16_entry_loop.spec (lut : Lut) (log_m : Std.U16) (exp log : Table)
     (i : Std.Usize) (h : TableSpec exp log) (hi : i.val ≤ 16)
     (hinv : ∀ k < i.val, ent lut 0 k = fmul k log_m.val ∧ ent lut 1 k = fmul (16 * k) log_m.val ∧
       ent lut 2 k = fmul (256 * k) log_m.val ∧ ent lut 3 k = fmul (4096 * k) log_m.val) :
-    engine.field.fill_mul16_entry_loop lut log_m exp log i ⦃ r => LutSpec r log_m.val ⦄ := by
-  unfold engine.field.fill_mul16_entry_loop
+    engine.field.mul16_entry_loop log_m exp log lut i ⦃ r => LutSpec r log_m.val ⦄ := by
+  unfold engine.field.mul16_entry_loop
   have hnb := numBits_ge
   have hsz := usize_size_ge
   step*
@@ -149,11 +149,10 @@ theorem fill_mul16_entry_loop.spec (lut : Lut) (log_m : Std.U16) (exp log : Tabl
 termination_by 16 - i.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem mul16_entry.spec (log_m : Std.U16) (t : formal.environment.harness.Tables)
-    (h : TableSpec t.exp t.log) :
-    formal.environment.harness.mul16_entry log_m t ⦃ r => LutSpec r log_m.val ⦄ := by
-  unfold formal.environment.harness.mul16_entry engine.field.fill_mul16_entry
-  exact fill_mul16_entry_loop.spec _ log_m t.exp t.log 0#usize h (by simp) (by simp)
+@[step] theorem mul16_entry.spec (log_m : Std.U16) (exp log : Table) (h : TableSpec exp log) :
+    engine.field.mul16_entry log_m exp log ⦃ r => LutSpec r log_m.val ⦄ := by
+  unfold engine.field.mul16_entry
+  exact mul16_entry_loop.spec _ log_m exp log 0#usize h (by simp) (by simp)
 
 @[step] theorem mul16.spec (lut : Lut) (lo hi : Std.U8) (n : Nat) (h : LutSpec lut n) :
     engine.field.mul16 lut lo hi ⦃ r => r.val = fmul (lo.val + 256 * hi.val) n ⦄ := by

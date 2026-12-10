@@ -7,7 +7,9 @@ use super::{
 };
 use crate::reed_solomon::engine::{
     self, Engine, GF_BITS, GF_MODULUS, GF_ORDER, GfElement, Naive, SHARD_CHUNK_BYTES, Scalar,
-    ShardsRefMut, fwht,
+    ShardsRefMut,
+    field::{mul16_entry, new_exp_log},
+    fwht::{self, new_log_walsh},
     tables::{get_exp_log, get_log_walsh, get_short_log_walsh, get_skew},
     transform::{fft, fft_radix2, formal_derivative, ifft, ifft_radix2},
     utils::eval_poly_short,
@@ -134,14 +136,14 @@ fn chunk_operations_are_elementwise() {
 #[test]
 fn scalar_engine_uses_the_proved_chunk_multiplication() {
     let mut rng = test_rng();
-    let tables = super::environment::harness::tables();
+    let tables = new_exp_log();
     for log_m in [0, 1, 0x8000, GF_MODULUS, rng.random()] {
         let mut chunks = [[0; SHARD_CHUNK_BYTES]; 3];
         for chunk in &mut chunks {
             rng.fill_bytes(chunk);
         }
         let mut expected = chunks;
-        let lut = super::environment::harness::mul16_entry(log_m, &tables);
+        let lut = mul16_entry(log_m, &tables.exp, &tables.log);
         for chunk in &mut expected {
             crate::reed_solomon::engine::field::mul16_chunk(&lut, chunk);
         }
@@ -199,17 +201,11 @@ fn skew_holds_shifted_offsets() {
 /// The kernels behind production's statics are the ones the claims generate.
 #[test]
 fn walsh_kernels_are_generated() {
-    let tables = super::environment::harness::tables();
-    assert_eq!(
-        super::environment::harness::log_walsh(GF_ORDER, &tables),
-        get_log_walsh()
-    );
+    let tables = new_exp_log();
+    assert_eq!(new_log_walsh(GF_ORDER, &tables.log), get_log_walsh());
     for level in 0..GF_BITS {
         let n = 1 << level;
-        assert_eq!(
-            super::environment::harness::log_walsh(n, &tables),
-            get_short_log_walsh(n)
-        );
+        assert_eq!(new_log_walsh(n, &tables.log), get_short_log_walsh(n));
     }
 }
 

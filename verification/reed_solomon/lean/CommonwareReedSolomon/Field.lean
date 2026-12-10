@@ -13,8 +13,8 @@ open commonware_verification_reed_solomon.tables
 @[expose] public section
 
 @[step] theorem tables.spec :
-    formal.environment.harness.tables ⦃ t => TableSpec t.exp t.log ⦄ := by
-  unfold formal.environment.harness.tables
+    engine.field.new_exp_log ⦃ t => TableSpec t.exp t.log ⦄ := by
+  unfold engine.field.new_exp_log
   step as ⟨e, l, h⟩
   exact h
 

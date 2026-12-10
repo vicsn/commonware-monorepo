@@ -1,57 +1,15 @@
-//! Builds production's tables for the claims.
+//! Copies and places elements for the claims, and picks the low-rate erasure locator's path.
 
 use super::{
     super::super::{
         engine::{
-            field::{
-                Exp, GF_MODULUS, GF_ORDER, GfElement, Log, Mul16Entry, Skew, fill_exp_log,
-                fill_mul16_entry, fill_skew,
-            },
-            fwht::fill_log_walsh,
+            field::{ExpLog, GfElement},
+            fwht::new_log_walsh,
         },
         rate::schedule::{DIRECT_EVALUATION_LIMIT, Received as _, locator_direct},
     },
     model::rate::{Flags, locator_low},
 };
-
-/// Production's [`Exp`] and [`Log`] tables, on the heap as production keeps them.
-pub struct Tables {
-    /// Exponentiation table.
-    pub exp: Box<Exp>,
-    /// Logarithm table.
-    pub log: Box<Log>,
-}
-
-/// Runs production's table generation.
-pub fn tables() -> Tables {
-    let mut exp = Box::new([0; GF_ORDER]);
-    let mut log = Box::new([0; GF_ORDER]);
-    fill_exp_log(&mut exp, &mut log);
-    Tables { exp, log }
-}
-
-/// Runs production's generation of the `Scalar` engine's lookups for the multiplier with
-/// logarithm `log_m`.
-pub fn mul16_entry(log_m: GfElement, tables: &Tables) -> Mul16Entry {
-    let mut lut = [[0; 16]; 4];
-    fill_mul16_entry(&mut lut, log_m, &tables.exp, &tables.log);
-    lut
-}
-
-/// Runs production's generation of the skew table, on a zeroed table as production does.
-pub fn skew(tables: &Tables) -> Box<Skew> {
-    let mut skew = Box::new([0; GF_MODULUS as usize]);
-    fill_skew(&mut skew, &tables.exp, &tables.log);
-    skew
-}
-
-/// Runs production's generation of the Walsh kernel for `n` positions, on a zeroed kernel as
-/// production does.
-pub fn log_walsh(n: usize, tables: &Tables) -> Vec<GfElement> {
-    let mut kernel = vec![0; n];
-    fill_log_walsh(&mut kernel, &tables.log);
-    kernel
-}
 
 /// Copies the elements `pos..pos + size` of `data`.
 pub fn copy_block(data: &[GfElement], pos: usize, size: usize) -> Vec<GfElement> {
@@ -155,7 +113,7 @@ pub fn erasures_low(
     chunk_size: usize,
     size: usize,
     received: &Flags,
-    tables: &Tables,
+    tables: &ExpLog,
 ) -> Vec<GfElement> {
     let end = chunk_size + recovery_count;
     if end <= DIRECT_EVALUATION_LIMIT {
@@ -163,7 +121,7 @@ pub fn erasures_low(
         locator_direct(&mut erasures, original_count, received, &tables.log);
         erasures
     } else {
-        let kernel = log_walsh(size, tables);
+        let kernel = new_log_walsh(size, &tables.log);
         let mut erasures = vec![0; size];
         locator_low(
             &mut erasures,

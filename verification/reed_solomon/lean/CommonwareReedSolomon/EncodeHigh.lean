@@ -608,7 +608,7 @@ theorem encode_high.spec (wk : Work) (O R : Std.Usize) (mu kappa P : Nat) (f : P
 /-! ## The claims about the encoder -/
 
 /-- The work buffer the claims build. -/
-abbrev mkWork (data : alloc.vec.Vec Std.U16) (t : formal.environment.harness.Tables) (skew : SkewT) : Work :=
+abbrev mkWork (data : alloc.vec.Vec Std.U16) (t : engine.field.ExpLog) (skew : SkewT) : Work :=
   ⟨⟨data, t.exp, t.log⟩, skew⟩
 
 theorem expected.spec (orig : Slice Std.U16) (j O : Std.Usize) (hO : O.val ≤ orig.val.length) :

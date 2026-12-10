@@ -838,7 +838,7 @@ theorem decode_high_restores_erasures_true (input : formal.claims.inputs.DecodeH
               step with place_received_high.spec shards originals.deref ew.elements.data.deref
                 { data := flags } O R c (by rw [deref_val, hewl]; omega) (by omega)
                 (by rw [deref_val, hol]) (by omega) as ⟨shards1, hs1l, hs1v⟩
-              step with log_walsh.spec kk n tables hk16 hn2 as ⟨kernel, hkl, hkz⟩
+              step with log_walsh.spec kk n tables.log hk16 hn2 as ⟨kernel, hkl, hkz⟩
               step as ⟨erasures, hev, hel⟩
               have hev' : erasures.slice.val = List.replicate n.val 0#u16 := hev
               simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok]

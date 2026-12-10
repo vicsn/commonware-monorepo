@@ -858,15 +858,15 @@ with zero at zero, divided by `2^k` modulo 65535. -/
 /-- Entry `j` of a slice of booleans. -/
 def bget (s : Slice Bool) (j : Nat) : Bool := s.val[j]!
 
-@[step] theorem log_walsh.spec (k : Nat) (n : Std.Usize) (t : formal.environment.harness.Tables)
+@[step] theorem log_walsh.spec (k : Nat) (n : Std.Usize) (log : Table)
     (hk : k ≤ 16) (hn : n.val = 2 ^ k) :
-    formal.environment.harness.log_walsh n t ⦃ r =>
+    engine.fwht.new_log_walsh n log ⦃ r =>
       r.val.length = 2 ^ k ∧
-      ∀ j < 2 ^ k, zf r.slice j = 2 ^ (16 - k) * wht k (logZ t.log) j ⦄ := by
-  unfold formal.environment.harness.log_walsh
+      ∀ j < 2 ^ k, zf r.slice j = 2 ^ (16 - k) * wht k (logZ log) j ⦄ := by
+  unfold engine.fwht.new_log_walsh
   step as ⟨kernel, hv, hlen⟩
   simp only [alloc.vec.Vec.deref_mut, lift]
-  step with fill_log_walsh.spec k kernel.slice t.log hk (by rw [← hn, ← hlen]; rfl)
+  step with fill_log_walsh.spec k kernel.slice log hk (by rw [← hn, ← hlen]; rfl)
     as ⟨s1, h1, h2⟩
   exact ⟨h1, h2⟩
 
@@ -1230,7 +1230,7 @@ theorem convolve_sums_logarithms_true (input : formal.claims.inputs.ConvolveSums
       exact (Nat.pow_le_pow_iff_right (by decide)).1 hle'
     have hsl : erased.deref.val.length = 2 ^ k := by rw [deref_eq]; exact hk
     step as ⟨t, ht⟩
-    step with log_walsh.spec k _ t hk16 (by rw [hn]; exact hk) as ⟨kernel, hkl, hkz⟩
+    step with log_walsh.spec k _ t.log hk16 (by rw [hn]; exact hk) as ⟨kernel, hkl, hkz⟩
     step with indicator.spec erased.deref m as ⟨data, hdl, hdz⟩
     simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok]
     step with convolve.spec k data.slice kernel.deref m hk16 (by rw [← hsl]; exact hdl)
@@ -1287,7 +1287,7 @@ theorem locator_multiplies_true (input : formal.claims.inputs.LocatorMultiplies)
       exact (Nat.pow_le_pow_iff_right (by decide)).1 hle'
     have hsl : erased.deref.val.length = 2 ^ k := by rw [deref_eq]; exact hk
     step as ⟨t, ht⟩
-    step with log_walsh.spec k _ t hk16 (by rw [hn]; exact hk) as ⟨kernel, hkl, hkz⟩
+    step with log_walsh.spec k _ t.log hk16 (by rw [hn]; exact hk) as ⟨kernel, hkl, hkz⟩
     step with indicator.spec erased.deref m as ⟨data, hdl, hdz⟩
     simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok]
     step with convolve.spec k data.slice kernel.deref m hk16 (by rw [← hsl]; exact hdl)

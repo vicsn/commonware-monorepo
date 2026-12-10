@@ -245,10 +245,10 @@ structure formal.claims.inputs.DecodeLowRestoresErasures where
   compute_recovery : Bool
   i : Std.Usize
 
-/-- [commonware_verification_reed_solomon::formal::environment::harness::Tables]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 18:0-23:1
+/-- [commonware_verification_reed_solomon::engine::field::ExpLog]
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 63:0-68:1
     Visibility: public -/
-structure formal.environment.harness.Tables where
+structure engine.field.ExpLog where
   exp : Array Std.U16 65536#usize
   log : Array Std.U16 65536#usize
 

@@ -1,8 +1,11 @@
 //! Arithmetic of GF(2^16): the constants, the logarithm tables and multiplication.
 //!
-//! This file has no imports. `verification/reed_solomon` compiles it unchanged and proves in
-//! Lean that these functions compute the field `GF(2)[x]` / [`GF_POLYNOMIAL`]. See
-//! `reed_solomon/formal.rs` for the claims.
+//! `verification/reed_solomon` compiles this file unchanged and proves in Lean that these
+//! functions compute the field `GF(2)[x]` / [`GF_POLYNOMIAL`]. See `reed_solomon/formal.rs` for
+//! the claims.
+
+#[cfg(not(feature = "std"))]
+use alloc::boxed::Box;
 
 /// Size of Galois field element [`GfElement`] in bits.
 pub const GF_BITS: usize = 16;
@@ -55,6 +58,14 @@ pub type Exp = [GfElement; GF_ORDER];
 /// [`Naive`]: crate::reed_solomon::engine::Naive
 /// [`Engine`]: crate::reed_solomon::engine
 pub type Log = [GfElement; GF_ORDER];
+
+/// Struct holding the [`Exp`] and [`Log`] lookup tables.
+pub struct ExpLog {
+    /// Exponentiation table.
+    pub exp: Box<Exp>,
+    /// Logarithm table.
+    pub log: Box<Log>,
+}
 
 /// Multiplication lookups of one multiplier for the [`Scalar`] engine.
 ///
@@ -161,8 +172,17 @@ pub(crate) const fn fill_exp_log(exp: &mut Exp, log: &mut Log) {
     fill_exponentials(exp, log);
 }
 
-/// Fills the [`Mul16Entry`] of the element with logarithm `log_m` from [`Exp`] and [`Log`].
-pub(crate) const fn fill_mul16_entry(lut: &mut Mul16Entry, log_m: GfElement, exp: &Exp, log: &Log) {
+/// Builds the [`Exp`] and [`Log`] tables for elements expressed in the [`CANTOR_BASIS`].
+pub(crate) fn new_exp_log() -> ExpLog {
+    let mut exp = Box::new([0; GF_ORDER]);
+    let mut log = Box::new([0; GF_ORDER]);
+    fill_exp_log(&mut exp, &mut log);
+    ExpLog { exp, log }
+}
+
+/// Builds the [`Mul16Entry`] of the element with logarithm `log_m` from [`Exp`] and [`Log`].
+pub(crate) const fn mul16_entry(log_m: GfElement, exp: &Exp, log: &Log) -> Mul16Entry {
+    let mut lut = [[0; 16]; 4];
     let mut i = 0;
     while i < 16 {
         lut[0][i] = mul(i as GfElement, log_m, exp, log);
@@ -171,6 +191,7 @@ pub(crate) const fn fill_mul16_entry(lut: &mut Mul16Entry, log_m: GfElement, exp
         lut[3][i] = mul((i << 12) as GfElement, log_m, exp, log);
         i += 1;
     }
+    lut
 }
 
 /// Multiplies the element with low byte `lo` and high byte `hi` by the multiplier of `lut`,
@@ -281,4 +302,11 @@ pub(crate) const fn fill_skew(skew: &mut Skew, exp: &Exp, log: &Log) {
     }
 
     fill_skew_logarithms(skew, log);
+}
+
+/// Builds [`Skew`] from [`Exp`] and [`Log`].
+pub(crate) fn new_skew(exp: &Exp, log: &Log) -> Box<Skew> {
+    let mut skew = Box::new([0; GF_MODULUS as usize]);
+    fill_skew(&mut skew, exp, log);
+    skew
 }

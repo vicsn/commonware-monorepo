@@ -3,6 +3,8 @@
 //! This file depends only on `field.rs`. `verification/reed_solomon` compiles it unchanged.
 
 use super::field::{GF_BITS, GF_ORDER, GfElement, Log, add_mod, sub_mod};
+#[cfg(not(feature = "std"))]
+use alloc::{vec, vec::Vec};
 
 /// Decimation in time (DIT) Fast Walsh-Hadamard Transform modulo `GF_MODULUS`.
 ///
@@ -194,6 +196,17 @@ pub(crate) fn fill_log_walsh(kernel: &mut [GfElement], log: &Log) {
     if shift < GF_BITS as u32 {
         rotate_entries(kernel, shift);
     }
+}
+
+/// Builds the Walsh kernel of the first `n` positions with [`fill_log_walsh`].
+///
+/// # Panics
+///
+/// If `n` is not a power of two no larger than `GF_ORDER`.
+pub(crate) fn new_log_walsh(n: usize, log: &Log) -> Vec<GfElement> {
+    let mut kernel = vec![0; n];
+    fill_log_walsh(&mut kernel, log);
+    kernel
 }
 
 #[cfg(test)]

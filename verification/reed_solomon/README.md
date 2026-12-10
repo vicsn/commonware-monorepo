@@ -3,14 +3,16 @@
 The Reed-Solomon codec of [`cryptography/src/reed_solomon`](../../cryptography/src/reed_solomon) works over GF(2^16). The
 claims run these production files, which the crate here compiles unchanged:
 
-- [`engine/field.rs`](../../cryptography/src/reed_solomon/engine/field.rs), which has no imports: the constants, `add_mod`
-  and `sub_mod`, `mul`, the table generation `fill_exp_log`, the `Scalar` engine's lookups
-  `fill_mul16_entry`, `mul16`, `mul16_chunk` and `mul16_add_chunk`, and the generation
-  `fill_skew` of the table of butterfly coefficients of the additive FFT. Every engine multiplies
-  through the logarithm tables that `fill_exp_log` builds, and the portable `Scalar` engine
-  multiplies whole chunks through the nibble lookups.
+- [`engine/field.rs`](../../cryptography/src/reed_solomon/engine/field.rs), which imports only `Box`: the constants, `add_mod`
+  and `sub_mod`, `mul`, the table generation `new_exp_log`, the `Scalar` engine's lookups
+  `mul16_entry`, `mul16`, `mul16_chunk` and `mul16_add_chunk`, and the generation
+  `new_skew` of the table of butterfly coefficients of the additive FFT. Every engine multiplies
+  through the logarithm tables that `new_exp_log` builds, and the portable `Scalar` engine
+  multiplies whole chunks through the nibble lookups. The statics of `tables.rs` hold what these
+  builders return, so the claims run the functions that fill production's tables.
 - [`engine/fwht.rs`](../../cryptography/src/reed_solomon/engine/fwht.rs), which imports only `field.rs`: the Walsh transform
-  `fwht`, `convolve`, and the generation `fill_log_walsh` of the Walsh kernels.
+  `fwht`, `convolve`, and the generation `fill_log_walsh` of the Walsh kernels, which
+  `new_log_walsh` runs for the kernels shorter than the field.
 - [`engine/transform.rs`](../../cryptography/src/reed_solomon/engine/transform.rs): the schedules of `fft`, `ifft` and
   `formal_derivative`, generic over the shards they act on.
 - [`rate/schedule.rs`](../../cryptography/src/reed_solomon/rate/schedule.rs): the schedules of the encoders and decoders of
@@ -68,8 +70,8 @@ under the `fuzz` feature:
   [`formal/environment/model/rate.rs`](../../cryptography/src/reed_solomon/formal/environment/model/rate.rs): shards of one field element each, on
   which the claims run production's schedules of `engine/transform.rs` and
   `rate/schedule.rs`. An auditor reads them to see what the model is.
-- [`formal/environment/harness.rs`](../../cryptography/src/reed_solomon/formal/environment/harness.rs): runs production's generators on fresh tables
-  for the claims. For the low-rate decoder it puts the received shards where `DecoderWork` puts
+- [`formal/environment/harness.rs`](../../cryptography/src/reed_solomon/formal/environment/harness.rs): copies and places
+  elements for the claims. For the low-rate decoder it puts the received shards where `DecoderWork` puts
   them (`place_received_low`) and computes the erasure locator by the path
   `rate_low::with_erasures` takes for the domain (`erasures_low`). For the high-rate decoder
   `place_received_high` puts the received shards where `DecoderWork` puts them, and
@@ -100,7 +102,7 @@ under the `fuzz` feature:
 | The polynomial `W_m` that vanishes on the span of the first `m` basis elements is a shift of Cantor coordinates: `W_m(x) = x >> m` for every `m < 16` and every `x`. So `W_m` is linear over XOR, its value at basis element `m` is one, and it is constant on each coset of the span: at offset `j`, a multiple of `2^m`, its value is `j >> m` | `subspace_polynomial_is_shift` | Safety |
 | The skew table holds the logarithms of those values at the offsets of the transform's blocks: entry `j + 2^m - 1`, for `m < 16` and `j` a multiple of `2^(m+1)`, is the logarithm of `j >> m`, with `GF_MODULUS` for zero. These are all 65535 entries | `skew_holds_shifted_offsets` | Safety |
 | The transforms of the `Scalar` schedule evaluate and interpolate in the novel basis, whose polynomial `j` is the product of `W_i` over the set bits `i` of `j`. For a block of `size` shards of one element each, `size` a power of two up to 65536, and `skew_delta` a multiple of `size` with `skew_delta + size <= 65536`: `fft` leaves in shard `t` below `truncated_size` the value at the point `skew_delta + t` of the polynomial whose coefficients are the input block. If the inputs from `truncated_size` on are zero, `ifft` leaves the coefficients of a polynomial whose value at `skew_delta + t` is input `t`, for every `t` of the block. Both include the truncated passes and the zero coefficients that the skew table stores as `GF_MODULUS` | `fft_evaluates_novel_basis`, `ifft_interpolates_novel_basis` | Safety |
-| The Walsh transforms compute the logarithm of the erasure locator. For `n` positions, a power of two up to 65536, and erased positions below `truncated_size`: on their indicator and the kernel that `fill_log_walsh` generates for `n`, `convolve` (the body of `eval_poly` and `eval_poly_short`) leaves at every position `i` a number congruent modulo 65535 to the sum of the logarithms of `i ^ j` over the erased `j` other than `i` | `convolve_sums_logarithms` | Safety |
+| The Walsh transforms compute the logarithm of the erasure locator. For `n` positions, a power of two up to 65536, and erased positions below `truncated_size`: on their indicator and the kernel that `new_log_walsh` generates for `n`, `convolve` (the body of `eval_poly` and `eval_poly_short`) leaves at every position `i` a number congruent modulo 65535 to the sum of the logarithms of `i ^ j` over the erased `j` other than `i` | `convolve_sums_logarithms` | Safety |
 | The schedule of the formal derivative works coefficient by coefficient. On up to 65536 shards of one element each, `formal_derivative` leaves in shard `k` the input `k` plus the inputs `k + 2^b` over the clear bits `b` of `k` with `k + 2^b` below the shard count. In the basis of the additive FFT the sum over the clear bits is coefficient `k` of the derivative, so the schedule leaves the polynomial plus its derivative, not the derivative alone. The two agree wherever the polynomial vanishes, which is where the decoders read the result | `formal_derivative_is_coefficientwise` | Safety |
 | Passed to `mul` as a logarithm, where `0` and `65535` both name one, the number that `convolve` leaves (`convolve_sums_logarithms`) multiplies by the product of `i ^ j`, the difference of the points `i` and `j`, over the erased `j` other than `i`: the value of the erasure locator at a position that is not erased, and of its derivative at an erased one. `GF_MODULUS` minus that number divides by it. These are the two multiplications of the decoders | `locator_multiplies` | Safety |
 | The high-rate encoder evaluates the codeword polynomial. For counts that `HighRate::supports` accepts (both at least one, and `chunk_size + original_count <= 65536` with `chunk_size` the power of two with `chunk_size / 2 < recovery_count <= chunk_size`), let `size` be `chunk_size + original_count` rounded up to a power of two. The codeword polynomial is the polynomial of degree below `size - chunk_size` whose value at the point `chunk_size + j` is original `j` and which is zero at the points from `chunk_size + original_count` up to `size`. For every list of `size - chunk_size` coefficients in the novel basis with those values, `encode_high` leaves in shard `i` below `recovery_count` the value of that polynomial at the point `i`, whatever the work buffer holds after the originals. There is exactly one such polynomial (Lean: `codeword_exists`, `codeword_unique` of `HighCodeword.lean`), so the claim is not vacuous and names one codeword | `encode_high_evaluates_codeword_polynomial` | Safety |
@@ -245,7 +247,7 @@ The extraction covers `field.rs`, not the glue around it. The tests in
 values, random values and inputs chosen by `minifuzz`, and check that the public `Scalar` engine
 multiplies chunks as `mul16_chunk` does. `skew_table_holds_shifted_offsets` checks every entry
 of the lazily initialized skew table against `skew_holds_shifted_offsets`, which is proved for
-the generator `fill_skew` run on a zeroed table. These are tests, not proofs. Existing tests tie
+`new_skew`, the function that fills it. These are tests, not proofs. Existing tests tie
 the rest of production to the proved functions:
 
 - `reed_solomon::fuzz::tests::log_tables_match_independent_field_multiplication` compares the
@@ -270,7 +272,7 @@ the rest of production to the proved functions:
 | The transforms on chunks, and the schedule of `Naive`. | `fft_evaluates_novel_basis` and `ifft_interpolates_novel_basis` are proved for the schedule of `Scalar` (`transform::fft` and `transform::ifft`) on one element per shard. That the chunks of `Scalar` do to each of their elements what that model does is tested by `transforms_agree_on_elements_and_chunks`, not proved; `chunk_mul_is_elementwise` and `chunk_mul_add_is_elementwise` prove it for the two multiplying primitives only. The radix-2 schedule of `Naive` (`fft_radix2`, `ifft_radix2`) is extracted and has no claim: the same test compares it with the chunks of `Naive`. `Engine::fft` does not require `skew_delta` to be a multiple of `size`; the transform claims do, and say nothing about other offsets. |
 | `ShardsRefMut`, `utils::xor`, the engines' implementations of the traits of `engine/transform.rs` on chunks, and the AVX-512 leaf of `formal_derivative`. | They iterate over slices of chunks through iterators and split borrows, which Aeneas does not translate as written. |
 | The `Avx2`, `Avx512` and `Neon` engines. | Unsafe intrinsics cannot be extracted. The differential tests above compare them with `Naive`. |
-| The lazily initialized statics of `tables.rs` and the loop of `initialize_mul16` over all multipliers. | Glue around the proved generators; tested. |
+| The lazily initialized statics of `tables.rs` and the loop of `initialize_mul16` over all multipliers. | Glue around the proved builders `new_exp_log`, `new_skew`, `new_log_walsh` and `mul16_entry`, which the statics call; tested. |
 
 ## Running it
 

@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 namespace commonware_verification_reed_solomon
 
 /-- [commonware_verification_reed_solomon::engine::field::CANTOR_BASIS]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 32:0-35:2
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 35:0-38:2
     Visibility: public -/
 @[global_simps, irreducible]
 def engine.field.CANTOR_BASIS : Array Std.U16 16#usize :=
@@ -34,7 +34,7 @@ def engine.field.CANTOR_BASIS : Array Std.U16 16#usize :=
     ]
 
 /-- [commonware_verification_reed_solomon::engine::field::GF_BITS]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 8:0-8:30
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 11:0-11:30
     Visibility: public -/
 @[global_simps, irreducible] def engine.field.GF_BITS : Std.Usize := 16#usize
 
@@ -84,46 +84,19 @@ def formal.claims.cantor_basis_is_independent
     let i1 ← formal.environment.model.reference.cantor_to_polynomial input.b
     ok (i != i1)
 
-/-- [commonware_verification_reed_solomon::engine::field::add_mod]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 76:0-79:1 -/
-def engine.field.add_mod (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
-  let i ← lift (UScalar.cast .U32 x)
-  let i1 ← lift (UScalar.cast .U32 y)
-  let sum ← i + i1
-  let i2 ← sum >>> engine.field.GF_BITS
-  let i3 ← sum + i2
-  ok (UScalar.cast .U16 i3)
-
-/-- [commonware_verification_reed_solomon::engine::field::mul]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 90:0-96:1
-    Visibility: public -/
-def engine.field.mul
-  (x : Std.U16) (log_m : Std.U16) (exp : Array Std.U16 65536#usize)
-  (log : Array Std.U16 65536#usize) :
-  RustM Std.U16
-  := do
-  if x = 0#u16
-  then ok 0#u16
-  else
-    let i ← lift (UScalar.cast .Usize x)
-    let i1 ← Array.index_usize log i
-    let i2 ← engine.field.add_mod i1 log_m
-    let i3 ← lift (UScalar.cast .Usize i2)
-    Array.index_usize exp i3
-
 /-- [commonware_verification_reed_solomon::engine::field::GF_MODULUS]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 14:0-14:40
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 17:0-17:40
     Visibility: public -/
 @[global_simps, irreducible] def engine.field.GF_MODULUS : Std.U16 := 65535#u16
 
 /-- [commonware_verification_reed_solomon::engine::field::GF_ORDER]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 11:0-11:34
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 14:0-14:34
     Visibility: public -/
 @[global_simps, irreducible]
 def engine.field.GF_ORDER : Std.Usize := 65536#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_exponentials]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 144:4-147:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 155:4-158:5 -/
 @[rust_loop]
 def engine.field.fill_exponentials_loop
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize)
@@ -142,7 +115,7 @@ def engine.field.fill_exponentials_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_exponentials]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 142:0-149:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 153:0-160:1 -/
 def engine.field.fill_exponentials
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
   RustM (Array Std.U16 65536#usize)
@@ -153,7 +126,7 @@ def engine.field.fill_exponentials
   Array.update exp1 i1 i
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 134:4-138:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 145:4-149:5 -/
 @[rust_loop]
 def engine.field.fill_logarithms_loop
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize)
@@ -172,7 +145,7 @@ def engine.field.fill_logarithms_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 132:0-139:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 143:0-150:1 -/
 @[reducible]
 def engine.field.fill_logarithms
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
@@ -181,7 +154,7 @@ def engine.field.fill_logarithms
   engine.field.fill_logarithms_loop exp log 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_cantor_polynomials]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 123:8-126:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 134:8-137:9 -/
 @[rust_loop]
 def engine.field.fill_cantor_polynomials_loop0_loop0
   (log : Array Std.U16 65536#usize) (basis : Std.U16) (width : Std.Usize)
@@ -200,7 +173,7 @@ def engine.field.fill_cantor_polynomials_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_cantor_polynomials]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 119:4-128:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 130:4-139:5 -/
 @[rust_loop]
 def engine.field.fill_cantor_polynomials_loop0
   (log : Array Std.U16 65536#usize) (i : Std.Usize) :
@@ -218,20 +191,20 @@ def engine.field.fill_cantor_polynomials_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_cantor_polynomials]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 116:0-129:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 127:0-140:1 -/
 def engine.field.fill_cantor_polynomials
   (log : Array Std.U16 65536#usize) : RustM (Array Std.U16 65536#usize) := do
   let a ← Array.update log 0#usize 0#u16
   engine.field.fill_cantor_polynomials_loop0 a 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::GF_POLYNOMIAL]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 17:0-17:41
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 20:0-20:41
     Visibility: public -/
 @[global_simps, irreducible]
 def engine.field.GF_POLYNOMIAL : Std.Usize := 65581#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_polynomial_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 103:4-110:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 114:4-121:5 -/
 @[rust_loop]
 def engine.field.fill_polynomial_logarithms_loop
   (exp : Array Std.U16 65536#usize) (state : Std.Usize) (i : Std.U16) :
@@ -251,14 +224,14 @@ def engine.field.fill_polynomial_logarithms_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_polynomial_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 100:0-112:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 111:0-123:1 -/
 def engine.field.fill_polynomial_logarithms
   (exp : Array Std.U16 65536#usize) : RustM (Array Std.U16 65536#usize) := do
   let exp1 ← engine.field.fill_polynomial_logarithms_loop exp 1#usize 0#u16
   Array.update exp1 0#usize engine.field.GF_MODULUS
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_exp_log]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 154:0-162:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 165:0-173:1 -/
 def engine.field.fill_exp_log
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
   RustM ((Array Std.U16 65536#usize) × (Array Std.U16 65536#usize))
@@ -269,15 +242,40 @@ def engine.field.fill_exp_log
   let exp2 ← engine.field.fill_exponentials exp1 log2
   ok (exp2, log2)
 
-/-- [commonware_verification_reed_solomon::formal::environment::harness::tables]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 26:0-31:1
-    Visibility: public -/
-def formal.environment.harness.tables
-  : RustM formal.environment.harness.Tables := do
+/-- [commonware_verification_reed_solomon::engine::field::new_exp_log]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 176:0-181:1 -/
+def engine.field.new_exp_log : RustM engine.field.ExpLog := do
   let a := Array.repeat 65536#usize 0#u16
   let a1 := Array.repeat 65536#usize 0#u16
   let (exp, log) ← engine.field.fill_exp_log a a1
   ok { exp, log }
+
+/-- [commonware_verification_reed_solomon::engine::field::add_mod]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 87:0-90:1 -/
+def engine.field.add_mod (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
+  let i ← lift (UScalar.cast .U32 x)
+  let i1 ← lift (UScalar.cast .U32 y)
+  let sum ← i + i1
+  let i2 ← sum >>> engine.field.GF_BITS
+  let i3 ← sum + i2
+  ok (UScalar.cast .U16 i3)
+
+/-- [commonware_verification_reed_solomon::engine::field::mul]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 101:0-107:1
+    Visibility: public -/
+def engine.field.mul
+  (x : Std.U16) (log_m : Std.U16) (exp : Array Std.U16 65536#usize)
+  (log : Array Std.U16 65536#usize) :
+  RustM Std.U16
+  := do
+  if x = 0#u16
+  then ok 0#u16
+  else
+    let i ← lift (UScalar.cast .Usize x)
+    let i1 ← Array.index_usize log i
+    let i2 ← engine.field.add_mod i1 log_m
+    let i3 ← lift (UScalar.cast .Usize i2)
+    Array.index_usize exp i3
 
 /-- [commonware_verification_reed_solomon::formal::claims::cantor_basis_is_cantor]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 64:0-76:1
@@ -292,7 +290,7 @@ def formal.claims.cantor_basis_is_cantor
     if input.i >= engine.field.GF_BITS
     then ok true
     else
-      let tables ← formal.environment.harness.tables
+      let tables ← engine.field.new_exp_log
       let b ← 1#u16 <<< input.i
       let i ← lift (UScalar.cast .Usize b)
       let i1 ← Array.index_usize tables.log i
@@ -357,7 +355,7 @@ def formal.environment.model.reference.X : Std.U16 := 2#u16
     Visibility: public -/
 def formal.claims.exp_is_power_of_x
   (input : formal.claims.inputs.ExpIsPowerOfX) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
+  let tables ← engine.field.new_exp_log
   if input.e = 0#u16
   then
     let i ← Array.index_usize tables.exp 0#usize
@@ -381,7 +379,7 @@ def formal.claims.exp_is_power_of_x
     Visibility: public -/
 def formal.claims.log_inverts_exp
   (input : formal.claims.inputs.LogInvertsExp) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
+  let tables ← engine.field.new_exp_log
   if input.e = engine.field.GF_MODULUS
   then
     let i ← lift (UScalar.cast .Usize input.e)
@@ -400,7 +398,7 @@ def formal.claims.log_inverts_exp
     Visibility: public -/
 def formal.claims.exp_inverts_log
   (input : formal.claims.inputs.ExpInvertsLog) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
+  let tables ← engine.field.new_exp_log
   let i ← lift (UScalar.cast .Usize input.a)
   let log_a ← Array.index_usize tables.log i
   if input.a = 0#u16
@@ -418,7 +416,7 @@ def formal.claims.exp_inverts_log
     Visibility: public -/
 def formal.claims.mul_is_polynomial_mul
   (input : formal.claims.inputs.MulIsPolynomialMul) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
+  let tables ← engine.field.new_exp_log
   let i ← lift (UScalar.cast .Usize input.log_m)
   let m ← Array.index_usize tables.exp i
   let product ← engine.field.mul input.a input.log_m tables.exp tables.log
@@ -433,7 +431,7 @@ def formal.claims.mul_is_polynomial_mul
     Visibility: public -/
 def formal.claims.nonzero_has_inverse
   (input : formal.claims.inputs.NonzeroHasInverse) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
+  let tables ← engine.field.new_exp_log
   let i ← lift (UScalar.cast .Usize input.a)
   let i1 ← Array.index_usize tables.log i
   let log_inverse ← engine.field.GF_MODULUS - i1
@@ -449,7 +447,7 @@ def formal.claims.nonzero_has_inverse
     Visibility: public -/
 def formal.claims.mul_distributes_over_xor
   (input : formal.claims.inputs.MulDistributesOverXor) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
+  let tables ← engine.field.new_exp_log
   let i ← lift (input.a ^^^ input.b)
   let sum ← engine.field.mul i input.log_m tables.exp tables.log
   let i1 ← engine.field.mul input.a input.log_m tables.exp tables.log
@@ -462,7 +460,7 @@ def formal.claims.mul_distributes_over_xor
     Visibility: public -/
 def formal.claims.mul_adds_logarithms
   (input : formal.claims.inputs.MulAddsLogarithms) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
+  let tables ← engine.field.new_exp_log
   let i ← engine.field.mul input.a input.log_m tables.exp tables.log
   let twice ← engine.field.mul i input.log_n tables.exp tables.log
   let i1 ← engine.field.add_mod input.log_m input.log_n
@@ -470,7 +468,7 @@ def formal.claims.mul_adds_logarithms
   ok (twice = i2)
 
 /-- [commonware_verification_reed_solomon::engine::field::sub_mod]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 83:0-86:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 94:0-97:1 -/
 def engine.field.sub_mod (x : Std.U16) (y : Std.U16) : RustM Std.U16 := do
   let i ← lift (UScalar.cast .U32 x)
   let i1 ← lift (UScalar.cast .U32 y)
@@ -505,7 +503,7 @@ def formal.claims.add_mod_and_sub_mod_are_modular
   else ok false
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 179:0-184:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 200:0-205:1 -/
 def engine.field.mul16
   (lut : Array (Array Std.U16 16#usize) 4#usize) (lo : Std.U8) (hi : Std.U8) :
   RustM Std.U16
@@ -530,13 +528,13 @@ def engine.field.mul16
   let i13 ← Array.index_usize a3 i12
   ok (i10 ^^^ i13)
 
-/-- [commonware_verification_reed_solomon::engine::field::fill_mul16_entry]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 167:4-173:5 -/
+/-- [commonware_verification_reed_solomon::engine::field::mul16_entry]: loop 0:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 187:4-193:5 -/
 @[rust_loop]
-def engine.field.fill_mul16_entry_loop
-  (lut : Array (Array Std.U16 16#usize) 4#usize) (log_m : Std.U16)
-  (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize)
-  (i : Std.Usize) :
+def engine.field.mul16_entry_loop
+  (log_m : Std.U16) (exp : Array Std.U16 65536#usize)
+  (log : Array Std.U16 65536#usize)
+  (lut : Array (Array Std.U16 16#usize) 4#usize) (i : Std.Usize) :
   RustM (Array (Array Std.U16 16#usize) 4#usize)
   := do
   if i < 16#usize
@@ -565,38 +563,28 @@ def engine.field.fill_mul16_entry_loop
     let a7 ← Array.update a6 i i11
     let i12 ← i + 1#usize
     let a8 := index_mut_back3 a7
-    engine.field.fill_mul16_entry_loop a8 log_m exp log i12
+    engine.field.mul16_entry_loop log_m exp log a8 i12
   else ok lut
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::engine::field::fill_mul16_entry]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 165:0-174:1 -/
-@[reducible]
-def engine.field.fill_mul16_entry
-  (lut : Array (Array Std.U16 16#usize) 4#usize) (log_m : Std.U16)
-  (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
-  RustM (Array (Array Std.U16 16#usize) 4#usize)
-  := do
-  engine.field.fill_mul16_entry_loop lut log_m exp log 0#usize
-
-/-- [commonware_verification_reed_solomon::formal::environment::harness::mul16_entry]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 35:0-39:1
-    Visibility: public -/
-def formal.environment.harness.mul16_entry
-  (log_m : Std.U16) (tables : formal.environment.harness.Tables) :
+/-- [commonware_verification_reed_solomon::engine::field::mul16_entry]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 184:0-195:1 -/
+def engine.field.mul16_entry
+  (log_m : Std.U16) (exp : Array Std.U16 65536#usize)
+  (log : Array Std.U16 65536#usize) :
   RustM (Array (Array Std.U16 16#usize) 4#usize)
   := do
   let a := Array.repeat 16#usize 0#u16
   let lut := Array.repeat 4#usize a
-  engine.field.fill_mul16_entry lut log_m tables.exp tables.log
+  engine.field.mul16_entry_loop log_m exp log lut 0#usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::mul16_is_mul]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 219:0-225:1
     Visibility: public -/
 def formal.claims.mul16_is_mul
   (input : formal.claims.inputs.Mul16IsMul) : RustM Bool := do
-  let tables ← formal.environment.harness.tables
-  let lut ← formal.environment.harness.mul16_entry input.log_m tables
+  let tables ← engine.field.new_exp_log
+  let lut ← engine.field.mul16_entry input.log_m tables.exp tables.log
   let i ← lift (UScalar.cast .U8 input.a)
   let i1 ← input.a >>> 8#i32
   let i2 ← lift (UScalar.cast .U8 i1)
@@ -605,13 +593,13 @@ def formal.claims.mul16_is_mul
   ok (i3 = i4)
 
 /-- [commonware_verification_reed_solomon::engine::field::SHARD_CHUNK_BYTES]
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 29:0-29:40
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 32:0-32:40
     Visibility: public -/
 @[global_simps, irreducible]
 def engine.field.SHARD_CHUNK_BYTES : Std.Usize := 64#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_chunk]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 190:4-195:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 211:4-216:5 -/
 @[rust_loop]
 def engine.field.mul16_chunk_loop
   (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize)
@@ -637,7 +625,7 @@ def engine.field.mul16_chunk_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_chunk]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 188:0-196:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 209:0-217:1 -/
 @[reducible]
 def engine.field.mul16_chunk
   (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize) :
@@ -668,8 +656,8 @@ def formal.claims.chunk_mul_is_elementwise
   if input.i >= i
   then ok true
   else
-    let tables ← formal.environment.harness.tables
-    let lut ← formal.environment.harness.mul16_entry input.log_m tables
+    let tables ← engine.field.new_exp_log
+    let lut ← engine.field.mul16_entry input.log_m tables.exp tables.log
     let chunk ← engine.field.mul16_chunk lut input.chunk
     let i1 ← formal.environment.model.reference.element chunk input.i
     let i2 ← formal.environment.model.reference.element input.chunk input.i
@@ -677,7 +665,7 @@ def formal.claims.chunk_mul_is_elementwise
     ok (i1 = i3)
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_add_chunk]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 207:4-212:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 228:4-233:5 -/
 @[rust_loop]
 def engine.field.mul16_add_chunk_loop
   (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize)
@@ -707,7 +695,7 @@ def engine.field.mul16_add_chunk_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::mul16_add_chunk]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 201:0-213:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 222:0-234:1 -/
 @[reducible]
 def engine.field.mul16_add_chunk
   (lut : Array (Array Std.U16 16#usize) 4#usize) (x : Array Std.U8 64#usize)
@@ -725,8 +713,8 @@ def formal.claims.chunk_mul_add_is_elementwise
   if input.i >= i
   then ok true
   else
-    let tables ← formal.environment.harness.tables
-    let lut ← formal.environment.harness.mul16_entry input.log_m tables
+    let tables ← engine.field.new_exp_log
+    let lut ← engine.field.mul16_entry input.log_m tables.exp tables.log
     let x ← engine.field.mul16_add_chunk lut input.x input.y
     let i1 ← formal.environment.model.reference.element input.y input.i
     let product ← engine.field.mul i1 input.log_m tables.exp tables.log
@@ -791,7 +779,7 @@ def formal.claims.subspace_polynomial_is_shift
   if input.m >= engine.field.GF_BITS
   then ok true
   else
-    let tables ← formal.environment.harness.tables
+    let tables ← engine.field.new_exp_log
     let i ←
       formal.environment.model.reference.subspace_polynomial input.m 
         input.x tables.exp tables.log
@@ -799,7 +787,7 @@ def formal.claims.subspace_polynomial_is_shift
     ok (i = i1)
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 261:4-265:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 282:4-286:5 -/
 @[rust_loop]
 def engine.field.fill_skew_logarithms_loop
   (skew : Array Std.U16 65535#usize) (log : Array Std.U16 65536#usize)
@@ -819,7 +807,7 @@ def engine.field.fill_skew_logarithms_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 259:0-266:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 280:0-287:1 -/
 @[reducible]
 def engine.field.fill_skew_logarithms
   (skew : Array Std.U16 65535#usize) (log : Array Std.U16 65536#usize) :
@@ -828,7 +816,7 @@ def engine.field.fill_skew_logarithms
   engine.field.fill_skew_logarithms_loop skew log 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::advance_skew_basis]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 251:4-255:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 272:4-276:5 -/
 @[rust_loop]
 def engine.field.advance_skew_basis_loop
   (basis : Array Std.U16 15#usize) (m : Std.Usize)
@@ -853,7 +841,7 @@ def engine.field.advance_skew_basis_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::advance_skew_basis]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 246:0-256:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 267:0-277:1 -/
 def engine.field.advance_skew_basis
   (basis : Array Std.U16 15#usize) (m : Std.Usize)
   (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
@@ -872,7 +860,7 @@ def engine.field.advance_skew_basis
   engine.field.advance_skew_basis_loop a m exp log i7
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_layer]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 236:8-239:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 257:8-260:9 -/
 @[rust_loop]
 def engine.field.fill_skew_layer_loop0_loop0
   (skew : Array Std.U16 65535#usize) (basis : Array Std.U16 15#usize)
@@ -892,7 +880,7 @@ def engine.field.fill_skew_layer_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_layer]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 233:4-241:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 254:4-262:5 -/
 @[rust_loop]
 def engine.field.fill_skew_layer_loop0
   (skew : Array Std.U16 65535#usize) (basis : Array Std.U16 15#usize)
@@ -914,7 +902,7 @@ def engine.field.fill_skew_layer_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_layer]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 227:0-242:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 248:0-263:1 -/
 def engine.field.fill_skew_layer
   (skew : Array Std.U16 65535#usize) (basis : Array Std.U16 15#usize)
   (m : Std.Usize) :
@@ -928,7 +916,7 @@ def engine.field.fill_skew_layer
   engine.field.fill_skew_layer_loop0 a basis m step m
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_basis]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 219:4-222:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 240:4-243:5 -/
 @[rust_loop]
 def engine.field.fill_skew_basis_loop
   (basis : Array Std.U16 15#usize) (i : Std.Usize) :
@@ -945,14 +933,14 @@ def engine.field.fill_skew_basis_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew_basis]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 217:0-223:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 238:0-244:1 -/
 @[reducible]
 def engine.field.fill_skew_basis
   (basis : Array Std.U16 15#usize) : RustM (Array Std.U16 15#usize) := do
   engine.field.fill_skew_basis_loop basis 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 277:4-281:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 298:4-302:5 -/
 @[rust_loop]
 def engine.field.fill_skew_loop
   (skew : Array Std.U16 65535#usize) (exp : Array Std.U16 65536#usize)
@@ -971,7 +959,7 @@ def engine.field.fill_skew_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::field::fill_skew]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 272:0-284:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 293:0-305:1 -/
 def engine.field.fill_skew
   (skew : Array Std.U16 65535#usize) (exp : Array Std.U16 65536#usize)
   (log : Array Std.U16 65536#usize) :
@@ -982,15 +970,14 @@ def engine.field.fill_skew
   let skew1 ← engine.field.fill_skew_loop skew exp log basis1 0#usize
   engine.field.fill_skew_logarithms skew1 log
 
-/-- [commonware_verification_reed_solomon::formal::environment::harness::skew]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 42:0-46:1
-    Visibility: public -/
-def formal.environment.harness.skew
-  (tables : formal.environment.harness.Tables) :
+/-- [commonware_verification_reed_solomon::engine::field::new_skew]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/field.rs', lines 308:0-312:1 -/
+def engine.field.new_skew
+  (exp : Array Std.U16 65536#usize) (log : Array Std.U16 65536#usize) :
   RustM (Array Std.U16 65535#usize)
   := do
   let a := Array.repeat 65535#usize 0#u16
-  engine.field.fill_skew a tables.exp tables.log
+  engine.field.fill_skew a exp log
 
 /-- [commonware_verification_reed_solomon::formal::claims::skew_holds_shifted_offsets]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 299:0-316:1
@@ -1015,56 +1002,85 @@ def formal.claims.skew_holds_shifted_offsets
         if index >= i2
         then ok true
         else
-          let tables ← formal.environment.harness.tables
-          let skew ← formal.environment.harness.skew tables
+          let tables ← engine.field.new_exp_log
+          let skew ← engine.field.new_skew tables.exp tables.log
           let i3 ← Array.index_usize skew index
           let i4 ← input.j >>> input.m
           let i5 ← Array.index_usize tables.log i4
           ok (i3 = i5)
 
-/-- [commonware_verification_reed_solomon::engine::fwht::mul_mod]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 109:0-112:1 -/
-def engine.fwht.mul_mod (a : Std.U16) (b : Std.U16) : RustM Std.U16 := do
-  let i ← lift (UScalar.cast .U32 a)
-  let i1 ← lift (UScalar.cast .U32 b)
-  let product ← i * i1
-  let i2 ← lift (UScalar.cast .U16 product)
-  let i3 ← product >>> engine.field.GF_BITS
-  let i4 ← lift (UScalar.cast .U16 i3)
-  engine.field.add_mod i2 i4
-
-/-- [commonware_verification_reed_solomon::engine::fwht::scale]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 124:4-127:5 -/
+/-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]: loop 0:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 172:4-175:5 -/
 @[rust_loop]
-def engine.fwht.scale_loop
-  (data : Slice Std.U16) (kernel : Slice Std.U16) (count : Std.Usize)
-  (i : Std.Usize) :
+def engine.fwht.rotate_entries_loop
+  (kernel : Slice Std.U16) (shift : Std.U32) (i : Std.Usize) :
   RustM (Slice Std.U16)
   := do
-  if i < count
+  let i1 := Slice.len kernel
+  if i < i1
   then
-    let i1 ← Slice.index_usize data i
     let i2 ← Slice.index_usize kernel i
-    let i3 ← engine.fwht.mul_mod i1 i2
-    let s ← Slice.update data i i3
+    let i3 ← lift (core.num.U16.rotate_right i2 shift)
+    let s ← Slice.update kernel i i3
     let i4 ← i + 1#usize
-    engine.fwht.scale_loop s kernel count i4
-  else ok data
+    engine.fwht.rotate_entries_loop s shift i4
+  else ok kernel
 partial_fixpoint
 
-/-- [commonware_verification_reed_solomon::engine::fwht::scale]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 117:0-128:1 -/
-def engine.fwht.scale
-  (data : Slice Std.U16) (kernel : Slice Std.U16) : RustM (Slice Std.U16) := do
-  let i := Slice.len data
+/-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 170:0-176:1 -/
+@[reducible]
+def engine.fwht.rotate_entries
+  (kernel : Slice Std.U16) (shift : Std.U32) : RustM (Slice Std.U16) := do
+  engine.fwht.rotate_entries_loop kernel shift 0#usize
+
+/-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]: loop 0:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 163:4-166:5 -/
+@[rust_loop]
+def engine.fwht.copy_logarithms_loop
+  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) (i : Std.Usize) :
+  RustM (Slice Std.U16)
+  := do
   let i1 := Slice.len kernel
-  let count ← if i < i1
-                then ok (Slice.len data)
-                else ok (Slice.len kernel)
-  engine.fwht.scale_loop data kernel count 0#usize
+  if i < i1
+  then
+    let i2 ← Array.index_usize log i
+    let s ← Slice.update kernel i i2
+    let i3 ← i + 1#usize
+    engine.fwht.copy_logarithms_loop s log i3
+  else ok kernel
+partial_fixpoint
+
+/-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 161:0-167:1 -/
+@[reducible]
+def engine.fwht.copy_logarithms
+  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
+  RustM (Slice Std.U16)
+  := do
+  engine.fwht.copy_logarithms_loop kernel log 0#usize
+
+/-- [commonware_verification_reed_solomon::engine::fwht::log2]: loop 0:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 153:4-156:5 -/
+@[rust_loop]
+def engine.fwht.log2_loop
+  (shift : Std.U32) (rest : Std.Usize) : RustM Std.U32 := do
+  if rest > 1#usize
+  then
+    let rest1 ← rest >>> 1#i32
+    let shift1 ← shift + 1#u32
+    engine.fwht.log2_loop shift1 rest1
+  else ok shift
+partial_fixpoint
+
+/-- [commonware_verification_reed_solomon::engine::fwht::log2]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 150:0-158:1 -/
+@[reducible]
+def engine.fwht.log2 (n : Std.Usize) : RustM Std.U32 := do
+  engine.fwht.log2_loop 0#u32 n
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_2]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 77:0-81:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 79:0-83:1 -/
 def engine.fwht.fwht_2
   (a : Std.U16) (b : Std.U16) : RustM (Std.U16 × Std.U16) := do
   let sum ← engine.field.add_mod a b
@@ -1072,7 +1088,7 @@ def engine.fwht.fwht_2
   ok (sum, dif)
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_last_layer]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 65:8-70:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 67:8-72:9 -/
 @[rust_loop]
 def engine.fwht.fwht_last_layer_loop0_loop0
   (data : Slice Std.U16) (dist : Std.Usize) (r : Std.Usize) (i : Std.Usize) :
@@ -1093,7 +1109,7 @@ def engine.fwht.fwht_last_layer_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_last_layer]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 63:4-72:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 65:4-74:5 -/
 @[rust_loop]
 def engine.fwht.fwht_last_layer_loop0
   (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize)
@@ -1110,7 +1126,7 @@ def engine.fwht.fwht_last_layer_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_last_layer]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 61:0-73:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 63:0-75:1 -/
 @[reducible]
 def engine.fwht.fwht_last_layer
   (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize) :
@@ -1119,7 +1135,7 @@ def engine.fwht.fwht_last_layer
   engine.fwht.fwht_last_layer_loop0 data m_truncated dist 0#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_4]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 88:0-105:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 90:0-107:1 -/
 def engine.fwht.fwht_4
   (data : Slice Std.U16) (offset : Std.U16) (dist : Std.U16) :
   RustM (Slice Std.U16)
@@ -1147,7 +1163,7 @@ def engine.fwht.fwht_4
   Slice.update data3 i31 d3
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]: loop 2:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 46:12-49:13 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 48:12-51:13 -/
 @[rust_loop]
 def engine.fwht.fwht_passes_loop0_loop0_loop0
   (data : Slice Std.U16) (dist : Std.Usize) («end» : Std.Usize)
@@ -1165,7 +1181,7 @@ def engine.fwht.fwht_passes_loop0_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]: loop 1:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 43:8-51:9 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 45:8-53:9 -/
 @[rust_loop]
 def engine.fwht.fwht_passes_loop0_loop0
   (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize)
@@ -1182,7 +1198,7 @@ def engine.fwht.fwht_passes_loop0_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 41:4-55:5 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 43:4-57:5 -/
 @[rust_loop]
 def engine.fwht.fwht_passes_loop0
   (data : Slice Std.U16) (m_truncated : Std.Usize) (dist : Std.Usize)
@@ -1200,7 +1216,7 @@ def engine.fwht.fwht_passes_loop0
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht_passes]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 35:0-57:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 37:0-59:1 -/
 @[reducible]
 def engine.fwht.fwht_passes
   (data : Slice Std.U16) (m_truncated : Std.Usize) :
@@ -1209,7 +1225,7 @@ def engine.fwht.fwht_passes
   engine.fwht.fwht_passes_loop0 data m_truncated 1#usize 4#usize
 
 /-- [commonware_verification_reed_solomon::engine::fwht::fwht]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 17:0-27:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 19:0-29:1 -/
 def engine.fwht.fwht
   (data : Slice Std.U16) (m_truncated : Std.Usize) :
   RustM (Slice Std.U16)
@@ -1227,8 +1243,77 @@ def engine.fwht.fwht
   then engine.fwht.fwht_last_layer data1 m_truncated dist
   else ok data1
 
+/-- [commonware_verification_reed_solomon::engine::fwht::fill_log_walsh]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 190:0-199:1 -/
+def engine.fwht.fill_log_walsh
+  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
+  RustM (Slice Std.U16)
+  := do
+  let kernel1 ← engine.fwht.copy_logarithms kernel log
+  let kernel2 ← Slice.update kernel1 0#usize 0#u16
+  let i := Slice.len kernel2
+  let kernel3 ← engine.fwht.fwht kernel2 i
+  let i1 := Slice.len kernel3
+  let shift ← engine.fwht.log2 i1
+  let i2 ← lift (UScalar.cast .U32 engine.field.GF_BITS)
+  if shift < i2
+  then engine.fwht.rotate_entries kernel3 shift
+  else ok kernel3
+
+/-- [commonware_verification_reed_solomon::engine::fwht::new_log_walsh]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 206:0-210:1 -/
+def engine.fwht.new_log_walsh
+  (n : Std.Usize) (log : Array Std.U16 65536#usize) :
+  RustM (alloc.vec.Vec Std.U16)
+  := do
+  let kernel ← alloc.vec.from_elem core.clone.CloneU16 0#u16 n
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut kernel)
+  let s1 ← engine.fwht.fill_log_walsh s log
+  ok (deref_mut_back s1)
+
+/-- [commonware_verification_reed_solomon::engine::fwht::mul_mod]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 111:0-114:1 -/
+def engine.fwht.mul_mod (a : Std.U16) (b : Std.U16) : RustM Std.U16 := do
+  let i ← lift (UScalar.cast .U32 a)
+  let i1 ← lift (UScalar.cast .U32 b)
+  let product ← i * i1
+  let i2 ← lift (UScalar.cast .U16 product)
+  let i3 ← product >>> engine.field.GF_BITS
+  let i4 ← lift (UScalar.cast .U16 i3)
+  engine.field.add_mod i2 i4
+
+/-- [commonware_verification_reed_solomon::engine::fwht::scale]: loop 0:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 126:4-129:5 -/
+@[rust_loop]
+def engine.fwht.scale_loop
+  (data : Slice Std.U16) (kernel : Slice Std.U16) (count : Std.Usize)
+  (i : Std.Usize) :
+  RustM (Slice Std.U16)
+  := do
+  if i < count
+  then
+    let i1 ← Slice.index_usize data i
+    let i2 ← Slice.index_usize kernel i
+    let i3 ← engine.fwht.mul_mod i1 i2
+    let s ← Slice.update data i i3
+    let i4 ← i + 1#usize
+    engine.fwht.scale_loop s kernel count i4
+  else ok data
+partial_fixpoint
+
+/-- [commonware_verification_reed_solomon::engine::fwht::scale]:
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 119:0-130:1 -/
+def engine.fwht.scale
+  (data : Slice Std.U16) (kernel : Slice Std.U16) : RustM (Slice Std.U16) := do
+  let i := Slice.len data
+  let i1 := Slice.len kernel
+  let count ← if i < i1
+                then ok (Slice.len data)
+                else ok (Slice.len kernel)
+  engine.fwht.scale_loop data kernel count 0#usize
+
 /-- [commonware_verification_reed_solomon::engine::fwht::convolve]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 141:0-145:1 -/
+    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 143:0-147:1 -/
 def engine.fwht.convolve
   (data : Slice Std.U16) (truncated_size : Std.Usize) (kernel : Slice Std.U16)
   :
@@ -1328,105 +1413,6 @@ def formal.environment.model.reference.indicator
   formal.environment.model.reference.indicator_loop erased truncated_size data
     0#usize
 
-/-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 170:4-173:5 -/
-@[rust_loop]
-def engine.fwht.rotate_entries_loop
-  (kernel : Slice Std.U16) (shift : Std.U32) (i : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  let i1 := Slice.len kernel
-  if i < i1
-  then
-    let i2 ← Slice.index_usize kernel i
-    let i3 ← lift (core.num.U16.rotate_right i2 shift)
-    let s ← Slice.update kernel i i3
-    let i4 ← i + 1#usize
-    engine.fwht.rotate_entries_loop s shift i4
-  else ok kernel
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::engine::fwht::rotate_entries]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 168:0-174:1 -/
-@[reducible]
-def engine.fwht.rotate_entries
-  (kernel : Slice Std.U16) (shift : Std.U32) : RustM (Slice Std.U16) := do
-  engine.fwht.rotate_entries_loop kernel shift 0#usize
-
-/-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 161:4-164:5 -/
-@[rust_loop]
-def engine.fwht.copy_logarithms_loop
-  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) (i : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  let i1 := Slice.len kernel
-  if i < i1
-  then
-    let i2 ← Array.index_usize log i
-    let s ← Slice.update kernel i i2
-    let i3 ← i + 1#usize
-    engine.fwht.copy_logarithms_loop s log i3
-  else ok kernel
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::engine::fwht::copy_logarithms]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 159:0-165:1 -/
-@[reducible]
-def engine.fwht.copy_logarithms
-  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
-  RustM (Slice Std.U16)
-  := do
-  engine.fwht.copy_logarithms_loop kernel log 0#usize
-
-/-- [commonware_verification_reed_solomon::engine::fwht::log2]: loop 0:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 151:4-154:5 -/
-@[rust_loop]
-def engine.fwht.log2_loop
-  (shift : Std.U32) (rest : Std.Usize) : RustM Std.U32 := do
-  if rest > 1#usize
-  then
-    let rest1 ← rest >>> 1#i32
-    let shift1 ← shift + 1#u32
-    engine.fwht.log2_loop shift1 rest1
-  else ok shift
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::engine::fwht::log2]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 148:0-156:1 -/
-@[reducible]
-def engine.fwht.log2 (n : Std.Usize) : RustM Std.U32 := do
-  engine.fwht.log2_loop 0#u32 n
-
-/-- [commonware_verification_reed_solomon::engine::fwht::fill_log_walsh]:
-    Source: 'src/engine/../../../../cryptography/src/reed_solomon/engine/fwht.rs', lines 188:0-197:1 -/
-def engine.fwht.fill_log_walsh
-  (kernel : Slice Std.U16) (log : Array Std.U16 65536#usize) :
-  RustM (Slice Std.U16)
-  := do
-  let kernel1 ← engine.fwht.copy_logarithms kernel log
-  let kernel2 ← Slice.update kernel1 0#usize 0#u16
-  let i := Slice.len kernel2
-  let kernel3 ← engine.fwht.fwht kernel2 i
-  let i1 := Slice.len kernel3
-  let shift ← engine.fwht.log2 i1
-  let i2 ← lift (UScalar.cast .U32 engine.field.GF_BITS)
-  if shift < i2
-  then engine.fwht.rotate_entries kernel3 shift
-  else ok kernel3
-
-/-- [commonware_verification_reed_solomon::formal::environment::harness::log_walsh]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 50:0-54:1
-    Visibility: public -/
-def formal.environment.harness.log_walsh
-  (n : Std.Usize) (tables : formal.environment.harness.Tables) :
-  RustM (alloc.vec.Vec Std.U16)
-  := do
-  let kernel ← alloc.vec.from_elem core.clone.CloneU16 0#u16 n
-  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut kernel)
-  let s1 ← engine.fwht.fill_log_walsh s tables.log
-  ok (deref_mut_back s1)
-
 /-- [commonware_verification_reed_solomon::formal::claims::convolve_sums_logarithms]:
     Source: 'src/../../../cryptography/src/reed_solomon/formal/claims.rs', lines 327:0-342:1
     Visibility: public -/
@@ -1445,8 +1431,8 @@ def formal.claims.convolve_sums_logarithms
         if input.i >= n
         then ok true
         else
-          let tables ← formal.environment.harness.tables
-          let kernel ← formal.environment.harness.log_walsh n tables
+          let tables ← engine.field.new_exp_log
+          let kernel ← engine.fwht.new_log_walsh n tables.log
           let s := alloc.vec.Vec.deref input.erased
           let data ←
             formal.environment.model.reference.indicator s input.truncated_size
@@ -1532,8 +1518,8 @@ def formal.claims.locator_multiplies
         if input.i >= n
         then ok true
         else
-          let tables ← formal.environment.harness.tables
-          let kernel ← formal.environment.harness.log_walsh n tables
+          let tables ← engine.field.new_exp_log
+          let kernel ← engine.fwht.new_log_walsh n tables.log
           let s := alloc.vec.Vec.deref input.erased
           let data ←
             formal.environment.model.reference.indicator s input.truncated_size
@@ -1986,7 +1972,7 @@ def
 }
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::copy_block]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 60:4-63:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 18:4-21:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.copy_block_loop
@@ -2005,7 +1991,7 @@ def formal.environment.harness.copy_block_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::copy_block]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 57:0-65:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 15:0-23:1
     Visibility: public -/
 @[reducible]
 def formal.environment.harness.copy_block
@@ -2029,8 +2015,8 @@ def formal.claims.fft_evaluates_novel_basis
     if input.t >= input.truncated_size
     then ok true
     else
-      let tables ← formal.environment.harness.tables
-      let skew ← formal.environment.harness.skew tables
+      let tables ← engine.field.new_exp_log
+      let skew ← engine.field.new_skew tables.exp tables.log
       let s := alloc.vec.Vec.deref input.data
       let coefficients ←
         formal.environment.harness.copy_block s input.pos input.size
@@ -2341,8 +2327,8 @@ def formal.claims.ifft_interpolates_novel_basis
     let b1 ← formal.environment.model.reference.is_zero s i1 i2
     if b1
     then
-      let tables ← formal.environment.harness.tables
-      let skew ← formal.environment.harness.skew tables
+      let tables ← engine.field.new_exp_log
+      let skew ← engine.field.new_skew tables.exp tables.log
       let i3 ← input.pos + input.t
       let value ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U16)
@@ -2511,7 +2497,7 @@ def formal.claims.formal_derivative_is_coefficientwise
     if input.k >= i1
     then ok true
     else
-      let tables ← formal.environment.harness.tables
+      let tables ← engine.field.new_exp_log
       let s := alloc.vec.Vec.deref input.data
       let expected ←
         formal.environment.model.reference.derivative_coefficient s input.k
@@ -2944,8 +2930,8 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
     else ok false
   if fits
   then
-    let tables ← formal.environment.harness.tables
-    let skew ← formal.environment.harness.skew tables
+    let tables ← engine.field.new_exp_log
+    let skew ← engine.field.new_skew tables.exp tables.log
     let s := alloc.vec.Vec.deref input.coefficients
     let s1 := alloc.vec.Vec.deref input.work
     let b1 ←
@@ -2974,7 +2960,7 @@ def formal.claims.encode_high_evaluates_codeword_polynomial
   else ok true
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 71:4-74:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 29:4-32:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.xor_elements_high_loop
@@ -2995,7 +2981,7 @@ def formal.environment.harness.xor_elements_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 68:0-76:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 26:0-34:1
     Visibility: public -/
 @[reducible]
 def formal.environment.harness.xor_elements_high
@@ -3030,8 +3016,8 @@ def formal.claims.encode_high_is_linear
     else ok false
   if fits
   then
-    let tables ← formal.environment.harness.tables
-    let skew ← formal.environment.harness.skew tables
+    let tables ← engine.field.new_exp_log
+    let skew ← engine.field.new_skew tables.exp tables.log
     let s := alloc.vec.Vec.deref input.a
     let s1 := alloc.vec.Vec.deref input.b
     let sum ← formal.environment.harness.xor_elements_high s s1
@@ -3353,7 +3339,7 @@ def formal.environment.model.rate.locator_high
   engine.fwht.convolve erasures1 «end» kernel
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_high]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 92:4-103:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 50:4-61:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.place_received_high_loop
@@ -3398,7 +3384,7 @@ def formal.environment.harness.place_received_high_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_high]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 81:0-105:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 39:0-63:1
     Visibility: public -/
 def formal.environment.harness.place_received_high
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
@@ -3453,8 +3439,8 @@ def formal.claims.decode_high_restores_erasures
       if b1
       then ok true
       else
-        let tables ← formal.environment.harness.tables
-        let skew ← formal.environment.harness.skew tables
+        let tables ← engine.field.new_exp_log
+        let skew ← engine.field.new_skew tables.exp tables.log
         let s := alloc.vec.Vec.deref input.work
         let originals ←
           formal.environment.harness.copy_block s 0#usize input.original_count
@@ -3472,7 +3458,7 @@ def formal.claims.decode_high_restores_erasures
         let shards ←
           formal.environment.harness.place_received_high v2 s1 s2 { data := v }
             input.original_count input.recovery_count input.chunk_size
-        let kernel ← formal.environment.harness.log_walsh input.size tables
+        let kernel ← engine.fwht.new_log_walsh input.size tables.log
         let erasures ←
           alloc.vec.from_elem core.clone.CloneU16 0#u16 input.size
         let (s3, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
@@ -3717,8 +3703,8 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
     else ok false
   if fits
   then
-    let tables ← formal.environment.harness.tables
-    let skew ← formal.environment.harness.skew tables
+    let tables ← engine.field.new_exp_log
+    let skew ← engine.field.new_skew tables.exp tables.log
     let s := alloc.vec.Vec.deref input.coefficients
     let s1 := alloc.vec.Vec.deref input.work
     let b1 ←
@@ -3748,7 +3734,7 @@ def formal.claims.encode_low_evaluates_codeword_polynomial
   else ok true
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 111:4-114:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 69:4-72:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.xor_elements_low_loop
@@ -3769,7 +3755,7 @@ def formal.environment.harness.xor_elements_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::xor_elements_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 108:0-116:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 66:0-74:1
     Visibility: public -/
 @[reducible]
 def formal.environment.harness.xor_elements_low
@@ -3804,8 +3790,8 @@ def formal.claims.encode_low_is_linear
     else ok false
   if fits
   then
-    let tables ← formal.environment.harness.tables
-    let skew ← formal.environment.harness.skew tables
+    let tables ← engine.field.new_exp_log
+    let skew ← engine.field.new_skew tables.exp tables.log
     let s := alloc.vec.Vec.deref input.a
     let s1 := alloc.vec.Vec.deref input.b
     let sum ← formal.environment.harness.xor_elements_low s s1
@@ -4146,13 +4132,13 @@ def formal.environment.model.rate.locator_low
   rate.schedule.negate_logs erasures2 «end»
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::erasures_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 152:0-177:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 110:0-135:1
     Visibility: public -/
 def formal.environment.harness.erasures_low
   (original_count : Std.Usize) (recovery_count : Std.Usize)
   (chunk_size : Std.Usize) (size : Std.Usize)
   (received : formal.environment.model.rate.Flags)
-  (tables : formal.environment.harness.Tables) :
+  (tables : engine.field.ExpLog) :
   RustM (alloc.vec.Vec Std.U16)
   := do
   let «end» ← chunk_size + recovery_count
@@ -4166,7 +4152,7 @@ def formal.environment.harness.erasures_low
         s original_count received tables.log
     ok (deref_mut_back s1)
   else
-    let kernel ← formal.environment.harness.log_walsh size tables
+    let kernel ← engine.fwht.new_log_walsh size tables.log
     let erasures ← alloc.vec.from_elem core.clone.CloneU16 0#u16 size
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut erasures)
     let s1 := alloc.vec.Vec.deref kernel
@@ -4176,7 +4162,7 @@ def formal.environment.harness.erasures_low
     ok (deref_mut_back s2)
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_low]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 132:4-143:5
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 90:4-101:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.harness.place_received_low_loop
@@ -4221,7 +4207,7 @@ def formal.environment.harness.place_received_low_loop
 partial_fixpoint
 
 /-- [commonware_verification_reed_solomon::formal::environment::harness::place_received_low]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 121:0-145:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/harness.rs', lines 79:0-103:1
     Visibility: public -/
 def formal.environment.harness.place_received_low
   (shards : alloc.vec.Vec Std.U16) (originals : Slice Std.U16)
@@ -4276,8 +4262,8 @@ def formal.claims.decode_low_restores_erasures
       if b1
       then ok true
       else
-        let tables ← formal.environment.harness.tables
-        let skew ← formal.environment.harness.skew tables
+        let tables ← engine.field.new_exp_log
+        let skew ← engine.field.new_skew tables.exp tables.log
         let s := alloc.vec.Vec.deref input.work
         let originals ←
           formal.environment.harness.copy_block s 0#usize input.original_count

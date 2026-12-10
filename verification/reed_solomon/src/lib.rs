@@ -10,6 +10,8 @@
 
 #![allow(dead_code)]
 
+extern crate alloc;
+
 mod engine;
 mod rate;
 

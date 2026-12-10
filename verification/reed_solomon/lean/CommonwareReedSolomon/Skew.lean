@@ -505,10 +505,10 @@ theorem aget_repeat (n : Std.Usize) (k : Nat) : aget (Array.repeat n 0#u16) k = 
   · simp [Array.repeat, hk]
   · simp [Array.repeat, hk]
 
-@[step] theorem harness_skew.spec (t : formal.environment.harness.Tables) (h : TableSpec t.exp t.log) :
-    formal.environment.harness.skew t ⦃ r =>
-      ∀ m ≤ 15, ∀ q < 2 ^ (15 - m), aget r (idx m q) = get t.log (2 * q) ⦄ := by
-  unfold formal.environment.harness.skew
+@[step] theorem new_skew.spec (exp log : Table) (h : TableSpec exp log) :
+    engine.field.new_skew exp log ⦃ r =>
+      ∀ m ≤ 15, ∀ q < 2 ^ (15 - m), aget r (idx m q) = get log (2 * q) ⦄ := by
+  unfold engine.field.new_skew
   exact fill_skew.spec _ _ _ h (aget_repeat _ _)
 
 theorem skew_holds_shifted_offsets_true (input : formal.claims.inputs.SkewHoldsShiftedOffsets) :

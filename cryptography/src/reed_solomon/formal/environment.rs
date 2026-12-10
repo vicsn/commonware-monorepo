@@ -4,7 +4,7 @@
 //!   definitions the claims compare production with, and in [`model::elements`] and
 //!   [`model::rate`] the shards of one field element each on which the claims run production's
 //!   schedules.
-//! - [`harness`]: plumbing that builds production's tables for the claims. It adds no assumption.
+//! - [`harness`]: plumbing that copies and places elements for the claims. It adds no assumption.
 
 #[path = "environment/harness.rs"]
 pub(crate) mod harness;

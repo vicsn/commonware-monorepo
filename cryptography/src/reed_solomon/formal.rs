@@ -14,7 +14,7 @@
 //!   definitions the claims compare production with, which an auditor reads all of, and in
 //!   [`environment::model::elements`] and [`environment::model::rate`] the shards of one field
 //!   element each on which the claims run production's schedules. In [`environment::harness`]
-//!   plumbing that builds production's tables for the claims, which adds no assumption.
+//!   plumbing that copies and places elements for the claims, which adds no assumption.
 //! - `fuzz`: the claims under a fuzzer, with inputs built from production's values.
 //! - `tests`: the claims and the model run on production's functions.
 

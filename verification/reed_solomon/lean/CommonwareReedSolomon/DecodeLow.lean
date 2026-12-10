@@ -575,7 +575,7 @@ decreasing_by all_goals scalar_decr_tac
 
 /-- The harness computes the logarithms of the erasure locator by either path. -/
 theorem erasures_low.spec (oc rc c size : Std.Usize) (f : formal.environment.model.rate.Flags)
-    (t : formal.environment.harness.Tables) (k : Nat) (ht : TableSpec t.exp t.log) (hk : k ≤ 16)
+    (t : engine.field.ExpLog) (k : Nat) (ht : TableSpec t.exp t.log) (hk : k ≤ 16)
     (hsize : size.val = 2 ^ k) (hc : c.val = np2 oc.val) (hoc : oc.val ≤ 65536)
     (hend : c.val + rc.val ≤ 2 ^ k) :
     formal.environment.harness.erasures_low oc rc c size f t ⦃ r =>
@@ -602,7 +602,7 @@ theorem erasures_low.spec (oc rc c size : Std.Usize) (f : formal.environment.mod
     rw [hstop, ← hc] at this
     exact this
   · have h32 : 32 < stop.val := by scalar_tac
-    step with fwht.log_walsh.spec k size t hk hsize as ⟨kernel, hkl, hkz⟩
+    step with fwht.log_walsh.spec k size t.log hk hsize as ⟨kernel, hkl, hkz⟩
     step as ⟨er, hv, hlen⟩
     simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok]
     have hsl : er.slice.val.length = 2 ^ k := by

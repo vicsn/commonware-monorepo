@@ -23,7 +23,7 @@
 //! [`Scalar`]: crate::reed_solomon::engine::Scalar
 //! [`Engine`]: crate::reed_solomon::engine
 
-pub use crate::reed_solomon::engine::field::{Exp, Log, Skew, mul};
+pub use crate::reed_solomon::engine::field::{Exp, ExpLog, Log, Skew, mul};
 use crate::reed_solomon::engine::{GF_BITS, GF_MODULUS, GF_ORDER, GfElement, field, fwht};
 #[cfg(not(feature = "std"))]
 use alloc::boxed::Box;
@@ -91,25 +91,17 @@ pub type LogWalsh = [GfElement; GF_ORDER];
 /// [`Scalar`]: crate::reed_solomon::engine::Scalar
 pub type Mul16 = [[[GfElement; 16]; 4]; GF_ORDER];
 
-/// Struct holding the [`Exp`] and [`Log`] lookup tables.
-pub struct ExpLog {
-    /// Exponentiation table.
-    pub exp: Box<Exp>,
-    /// Logarithm table.
-    pub log: Box<Log>,
-}
-
 /// Lazily initialized exponentiation and logarithm tables.
 pub fn get_exp_log() -> &'static ExpLog {
     #[cfg(feature = "std")]
     {
-        static EXP_LOG: LazyLock<ExpLog> = LazyLock::new(initialize_exp_log);
+        static EXP_LOG: LazyLock<ExpLog> = LazyLock::new(field::new_exp_log);
         &EXP_LOG
     }
     #[cfg(not(feature = "std"))]
     {
         static EXP_LOG: OnceBox<ExpLog> = OnceBox::new();
-        EXP_LOG.get_or_init(|| Box::new(initialize_exp_log()))
+        EXP_LOG.get_or_init(|| Box::new(field::new_exp_log()))
     }
 }
 
@@ -208,17 +200,6 @@ pub fn get_skew() -> &'static Skew {
     }
 }
 
-/// Builds the [`Exp`] and [`Log`] tables for elements expressed in the [`CANTOR_BASIS`].
-///
-/// [`CANTOR_BASIS`]: crate::reed_solomon::engine::CANTOR_BASIS
-fn initialize_exp_log() -> ExpLog {
-    let mut exp = Box::new([0; GF_ORDER]);
-    let mut log = Box::new([0; GF_ORDER]);
-    field::fill_exp_log(&mut exp, &mut log);
-
-    ExpLog { exp, log }
-}
-
 /// Builds [`LogWalsh`], the FWHT of [`Log`] with entry zero replaced by zero.
 fn initialize_log_walsh() -> Box<LogWalsh> {
     let mut log_walsh: Box<LogWalsh> = Box::new([0; GF_ORDER]);
@@ -231,9 +212,7 @@ fn initialize_log_walsh() -> Box<LogWalsh> {
 ///
 /// `n` must be a power of two no larger than `GF_ORDER`.
 fn initialize_short_log_walsh(n: usize) -> Vec<GfElement> {
-    let mut kernel = vec![0; n];
-    fwht::fill_log_walsh(&mut kernel, &get_exp_log().log);
-    kernel
+    fwht::new_log_walsh(n, &get_exp_log().log)
 }
 
 /// Builds [`Mul16`] from [`Exp`] and [`Log`].
@@ -243,7 +222,7 @@ fn initialize_mul16() -> Box<Mul16> {
     let mut mul16 = vec![[[0; 16]; 4]; GF_ORDER];
 
     for log_m in 0..=GF_MODULUS {
-        field::fill_mul16_entry(&mut mul16[log_m as usize], log_m, exp, log);
+        mul16[log_m as usize] = field::mul16_entry(log_m, exp, log);
     }
 
     mul16.into_boxed_slice().try_into().unwrap()
@@ -347,9 +326,7 @@ fn initialize_mul_gfni() -> Box<MulGfni> {
 /// A zero coefficient is stored as `GF_MODULUS`, the logarithm [`Log`] assigns to zero.
 fn initialize_skew() -> Box<Skew> {
     let tables = get_exp_log();
-    let mut skew = Box::new([0; GF_MODULUS as usize]);
-    field::fill_skew(&mut skew, &tables.exp, &tables.log);
-    skew
+    field::new_skew(&tables.exp, &tables.log)
 }
 
 #[cfg(test)]
