@@ -18,7 +18,7 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
 open formal_hash (bytes_eq same)
-open claims.terms environment.model environment.harness
+open claims.terms environment.model
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}

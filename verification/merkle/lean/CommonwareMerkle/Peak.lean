@@ -18,7 +18,7 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
 open formal_hash (bytes_eq same)
-open claims.terms environment.model environment.harness
+open claims.terms environment.model
 
 variable {N D : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
@@ -33,8 +33,6 @@ structure Lawful (H : element.Nodes N D) (A : core.convert.AsRef D (Slice Std.U8
   leaf_ok : ∀ p e, ∃ d, H.leaf_digest nodes p e = ok d
   /-- `node_digest` returns. -/
   node_ok : ∀ p a b, ∃ d, H.node_digest nodes p a b = ok d
-  /-- `layout` returns. -/
-  layout_ok : ∀ n i l, ∃ o, H.layout nodes n i l = ok o
   /-- `fold` returns. -/
   fold_ok : ∀ a b, ∃ d, H.fold nodes a b = ok d
   /-- `commit` returns. -/
@@ -68,11 +66,6 @@ noncomputable def foldF (law : Lawful H A nodes) (a b : D) : D :=
 /-- `commit` as a pure function. -/
 noncomputable def commitF (law : Lawful H A nodes) (n : Std.U64) (i : Std.Usize) (f : D) : D :=
   Classical.choose (law.commit_ok n i f)
-
-/-- `layout` as a pure function. -/
-noncomputable def layoutF (law : Lawful H A nodes) (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
-    Option element.Layout :=
-  Classical.choose (law.layout_ok n i l)
 
 /-- `backward` as a pure value. -/
 noncomputable def backwardF (law : Lawful H A nodes) : Bool :=
@@ -124,10 +117,6 @@ include law
 @[step] theorem commit.spec (n : Std.U64) (i : Std.Usize) (f : D) :
     H.commit nodes n i f ⦃ d => d = commitF law n i f ⦄ := by
   rw [Classical.choose_spec (law.commit_ok n i f)]; simp [commitF]
-
-@[step] theorem layout.spec (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
-    H.layout nodes n i l ⦃ o => o = layoutF law n i l ⦄ := by
-  rw [Classical.choose_spec (law.layout_ok n i l)]; simp [layoutF]
 
 @[step] theorem backward.spec : H.backward nodes ⦃ o => o = backwardF law ⦄ := by
   rw [Classical.choose_spec law.backward_ok]; simp [backwardF]

@@ -3,8 +3,8 @@
 Production verifies every range of a Merkle structure (MMR or MMB), a single element included,
 with [`range_root`](../../storage/src/merkle/proof/range.rs), and multi-proofs with
 [`multi_root`](../../storage/src/merkle/proof/multi.rs). The single-element claims are stated
-over `root_digest` in [`element.rs`](../../storage/src/merkle/proof/element.rs), which takes the
-proof's layout from the geometry, rebuilds the peak that holds the element (`reconstruct`), bags
+over `root_digest` in [`element.rs`](../../storage/src/merkle/proof/element.rs), which lays the
+proof out as range verification does (`single_layout` of `range.rs`), rebuilds the peak that holds the element (`reconstruct`), bags
 the peak list as `Hasher::root_with_folded_peaks` does (`fold_peaks`; `root_folded` does all
 three) and commits the leaf count and inactive peaks (`commit`). Production writes every keyless QMDB operation through
 [`frame.rs`](../../storage/src/qmdb/operation/frame.rs). The claims run these functions; how they
@@ -24,7 +24,6 @@ only with the `fuzzing` feature. Each follows the layout of
 | [`merkle/formal/claims/terms.rs`](../../storage/src/merkle/formal/claims/terms.rs) | Strict order (`descends`), what a collision is (`Collision`, `is_collision`), which leaves a claim selects (`fills`, `selects`) and the layout of a structure with one peak (`one_peak`). Byte equality (`bytes_eq`, `same`) is the shared [`formal_hash`](../../cryptography/src/formal/environment.rs). | All of it. |
 | [`merkle/formal/attacker.rs`](../../storage/src/merkle/formal/attacker.rs) | What the adversary sends: a peak opening (`PeakOpening`), the size and digests of a proof (`Proof`), and single-element, range and multi-proofs (`Opening`, `RangeProof`, `MultiProof`). | All of it. |
 | [`merkle/formal/environment/model.rs`](../../storage/src/merkle/formal/environment/model.rs) | The trusted shape of a peak (`Peak`) and the honest structure, by the same geometry as production: the honest peak digest and opening (`subtree`, `siblings`), and the honest list of nodes (`nodes_of`, `peak_nodes`) ordered by position (`sort_nodes`). `completeness` and `multi_completeness` are stated over it. | All of it. |
-| [`merkle/formal/environment/harness.rs`](../../storage/src/merkle/formal/environment/harness.rs) | `Ranged`, a `Nodes` with production's `single_layout`. | Little. |
 | [`merkle/formal/environment/extract.rs`](../../storage/src/merkle/formal/environment/extract.rs) | The searches that find the collisions the claims report. Where two proofs take the same steps, production's own code runs both at once over `Pair`, whose hash operations record the collision. | None: a claim returns `true` only if `is_collision` accepts what they find. |
 | [`merkle/formal/fuzz.rs`](../../storage/src/merkle/formal/fuzz.rs) | `Claim` and `check`, which run any Merkle claim on production's structures; builders of claim inputs from production's proofs and honest structures (`range_proof`, `opening`, `multi_proof`, `honest_peak`, `honest_opening`, `range_claims`, `multi_binding_claim`, `multi_completeness_claim`); `multi_completeness_applies`; and the comparisons `check_range_verifier` and `check_multi_verifier`. Not extracted. | As tests. |
 | [`merkle/formal/tests.rs`](../../storage/src/merkle/formal/tests.rs) | Tests that run `multi_completeness` on production's MMR and MMB. | As tests. |
@@ -55,7 +54,7 @@ honest digest or root, not only that it rejects nothing wrong.
 
 ## What the Merkle claims assume
 
-The Merkle claims hold for every `Nodes` whose geometry (`children`, `layout`, `backward`, `peaks`) and
+The Merkle claims hold for every `Nodes` whose geometry (`children`, `backward`, `peaks`) and
 hash (`leaf_digest`, `node_digest`, `fold`, `commit`) return, and every digest type with
 `AsRef<[u8]>`. They compare digests by their bytes (`same`), so not even that `==` is equality
 is assumed. The hash is not assumed collision resistant: a binding claim that would fail returns
@@ -70,9 +69,9 @@ family.
   leaf counts, inactive peaks, ranges, selected locations, their indices and the digest positions
   are the adversary's. In `root_binding`, a collision `extract_root` reports lies in the
   commitment to the leaf count, in the folding of the peaks or in the opened peak.
-- `single_range` relates `range_root` to `root_digest` over `Ranged`. Every claim about
-  `root_digest` holds for every `Nodes`, `Ranged` included, so it holds for single-element
-  verification as production runs it.
+- `single_range` relates `range_root` to `root_digest`, which lays the proof out with the same
+  `single_layout` of the structure's peaks. So every claim about `root_digest` holds for
+  single-element verification as production runs it.
 - `multi_completeness` lists every node of the structure, not only the witnesses
   `multi_proof_positions` selects, so it shows that `multi.rs` rejects no honest proof. It
   returns `true` unchecked if the sorted honest positions do not ascend strictly, if the peaks do
@@ -103,7 +102,7 @@ collision in the root's commitment to the size.
 ## How the Rust ties to production
 
 - `FamilyNodes` in `proof.rs` gives the verifiers their geometry and hash: the family's
-  `children`, the layout of the proof's digests from `Blueprint`, and the hasher's
+  `children` and `peaks`, and the hasher's
   `leaf_digest`, `node_digest`, `fold` and `root_with_folded_peaks` (for `commit`, with one
   folded peak).
 - `check_range_verifier` checks that production's `verify_range_inclusion` accepts a proof
@@ -152,7 +151,7 @@ divergence between the proved reconstruction and the rest of the verifier.
 | Gap | Why |
 | --- | --- |
 | `FamilyNodes`, the production `Nodes`. | The claims hold for every `Nodes` whose functions return. |
-| The geometry: that `Blueprint` lays out a family's proof and its peaks correctly. | Binding needs only that the layout is a function of the leaf count, the inactive peaks and the location. The fuzzer's comparison of production's verdict with `range_root` covers it. |
+| The geometry: that the family's peaks and children are those of the structure. | Binding holds whatever peaks and children the geometry gives: `single_layout` lays the proof out from them. The fuzzer's comparison of production's verdict with `range_root` covers it. |
 | `Hasher`'s byte encodings. | A collision the claims report is of `leaf_digest`, `node_digest`, `fold` or `commit`; with the standard encodings, which prefix positions and commit the leaf count, each is a collision of the underlying hash. |
 | That production accepts the honest single-element or range proof under the honest root. | No claim states completeness at the root for range proofs. The fuzzer checks it for every element and a longer range. |
 | That the witnesses `multi_proof_positions` selects suffice, and that the proof `verify_multi_inclusion` builds from them is accepted. | `multi_completeness` lists every node. The fuzzer checks it on production's structures. |

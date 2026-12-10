@@ -225,7 +225,10 @@ impl<F: Family, D: Digest> Proof<F, D> {
         }
         let locations: Vec<u64> = locations.iter().map(|loc| **loc).collect();
         let positions: Vec<u64> = positions.iter().map(|pos| **pos).collect();
-        let selected: Vec<&[u8]> = elements.iter().map(|(_, element)| element.as_ref()).collect();
+        let selected: Vec<&[u8]> = elements
+            .iter()
+            .map(|(_, element)| element.as_ref())
+            .collect();
         let inputs = multi::Multi {
             locations: &locations,
             elements: &selected,
@@ -581,10 +584,6 @@ impl<F: Family, H: Hasher<F>> element::Nodes for FamilyNodes<'_, F, H> {
     fn node_digest(&self, position: u64, left: &H::Digest, right: &H::Digest) -> H::Digest {
         self.hasher
             .node_digest(Position::new(position), left, right)
-    }
-
-    fn layout(&self, leaves: u64, inactive: usize, location: u64) -> Option<element::Layout> {
-        range::single_layout(self, leaves, inactive, location)
     }
 
     fn fold(&self, acc: &H::Digest, peak: &H::Digest) -> H::Digest {

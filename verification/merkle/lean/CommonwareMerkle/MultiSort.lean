@@ -16,7 +16,7 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
 open formal_hash (bytes_eq same)
-open claims.terms environment.model environment.harness
+open claims.terms environment.model
 
 /-- The list is strictly ascending. -/
 def Sorted (l : List Std.U64) : Prop :=

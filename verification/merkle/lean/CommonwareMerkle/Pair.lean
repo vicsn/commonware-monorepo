@@ -1,6 +1,6 @@
 module
 
-public import CommonwareMerkle.Root
+public import CommonwareMerkle.Accepts
 
 /-! # Production's code over `Pair` walks two proofs at once
 
@@ -20,7 +20,7 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
 open formal_hash (bytes_eq same)
-open claims.terms environment.model environment.harness
+open claims.terms environment.model
 
 open environment.extract
 
@@ -144,7 +144,6 @@ theorem pairLaw (law : Lawful H A nodes) (b : Slice Std.U8) : Lawful (PairNodes 
   children_ok := law.children_ok
   leaf_ok p e := let ⟨_, h, _⟩ := pair_leaf law b p e; ⟨_, h⟩
   node_ok p x y := let ⟨_, h, _⟩ := pair_node law b p x y; ⟨_, h⟩
-  layout_ok := law.layout_ok
   fold_ok x y := let ⟨_, h, _⟩ := pair_fold law b x y; ⟨_, h⟩
   commit_ok n i x := let ⟨_, h, _⟩ := pair_commit law b n i x; ⟨_, h⟩
   backward_ok := law.backward_ok
@@ -222,10 +221,12 @@ theorem pair_backwardF : backwardF (pairLaw law b) = backwardF law := by
 
 theorem pair_layoutF (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
     layoutF (pairLaw law b) n i l = layoutF law n i l := by
-  have := (Classical.choose_spec ((pairLaw law b).layout_ok n i l)).symm.trans
-    (Classical.choose_spec (law.layout_ok n i l))
-  rw [ok.injEq] at this
-  exact this
+  have h1 := single_layout_eq (pairLaw law b) n i l
+  have e : range.single_layout (PairNodes H A) (⟨nodes, b⟩ : Pair N) n i l =
+      range.single_layout H nodes n i l := rfl
+  rw [e, single_layout_eq law] at h1
+  rw [ok.injEq] at h1
+  exact h1.symm
 
 /-! ## Each side of a run over `Pair` is the run over `nodes` -/
 

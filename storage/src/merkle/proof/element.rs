@@ -5,9 +5,10 @@
 //! this file's [`Nodes`], [`Peak`] and [`fold_peaks`]. [`root_digest`] reads a one-element proof
 //! directly; the claims about single-element verification are stated over it, and the claim
 //! `single_range` proves that `range_root` accepts a one-element proof only with the root
-//! `root_digest` gives. The file depends on nothing else in the crate, so that
-//! `verification/merkle` can compile it unchanged and extract it to Lean with Aeneas. It uses
-//! plain integers, explicit matches instead of `?`, and no iterator adapters, which Aeneas
+//! `root_digest` gives. [`root_digest`] lays the proof out with `range.rs`'s `single_layout`, as
+//! production's range verification does. The two files depend on nothing else in the crate, so
+//! that `verification/merkle` can compile them unchanged and extract them to Lean with Aeneas.
+//! This file uses plain integers, explicit matches instead of `?`, and no iterator adapters, which Aeneas
 //! translates without hand-written models.
 
 // Explicit matches keep the code in the subset Aeneas translates. Only the claims read
@@ -15,6 +16,7 @@
 #![allow(clippy::option_if_let_else, clippy::question_mark)]
 #![cfg_attr(not(feature = "fuzzing"), allow(dead_code))]
 
+use super::range::single_layout;
 use alloc::vec::Vec;
 
 /// Geometry and hashing of the nodes of one Merkle family.
@@ -32,11 +34,6 @@ pub(crate) trait Nodes {
     /// Digest of the node at `position` whose children have digests `left` and `right`.
     fn node_digest(&self, position: u64, left: &Self::Digest, right: &Self::Digest)
     -> Self::Digest;
-
-    /// Where the digests of a single-element proof of `location` go, in a structure with
-    /// `leaves` leaves of which the proof commits `inactive` peaks as inactive, or `None` if
-    /// the structure has no such layout.
-    fn layout(&self, leaves: u64, inactive: usize, location: u64) -> Option<Layout>;
 
     /// Folds `peak` into the accumulator `acc`.
     fn fold(&self, acc: &Self::Digest, peak: &Self::Digest) -> Self::Digest;
@@ -283,7 +280,7 @@ pub(crate) fn root_folded<N: Nodes>(
     if location >= leaves {
         return Err(Error::Outside);
     }
-    let layout = match nodes.layout(leaves, inactive, location) {
+    let layout = match single_layout(nodes, leaves, inactive, location) {
         Some(layout) => layout,
         None => return Err(Error::InvalidSize),
     };

@@ -156,8 +156,28 @@ inductive formal.claims.terms.Collision (D : Type _) where
   D →
   formal.claims.terms.Collision D
 
+/-- [commonware_verification_merkle::element::Peak]
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 55:0-62:1 -/
+structure element.Peak where
+  position : Std.U64
+  height : Std.U32
+  start : Std.U64
+
+/-- Trait declaration: [commonware_verification_merkle::element::Nodes]
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 23:0-51:1 -/
+structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
+  coremarkerCopyInst : core.marker.Copy Self_Digest
+  children : Self → Std.U64 → Std.U32 → RustM (Std.U64 × Std.U64)
+  leaf_digest : Self → Std.U64 → Slice Std.U8 → RustM Self_Digest
+  node_digest : Self → Std.U64 → Self_Digest → Self_Digest → RustM
+    Self_Digest
+  fold : Self → Self_Digest → Self_Digest → RustM Self_Digest
+  commit : Self → Std.U64 → Std.Usize → Self_Digest → RustM Self_Digest
+  backward : Self → RustM Bool
+  peaks : Self → Std.U64 → RustM (Option (alloc.vec.Vec element.Peak))
+
 /-- [commonware_verification_merkle::element::Layout]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 72:0-85:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 69:0-82:1 -/
 structure element.Layout where
   before : Std.Usize
   after : Std.Usize
@@ -166,30 +186,8 @@ structure element.Layout where
   start : Std.U64
   to_fold : Std.Usize
 
-/-- [commonware_verification_merkle::element::Peak]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 58:0-65:1 -/
-structure element.Peak where
-  position : Std.U64
-  height : Std.U32
-  start : Std.U64
-
-/-- Trait declaration: [commonware_verification_merkle::element::Nodes]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 21:0-54:1 -/
-structure element.Nodes (Self : Type _) (Self_Digest : Type _) where
-  coremarkerCopyInst : core.marker.Copy Self_Digest
-  children : Self → Std.U64 → Std.U32 → RustM (Std.U64 × Std.U64)
-  leaf_digest : Self → Std.U64 → Slice Std.U8 → RustM Self_Digest
-  node_digest : Self → Std.U64 → Self_Digest → Self_Digest → RustM
-    Self_Digest
-  layout : Self → Std.U64 → Std.Usize → Std.U64 → RustM (Option
-    element.Layout)
-  fold : Self → Self_Digest → Self_Digest → RustM Self_Digest
-  commit : Self → Std.U64 → Std.Usize → Self_Digest → RustM Self_Digest
-  backward : Self → RustM Bool
-  peaks : Self → Std.U64 → RustM (Option (alloc.vec.Vec element.Peak))
-
 /-- [commonware_verification_merkle::element::Error]
-    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 89:0-102:1 -/
+    Source: 'src/../../../storage/src/merkle/proof/element.rs', lines 86:0-99:1 -/
 @[discriminant isize]
 inductive element.Error where
 | Outside : element.Error
@@ -221,6 +219,14 @@ structure formal.environment.extract.Pair (N : Type _) where
   nodes : N
   b : Slice Std.U8
 
+/-- [commonware_verification_merkle::range::RangeLayout]
+    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 27:0-36:1 -/
+structure range.RangeLayout where
+  first : Std.Usize
+  last : Std.Usize
+  folded : Std.Usize
+  listed_after : Std.Usize
+
 /-- [commonware_verification_merkle::range::Inputs]
     Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 151:0-160:1 -/
 structure range.Inputs (E : Type _) (D : Type _) where
@@ -239,28 +245,15 @@ structure range.Listed (D : Type _) where
   tail : Std.Usize
   head : Std.Usize
 
-/-- [commonware_verification_merkle::range::RangeLayout]
-    Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 27:0-36:1 -/
-structure range.RangeLayout where
-  first : Std.Usize
-  last : Std.Usize
-  folded : Std.Usize
-  listed_after : Std.Usize
-
-/-- [commonware_verification_merkle::formal::environment::harness::Ranged]
-    Source: 'src/../../../storage/src/merkle/formal/environment/harness.rs', lines 17:0-20:1 -/
-structure formal.environment.harness.Ranged (N : Type _) where
-  nodes : N
-
 /-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 449:73-451:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 445:73-447:9 -/
 def formal.environment.extract.walk_range.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 402:73-404:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 398:73-400:9 -/
 def formal.environment.extract.walk_range.closure (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
@@ -275,14 +268,14 @@ structure multi.Multi (E : Type _) (D : Type _) where
   digests : Slice D
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 834:73-836:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 830:73-832:9 -/
 def formal.environment.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 800:73-802:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 796:73-798:9 -/
 def formal.environment.extract.walk_multi.closure (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×

@@ -18,7 +18,7 @@
 
 use super::super::{
     super::proof::{
-        element::{Layout, Nodes, Peak, fold_peaks, reconstruct, root_digest, root_folded},
+        element::{Nodes, Peak, fold_peaks, reconstruct, root_digest, root_folded},
         multi::{Multi, child, digests_equal, multi_list, split, witness},
         range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
     },
@@ -136,10 +136,6 @@ where
         };
         let found = either(left.found, either(right.found, here));
         Both { a, b, found }
-    }
-
-    fn layout(&self, leaves: u64, inactive: usize, location: u64) -> Option<Layout> {
-        self.nodes.layout(leaves, inactive, location)
     }
 
     fn fold(&self, acc: &Self::Digest, peak: &Self::Digest) -> Self::Digest {

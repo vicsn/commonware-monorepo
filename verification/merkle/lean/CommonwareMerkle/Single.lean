@@ -5,7 +5,7 @@ public import CommonwareMerkle.RangeClaim
 /-! # `single_range` returns `true`
 
 A range proof of one element that production's `range_root` accepts gives the same root under
-`root_digest` over `Ranged`, whose layout is production's `single_layout`. The range proof's
+`root_digest`, whose layout is production's `single_layout`. The range proof's
 single overlapping peak is rebuilt from the same siblings as the single-element opening reads, and
 its peak list is the single-element peak list. Checked; nothing here is trusted.
 -/
@@ -18,115 +18,10 @@ open Aeneas Aeneas.Std Result
 
 namespace commonware_verification_merkle.formal
 open formal_hash (bytes_eq same)
-open claims.terms environment.model environment.harness
+open claims.terms environment.model
 
 variable {N D E : Type _} {H : element.Nodes N D} {A : core.convert.AsRef D (Slice Std.U8)}
   {nodes : N}
-
-/-- The `Nodes` of `Ranged`. -/
-abbrev RangedH (H : element.Nodes N D) : element.Nodes (Ranged N) D :=
-  Ranged.Insts.Commonware_verification_merkleElementNodes H
-
-/-! ## `Ranged` is lawful -/
-
-section Lawful
-
-variable (law : Lawful H A nodes)
-
-include law in
-/-- `single_layout` returns. -/
-theorem single_layout_ok (n : Std.U64) (i : Std.Usize) (l : Std.U64) :
-    ∃ o, range.single_layout H nodes n i l = ok o := by
-  have key : range.single_layout H nodes n i l ⦃ _ => True ⦄ := by
-    unfold range.single_layout
-    step*
-    obtain ⟨hfl, hle, hin, hb, hne, hmid, hend, hfold, hlist⟩ := o1_post layout ‹_›
-    have hlen : peaks.deref.length = peaks.length := by simp [alloc.vec.Vec.deref, Slice.length]
-    have h64 : peaks.length ≤ 64 := by scalar_tac
-    rw [hlen] at hle hlist
-    have hl : peaks.len.val = peaks.length := by simp
-    have hf : layout.folded.val ≤ layout.first.val := by
-      rw [hfold]; split <;> omega
-    have hla : layout.listed_after.val ≤ peaks.length := by
-      rw [hlist]; split <;> omega
-    clear o1_post hb hne hmid hend b_post o_post
-    split
-    all_goals step*
-    all_goals try (split <;> step*)
-    all_goals try (split <;> step*)
-    all_goals try (split <;> step*)
-  obtain ⟨o, ho, -⟩ := spec_exists key
-  exact ⟨o, ho⟩
-
-include law in
-/-- `Ranged` over lawful nodes is lawful. -/
-theorem rangedLaw : Lawful (RangedH H) A ⟨nodes⟩ where
-  children_ok p h := law.children_ok p h
-  leaf_ok p e := law.leaf_ok p e
-  node_ok p a b := law.node_ok p a b
-  layout_ok n i l := single_layout_ok law n i l
-  fold_ok a b := law.fold_ok a b
-  commit_ok n i f := law.commit_ok n i f
-  backward_ok := law.backward_ok
-  peaks_ok n := law.peaks_ok n
-  as_ref_ok d := law.as_ref_ok d
-
-/-- `Ranged` lays out by `single_layout`. -/
-theorem layoutF_ranged (n : Std.U64) (i : Std.Usize) (l : Std.U64) (o : Option element.Layout)
-    (h : range.single_layout H nodes n i l = ok o) : layoutF (rangedLaw law) n i l = o := by
-  have hc : (RangedH H).layout ⟨nodes⟩ n i l = ok (layoutF (rangedLaw law) n i l) :=
-    Classical.choose_spec ((rangedLaw law).layout_ok n i l)
-  have e : (RangedH H).layout ⟨nodes⟩ n i l = range.single_layout H nodes n i l := rfl
-  rw [e, h] at hc
-  simpa using hc.symm
-
-/-- `Ranged` rebuilds an opening as `nodes` do. -/
-theorem reconN_ranged : reconN (rangedLaw law) = reconN law := by
-  have hleaf : leafF (rangedLaw law) = leafF law := rfl
-  have hnode : nodeF (rangedLaw law) = nodeF law := rfl
-  have hchildren : childrenN (rangedLaw law) = childrenN law := by
-    funext p n
-    unfold childrenN
-    rfl
-  funext e s p n
-  induction n generalizing p with
-  | zero => funext o c; simp [reconN, hleaf]
-  | succ n ih =>
-    funext o c
-    simp only [reconN, hnode, hchildren, ih]
-
-/-- `Ranged` folds peaks as `nodes` do. -/
-theorem foldPeaksN_ranged : foldPeaksN (rangedLaw law) = foldPeaksN law := by
-  have hfold : foldF (rangedLaw law) = foldF law := rfl
-  have hback : backwardF (rangedLaw law) = backwardF law := rfl
-  have hbag : bagBackN (rangedLaw law) = bagBackN law := by
-    funext l i h
-    fun_induction bagBackN (rangedLaw law) l i h with
-    | case1 i h h1 ih =>
-      rw [ih, hfold]
-      conv_rhs => rw [bagBackN, dite_eq_left_of_eq_true (eq_true h1)]
-    | case2 i h h1 =>
-      conv_rhs => rw [bagBackN, dite_eq_right_of_eq_false (eq_false h1)]
-  have hfrom : foldFromN (rangedLaw law) = foldFromN law := by
-    funext l acc i e
-    fun_induction foldFromN (rangedLaw law) l acc i e
-    · rename_i acc i h
-      conv_rhs => rw [foldFromN]
-      simp [h]
-    · rename_i acc i h h1 ih
-      rw [ih, hfold]
-      conv_rhs => rw [foldFromN]
-      simp [h, h1]
-    · rename_i acc i h h1
-      conv_rhs => rw [foldFromN]
-      simp [h, h1]
-  funext l t
-  simp only [foldPeaksN, hback, hbag, hfrom, hfold]
-
-/-- `Ranged` commits as `nodes` do. -/
-theorem commitF_ranged : commitF (rangedLaw law) = commitF law := rfl
-
-end Lawful
 
 /-! ## `root_digest` accepts every opening its layout reads -/
 
@@ -503,14 +398,14 @@ theorem single_range_true (input : claims.inputs.SingleRange D E) :
       elements digests L hone hLs
     subst element1_post
     subst r_post
-    have hroot := root_digest_ok (rangedLaw law) leaves inactive location
+    have hroot := root_digest_ok law leaves inactive location
       (elemF ae (elements.val[0]'(by simp [Slice.length] at hone; omega))) digests l peak f hin
-      hroom (layoutF_ranged law leaves inactive location (some l) hlay)
-      (by simpa only [Opens, reconN_ranged law] using hopens)
-      (by rw [foldPeaksN_ranged law, ← hlist, htf]; exact hf)
+      hroom (layoutF_of law hlay)
+      hopens
+      (by rw [← hlist, htf]; exact hf)
     rw [hroot]
     simp only [bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
-    rw [commitF_ranged law, ← hr1, same_eq law]
+    rw [← hr1, same_eq law]
     simp
 
 end commonware_verification_merkle.formal
