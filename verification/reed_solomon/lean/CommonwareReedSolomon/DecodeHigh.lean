@@ -603,10 +603,10 @@ theorem decode_domain.spec (wk : Work) (O R cs oe : Std.Usize) (er : Slice Std.U
   step with shard_count.spec wk as ⟨n, hn⟩
   step with scale_received_loop.spec wk er fl R 0#usize ht (by omega) (by omega)
     as ⟨w1, hs1, hv1⟩
-  step with zero.spec w1 R cs (by rw [hs1.len]; omega) as ⟨w2, hs2, hv2⟩
+  step with zero.spec w1 R cs (by omega) (by rw [hs1.len]; omega) as ⟨w2, hs2, hv2⟩
   step with scale_received_loop.spec w2 er fl oe cs ((hs1.trans hs2).tabs ht)
     (by rw [(hs1.trans hs2).len]; omega) (by omega) as ⟨w3, hs3, hv3⟩
-  step with zero.spec w3 oe n (by rw [(hs1.trans (hs2.trans hs3)).len]; omega)
+  step with zero.spec w3 oe n (by omega) (by rw [(hs1.trans (hs2.trans hs3)).len]; omega)
     as ⟨w4, hs4, hv4⟩
   have hs14 := hs1.trans (hs2.trans (hs3.trans hs4))
   have hpre : ∀ p < 2 ^ k, wg w4 p =

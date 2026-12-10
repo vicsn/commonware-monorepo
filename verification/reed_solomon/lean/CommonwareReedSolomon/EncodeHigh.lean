@@ -71,43 +71,18 @@ theorem shard_count.spec (wk : Work) :
   unfold Commonware_verification_reed_solomonRateScheduleWork.shard_count
   simp
 
-theorem zero_range_loop.spec (data : Slice Std.U16) (stop i : Std.Usize)
-    (hstop : stop.val ≤ data.val.length) :
-    formal.environment.model.rate.zero_range_loop data stop i ⦃ r => r.val.length = data.val.length ∧
-      ∀ k, gs r k = if i.val ≤ k ∧ k < stop.val then 0 else gs data k ⦄ := by
-  unfold formal.environment.model.rate.zero_range_loop
-  split
-  · have hlt : i.val < stop.val := by scalar_tac
-    step as ⟨s, hs⟩
-    step as ⟨i1, hi1⟩
-    step with zero_range_loop.spec s stop i1 (by rw [hs]; simp; exact hstop) as ⟨r, hl, hv⟩
-    refine ⟨by rw [hl, hs]; simp, ?_⟩
-    intro k
-    rw [hv k, hs]
-    by_cases hk : k = i.val
-    · subst hk
-      rw [fwht.ifn (by omega), fwht.ifp (by omega), gs_set_eq _ _ _ (by omega)]
-      exact w_zero
-    · rw [gs_set_ne _ _ _ _ hk]
-      by_cases hc : i.val ≤ k ∧ k < stop.val
-      · rw [fwht.ifp (by omega), fwht.ifp hc]
-      · rw [fwht.ifn (by omega), fwht.ifn hc]
-  · have hge : stop.val ≤ i.val := by scalar_tac
-    step*
-    intro k
-    rw [fwht.ifn (by omega)]
-termination_by stop.val - i.val
-decreasing_by scalar_decr_tac
-
-theorem zero.spec (wk : Work) (start stop : Std.Usize)
+theorem zero.spec (wk : Work) (start stop : Std.Usize) (hle : start.val ≤ stop.val)
     (hstop : stop.val ≤ wk.elements.data.val.length) :
     WInst.zero wk start stop ⦃ r => WSame wk r ∧
       ∀ k, wg r k = if start.val ≤ k ∧ k < stop.val then 0 else wg wk k ⦄ := by
   show Commonware_verification_reed_solomonRateScheduleWork.zero
     wk start stop ⦃ _ ⦄
   unfold Commonware_verification_reed_solomonRateScheduleWork.zero
-  simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok, formal.environment.model.rate.zero_range]
-  step with zero_range_loop.spec wk.elements.data.slice stop start hstop as ⟨r, hl, hv⟩
+  step with vec_index_mut_range.spec wk.elements.data { start := start, «end» := stop }
+    (by scalar_tac) (by scalar_tac) as ⟨s, back, hsl, hback⟩
+  step with core.slice.Slice.fill.spec core.clone.CloneU16 s 0#u16 (by simp) as ⟨s1, hl1, hv1⟩
+  obtain ⟨hl, hv⟩ := zero_block_values wk.elements.data (back s1) s s1 start.val stop.val hle
+    hstop hsl hv1 (hback s1)
   exact ⟨⟨⟨hl, rfl, rfl⟩, rfl⟩, hv⟩
 
 theorem clear.spec (wk : Work) (i : Std.Usize) (hi : i.val < wk.elements.data.val.length) :
@@ -549,7 +524,8 @@ theorem encode_high.spec (wk : Work) (O R : Std.Usize) (mu kappa P : Nat) (f : P
     · exact ⟨cs, by simp only [h, ↓reduceIte], by scalar_tac⟩
   rw [hfce]
   simp only [Std.bind_ok]
-  step with zero.spec wk fc cs (by rw [hlen, hcs]; exact hPM) as ⟨w1, hs1, hv1⟩
+  step with zero.spec wk fc cs (by rw [hfcv, hcs]; exact Nat.min_le_right _ _)
+    (by rw [hlen, hcs]; exact hPM) as ⟨w1, hs1, hv1⟩
   have h0 : (0#usize).val = 0 := rfl
   step with ifft_chunk w1 0#usize cs fc cs mu 1 (D 1) (hs1.tabs ht) (by omega) hcs (by omega)
     (by rw [hs1.len, hlen, h0, hcs]; omega) (by rw [hcs, Nat.one_mul]) (by omega)
@@ -597,7 +573,8 @@ theorem encode_high.spec (wk : Work) (O R : Std.Usize) (mu kappa P : Nat) (f : P
       subst hPp
       step as ⟨i, hi⟩
       step with shard_count.spec w4 as ⟨i1, hi1⟩
-      step with zero.spec w4 i i1 (by omega) as ⟨w5, hs5, hv5⟩
+      have hl4 : w4.elements.data.val.length = (p' + 1) * 2 ^ mu := by rw [hinv4.1.len, hlen]
+      step with zero.spec w4 i i1 (by omega) (by omega) as ⟨w5, hs5, hv5⟩
       step as ⟨i2, hi2⟩
       step with ifft_chunk w5 start cs last i2 mu (p' + 1) (D (p' + 1))
         ((hinv4.1.trans hs5).tabs ht) (by omega) hcs (by omega)

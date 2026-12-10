@@ -240,12 +240,12 @@ theorem decode_domain.spec (e : Work) (er : Slice Std.U16) (f : formal.environme
   step as ⟨wc, hwc⟩
   step with scale_received_loop.spec e er f oc 0#usize hg (by omega) (by omega)
     as ⟨w1, hs1, hv1, hf1⟩
-  step with zero.spec w1 oc c (by rw [hs1.1]; omega) as ⟨w2, hs2, hz2, hf2⟩
+  step with zero.spec w1 oc c (by omega) (by rw [hs1.1]; omega) as ⟨w2, hs2, hz2, hf2⟩
   have hs12 := hs1.trans hs2
   step with scale_received_loop.spec w2 er f stop c (hs12.good hg) (by rw [hs12.1]; omega)
     hel as ⟨w3, hs3, hv3, hf3⟩
   have hs13 := hs12.trans hs3
-  step with zero.spec w3 stop wc (by rw [hs13.1]; omega) as ⟨w4, hs4, hz4, hf4⟩
+  step with zero.spec w3 stop wc (by omega) (by rw [hs13.1]; omega) as ⟨w4, hs4, hz4, hf4⟩
   have hs14 := hs13.trans hs4
   have hscaled : ∀ i, flag f i = true → i ∈ receivedSet f oc.val c.val stop.val →
       transform.gx (sget er i) * gw e i = eval (w i) (nov a c.val * loc E) := by

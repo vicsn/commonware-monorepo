@@ -1,6 +1,7 @@
 module
 public import CommonwareReedSolomon.Transform
 public import CommonwareReedSolomon.Derivative
+public import CommonwareReedSolomon.TransformClaims
 public import Mathlib.Data.Nat.Log
 
 /-! # The work buffer of the low-rate schedules
@@ -172,36 +173,10 @@ theorem SameW.good {e r : Work} (h : SameW e r) (hg : Good e) : Good r := by
   unfold Commonware_verification_reed_solomonRateScheduleWork.shard_count
   step*
 
-theorem zero_range_loop.spec (data : Slice Std.U16) (stop i : Std.Usize)
-    (hs : stop.val ≤ data.val.length) :
-    formal.environment.model.rate.zero_range_loop data stop i ⦃ r =>
-      r.val.length = data.val.length ∧
-      (∀ k, i.val ≤ k → k < stop.val → gs r k = 0) ∧
-      ∀ k, (k < i.val ∨ stop.val ≤ k) → gs r k = gs data k ⦄ := by
-  unfold formal.environment.model.rate.zero_range_loop
-  split
-  · have hlt : i.val < stop.val := by scalar_tac
-    step as ⟨s, hs1⟩
-    step as ⟨i1, hi1⟩
-    step with zero_range_loop.spec s stop i1 (by rw [hs1]; simpa using hs) as ⟨r, hl, hz, hf⟩
-    rw [hs1] at hl hf
-    refine ⟨by simpa using hl, ?_, ?_⟩
-    · intro k hk1 hk2
-      by_cases hki : k = i.val
-      · rw [hf k (by omega), hki, gs_set_eq _ _ _ (by omega)]
-        exact w_zero
-      · exact hz k (by omega) hk2
-    · intro k hk
-      rw [hf k (by omega), gs_set_ne _ _ _ _ (by omega)]
-  · have hge : stop.val ≤ i.val := by scalar_tac
-    step*
-termination_by stop.val - i.val
-decreasing_by scalar_decr_tac
-
 theorem gs_slice (v : alloc.vec.Vec Std.U16) (k : Nat) : gs v.slice k = gv v k := rfl
 
 /-- `zero` zeroes shards `start..stop` and leaves the others. -/
-theorem zero.spec (e : Work) (start stop : Std.Usize)
+theorem zero.spec (e : Work) (start stop : Std.Usize) (hle : start.val ≤ stop.val)
     (hs : stop.val ≤ e.elements.data.val.length) :
     WInst.zero e start stop ⦃ o => SameW e o ∧
       (∀ k, start.val ≤ k → k < stop.val → gw o k = 0) ∧
@@ -209,9 +184,14 @@ theorem zero.spec (e : Work) (start stop : Std.Usize)
   show Commonware_verification_reed_solomonRateScheduleWork.zero
     e start stop ⦃ _ ⦄
   unfold Commonware_verification_reed_solomonRateScheduleWork.zero
-  simp only [alloc.vec.Vec.deref_mut, lift]
-  step with zero_range_loop.spec e.elements.data.slice stop start hs as ⟨r, hl, hz, hf⟩
-  exact ⟨⟨hl, rfl, rfl, rfl⟩, hz, hf⟩
+  step with transform_claims.vec_index_mut_range.spec e.elements.data
+    { start := start, «end» := stop } (by scalar_tac) (by scalar_tac) as ⟨s, back, hsl, hback⟩
+  step with core.slice.Slice.fill.spec core.clone.CloneU16 s 0#u16 (by simp) as ⟨s1, hl1, hv1⟩
+  obtain ⟨hl, hv⟩ := transform_claims.zero_block_values e.elements.data (back s1) s s1
+    start.val stop.val hle hs hsl hv1 (hback s1)
+  refine ⟨⟨hl, rfl, rfl, rfl⟩, fun k h1 h2 => ?_, fun k hk => ?_⟩
+  · exact (hv k).trans (ite_eq_left ⟨h1, h2⟩)
+  · exact (hv k).trans (ite_eq_right (by omega))
 
 /-- `clear` zeroes shard `i`. -/
 theorem clear.spec (e : Work) (i : Std.Usize) (hi : i.val < e.elements.data.val.length) :

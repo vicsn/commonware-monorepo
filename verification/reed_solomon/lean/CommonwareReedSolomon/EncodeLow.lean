@@ -138,7 +138,7 @@ theorem encode_low.spec (e : Work) (oc rc : Std.Usize) (Q : Nat) (hg : Good e)
   have hcQ : np2 oc.val ≤ Q * np2 oc.val := Nat.le_mul_of_pos_left _ hQ
   step as ⟨c, hc⟩
   rw [← hc] at hsup hQ1 hQ2 hlen hle hpos hk hcQ ⊢
-  step with zero.spec e oc c (by omega) as ⟨w1, hs1, hz1, hf1⟩
+  step with zero.spec e oc c (by omega) (by omega) as ⟨w1, hs1, hz1, hf1⟩
   step with ifft.spec w1 0#usize c oc 0#usize k (hs1.good hg) hk16 hk hle
     (by rw [hs1.1, h0]; omega) (by rw [h0]; exact Nat.dvd_zero _) (by rw [h0]; omega) (by
       intro t ht1 ht2

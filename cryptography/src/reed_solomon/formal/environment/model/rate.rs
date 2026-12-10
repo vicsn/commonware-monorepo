@@ -38,15 +38,6 @@ impl<'a> ElementWork<'a> {
     }
 }
 
-/// `data[start..end] = 0`
-fn zero_range(data: &mut [GfElement], start: usize, end: usize) {
-    let mut i = start;
-    while i < end {
-        data[i] = 0;
-        i += 1;
-    }
-}
-
 /// `data[dest + i] = data[src + i]` for `i` in `0..count`, in ascending order.
 ///
 /// This copies the source range when the ranges are disjoint or `dest <= src`.
@@ -65,7 +56,7 @@ impl Work for ElementWork<'_> {
     }
 
     fn zero(&mut self, start: usize, end: usize) {
-        zero_range(&mut self.elements.data, start, end);
+        self.elements.data[start..end].fill(0);
     }
 
     fn clear(&mut self, i: usize) {

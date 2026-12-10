@@ -170,6 +170,43 @@ theorem block_index.spec (data : alloc.vec.Vec Std.U16) (pos stop : Std.Usize)
   congr 2
   exact List.getElem!_slice pos.val stop.val j data.val ⟨hlen, by omega⟩
 
+/-- A block of a vector, borrowed mutably by range indexing. -/
+theorem vec_index_mut_range.spec (v : alloc.vec.Vec Std.U16) (r : core.ops.range.Range Std.Usize)
+    (h0 : r.start ≤ r.end) (h : r.end ≤ v.length) :
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexRangeUsizeSlice Std.U16) v r
+    ⦃ (s1 : Slice Std.U16) (back : Slice Std.U16 → alloc.vec.Vec Std.U16) =>
+      s1.length = r.end.val - r.start.val ∧
+      ∀ s', (back s').val = v.val.setSlice! r.start.val s'.val ⦄ := by
+  simp only [alloc.vec.Vec.index_mut]
+  have := core.slice.index.SliceIndexRangeUsizeSlice.index_mut.step_spec r v.slice h0 h
+  simp [pure, Bind.bind]
+  apply Aeneas.Std.WP.spec_bind this
+  rintro ⟨s1, back⟩ hs
+  cases v
+  simp [alloc.vec.Vec.val] at hs ⊢
+  refine ⟨hs.2.1, fun s' => ?_⟩
+  rw [hs.2.2]
+  simp [Slice.setSlice!]
+
+/-- A vector whose block `start..stop` was replaced by zeros. -/
+theorem zero_block_values (data v : alloc.vec.Vec Std.U16) (s s1 : Slice Std.U16)
+    (start stop : Nat) (hle : start ≤ stop) (hlen : stop ≤ data.val.length)
+    (hsl : s.length = stop - start) (hv1 : s1.val = List.replicate s.length 0#u16)
+    (hbv : v.val = data.val.setSlice! start s1.val) :
+    v.val.length = data.val.length ∧
+      ∀ k, gv v k = if start ≤ k ∧ k < stop then 0 else gv data k := by
+  refine ⟨by rw [hbv, List.length_setSlice!], fun k => ?_⟩
+  unfold gv
+  rw [hbv, hv1]
+  by_cases hk : start ≤ k ∧ k < stop
+  · rw [ite_eq_left hk, List.getElem!_setSlice!_middle _ _ _ _ (by simp [hsl]; omega)]
+    have he : (List.replicate (stop - start) 0#u16)[k - start]! = 0#u16 := by
+      have hlt : k - start < stop - start := by omega
+      simp [hlt]
+    rw [hsl, he]
+    rfl
+  · rw [ite_eq_right hk, List.getElem!_setSlice!_same _ _ _ _ (by simp [hsl]; omega)]
+
 theorem is_zero_loop.spec (data : Slice Std.U16) (stop : Std.Usize) (zero : Bool)
     (i : Std.Usize) (hend : stop.val ≤ data.val.length) :
     formal.environment.model.reference.is_zero_loop data stop zero i ⦃ r =>
