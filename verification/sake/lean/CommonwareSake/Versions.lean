@@ -14,27 +14,28 @@ open formal.environment.model.symbolic formal.attacker formal.environment.model.
 
 variable {H D : Type _} {HI : formal_hash.Hash H Term D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
+  {K : Type _} {KI : rules.Exchange K Term Term Std.Usize} {k : K}
 
-theorem listener_rejects_other_version_true (law : Lawful HI A h) (input : formal.claims.inputs.Handshake) :
-    formal.claims.listener_rejects_other_version HI A h input = RustM.ok true := by
+theorem listener_rejects_other_version_true (law : Lawful HI A h) (kl : KLawful KI k) (input : formal.claims.inputs.Handshake) :
+    formal.claims.listener_rejects_other_version HI KI A h k input = RustM.ok true := by
   obtain ⟨ns, early, dialer, listener, dialerNow, dialerWindow, dialerSecret, listenerNow, listenerWindow, listenerSecret⟩ := input
   cases early <;>
     simp [formal.claims.listener_rejects_other_version, formal.environment.model.symbolic.start,
-      formal.environment.model.symbolic.identity, hdial_start_eq, hlisten_start_eq law, hListenStart,
-      listen_checks_eq, is_collision_eq law, hverifies, dialSigned, listenOpening] <;>
+      formal.environment.model.symbolic.identity, kdial_start_eq kl, klisten_start_eq law kl, kListenStart,
+      listen_checks_eq, is_collision_eq law, hverifies, dialSignedK, listenOpening] <;>
     split_ifs <;> simp_all
 
-theorem dialer_rejects_other_version_true (law : Lawful HI A h) (input : formal.claims.inputs.DialerRejectsOtherVersion) :
-    formal.claims.dialer_rejects_other_version HI A h input = RustM.ok true := by
+theorem dialer_rejects_other_version_true (law : Lawful HI A h) (kl : KLawful KI k) (input : formal.claims.inputs.DialerRejectsOtherVersion) :
+    formal.claims.dialer_rejects_other_version HI KI A h k input = RustM.ok true := by
   obtain ⟨⟨ns, early, dialer, listener, dialerNow, dialerWindow, dialerSecret, listenerNow, listenerWindow, listenerSecret⟩, msg⟩ := input
   cases early <;>
     simp [formal.claims.dialer_rejects_other_version, formal.environment.model.symbolic.start,
-      formal.environment.model.symbolic.identity, hdial_start_eq, hlisten_start_eq law,
-      hListenStart] <;>
+      formal.environment.model.symbolic.identity, kdial_start_eq kl, klisten_start_eq law kl,
+      kListenStart] <;>
     split_ifs <;>
-    simp [hdial_end_eq law, hDialEnd, is_collision_eq law, hverifies, hDialSignedBack, dialKept,
-      dialSigned, listenSigned, listenOpening] <;>
-    split_ifs <;> simp_all
+    simp [kdial_end_eq law kl, kDialEnd, is_collision_eq law, hverifies, hDialSignedBack, dialKeptK,
+      dialSignedK, listenSignedK, listenOpening] <;>
+    split_ifs <;> (try split) <;> simp_all
 
 end
 end commonware_verification_sake.formal

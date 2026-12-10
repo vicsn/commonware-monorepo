@@ -4,8 +4,8 @@
 
 use super::{
     super::{
-        super::rules::{self, Context, Rejection, Syn, Window},
-        claims::inputs::ListenStep,
+        super::rules::{self, Context, Exchange, Rejection, Syn, SynAck, Window},
+        claims::inputs::{DialerRun, ListenStep, ListenerRun},
     },
     model::{
         instance::{Draw, Hashed, Keyed, Native, Signer},
@@ -14,74 +14,63 @@ use super::{
 };
 use crate::formal_hash::Hash;
 
-/// The signature in the `Syn` of a dialer that starts from `namespace`.
-pub(crate) fn dialer_signature<H: Hash<Term>>(
+/// The `Syn` of the dialer `run` under the key exchange `kex`.
+pub(crate) fn dialer_syn<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
-    namespace: u64,
-    early: bool,
-    now: u64,
-    dialer: u64,
-    listener: &Term,
-    secret: usize,
-) -> Term
+    kex: &K,
+    run: &DialerRun,
+) -> Syn<Term, Term>
 where
     H::Digest: AsRef<[u8]>,
 {
-    let signer = Signer(dialer);
+    let signer = Signer(run.dialer);
     let peer = Keyed {
         hash,
-        identity: listener.clone(),
+        identity: run.listener.clone(),
     };
     let context = Context {
-        early,
-        transcript: symbolic::start(namespace, early),
-        now,
+        early: run.early,
+        transcript: symbolic::start(run.namespace, run.early),
+        now: run.now,
         window: &Window { start: 0, end: 0 },
         signer: &signer,
         peer: &peer,
     };
-    let (_, _, syn) = rules::dial_start(&Native, &Native, context, Draw(secret));
-    syn.sig
+    let (_, _, syn) = rules::dial_start(&Native, kex, context, Draw(run.secret));
+    syn
 }
 
-/// The signature in the `SynAck` of a listener that starts from `namespace`, if it answers.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn listener_signature<H: Hash<Term>>(
+/// The `SynAck` of the listener `run` under the key exchange `kex`, if it answers.
+pub(crate) fn listener_syn_ack<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
-    namespace: u64,
-    early: bool,
-    now: u64,
-    window: &Window,
-    listener: u64,
-    dialer: &Term,
-    secret: usize,
-    msg: &Syn<Term, Term>,
-) -> Option<Term>
+    kex: &K,
+    run: &ListenerRun,
+) -> Option<SynAck<Term, Term, H::Digest>>
 where
     H::Digest: AsRef<[u8]>,
 {
-    let signer = Signer(listener);
+    let signer = Signer(run.listener);
     let peer = Keyed {
         hash,
-        identity: dialer.clone(),
+        identity: run.dialer.clone(),
     };
     let context = Context {
-        early,
-        transcript: symbolic::start(namespace, early),
-        now,
-        window,
+        early: run.early,
+        transcript: symbolic::start(run.namespace, run.early),
+        now: run.now,
+        window: &run.window,
         signer: &signer,
         peer: &peer,
     };
     match rules::listen_start(
         &Native,
-        &Native,
+        kex,
         &Hashed { hash },
         context,
-        Draw(secret),
-        msg,
+        Draw(run.secret),
+        &run.msg,
     ) {
-        Ok((_, syn_ack)) => Some(syn_ack.sig),
+        Ok((_, syn_ack)) => Some(syn_ack),
         Err(_) => None,
     }
 }

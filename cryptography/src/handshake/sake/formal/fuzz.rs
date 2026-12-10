@@ -148,16 +148,18 @@ pub enum Claim {
 pub fn check<H: Hash<Term, Digest = Vec<u8>>>(hash: &H, claim: &Claim) -> bool {
     match claim {
         Claim::ListenDrawsAfterVerifying(input) => {
-            claims::listen_draws_after_verifying(hash, input)
+            claims::listen_draws_after_verifying(hash, &Native, input)
         }
-        Claim::Handshake(input) => claims::listener_rejects_other_version(hash, input),
+        Claim::Handshake(input) => claims::listener_rejects_other_version(hash, &Native, input),
         Claim::HandshakeCompletes(input) => claims::handshake_completes(hash, input),
-        Claim::DialAcceptsOnly(input) => claims::dial_accepts_only(hash, input),
-        Claim::ListenAcceptsOnly(input) => claims::listen_accepts_only(hash, input),
-        Claim::DialerSignatureBinds(input) => claims::dialer_signature_binds(hash, input),
-        Claim::ListenerSignatureBinds(input) => claims::listener_signature_binds(hash, input),
+        Claim::DialAcceptsOnly(input) => claims::dial_accepts_only(hash, &Native, input),
+        Claim::ListenAcceptsOnly(input) => claims::listen_accepts_only(hash, &Native, input),
+        Claim::DialerSignatureBinds(input) => claims::dialer_signature_binds(hash, &Native, input),
+        Claim::ListenerSignatureBinds(input) => {
+            claims::listener_signature_binds(hash, &Native, input)
+        }
         Claim::RolesSignDifferentTranscripts(input) => {
-            claims::roles_sign_different_transcripts(hash, input)
+            claims::roles_sign_different_transcripts(hash, &Native, input)
         }
         Claim::HandshakeReachable(input) => claims::handshake_reachable(input),
         Claim::AtTime(input) => {
@@ -169,7 +171,7 @@ pub fn check<H: Hash<Term, Digest = Vec<u8>>>(hash: &H, claim: &Claim) -> bool {
         Claim::InjectiveAgreement(input) => claims::injective_agreement(input),
         Claim::Erasure(input) => claims::erasure(input),
         Claim::DialerRejectsOtherVersion(input) => {
-            claims::dialer_rejects_other_version(hash, input)
+            claims::dialer_rejects_other_version(hash, &Native, input)
         }
         Claim::StepsRejectLowOrder(input) => claims::steps_reject_low_order(hash, input),
         Claim::ListenerRejectsReencodedKey(input) => {

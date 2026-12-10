@@ -27,25 +27,25 @@ open commonware_verification_sake.formal
 
 
 theorem listen_draws_after_verifying.holds : claim% listen_draws_after_verifying := by
-  intros; apply listen_draws_after_verifying_true; exact Lawful.of ‹_› ‹_›
+  intros; apply listen_draws_after_verifying_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem handshake_completes.holds : claim% handshake_completes := by
   intros; apply handshake_completes_true; exact Lawful.of ‹_› ‹_›
 
 theorem dial_accepts_only.holds : claim% dial_accepts_only := by
-  intros; apply dial_accepts_only_true; exact Lawful.of ‹_› ‹_›
+  intros; apply dial_accepts_only_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem listen_accepts_only.holds : claim% listen_accepts_only := by
-  intros; apply listen_accepts_only_true; exact Lawful.of ‹_› ‹_›
+  intros; apply listen_accepts_only_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem dialer_signature_binds.holds : claim% dialer_signature_binds := by
-  intros; apply dialer_signature_binds_true; exact Lawful.of ‹_› ‹_›
+  intros; apply dialer_signature_binds_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem listener_signature_binds.holds : claim% listener_signature_binds := by
-  intros; apply listener_signature_binds_true; exact Lawful.of ‹_› ‹_›
+  intros; apply listener_signature_binds_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem roles_sign_different_transcripts.holds : claim% roles_sign_different_transcripts := by
-  intros; apply roles_sign_different_transcripts_true; exact Lawful.of ‹_› ‹_›
+  intros; apply roles_sign_different_transcripts_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem handshake_reachable.holds : claim% handshake_reachable := by
   intros; apply handshake_reachable_true
@@ -72,10 +72,10 @@ theorem erasure.holds : claim% erasure := by
   intros; apply erasure_true
 
 theorem listener_rejects_other_version.holds : claim% listener_rejects_other_version := by
-  intros; apply listener_rejects_other_version_true; exact Lawful.of ‹_› ‹_›
+  intros; apply listener_rejects_other_version_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem dialer_rejects_other_version.holds : claim% dialer_rejects_other_version := by
-  intros; apply dialer_rejects_other_version_true; exact Lawful.of ‹_› ‹_›
+  intros; apply dialer_rejects_other_version_true; exacts [Lawful.of ‹_› ‹_›, KLawful.of ‹_› ‹_›]
 
 theorem steps_reject_low_order.holds : claim% steps_reject_low_order := by
   intros; apply steps_reject_low_order_true; exact Lawful.of ‹_› ‹_›

@@ -10,13 +10,15 @@
 //! [`super::environment::model::symbolic`], against the attacker of [`super::attacker`].
 
 use super::{
-    super::rules::{Context, Syn, Window, dial_end, dial_start, listen_end, listen_start},
+    super::rules::{
+        Context, Exchange, Syn, Window, dial_end, dial_start, listen_end, listen_start,
+    },
     attacker::{Action, Dial, Listen},
     environment::{
         extract::{signed_against, signed_both},
         harness::{
-            accepts, dial_checks, dialer_signature, listen_checks, listen_context,
-            listener_signature, rejects_syn,
+            accepts, dial_checks, dialer_syn, listen_checks, listen_context, listener_syn_ack,
+            rejects_syn,
         },
         model::{
             instance::{Draw, Hashed, Keyed, Native, Signer, Unavailable},
@@ -32,13 +34,15 @@ use terms::{
 };
 
 /// **A listener draws its ephemeral secret only after the dialer's signature verifies.** (Safety.)
-/// When a listener rejects a `Syn` for its timestamp or signature, it does so even if drawing a
-/// secret panics. So a forged or stale `Syn` costs the listener no draw and no key generation,
-/// which bounds the work an attacker forces with `Syn`s it cannot sign. A listener that drew first,
-/// as `dial_start` does, reaches the panicking draw on every such `Syn` and breaks the claim.
-/// Depends 75% on trusted code (statement 12%, assumptions 56%, plumbing 7%) of 269 lines.
-pub(crate) fn listen_draws_after_verifying<H: Hash<Term>>(
+/// When a listener rejects a `Syn` for its timestamp or signature, under any key exchange, it does
+/// so even if drawing a secret panics. So a forged or stale `Syn` costs the listener no draw and no
+/// key generation, which bounds the work an attacker forces with `Syn`s it cannot sign. A listener
+/// that drew first, as `dial_start` does, reaches the panicking draw on every such `Syn` and breaks
+/// the claim.
+/// Depends 71% on trusted code (statement 14%, assumptions 49%, plumbing 8%) of 233 lines.
+pub(crate) fn listen_draws_after_verifying<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
+    kex: &K,
     input: &inputs::ListenDrawsAfterVerifying,
 ) -> bool
 where
@@ -52,7 +56,7 @@ where
     let listen = &input.listen;
     if !rejects_syn(&listen_start(
         &Native,
-        &Native,
+        kex,
         &terms,
         listen_context(listen, &peer),
         Draw(listen.fresh),
@@ -62,7 +66,7 @@ where
     }
     rejects_syn(&listen_start(
         &Native,
-        &Native,
+        kex,
         &terms,
         listen_context(listen, &peer),
         Unavailable,
@@ -154,13 +158,14 @@ where
 /// accepts a `SynAck` has the timestamp of the `SynAck` inside its window, and the `SynAck` is
 /// signed with the identity key of the listener it expects, over a transcript that extends the one
 /// the dialer kept or that collides with the one the dialer checked. It rules out a dialer that
-/// finishes on an impersonated, stale or unrelated answer, for every hash rather than only the
-/// ideal one of `dialer_authentication`. A step that skipped the window, verified against a key
-/// other than the expected listener's, or verified over a transcript that drops what the dialer
-/// kept would break it.
-/// Depends 85% on trusted code (statement 24%, assumptions 55%, plumbing 6%) of 254 lines.
-pub(crate) fn dial_accepts_only<H: Hash<Term>>(
+/// finishes on an impersonated, stale or unrelated answer, for every hash and key exchange rather
+/// than only the ideal ones of `dialer_authentication`. A step that skipped the window, verified
+/// against a key other than the expected listener's, or verified over a transcript that drops what
+/// the dialer kept would break it.
+/// Depends 82% on trusted code (statement 28%, assumptions 47%, plumbing 7%) of 218 lines.
+pub(crate) fn dial_accepts_only<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
+    kex: &K,
     input: &inputs::DialAcceptsOnly<H::Digest>,
 ) -> bool
 where
@@ -183,7 +188,7 @@ where
             });
     match dial_end(
         &Native,
-        &Native,
+        kex,
         &Hashed { hash },
         input.secret,
         input.transcript.clone(),
@@ -199,11 +204,12 @@ where
 /// **A listener accepts only a timely `Syn` of the dialer it expects.** (Safety.) A listener that
 /// accepts a `Syn` has the timestamp of the `Syn` inside its window, and the `Syn` is signed with
 /// the identity key of the dialer it expects. It rules out a listener that answers a `Syn` of
-/// another identity or from outside its window, for every hash. A step that skipped the window or
-/// verified against a key other than the expected dialer's would break it.
-/// Depends 73% on trusted code (statement 16%, assumptions 57%, plumbing 0%) of 254 lines.
-pub(crate) fn listen_accepts_only<H: Hash<Term>>(
+/// another identity or from outside its window, for every hash and key exchange. A step that
+/// skipped the window or verified against a key other than the expected dialer's would break it.
+/// Depends 69% on trusted code (statement 20%, assumptions 49%, plumbing 0%) of 218 lines.
+pub(crate) fn listen_accepts_only<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
+    kex: &K,
     input: &inputs::ListenAcceptsOnly,
 ) -> bool
 where
@@ -225,7 +231,7 @@ where
     };
     match listen_start(
         &Native,
-        &Native,
+        kex,
         &Hashed { hash },
         context,
         Draw(listen.fresh),
@@ -238,50 +244,33 @@ where
 
 /// **A dialer's signature binds.** (Safety.) A dialer's signature fixes the namespace, the version,
 /// its timestamp, both identities and its ephemeral key: two signatures that a verifier cannot tell
-/// apart, of dialers that differ in any of these, yield a collision. Without it an attacker reuses
-/// a dialer's signature in another namespace, version or time, toward another listener or with its
-/// own ephemeral key, as `unbound_keys_admit_man_in_the_middle` in `tests.rs` does. A transcript
-/// that leaves out any of these fields, as `Unbound` leaves out the keys, lets two such dialers
-/// sign alike without a collision.
-/// Depends 84% on trusted code (statement 19%, assumptions 51%, plumbing 14%) of 270 lines.
-pub(crate) fn dialer_signature_binds<H: Hash<Term>>(
+/// apart, of dialers that differ in any of these, yield a collision, under any key exchange.
+/// Without it an attacker reuses a dialer's signature in another namespace, version or time, toward
+/// another listener or with its own ephemeral key, as `unbound_keys_admit_man_in_the_middle` in
+/// `tests.rs` does. A transcript that leaves out any of these fields, as `Unbound` leaves out the
+/// keys, lets two such dialers sign alike without a collision.
+/// Depends 80% on trusted code (statement 17%, assumptions 47%, plumbing 16%) of 212 lines.
+pub(crate) fn dialer_signature_binds<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
+    kex: &K,
     input: &inputs::DialerSignatureBinds,
 ) -> bool
 where
     H::Digest: AsRef<[u8]>,
 {
-    let a = &input.a;
-    let b = &input.b;
-    let signature = dialer_signature(
-        hash,
-        a.namespace,
-        a.early,
-        a.now,
-        a.dialer,
-        &a.listener,
-        a.secret,
-    );
-    let other = dialer_signature(
-        hash,
-        b.namespace,
-        b.early,
-        b.now,
-        b.dialer,
-        &b.listener,
-        b.secret,
-    );
-    if !alike(hash, &signature, &other)
-        || (a.namespace == b.namespace
-            && a.early == b.early
-            && a.now == b.now
-            && a.dialer == b.dialer
-            && a.listener == b.listener
-            && a.secret == b.secret)
+    let a = dialer_syn(hash, kex, &input.a);
+    let b = dialer_syn(hash, kex, &input.b);
+    if !alike(hash, &a.sig, &b.sig)
+        || (input.a.namespace == input.b.namespace
+            && input.a.early == input.b.early
+            && input.a.now == input.b.now
+            && input.a.dialer == input.b.dialer
+            && input.a.listener == input.b.listener
+            && a.epk == b.epk)
     {
         return true;
     }
-    match signed_both(&signature, &other) {
+    match signed_both(&a.sig, &b.sig) {
         Some(collision) => is_collision(hash, &collision),
         None => false,
     }
@@ -289,112 +278,74 @@ where
 
 /// **A listener's signature binds.** (Safety.) A listener's signature fixes the namespace, the
 /// version, both timestamps, both identities and both ephemeral keys: two signatures that a
-/// verifier cannot tell apart, of listeners that differ in any of these, yield a collision. A
-/// dialer relies on it when it checks a `SynAck`: the signature fixes the dialer's own key and
-/// timestamp as the listener received them, so an attacker cannot replace either key or move the
-/// answer to another handshake. A transcript that leaves out the `Syn`'s key, as `Unbound` does,
-/// lets two listeners that differ only in it sign alike without a collision.
-/// Depends 80% on trusted code (statement 18%, assumptions 48%, plumbing 14%) of 344 lines.
-pub(crate) fn listener_signature_binds<H: Hash<Term>>(
+/// verifier cannot tell apart, of listeners that differ in any of these, yield a collision, under
+/// any key exchange. A dialer relies on it when it checks a `SynAck`: the signature fixes the
+/// dialer's own key and timestamp as the listener received them, so an attacker cannot replace
+/// either key or move the answer to another handshake. A transcript that leaves out the `Syn`'s
+/// key, as `Unbound` does, lets two listeners that differ only in it sign alike without a
+/// collision.
+/// Depends 76% on trusted code (statement 16%, assumptions 45%, plumbing 15%) of 280 lines.
+pub(crate) fn listener_signature_binds<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
+    kex: &K,
     input: &inputs::ListenerSignatureBinds,
 ) -> bool
 where
     H::Digest: AsRef<[u8]>,
 {
-    let a = &input.a;
-    let b = &input.b;
-    let signature = listener_signature(
-        hash,
-        a.namespace,
-        a.early,
-        a.now,
-        &a.window,
-        a.listener,
-        &a.dialer,
-        a.secret,
-        &a.msg,
-    );
-    let other = listener_signature(
-        hash,
-        b.namespace,
-        b.early,
-        b.now,
-        &b.window,
-        b.listener,
-        &b.dialer,
-        b.secret,
-        &b.msg,
-    );
-    match (signature, other) {
-        (Some(signature), Some(other)) => {
-            if !alike(hash, &signature, &other)
-                || (a.namespace == b.namespace
-                    && a.early == b.early
-                    && a.now == b.now
-                    && a.listener == b.listener
-                    && a.dialer == b.dialer
-                    && a.secret == b.secret
-                    && a.msg.time_ms == b.msg.time_ms
-                    && a.msg.epk == b.msg.epk)
-            {
-                return true;
-            }
-            match signed_both(&signature, &other) {
-                Some(collision) => is_collision(hash, &collision),
-                None => false,
-            }
-        }
-        _ => true,
+    let (Some(a), Some(b)) = (
+        listener_syn_ack(hash, kex, &input.a),
+        listener_syn_ack(hash, kex, &input.b),
+    ) else {
+        return true;
+    };
+    let (x, y) = (&input.a, &input.b);
+    if !alike(hash, &a.sig, &b.sig)
+        || (x.namespace == y.namespace
+            && x.early == y.early
+            && x.now == y.now
+            && x.listener == y.listener
+            && x.dialer == y.dialer
+            && a.epk == b.epk
+            && x.msg.time_ms == y.msg.time_ms
+            && x.msg.epk == y.msg.epk)
+    {
+        return true;
+    }
+    match signed_both(&a.sig, &b.sig) {
+        Some(collision) => is_collision(hash, &collision),
+        None => false,
     }
 }
 
 /// **The roles sign different transcripts.** (Safety.) No transcript is signed both by a dialer and
 /// by a listener: a dialer's signature and a listener's that a verifier cannot tell apart yield a
-/// collision. It rules out reflection, where an attacker passes a participant's signature made in
-/// one role as that participant's signature in the other. Both roles sign under the same identity
-/// key and commit the same kinds of fields, so only the layout of the two transcripts keeps them
-/// apart.
-/// Depends 73% on trusted code (statement 13%, assumptions 41%, plumbing 19%) of 403 lines.
-pub(crate) fn roles_sign_different_transcripts<H: Hash<Term>>(
+/// collision, under any key exchange. It rules out reflection, where an attacker passes a
+/// participant's signature made in one role as that participant's signature in the other. Both
+/// roles sign under the same identity key and commit the same kinds of fields, so only the layout
+/// of the two transcripts keeps them apart.
+/// Depends 67% on trusted code (statement 10%, assumptions 38%, plumbing 19%) of 338 lines.
+pub(crate) fn roles_sign_different_transcripts<
+    H: Hash<Term>,
+    K: Exchange<Term, Term, Secret = usize>,
+>(
     hash: &H,
+    kex: &K,
     input: &inputs::RolesSignDifferentTranscripts,
 ) -> bool
 where
     H::Digest: AsRef<[u8]>,
 {
-    let a = &input.a;
-    let b = &input.b;
-    match listener_signature(
-        hash,
-        b.namespace,
-        b.early,
-        b.now,
-        &b.window,
-        b.listener,
-        &b.dialer,
-        b.secret,
-        &b.msg,
-    ) {
-        Some(answer) => {
-            let signature = dialer_signature(
-                hash,
-                a.namespace,
-                a.early,
-                a.now,
-                a.dialer,
-                &a.listener,
-                a.secret,
-            );
-            if !alike(hash, &signature, &answer) {
-                return true;
-            }
-            match signed_both(&signature, &answer) {
-                Some(collision) => is_collision(hash, &collision),
-                None => false,
-            }
-        }
-        None => true,
+    let Some(answer) = listener_syn_ack(hash, kex, &input.b) else {
+        return true;
+    };
+    let syn = dialer_syn(hash, kex, &input.a);
+    if !alike(hash, &syn.sig, &answer.sig) {
+        return true;
+    }
+    match signed_both(&syn.sig, &answer.sig) {
+        Some(collision) => is_collision(hash, &collision),
+        None => false,
     }
 }
 
@@ -694,15 +645,19 @@ pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
 }
 
 /// **A listener rejects the other version.** (Safety.) A listener whose version differs from the
-/// dialer's rejects the dialer's `Syn`, in the same namespace and with the same identities, because
-/// the two versions sign different transcripts; if it accepts, the transcript the dialer signed and
-/// the one the listener checked collide. It rules out a handshake whose peers run different
-/// versions, so the guarantees of each version describe only its own runs. Its hypothesis is met by
-/// every honest dialer, and both the committed version and the place of the dialer's identity keep
-/// the two transcripts apart.
-/// Depends 69% on trusted code (statement 17%, assumptions 45%, plumbing 7%) of 361 lines.
-pub(crate) fn listener_rejects_other_version<H: Hash<Term>>(
+/// dialer's rejects the dialer's `Syn`, in the same namespace, with the same identities and under
+/// any key exchange, because the two versions sign different transcripts; if it accepts, the
+/// transcript the dialer signed and the one the listener checked collide. It rules out a handshake
+/// whose peers run different versions, so the guarantees of each version describe only its own
+/// runs. Its hypothesis is met by every honest dialer, and both the committed version and the place
+/// of the dialer's identity keep the two transcripts apart.
+/// Depends 66% on trusted code (statement 20%, assumptions 39%, plumbing 7%) of 328 lines.
+pub(crate) fn listener_rejects_other_version<
+    H: Hash<Term>,
+    K: Exchange<Term, Term, Secret = usize>,
+>(
     hash: &H,
+    kex: &K,
     input: &inputs::Handshake,
 ) -> bool
 where
@@ -721,7 +676,7 @@ where
     };
     let (_, _, syn) = dial_start(
         &Native,
-        &Native,
+        kex,
         Context {
             early: input.early,
             transcript: symbolic::start(input.namespace, input.early),
@@ -749,7 +704,7 @@ where
     };
     match listen_start(
         &Native,
-        &Native,
+        kex,
         &terms,
         context,
         Draw(input.listener_secret),
@@ -764,14 +719,15 @@ where
 }
 
 /// **A dialer rejects the other version.** (Safety.) A dialer rejects every answer of a listener
-/// whose version differs from its own, whatever `Syn` the listener answered; if it accepts, the
-/// transcript the listener signed and the one the dialer checked collide. With
-/// `listener_rejects_other_version` it rules out a handshake whose peers run different versions, in
-/// either direction. It covers every `Syn`, including one the attacker forged for the listener's
-/// version, not only the dialer's own.
-/// Depends 63% on trusted code (statement 18%, assumptions 41%, plumbing 4%) of 395 lines.
-pub(crate) fn dialer_rejects_other_version<H: Hash<Term>>(
+/// whose version differs from its own, whatever `Syn` the listener answered and whatever the key
+/// exchange; if it accepts, the transcript the listener signed and the one the dialer checked
+/// collide. With `listener_rejects_other_version` it rules out a handshake whose peers run
+/// different versions, in either direction. It covers every `Syn`, including one the attacker
+/// forged for the listener's version, not only the dialer's own.
+/// Depends 59% on trusted code (statement 20%, assumptions 35%, plumbing 4%) of 359 lines.
+pub(crate) fn dialer_rejects_other_version<H: Hash<Term>, K: Exchange<Term, Term, Secret = usize>>(
     hash: &H,
+    kex: &K,
     input: &inputs::DialerRejectsOtherVersion,
 ) -> bool
 where
@@ -791,7 +747,7 @@ where
     };
     let (secret, kept, _) = dial_start(
         &Native,
-        &Native,
+        kex,
         Context {
             early: run.early,
             transcript: symbolic::start(run.namespace, run.early),
@@ -812,7 +768,7 @@ where
     };
     match listen_start(
         &Native,
-        &Native,
+        kex,
         &terms,
         context,
         Draw(run.listener_secret),
@@ -822,7 +778,7 @@ where
             let checked = dial_checks(&kept, syn_ack.time_ms, &syn_ack.epk);
             match dial_end(
                 &Native,
-                &Native,
+                kex,
                 &terms,
                 secret,
                 kept,

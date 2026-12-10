@@ -113,6 +113,16 @@ searches in `environment/extract.rs` that find the two terms need no review: a c
 only if `is_collision` accepts it. `listen_draws_after_verifying` and `handshake_completes` need
 no collision: a hash is a function, so equal transcripts have equal digests.
 
+The claims about acceptance, signatures and versions (`listen_draws_after_verifying`,
+`dial_accepts_only`, `listen_accepts_only`, `dialer_signature_binds`,
+`listener_signature_binds`, `roles_sign_different_transcripts`,
+`listener_rejects_other_version` and `dialer_rejects_other_version`) also take the key exchange,
+an `Exchange`, from their caller and hold for every one whose functions return: none of their
+conclusions depends on the secret it computes, and the binding claims compare the ephemeral keys
+that the steps send, not the secrets they drew. `handshake_completes`, `steps_reject_low_order`,
+`listener_rejects_reencoded_key` and the claims about runs keep the symbolic exchange of
+`Native`: they are about agreement, secrecy or which keys give one secret.
+
 The claims about runs, `handshake_reachable` and every claim over a `Schedule` of `Action`s, are stated
 on `Native`, whose terms are equal only when they were computed the same way: for them the hash is
 still ideal. They hold for every list of actions, so for every attacker strategy. They exclude
@@ -121,6 +131,7 @@ attacker at most three terms, and the run's lists must stay representable.
 
 In the Lean, `Run.lean` equates the extracted runs with a fold over lists, `Steps.lean` and
 `Hashed.lean` state what each production step computes on the symbolic and the hashed instance,
+`Kex.lean` what it computes under any key exchange,
 and the run invariants live in `Invariant.lean` (every identity key the attacker knows leaked,
 and every signature under one was made by its owner's honest step), `Secrecy.lean` and
 `Confirmation.lean`.

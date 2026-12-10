@@ -1,5 +1,6 @@
 module
 public import CommonwareSake.Completion
+public import CommonwareSake.Kex
 
 /-! # What the last steps accept
 
@@ -13,6 +14,7 @@ open formal.environment.model.symbolic formal.attacker formal.environment.model.
 
 variable {H D : Type _} {HI : formal_hash.Hash H Term D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
+  {K : Type _} {KI : rules.Exchange K Term Term Std.Usize} {k : K}
 
 /-- An honest identity verifies only a signature of its key, over a term whose digest has the
 bytes of the transcript's. -/
@@ -53,13 +55,13 @@ theorem signed_against_eq (s t : Term) :
     signed_against s t = RustM.ok (signedAgainst s t) := by
   cases s <;> simp [signed_against, signedAgainst]
 
-theorem dial_accepts_only_true (law : Lawful HI A h) (input : (formal.claims.inputs.DialAcceptsOnly D)) :
-    formal.claims.dial_accepts_only HI A h input = RustM.ok true := by
+theorem dial_accepts_only_true (law : Lawful HI A h) (kl : KLawful KI k) (input : (formal.claims.inputs.DialAcceptsOnly D)) :
+    formal.claims.dial_accepts_only HI KI A h k input = RustM.ok true := by
   obtain ⟨secret, transcript, listener, window, msg⟩ := input
   simp only [formal.claims.dial_accepts_only, formal.environment.model.symbolic.identity, bind_ok, clone_ok,
-    hdial_end_eq law, claims_inside_ok, signed_by_eq, signed_over_eq, dial_checks_eq,
+    kdial_end_eq law kl, claims_inside_ok, signed_by_eq, signed_over_eq, dial_checks_eq,
     signed_against_eq]
-  unfold hDialEnd
+  unfold kDialEnd
   by_cases hw : inside window msg.time_ms
   · by_cases hv : hverifies law (.Identity (.Key listener)) (hDialSignedBack transcript msg)
         msg.sig = true
@@ -78,18 +80,18 @@ theorem dial_accepts_only_true (law : Lawful HI A h) (input : (formal.claims.inp
         split_ifs <;> simp_all [is_collision_eq law]
   · simp [hw]
 
-theorem listen_accepts_only_true (law : Lawful HI A h) (input : formal.claims.inputs.ListenAcceptsOnly) :
-    formal.claims.listen_accepts_only HI A h input = RustM.ok true := by
+theorem listen_accepts_only_true (law : Lawful HI A h) (kl : KLawful KI k) (input : formal.claims.inputs.ListenAcceptsOnly) :
+    formal.claims.listen_accepts_only HI KI A h k input = RustM.ok true := by
   obtain ⟨⟨early, transcript, now, window, signer, fresh⟩, dialer, msg⟩ := input
   simp only [formal.claims.listen_accepts_only, clone_ok, claims_inside_ok, formal.environment.model.symbolic.identity,
-    bind_ok, hlisten_start_eq law, signed_by_eq]
-  unfold hListenStart
+    bind_ok, klisten_start_eq law kl, signed_by_eq]
+  unfold kListenStart
   by_cases hw : inside window msg.time_ms
   · by_cases hv : hverifies law (.Identity (.Key dialer))
         (listenOpening early transcript signer (.Identity (.Key dialer)) msg) msg.sig = true
     · obtain ⟨m, hs, _⟩ := hverifies_identity hv
       rw [hs] at hv ⊢
-      by_cases hl : lowOrder msg.epk <;> simp [hw, hv, hl, signedByB]
+      split <;> simp_all [signedByB]
     · simp [hw, hv]
   · simp [hw]
 

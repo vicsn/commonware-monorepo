@@ -422,6 +422,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
                 let peer = symbolic::identity(expects);
                 assert!(claims::listen_draws_after_verifying(
                     hash,
+                    &Native,
                     &inputs::ListenDrawsAfterVerifying {
                         listen: listen(),
                         peer: peer.clone(),
@@ -430,6 +431,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
                 ));
                 assert!(claims::listen_accepts_only(
                     hash,
+                    &Native,
                     &inputs::ListenAcceptsOnly {
                         listen: listen(),
                         dialer: expects,
@@ -438,6 +440,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
                 ));
                 assert!(claims::listener_signature_binds(
                     hash,
+                    &Native,
                     &inputs::ListenerSignatureBinds {
                         a: listener_run(&peer, msg),
                         b: listener_run(&peer, &syns[0]),
@@ -445,6 +448,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
                 ));
                 assert!(claims::roles_sign_different_transcripts(
                     hash,
+                    &Native,
                     &inputs::RolesSignDifferentTranscripts {
                         a: dialer_run(early),
                         b: listener_run(&peer, msg),
@@ -452,6 +456,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
                 ));
                 assert!(claims::dialer_rejects_other_version(
                     hash,
+                    &Native,
                     &inputs::DialerRejectsOtherVersion {
                         handshake: handshake(early),
                         msg: copy_syn(msg),
@@ -463,6 +468,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
             for expects in [2, 3] {
                 assert!(claims::dial_accepts_only(
                     hash,
+                    &Native,
                     &inputs::DialAcceptsOnly {
                         secret,
                         transcript: kept.clone(),
@@ -476,6 +482,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
         for other in [false, true] {
             assert!(claims::dialer_signature_binds(
                 hash,
+                &Native,
                 &inputs::DialerSignatureBinds {
                     a: dialer_run(early),
                     b: dialer_run(other),
@@ -484,6 +491,7 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
         }
         assert!(claims::listener_rejects_other_version(
             hash,
+            &Native,
             &handshake(early)
         ));
         for epk in [
@@ -688,6 +696,7 @@ fn collisions_are_reported() {
     assert!(accepted.is_ok());
     assert!(claims::dial_accepts_only(
         hash,
+        &Native,
         &inputs::DialAcceptsOnly {
             secret: 0,
             transcript: kept.clone(),

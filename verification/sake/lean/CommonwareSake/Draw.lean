@@ -1,5 +1,5 @@
 module
-public import CommonwareSake.Hashed
+public import CommonwareSake.Kex
 
 /-! # A listener draws its ephemeral secret only after the dialer's signature verifies
 
@@ -13,15 +13,18 @@ open formal.environment.model.symbolic formal.attacker formal.environment.model.
 
 variable {H D : Type _} {HI : formal_hash.Hash H Term D}
   {A : core.convert.AsRef D (Slice Std.U8)} {h : H}
+  {K : Type _} {KI : rules.Exchange K Term Term Std.Usize} {k : K}
 
-theorem listen_draws_after_verifying_true (law : Lawful HI A h) (input : formal.claims.inputs.ListenDrawsAfterVerifying) :
-    formal.claims.listen_draws_after_verifying HI A h input = RustM.ok true := by
+theorem listen_draws_after_verifying_true (law : Lawful HI A h) (kl : KLawful KI k) (input : formal.claims.inputs.ListenDrawsAfterVerifying) :
+    formal.claims.listen_draws_after_verifying HI KI A h k input = RustM.ok true := by
   obtain ⟨⟨early, transcript, now, window, signer, fresh⟩, peer, msg⟩ := input
   simp only [formal.claims.listen_draws_after_verifying, listen_context_ok,
-    clone_ok, bind_ok, hlisten_start_eq law, formal.environment.harness.rejects_syn,
-    hlisten_start_unavailable law]
-  unfold hListenStart
-  split_ifs <;> simp_all
+    clone_ok, bind_ok, klisten_start_eq law kl, formal.environment.harness.rejects_syn,
+    klisten_start_unavailable law]
+  unfold kListenStart
+  rcases hr : exchF kl (listenSignedK early transcript now signer peer (pubF kl fresh) msg) fresh
+    msg.epk with ⟨b, t⟩
+  cases b <;> split_ifs <;> simp_all
 
 end
 end commonware_verification_sake.formal
