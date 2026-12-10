@@ -314,7 +314,8 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
     let hashed = Hashed { hash };
     for early in [false, true] {
         let (secret, kept, syn) = rules::dial_start(
-            &hashed,
+            &Native,
+            &Native,
             Context {
                 early,
                 transcript: symbolic::start(7, early),
@@ -329,6 +330,8 @@ fn step_claims_hold_for<H: Hash<Term, Digest = Vec<u8>>>(hash: &H) {
             Draw(0),
         );
         let (_, syn_ack) = rules::listen_start(
+            &Native,
+            &Native,
             &hashed,
             Context {
                 early,
@@ -609,7 +612,8 @@ fn production_and_model_reject_reencoded_key() {
         let hash = &Rendered;
         let hashed = Hashed { hash };
         let (_, _, syn) = rules::dial_start(
-            &hashed,
+            &Native,
+            &Native,
             Context {
                 early: v1,
                 transcript: symbolic::start(1, v1),
@@ -630,6 +634,8 @@ fn production_and_model_reject_reencoded_key() {
         };
         assert!(symbolic::equivalent(&reencoded.epk, &Term::Ephemeral(0, 0)));
         let model_rejection = match rules::listen_start(
+            &Native,
+            &Native,
             &hashed,
             Context {
                 early: v1,
@@ -667,6 +673,8 @@ fn collisions_are_reported() {
         confirmation: vec![0],
     };
     let accepted = rules::dial_end(
+        &Native,
+        &Native,
         &Hashed { hash },
         0,
         kept.clone(),
@@ -691,6 +699,8 @@ fn collisions_are_reported() {
     // Without collisions, the same `SynAck` is rejected.
     assert!(
         rules::dial_end(
+            &Native,
+            &Native,
             &Hashed { hash: &Rendered },
             0,
             kept,

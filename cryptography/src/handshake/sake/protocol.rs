@@ -253,9 +253,7 @@ struct Scheme;
 
 impl rules::Terms for Scheme {
     type Transcript = Transcript;
-    type Confirmation = Summary;
     type Ephemeral = EphemeralPublicKey;
-    type Secret = SecretKey;
 
     fn time(&self, transcript: &mut Transcript, time_ms: u64) {
         transcript.commit(time_ms.encode());
@@ -264,6 +262,10 @@ impl rules::Terms for Scheme {
     fn ephemeral(&self, transcript: &mut Transcript, key: &EphemeralPublicKey) {
         transcript.commit(key.encode());
     }
+}
+
+impl rules::Exchange<Transcript, EphemeralPublicKey> for Scheme {
+    type Secret = SecretKey;
 
     fn public(&self, secret: &SecretKey) -> EphemeralPublicKey {
         secret.public()
@@ -283,6 +285,10 @@ impl rules::Terms for Scheme {
             .expose(|secret| transcript.commit(secret.as_ref()));
         true
     }
+}
+
+impl rules::Confirm<Transcript> for Scheme {
+    type Confirmation = Summary;
 
     fn confirmation(&self, transcript: &Transcript, label: &'static [u8]) -> Summary {
         transcript.fork(label).summarize()
@@ -363,6 +369,7 @@ pub fn dial_start<S: Signer, P: PublicKey>(
 
     let (esk, transcript, syn) = rules::dial_start(
         &Scheme,
+        &Scheme,
         rules::Context {
             early: version.binds_identity_before_syn(),
             transcript,
@@ -405,6 +412,8 @@ pub fn dial_end<P: PublicKey>(
     let time_ms = msg.time_ms;
     let (confirmation, transcript) = rules::dial_end(
         &Scheme,
+        &Scheme,
+        &Scheme,
         esk,
         transcript,
         &peer_identity,
@@ -438,6 +447,8 @@ pub fn listen_start<S: Signer, P: PublicKey>(
 
     let time_ms = msg.time_ms;
     let (transcript, syn_ack) = rules::listen_start(
+        &Scheme,
+        &Scheme,
         &Scheme,
         rules::Context {
             early: version.binds_identity_before_syn(),

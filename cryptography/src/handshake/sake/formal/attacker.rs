@@ -203,31 +203,13 @@ pub(crate) struct Unbound;
 #[cfg(test)]
 impl Terms for Unbound {
     type Transcript = Term;
-    type Confirmation = Term;
     type Ephemeral = Term;
-    type Secret = usize;
 
     fn time(&self, transcript: &mut Term, time_ms: u64) {
         Native.time(transcript, time_ms);
     }
 
     fn ephemeral(&self, _transcript: &mut Term, _key: &Term) {}
-
-    fn public(&self, secret: &usize) -> Term {
-        Native.public(secret)
-    }
-
-    fn exchange(&self, transcript: &mut Term, secret: usize, peer: &Term) -> bool {
-        Native.exchange(transcript, secret, peer)
-    }
-
-    fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> Term {
-        Native.confirmation(transcript, label)
-    }
-
-    fn same(&self, a: &Term, b: &Term) -> bool {
-        Native.same(a, b)
-    }
 }
 
 /// A man in the middle between a dialer and a listener that run the production steps on
@@ -254,7 +236,7 @@ pub(crate) fn man_in_the_middle<T>(
     listener_window: Window,
 ) -> bool
 where
-    T: Terms<Transcript = Term, Confirmation = Term, Ephemeral = Term, Secret = usize>,
+    T: Terms<Transcript = Term, Ephemeral = Term>,
 {
     let dialer_signer = Signer(dialer);
     let listener_signer = Signer(listener);
@@ -262,6 +244,7 @@ where
     let listener_identity = symbolic::identity(listener);
     let (secret, kept, syn) = rules::dial_start(
         terms,
+        &Native,
         Context {
             early,
             transcript: symbolic::start(namespace, early),
@@ -292,6 +275,8 @@ where
     };
     let (answered, syn_ack) = match rules::listen_start(
         terms,
+        &Native,
+        &Native,
         Context {
             early,
             transcript: symbolic::start(namespace, early),
@@ -350,6 +335,8 @@ where
     };
     let dialed = match rules::dial_end(
         terms,
+        &Native,
+        &Native,
         secret,
         kept,
         &listener_identity,
@@ -363,7 +350,7 @@ where
         Box::new(listener_knows.clone()),
         Box::new(Term::Label(b'l')),
     );
-    let finished = match rules::listen_end(terms, answered, &to_listener) {
+    let finished = match rules::listen_end(&Native, answered, &to_listener) {
         Some(finished) => finished,
         None => return false,
     };

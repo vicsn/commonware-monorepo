@@ -11,44 +11,42 @@ const LABEL_CONFIRMATION_L2D: &[u8] = b"confirmation_l2d";
 /// Label of the confirmation that the dialer sends.
 const LABEL_CONFIRMATION_D2L: &[u8] = b"confirmation_d2l";
 
-/// Transcripts and key exchange of one handshake.
+/// Transcripts of one handshake.
 pub(crate) trait Terms {
     /// A transcript of what both peers have committed.
     type Transcript;
 
-    /// A value derived from a transcript that confirms its holder knows it.
-    type Confirmation;
-
     /// An ephemeral public key.
     type Ephemeral;
-
-    /// An ephemeral secret key.
-    type Secret;
 
     /// Commit a timestamp.
     fn time(&self, transcript: &mut Self::Transcript, time_ms: u64);
 
     /// Commit an ephemeral public key.
     fn ephemeral(&self, transcript: &mut Self::Transcript, key: &Self::Ephemeral);
+}
+
+/// The key exchange of one handshake, over ephemeral public keys `E`, whose shared secrets are
+/// committed to transcripts `X`.
+pub(crate) trait Exchange<X, E> {
+    /// An ephemeral secret key.
+    type Secret;
 
     /// The public key of `secret`.
-    fn public(&self, secret: &Self::Secret) -> Self::Ephemeral;
+    fn public(&self, secret: &Self::Secret) -> E;
 
     /// Commit the secret that `secret` shares with `peer`. Returns false, with nothing to rely
     /// on in `transcript`, if the exchange is not contributory.
-    fn exchange(
-        &self,
-        transcript: &mut Self::Transcript,
-        secret: Self::Secret,
-        peer: &Self::Ephemeral,
-    ) -> bool;
+    fn exchange(&self, transcript: &mut X, secret: Self::Secret, peer: &E) -> bool;
+}
+
+/// The confirmations of transcripts `X`.
+pub(crate) trait Confirm<X> {
+    /// A value derived from a transcript that confirms its holder knows it.
+    type Confirmation;
 
     /// The confirmation of `transcript` for `label`.
-    fn confirmation(
-        &self,
-        transcript: &Self::Transcript,
-        label: &'static [u8],
-    ) -> Self::Confirmation;
+    fn confirmation(&self, transcript: &X, label: &'static [u8]) -> Self::Confirmation;
 
     /// Whether two confirmations are equal.
     fn same(&self, a: &Self::Confirmation, b: &Self::Confirmation) -> bool;
@@ -156,16 +154,18 @@ pub(crate) enum Rejection {
 /// Start a handshake as the dialer. Returns the ephemeral secret and transcript to keep, and the
 /// message to send.
 #[allow(clippy::type_complexity)]
-pub(crate) fn dial_start<T, I, P, F>(
+pub(crate) fn dial_start<T, K, I, P, F>(
     terms: &T,
+    kex: &K,
     context: Context<'_, T::Transcript, I, P>,
     fresh: F,
-) -> (T::Secret, T::Transcript, Syn<T::Ephemeral, I::Signature>)
+) -> (K::Secret, T::Transcript, Syn<T::Ephemeral, I::Signature>)
 where
     T: Terms,
+    K: Exchange<T::Transcript, T::Ephemeral>,
     I: Identity<T::Transcript>,
     P: Peer<T::Transcript>,
-    F: Fresh<T::Secret>,
+    F: Fresh<K::Secret>,
 {
     let Context {
         early,
@@ -176,7 +176,7 @@ where
         peer,
     } = context;
     let secret = fresh.draw();
-    let epk = terms.public(&secret);
+    let epk = kex.public(&secret);
     terms.time(&mut transcript, now);
     peer.commit(&mut transcript);
     if early {
@@ -201,23 +201,27 @@ where
 /// Answer the first message as the listener. Returns the transcript to keep and the message to
 /// send. The ephemeral secret is drawn only once the dialer's signature verifies.
 #[allow(clippy::type_complexity)]
-pub(crate) fn listen_start<T, I, P, F>(
+pub(crate) fn listen_start<T, K, C, I, P, F>(
     terms: &T,
+    kex: &K,
+    confirm: &C,
     context: Context<'_, T::Transcript, I, P>,
     fresh: F,
     msg: &Syn<T::Ephemeral, P::Signature>,
 ) -> Result<
     (
         T::Transcript,
-        SynAck<T::Ephemeral, I::Signature, T::Confirmation>,
+        SynAck<T::Ephemeral, I::Signature, C::Confirmation>,
     ),
     Rejection,
 >
 where
     T: Terms,
+    K: Exchange<T::Transcript, T::Ephemeral>,
+    C: Confirm<T::Transcript>,
     I: Identity<T::Transcript>,
     P: Peer<T::Transcript>,
-    F: Fresh<T::Secret>,
+    F: Fresh<K::Secret>,
 {
     let Context {
         early,
@@ -243,14 +247,14 @@ where
         peer.commit(&mut transcript);
     }
     let secret = fresh.draw();
-    let epk = terms.public(&secret);
+    let epk = kex.public(&secret);
     terms.time(&mut transcript, now);
     terms.ephemeral(&mut transcript, &epk);
     let sig = signer.sign(&transcript);
-    if !terms.exchange(&mut transcript, secret, &msg.epk) {
+    if !kex.exchange(&mut transcript, secret, &msg.epk) {
         return Err(Rejection::Ephemeral);
     }
-    let confirmation = terms.confirmation(&transcript, LABEL_CONFIRMATION_L2D);
+    let confirmation = confirm.confirmation(&transcript, LABEL_CONFIRMATION_L2D);
     Ok((
         transcript,
         SynAck {
@@ -264,16 +268,21 @@ where
 
 /// Finish a handshake as the dialer, from what [`dial_start`] kept. Returns the confirmation to
 /// send and the secret transcript.
-pub(crate) fn dial_end<T, P>(
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dial_end<T, K, C, P>(
     terms: &T,
-    secret: T::Secret,
+    kex: &K,
+    confirm: &C,
+    secret: K::Secret,
     mut transcript: T::Transcript,
     peer: &P,
     window: &Window,
-    msg: &SynAck<T::Ephemeral, P::Signature, T::Confirmation>,
-) -> Result<(T::Confirmation, T::Transcript), Rejection>
+    msg: &SynAck<T::Ephemeral, P::Signature, C::Confirmation>,
+) -> Result<(C::Confirmation, T::Transcript), Rejection>
 where
     T: Terms,
+    K: Exchange<T::Transcript, T::Ephemeral>,
+    C: Confirm<T::Transcript>,
     P: Peer<T::Transcript>,
 {
     if !window.contains(msg.time_ms) {
@@ -284,12 +293,12 @@ where
     if !peer.verify(&transcript, &msg.sig) {
         return Err(Rejection::Signature);
     }
-    if !terms.exchange(&mut transcript, secret, &msg.epk) {
+    if !kex.exchange(&mut transcript, secret, &msg.epk) {
         return Err(Rejection::Ephemeral);
     }
-    let listener = terms.confirmation(&transcript, LABEL_CONFIRMATION_L2D);
-    let dialer = terms.confirmation(&transcript, LABEL_CONFIRMATION_D2L);
-    if !terms.same(&msg.confirmation, &listener) {
+    let listener = confirm.confirmation(&transcript, LABEL_CONFIRMATION_L2D);
+    let dialer = confirm.confirmation(&transcript, LABEL_CONFIRMATION_D2L);
+    if !confirm.same(&msg.confirmation, &listener) {
         return Err(Rejection::Confirmation);
     }
     Ok((dialer, transcript))
@@ -298,13 +307,13 @@ where
 /// Finish a handshake as the listener, from the transcript that [`listen_start`] kept and the
 /// dialer's confirmation. Returns the secret transcript, or `None` if the confirmation is not
 /// that of the transcript.
-pub(crate) fn listen_end<T: Terms>(
-    terms: &T,
-    transcript: T::Transcript,
-    confirmation: &T::Confirmation,
-) -> Option<T::Transcript> {
-    let dialer = terms.confirmation(&transcript, LABEL_CONFIRMATION_D2L);
-    if !terms.same(confirmation, &dialer) {
+pub(crate) fn listen_end<X, C: Confirm<X>>(
+    confirm: &C,
+    transcript: X,
+    confirmation: &C::Confirmation,
+) -> Option<X> {
+    let dialer = confirm.confirmation(&transcript, LABEL_CONFIRMATION_D2L);
+    if !confirm.same(confirmation, &dialer) {
         return None;
     }
     Some(transcript)

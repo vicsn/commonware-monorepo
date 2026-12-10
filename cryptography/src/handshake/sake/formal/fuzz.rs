@@ -16,7 +16,7 @@ use super::{
     attacker::{Action, Dial, Listen, Recipe, Schedule},
     claims::{self, inputs},
     environment::model::{
-        instance::{Draw, Hashed, Keyed, Signer},
+        instance::{Draw, Hashed, Keyed, Native, Signer},
         symbolic::{self, Term},
     },
 };
@@ -286,7 +286,8 @@ pub fn honest<H: Hash<Term, Digest = Vec<u8>>>(
     let dialer = Signer(handshake.dialer);
     let listener = Signer(handshake.listener);
     let (secret, kept, syn) = rules::dial_start(
-        &hashed,
+        &Native,
+        &Native,
         Context {
             early,
             transcript: symbolic::start(handshake.namespace, early),
@@ -395,6 +396,8 @@ pub fn honest<H: Hash<Term, Digest = Vec<u8>>>(
         }));
     }
     if let Ok((_, syn_ack)) = rules::listen_start(
+        &Native,
+        &Native,
         &hashed,
         Context {
             early,
@@ -551,7 +554,8 @@ pub fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
         identity: symbolic::identity(s.listener_expects),
     };
     let (secret, kept, syn) = rules::dial_start(
-        &hashed,
+        &Native,
+        &Native,
         Context {
             early: s.dialer_v1,
             transcript: symbolic::start(u64::from(s.dialer_namespace), s.dialer_v1),
@@ -566,6 +570,8 @@ pub fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
         Draw(0),
     );
     let (answered, syn_ack) = match rules::listen_start(
+        &Native,
+        &Native,
         &hashed,
         Context {
             early: s.listener_v1,
@@ -592,7 +598,16 @@ pub fn run_symbolic(s: &Scenario) -> Vec<Outcome> {
         start: s.dialer_window.0,
         end: s.dialer_window.1,
     };
-    let ack = match rules::dial_end(&hashed, secret, kept, &dialer_peer, &window, &syn_ack) {
+    let ack = match rules::dial_end(
+        &Native,
+        &Native,
+        &hashed,
+        secret,
+        kept,
+        &dialer_peer,
+        &window,
+        &syn_ack,
+    ) {
         Ok((ack, _)) => ack,
         Err(r) => {
             outcomes.push(symbolic(&r));

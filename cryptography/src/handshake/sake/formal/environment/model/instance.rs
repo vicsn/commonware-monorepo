@@ -1,9 +1,9 @@
 //! The symbolic instances of production's traits: transcripts, keys, signatures and fresh values
 //! as [`Term`]s. The steps that the claims run are production's own, called on these instances.
 //!
-//! [`Native`] compares terms as terms. [`Hashed`] and [`Keyed`] are the same instance, except
-//! that peers compare transcripts and confirmations only by the bytes of their digests under a
-//! hash, which may be any function.
+//! [`Native`] compares terms as terms. [`Hashed`] and [`Keyed`] replace its confirmations and its
+//! peer identity: they compare transcripts and confirmations only by the bytes of their digests
+//! under a hash, which may be any function.
 //!
 //! Production commits every packet to a BLAKE3 transcript, signs the transcript's digest and sends
 //! confirmations as digests. A symbolic term records how a value was computed, so the claims about
@@ -19,7 +19,7 @@
 #![allow(clippy::match_like_matches_macro)]
 
 use super::{
-    super::super::super::rules::{Fresh, Identity, Peer, Terms},
+    super::super::super::rules::{Confirm, Exchange, Fresh, Identity, Peer, Terms},
     symbolic::{self, Term},
 };
 use crate::formal_hash::{Hash, same};
@@ -29,9 +29,7 @@ pub(crate) struct Native;
 
 impl Terms for Native {
     type Transcript = Term;
-    type Confirmation = Term;
     type Ephemeral = Term;
-    type Secret = usize;
 
     fn time(&self, transcript: &mut Term, time_ms: u64) {
         symbolic::commit(transcript, Term::Time(time_ms));
@@ -40,6 +38,10 @@ impl Terms for Native {
     fn ephemeral(&self, transcript: &mut Term, key: &Term) {
         symbolic::commit(transcript, key.clone());
     }
+}
+
+impl Exchange<Term, Term> for Native {
+    type Secret = usize;
 
     fn public(&self, secret: &usize) -> Term {
         Term::Ephemeral(*secret, 0)
@@ -54,6 +56,10 @@ impl Terms for Native {
             None => false,
         }
     }
+}
+
+impl Confirm<Term> for Native {
+    type Confirmation = Term;
 
     fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> Term {
         Term::Code(
@@ -119,37 +125,17 @@ impl Fresh<usize> for Unavailable {
     }
 }
 
-/// Transcripts and ephemeral keys as terms, as in [`Native`], and confirmations as digests under
-/// `hash`.
+/// Confirmations as digests under `hash` of the codes of [`Native`].
 pub(crate) struct Hashed<'a, H> {
     /// The hash.
     pub(crate) hash: &'a H,
 }
 
-impl<H: Hash<Term>> Terms for Hashed<'_, H>
+impl<H: Hash<Term>> Confirm<Term> for Hashed<'_, H>
 where
     H::Digest: AsRef<[u8]>,
 {
-    type Transcript = Term;
     type Confirmation = H::Digest;
-    type Ephemeral = Term;
-    type Secret = usize;
-
-    fn time(&self, transcript: &mut Term, time_ms: u64) {
-        Native.time(transcript, time_ms);
-    }
-
-    fn ephemeral(&self, transcript: &mut Term, key: &Term) {
-        Native.ephemeral(transcript, key);
-    }
-
-    fn public(&self, secret: &usize) -> Term {
-        Native.public(secret)
-    }
-
-    fn exchange(&self, transcript: &mut Term, secret: usize, peer: &Term) -> bool {
-        Native.exchange(transcript, secret, peer)
-    }
 
     fn confirmation(&self, transcript: &Term, label: &'static [u8]) -> H::Digest {
         self.hash.hash(&Native.confirmation(transcript, label))

@@ -59,9 +59,9 @@ noncomputable def viewF (law : Lawful HI A h) (t : Term) : Slice Std.U8 :=
 
 /-! ## The instance -/
 
-/-- The hashed instance, and the identity of a peer under it. -/
-abbrev HT (HI : formal_hash.Hash H Term D) (A : core.convert.AsRef D (Slice Std.U8)) :=
-  Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize HI A
+/-- The hashed confirmations, and the identity of a peer under them. -/
+abbrev HC (HI : formal_hash.Hash H Term D) (A : core.convert.AsRef D (Slice Std.U8)) :=
+  Hashed.Insts.Commonware_verification_sakeRulesConfirmTermClause0_Digest HI A
 
 abbrev HP (HI : formal_hash.Hash H Term D) (A : core.convert.AsRef D (Slice Std.U8)) :=
   Keyed.Insts.Commonware_verification_sakeRulesPeerTermTerm HI A
@@ -75,24 +75,7 @@ noncomputable def hverifies (law : Lawful HI A h) (peer transcript signature : T
   | _, _ => false
 
 section
-open Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize
-
-@[simp] theorem htime_ok (s : Hashed H) (t : Term) (ms : Std.U64) :
-    time HI A s t ms = RustM.ok (.Commit t (.Time ms)) := by
-  simp [time]
-
-@[simp] theorem hephemeral_ok (s : Hashed H) (t k : Term) :
-    ephemeral HI A s t k = RustM.ok (.Commit t k) := by
-  simp [ephemeral]
-
-@[simp] theorem hpublic_ok (s : Hashed H) (n : Std.Usize) :
-    «public» HI A s n = RustM.ok (.Ephemeral n 0#u64) := by
-  simp [«public»]
-
-@[simp] theorem hexchange_ok (s : Hashed H) (t : Term) (n : Std.Usize) (peer : Term) :
-    exchange HI A s t n peer =
-      RustM.ok (if lowOrder peer then (false, t) else (true, .Commit t (dh n peer))) := by
-  simp [exchange]
+open Hashed.Insts.Commonware_verification_sakeRulesConfirmTermClause0_Digest
 
 @[simp] theorem hconfirmation_l2d (law : Lawful HI A h) (t : Term) :
     confirmation HI A { hash := h } t listenerLabel =
@@ -105,9 +88,9 @@ open Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUs
   simp [confirmation, hash_eq law]
 
 @[simp] theorem hsame_ok (law : Lawful HI A h) (s : Hashed H) (a b : D) :
-    Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.same HI A s a b =
+    Hashed.Insts.Commonware_verification_sakeRulesConfirmTermClause0_Digest.same HI A s a b =
       RustM.ok (decide (bytesF law a = bytesF law b)) := by
-  simp [Hashed.Insts.Commonware_verification_sakeRulesTermsTermClause0_DigestTermUsize.same,
+  simp [Hashed.Insts.Commonware_verification_sakeRulesConfirmTermClause0_Digest.same,
     same_eq law]
 
 end
@@ -133,9 +116,9 @@ end
 
 theorem hdial_start_eq (early : Bool) (transcript : Term) (now : Std.U64) (window : rules.Window)
     (dialer : Signer) (listener : Term) (secret : Std.Usize) :
-    rules.dial_start (HT HI A)
+    rules.dial_start NT NE
       Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm (HP HI A)
-      Draw.Insts.Commonware_verification_sakeRulesFreshUsize { hash := h }
+      Draw.Insts.Commonware_verification_sakeRulesFreshUsize () ()
       { early, transcript, now, window, signer := dialer,
         peer := { hash := h, identity := listener } } secret =
     RustM.ok (secret, dialKept early transcript now dialer listener secret,
@@ -165,9 +148,9 @@ noncomputable def hListenStart (law : Lawful HI A h) (early : Bool) (transcript 
 theorem hlisten_start_eq (law : Lawful HI A h) (early : Bool) (transcript : Term) (now : Std.U64)
     (window : rules.Window) (listener : Signer) (dialer : Term) (secret : Std.Usize)
     (msg : rules.Syn Term Term) :
-    rules.listen_start (HT HI A)
+    rules.listen_start NT NE (HC HI A)
       Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm (HP HI A)
-      Draw.Insts.Commonware_verification_sakeRulesFreshUsize { hash := h }
+      Draw.Insts.Commonware_verification_sakeRulesFreshUsize () () { hash := h }
       { early, transcript, now, window, signer := listener,
         peer := { hash := h, identity := dialer } } secret msg =
     RustM.ok (hListenStart law early transcript now window listener dialer secret msg) := by
@@ -182,9 +165,9 @@ theorem hlisten_start_eq (law : Lawful HI A h) (early : Bool) (transcript : Term
 theorem hlisten_start_unavailable (law : Lawful HI A h) (early : Bool) (transcript : Term)
     (now : Std.U64) (window : rules.Window) (listener : Signer) (dialer : Term)
     (msg : rules.Syn Term Term) :
-    rules.listen_start (HT HI A)
+    rules.listen_start NT NE (HC HI A)
       Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm (HP HI A)
-      Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize { hash := h }
+      Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize () () { hash := h }
       { early, transcript, now, window, signer := listener,
         peer := { hash := h, identity := dialer } } () msg =
     if inside window msg.time_ms then
@@ -225,7 +208,7 @@ noncomputable def hDialEnd (law : Lawful HI A h) (secret : Std.Usize) (transcrip
 
 theorem hdial_end_eq (law : Lawful HI A h) (secret : Std.Usize) (transcript listener : Term)
     (window : rules.Window) (msg : rules.SynAck Term Term D) :
-    rules.dial_end (HT HI A) (HP HI A) { hash := h } secret transcript
+    rules.dial_end NT NE (HC HI A) (HP HI A) () () { hash := h } secret transcript
       { hash := h, identity := listener } window msg =
     RustM.ok (hDialEnd law secret transcript listener window msg) := by
   simp only [rules.dial_end, contains_ok, hDialEnd]
@@ -242,7 +225,7 @@ noncomputable def hListenEnd (law : Lawful HI A h) (transcript : Term) (confirma
   else .none
 
 theorem hlisten_end_eq (law : Lawful HI A h) (transcript : Term) (confirmation : D) :
-    rules.listen_end (HT HI A) { hash := h } transcript confirmation =
+    rules.listen_end (HC HI A) { hash := h } transcript confirmation =
     RustM.ok (hListenEnd law transcript confirmation) := by
   simp only [rules.listen_end, hListenEnd, dialerLabel_eq, hconfirmation_d2l law, hsame_ok law, bind_ok]
   by_cases e : bytesF law confirmation = viewF law (.Code transcript dialerTag) <;> simp [e]

@@ -19,7 +19,7 @@ use super::{
             listener_signature, rejects_syn,
         },
         model::{
-            instance::{Draw, Hashed, Keyed, Signer, Unavailable},
+            instance::{Draw, Hashed, Keyed, Native, Signer, Unavailable},
             symbolic::{self, Term, equivalent},
             trace::{Event, execute},
         },
@@ -36,7 +36,7 @@ use terms::{
 /// secret panics. So a forged or stale `Syn` costs the listener no draw and no key generation,
 /// which bounds the work an attacker forces with `Syn`s it cannot sign. A listener that drew first,
 /// as `dial_start` does, reaches the panicking draw on every such `Syn` and breaks the claim.
-/// Depends 76% on trusted code (statement 10%, assumptions 59%, plumbing 7%) of 269 lines.
+/// Depends 75% on trusted code (statement 12%, assumptions 56%, plumbing 7%) of 269 lines.
 pub(crate) fn listen_draws_after_verifying<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenDrawsAfterVerifying,
@@ -51,6 +51,8 @@ where
     let terms = Hashed { hash };
     let listen = &input.listen;
     if !rejects_syn(&listen_start(
+        &Native,
+        &Native,
         &terms,
         listen_context(listen, &peer),
         Draw(listen.fresh),
@@ -59,6 +61,8 @@ where
         return true;
     }
     rejects_syn(&listen_start(
+        &Native,
+        &Native,
         &terms,
         listen_context(listen, &peer),
         Unavailable,
@@ -72,7 +76,7 @@ where
 /// hash. The claims that limit what a step accepts hold for steps that reject everything; this one
 /// rules that out. It pins the result, two equal transcripts, not only that each step returns
 /// `Ok`.
-/// Depends 60% on trusted code (statement 19%, assumptions 41%, plumbing 0%) of 369 lines.
+/// Depends 58% on trusted code (statement 20%, assumptions 38%, plumbing 0%) of 376 lines.
 pub(crate) fn handshake_completes<H: Hash<Term>>(
     hash: &H,
     input: &inputs::HandshakeCompletes,
@@ -97,7 +101,8 @@ where
         identity: symbolic::identity(input.listener),
     };
     let (secret, kept, syn) = dial_start(
-        &terms,
+        &Native,
+        &Native,
         Context {
             early: input.early,
             transcript: input.transcript.clone(),
@@ -109,6 +114,8 @@ where
         Draw(input.dialer_secret),
     );
     let (answered, syn_ack) = match listen_start(
+        &Native,
+        &Native,
         &terms,
         Context {
             early: input.early,
@@ -125,6 +132,8 @@ where
         Err(_) => return false,
     };
     let (ack, dialed) = match dial_end(
+        &Native,
+        &Native,
         &terms,
         secret,
         kept,
@@ -149,7 +158,7 @@ where
 /// ideal one of `dialer_authentication`. A step that skipped the window, verified against a key
 /// other than the expected listener's, or verified over a transcript that drops what the dialer
 /// kept would break it.
-/// Depends 86% on trusted code (statement 22%, assumptions 58%, plumbing 6%) of 256 lines.
+/// Depends 85% on trusted code (statement 24%, assumptions 55%, plumbing 6%) of 254 lines.
 pub(crate) fn dial_accepts_only<H: Hash<Term>>(
     hash: &H,
     input: &inputs::DialAcceptsOnly<H::Digest>,
@@ -173,6 +182,8 @@ where
                 None => false,
             });
     match dial_end(
+        &Native,
+        &Native,
         &Hashed { hash },
         input.secret,
         input.transcript.clone(),
@@ -190,7 +201,7 @@ where
 /// the identity key of the dialer it expects. It rules out a listener that answers a `Syn` of
 /// another identity or from outside its window, for every hash. A step that skipped the window or
 /// verified against a key other than the expected dialer's would break it.
-/// Depends 75% on trusted code (statement 14%, assumptions 61%, plumbing 0%) of 251 lines.
+/// Depends 73% on trusted code (statement 16%, assumptions 57%, plumbing 0%) of 254 lines.
 pub(crate) fn listen_accepts_only<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenAcceptsOnly,
@@ -212,7 +223,14 @@ where
         signer: &listen.signer,
         peer: &peer,
     };
-    match listen_start(&Hashed { hash }, context, Draw(listen.fresh), &input.msg) {
+    match listen_start(
+        &Native,
+        &Native,
+        &Hashed { hash },
+        context,
+        Draw(listen.fresh),
+        &input.msg,
+    ) {
         Ok(_) => timely && signed_by(&input.msg.sig, input.dialer),
         Err(_) => true,
     }
@@ -225,7 +243,7 @@ where
 /// own ephemeral key, as `unbound_keys_admit_man_in_the_middle` in `tests.rs` does. A transcript
 /// that leaves out any of these fields, as `Unbound` leaves out the keys, lets two such dialers
 /// sign alike without a collision.
-/// Depends 86% on trusted code (statement 17%, assumptions 57%, plumbing 12%) of 303 lines.
+/// Depends 84% on trusted code (statement 19%, assumptions 51%, plumbing 14%) of 270 lines.
 pub(crate) fn dialer_signature_binds<H: Hash<Term>>(
     hash: &H,
     input: &inputs::DialerSignatureBinds,
@@ -276,7 +294,7 @@ where
 /// timestamp as the listener received them, so an attacker cannot replace either key or move the
 /// answer to another handshake. A transcript that leaves out the `Syn`'s key, as `Unbound` does,
 /// lets two listeners that differ only in it sign alike without a collision.
-/// Depends 81% on trusted code (statement 19%, assumptions 50%, plumbing 12%) of 341 lines.
+/// Depends 80% on trusted code (statement 18%, assumptions 48%, plumbing 14%) of 344 lines.
 pub(crate) fn listener_signature_binds<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenerSignatureBinds,
@@ -337,7 +355,7 @@ where
 /// one role as that participant's signature in the other. Both roles sign under the same identity
 /// key and commit the same kinds of fields, so only the layout of the two transcripts keeps them
 /// apart.
-/// Depends 73% on trusted code (statement 13%, assumptions 43%, plumbing 17%) of 398 lines.
+/// Depends 73% on trusted code (statement 13%, assumptions 41%, plumbing 19%) of 403 lines.
 pub(crate) fn roles_sign_different_transcripts<H: Hash<Term>>(
     hash: &H,
     input: &inputs::RolesSignDifferentTranscripts,
@@ -386,7 +404,7 @@ where
 /// version. Every claim about runs holds vacuously if `execute` never lets a peer finish, for
 /// example if the model's actions were wired wrongly; this run shows that it does. It pins the four
 /// events and the shared transcript, not only that the run returns.
-/// Depends 78% on trusted code (statement 9%, assumptions 69%, plumbing 0%) of 674 lines.
+/// Depends 77% on trusted code (statement 9%, assumptions 68%, plumbing 0%) of 690 lines.
 pub(crate) fn handshake_reachable(input: &inputs::HandshakeReachable) -> bool {
     if !within(input.listener_start, input.listener_end, input.dialer_now)
         || !within(input.dialer_start, input.dialer_end, input.listener_now)
@@ -431,7 +449,7 @@ pub(crate) fn handshake_reachable(input: &inputs::HandshakeReachable) -> bool {
 /// key. An honest run meets its hypothesis (`handshake_reachable`), and a listener signature that
 /// does not cover the dialer's key breaks it (`unbound_keys_admit_man_in_the_middle` in
 /// `tests.rs`).
-/// Depends 78% on trusted code (statement 9%, assumptions 69%, plumbing 0%) of 671 lines.
+/// Depends 77% on trusted code (statement 9%, assumptions 68%, plumbing 0%) of 687 lines.
 pub(crate) fn dialer_authentication(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -466,7 +484,7 @@ pub(crate) fn dialer_authentication(input: &inputs::AtTime) -> bool {
 /// rests on the dialer's signature. It rules out impersonating the dialer to a listener. Resting on
 /// the signature alone, it holds even when what a peer kept leaked, where
 /// `listener_key_confirmation` says nothing.
-/// Depends 78% on trusted code (statement 10%, assumptions 68%, plumbing 0%) of 680 lines.
+/// Depends 77% on trusted code (statement 10%, assumptions 67%, plumbing 0%) of 696 lines.
 pub(crate) fn listener_authentication(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -502,7 +520,7 @@ pub(crate) fn listener_authentication(input: &inputs::AtTime) -> bool {
 /// attacker that computes it reads and forges the dialer's traffic. The signatures alone do not
 /// give it: the secret comes from the exchange of ephemeral keys, which an attacker who later
 /// learns both identity keys still cannot compute.
-/// Depends 79% on trusted code (statement 12%, assumptions 67%, plumbing 0%) of 696 lines.
+/// Depends 78% on trusted code (statement 12%, assumptions 66%, plumbing 0%) of 712 lines.
 pub(crate) fn dialer_secrecy(input: &inputs::Secrecy) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -527,7 +545,7 @@ pub(crate) fn dialer_secrecy(input: &inputs::Secrecy) -> bool {
 /// leaked, at any time. As for `dialer_secrecy`, an attacker that computes the transcript reads and
 /// forges the listener's traffic. It is stated for every finish of a listener, whether or not its
 /// dialer finished, which `dialer_secrecy` does not reach.
-/// Depends 79% on trusted code (statement 12%, assumptions 67%, plumbing 0%) of 694 lines.
+/// Depends 78% on trusted code (statement 12%, assumptions 66%, plumbing 0%) of 710 lines.
 pub(crate) fn listener_secrecy(input: &inputs::Secrecy) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -553,7 +571,7 @@ pub(crate) fn listener_secrecy(input: &inputs::Secrecy) -> bool {
 /// dialer's `Ack`: the attacker can send that confirmation in any run, and no dialer finished with
 /// that transcript. It closes the gap `listener_authentication` leaves, where a replayed `Syn` gets
 /// a listener to answer.
-/// Depends 79% on trusted code (statement 13%, assumptions 66%, plumbing 0%) of 699 lines.
+/// Depends 78% on trusted code (statement 12%, assumptions 66%, plumbing 0%) of 715 lines.
 pub(crate) fn listener_key_confirmation(input: &inputs::AtTime) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -597,7 +615,7 @@ pub(crate) fn listener_key_confirmation(input: &inputs::AtTime) -> bool {
 /// finish with a key already in use. It holds because each session commits an ephemeral key of a
 /// fresh secret, even when the attacker replays every message; steps that reused a secret would
 /// break it.
-/// Depends 77% on trusted code (statement 4%, assumptions 73%, plumbing 0%) of 637 lines.
+/// Depends 76% on trusted code (statement 4%, assumptions 72%, plumbing 0%) of 653 lines.
 pub(crate) fn injective_agreement(input: &inputs::InjectiveAgreement) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -628,7 +646,7 @@ pub(crate) fn injective_agreement(input: &inputs::InjectiveAgreement) -> bool {
 /// `dial_end` and `listen_end` take it by value. It rules out recovering a finished session's key
 /// by compromising either peer later. A model whose last steps borrowed what was kept, leaving it
 /// in the session, would break it.
-/// Depends 79% on trusted code (statement 13%, assumptions 66%, plumbing 0%) of 708 lines.
+/// Depends 78% on trusted code (statement 13%, assumptions 65%, plumbing 0%) of 724 lines.
 pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
     if too_long(&input.schedule) {
         return true;
@@ -682,7 +700,7 @@ pub(crate) fn erasure(input: &inputs::Erasure) -> bool {
 /// versions, so the guarantees of each version describe only its own runs. Its hypothesis is met by
 /// every honest dialer, and both the committed version and the place of the dialer's identity keep
 /// the two transcripts apart.
-/// Depends 70% on trusted code (statement 15%, assumptions 48%, plumbing 7%) of 355 lines.
+/// Depends 69% on trusted code (statement 17%, assumptions 45%, plumbing 7%) of 361 lines.
 pub(crate) fn listener_rejects_other_version<H: Hash<Term>>(
     hash: &H,
     input: &inputs::Handshake,
@@ -702,7 +720,8 @@ where
         identity: symbolic::identity(input.listener),
     };
     let (_, _, syn) = dial_start(
-        &terms,
+        &Native,
+        &Native,
         Context {
             early: input.early,
             transcript: symbolic::start(input.namespace, input.early),
@@ -728,7 +747,14 @@ where
         signer: &listener_signer,
         peer: &dialer_identity,
     };
-    match listen_start(&terms, context, Draw(input.listener_secret), &syn) {
+    match listen_start(
+        &Native,
+        &Native,
+        &terms,
+        context,
+        Draw(input.listener_secret),
+        &syn,
+    ) {
         Ok(_) => match signed_against(&syn.sig, checked) {
             Some(collision) => is_collision(hash, &collision),
             None => false,
@@ -743,7 +769,7 @@ where
 /// `listener_rejects_other_version` it rules out a handshake whose peers run different versions, in
 /// either direction. It covers every `Syn`, including one the attacker forged for the listener's
 /// version, not only the dialer's own.
-/// Depends 65% on trusted code (statement 16%, assumptions 45%, plumbing 4%) of 383 lines.
+/// Depends 63% on trusted code (statement 18%, assumptions 41%, plumbing 4%) of 395 lines.
 pub(crate) fn dialer_rejects_other_version<H: Hash<Term>>(
     hash: &H,
     input: &inputs::DialerRejectsOtherVersion,
@@ -764,7 +790,8 @@ where
         identity: symbolic::identity(run.listener),
     };
     let (secret, kept, _) = dial_start(
-        &terms,
+        &Native,
+        &Native,
         Context {
             early: run.early,
             transcript: symbolic::start(run.namespace, run.early),
@@ -783,10 +810,19 @@ where
         signer: &listener_signer,
         peer: &dialer_identity,
     };
-    match listen_start(&terms, context, Draw(run.listener_secret), &input.msg) {
+    match listen_start(
+        &Native,
+        &Native,
+        &terms,
+        context,
+        Draw(run.listener_secret),
+        &input.msg,
+    ) {
         Ok((_, syn_ack)) => {
             let checked = dial_checks(&kept, syn_ack.time_ms, &syn_ack.epk);
             match dial_end(
+                &Native,
+                &Native,
                 &terms,
                 secret,
                 kept,
@@ -811,7 +847,7 @@ where
 /// attacker knows without any secret key, so accepting it hands the attacker the session key. It
 /// holds only because both steps reject when `exchange` fails; a step that ignored its result would
 /// break it.
-/// Depends 68% on trusted code (statement 16%, assumptions 50%, plumbing 2%) of 301 lines.
+/// Depends 66% on trusted code (statement 17%, assumptions 47%, plumbing 2%) of 305 lines.
 pub(crate) fn steps_reject_low_order<H: Hash<Term>>(
     hash: &H,
     input: &inputs::StepsRejectLowOrder<H::Digest>,
@@ -834,6 +870,8 @@ where
         peer: &peer,
     };
     if accepts(&listen_start(
+        &Native,
+        &Native,
         &terms,
         context,
         Draw(listen.fresh),
@@ -843,6 +881,8 @@ where
         return false;
     }
     match dial_end(
+        &Native,
+        &Native,
         &terms,
         input.secret,
         input.kept.clone(),
@@ -862,7 +902,7 @@ where
 /// transcript commits the key's bytes, so a listener that accepted other bytes would commit a key
 /// the dialer never signed and end with a transcript the dialer does not compute. Since the
 /// re-encoded key gives the same secret, only the signature over the bytes stops it.
-/// Depends 72% on trusted code (statement 17%, assumptions 48%, plumbing 7%) of 367 lines.
+/// Depends 70% on trusted code (statement 19%, assumptions 45%, plumbing 6%) of 373 lines.
 pub(crate) fn listener_rejects_reencoded_key<H: Hash<Term>>(
     hash: &H,
     input: &inputs::ListenerRejectsReencodedKey,
@@ -883,7 +923,8 @@ where
         identity: symbolic::identity(run.listener),
     };
     let (_, _, syn) = dial_start(
-        &terms,
+        &Native,
+        &Native,
         Context {
             early: run.early,
             transcript: symbolic::start(run.namespace, run.early),
@@ -917,7 +958,14 @@ where
         signer: &listener_signer,
         peer: &dialer_identity,
     };
-    match listen_start(&terms, context, Draw(run.listener_secret), &forged) {
+    match listen_start(
+        &Native,
+        &Native,
+        &terms,
+        context,
+        Draw(run.listener_secret),
+        &forged,
+    ) {
         Ok(_) => match signed_against(&forged.sig, checked) {
             Some(collision) => is_collision(hash, &collision),
             None => false,

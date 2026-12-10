@@ -173,7 +173,7 @@ fn dial(trace: &mut Trace, action: &Dial) {
         signer: &signer,
         peer: &peer,
     };
-    let (secret, transcript, syn) = rules::dial_start(&Native, context, Draw(fresh));
+    let (secret, transcript, syn) = rules::dial_start(&Native, &Native, context, Draw(fresh));
     trace.events.push(Event::DialStarted {
         dialer: action.dialer,
         listener: action.listener,
@@ -214,7 +214,9 @@ fn listen(trace: &mut Trace, action: &Listen) {
         signer: &signer,
         peer: &peer,
     };
-    if let Ok((transcript, syn_ack)) = rules::listen_start(&Native, context, Draw(fresh), &msg) {
+    if let Ok((transcript, syn_ack)) =
+        rules::listen_start(&Native, &Native, &Native, context, Draw(fresh), &msg)
+    {
         trace.events.push(Event::ListenAnswered {
             listener: action.listener,
             dialer: action.dialer,
@@ -274,9 +276,9 @@ fn finish_dial(trace: &mut Trace, session: usize, syn_ack: usize) {
     trace.finished.push(session);
     let peer = symbolic::identity(listener);
     let window = Window { start, end };
-    if let Ok((ack, transcript)) =
-        rules::dial_end(&Native, secret, transcript, &peer, &window, &msg)
-    {
+    if let Ok((ack, transcript)) = rules::dial_end(
+        &Native, &Native, &Native, secret, transcript, &peer, &window, &msg,
+    ) {
         trace.events.push(Event::DialFinished {
             dialer,
             listener,

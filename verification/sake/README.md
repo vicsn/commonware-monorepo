@@ -3,7 +3,8 @@
 Production runs every step of the SAKE handshake through
 [`cryptography/src/handshake/sake/rules.rs`](../../cryptography/src/handshake/sake/rules.rs):
 `dial_start`, `listen_start`, `dial_end` and `listen_end` fix what each peer commits, signs and
-checks, and in which order, over the traits `Terms`, `Identity`, `Peer` and `Fresh`.
+checks, and in which order, over the traits `Terms`, `Exchange`, `Confirm`, `Identity`, `Peer` and
+`Fresh`.
 [`protocol.rs`](../../cryptography/src/handshake/sake/protocol.rs) instantiates them with BLAKE3
 transcripts, X25519, the identity signatures of its peers and a random number generator, and keeps
 every public type and signature. The claims run the four steps of `rules.rs` against a Dolev-Yao
@@ -53,8 +54,8 @@ compiles it unchanged. The files follow the layout of [`verification/README.md`]
       exchange rejects it; a transcript commits the key's bytes.
     - [`instance.rs`](../../cryptography/src/handshake/sake/formal/environment/model/instance.rs), the honest peers' side: `Native`, the
       instance of production's traits on terms that the steps run on, and the `Signer` of a
-      participant; and the same instance with the hash opened, `Hashed` and `Keyed`, which
-      compare transcripts and confirmations only by the bytes of their digests under any
+      participant; and, with the hash opened, the confirmations `Hashed` and the peer identity
+      `Keyed`, which compare transcripts and confirmations only by the bytes of their digests under any
       `Hash<Term>` of the shared hash model,
       [`cryptography/src/formal/environment.rs`](../../cryptography/src/formal/environment.rs). A
       signature verifies when the digest of what it signs has the bytes of the digest of the

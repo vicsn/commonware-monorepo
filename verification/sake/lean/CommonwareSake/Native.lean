@@ -131,8 +131,13 @@ def verifies (peer transcript signature : Term) : Bool :=
     formal.environment.model.symbolic.commit t p = RustM.ok (.Commit t p) := by
   simp [formal.environment.model.symbolic.commit, core.mem.replace]
 
+/-- The symbolic instance of each of production's traits. -/
+abbrev NT := Native.Insts.Commonware_verification_sakeRulesTermsTermTerm
+abbrev NE := Native.Insts.Commonware_verification_sakeRulesExchangeTermTermUsize
+abbrev NC := Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
+
 section
-open Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+open Native.Insts.Commonware_verification_sakeRulesTermsTermTerm Native.Insts.Commonware_verification_sakeRulesExchangeTermTermUsize Native.Insts.Commonware_verification_sakeRulesConfirmTermTerm
 
 @[simp] theorem time_ok (t : Term) (ms : Std.U64) :
     time () t ms = RustM.ok (.Commit t (.Time ms)) := by

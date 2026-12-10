@@ -70,10 +70,10 @@ def dialKept (early : Bool) (transcript : Term) (now : Std.U64) (dialer : Signer
 
 theorem dial_start_eq (early : Bool) (transcript : Term) (now : Std.U64) (window : rules.Window)
     (dialer : Signer) (listener : Term) (secret : Std.Usize) :
-    rules.dial_start Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+    rules.dial_start NT NE
       Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
       Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      Draw.Insts.Commonware_verification_sakeRulesFreshUsize ()
+      Draw.Insts.Commonware_verification_sakeRulesFreshUsize () ()
       { early, transcript, now, window, signer := dialer, peer := listener } secret =
     RustM.ok (secret, dialKept early transcript now dialer listener secret,
       { time_ms := now, epk := .Ephemeral secret 0#u64,
@@ -123,10 +123,10 @@ def listenStart (early : Bool) (transcript : Term) (now : Std.U64) (window : rul
 theorem listen_start_eq (early : Bool) (transcript : Term) (now : Std.U64)
     (window : rules.Window) (listener : Signer) (dialer : Term) (secret : Std.Usize)
     (msg : rules.Syn Term Term) :
-    rules.listen_start Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+    rules.listen_start NT NE NC
       Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
       Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      Draw.Insts.Commonware_verification_sakeRulesFreshUsize ()
+      Draw.Insts.Commonware_verification_sakeRulesFreshUsize () () ()
       { early, transcript, now, window, signer := listener, peer := dialer } secret msg =
     RustM.ok (listenStart early transcript now window listener dialer secret msg) := by
   simp only [rules.listen_start, contains_ok, listenStart]
@@ -138,10 +138,10 @@ theorem listen_start_eq (early : Bool) (transcript : Term) (now : Std.U64)
 /-- A listener whose secret must not be drawn fails exactly when it would accept. -/
 theorem listen_start_unavailable (early : Bool) (transcript : Term) (now : Std.U64)
     (window : rules.Window) (listener : Signer) (dialer : Term) (msg : rules.Syn Term Term) :
-    rules.listen_start Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
+    rules.listen_start NT NE NC
       Signer.Insts.Commonware_verification_sakeRulesIdentityTermTerm
       Term.Insts.Commonware_verification_sakeRulesPeerTermTerm
-      Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize ()
+      Unavailable.Insts.Commonware_verification_sakeRulesFreshUsize () () ()
       { early, transcript, now, window, signer := listener, peer := dialer } () msg =
     if inside window msg.time_ms then
       if verifies dialer (listenOpening early transcript listener dialer msg) msg.sig then
@@ -181,8 +181,9 @@ def dialEnd (secret : Std.Usize) (transcript listener : Term) (window : rules.Wi
 
 theorem dial_end_eq (secret : Std.Usize) (transcript listener : Term) (window : rules.Window)
     (msg : rules.SynAck Term Term Term) :
-    rules.dial_end Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
-      Term.Insts.Commonware_verification_sakeRulesPeerTermTerm () secret transcript listener window msg =
+    rules.dial_end NT NE NC
+      Term.Insts.Commonware_verification_sakeRulesPeerTermTerm () () () secret transcript listener window
+      msg =
     RustM.ok (dialEnd secret transcript listener window msg) := by
   simp only [rules.dial_end, contains_ok, dialEnd]
   by_cases hw : inside window msg.time_ms
@@ -195,8 +196,7 @@ def listenEnd (transcript confirmation : Term) : Option Term :=
   if confirmation = .Code transcript dialerTag then .some transcript else .none
 
 theorem listen_end_eq (transcript confirmation : Term) :
-    rules.listen_end Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize () transcript
-      confirmation =
+    rules.listen_end NC () transcript confirmation =
     RustM.ok (listenEnd transcript confirmation) := by
   simp [rules.listen_end, listenEnd]
 

@@ -8,7 +8,7 @@ use super::{
         claims::inputs::ListenStep,
     },
     model::{
-        instance::{Draw, Hashed, Keyed, Signer},
+        instance::{Draw, Hashed, Keyed, Native, Signer},
         symbolic::{self, Term},
     },
 };
@@ -40,7 +40,7 @@ where
         signer: &signer,
         peer: &peer,
     };
-    let (_, _, syn) = rules::dial_start(&Hashed { hash }, context, Draw(secret));
+    let (_, _, syn) = rules::dial_start(&Native, &Native, context, Draw(secret));
     syn.sig
 }
 
@@ -73,7 +73,14 @@ where
         signer: &signer,
         peer: &peer,
     };
-    match rules::listen_start(&Hashed { hash }, context, Draw(secret), msg) {
+    match rules::listen_start(
+        &Native,
+        &Native,
+        &Hashed { hash },
+        context,
+        Draw(secret),
+        msg,
+    ) {
         Ok((_, syn_ack)) => Some(syn_ack.sig),
         Err(_) => None,
     }
