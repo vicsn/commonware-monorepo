@@ -1,7 +1,7 @@
 pub(crate) use super::schedule::DIRECT_EVALUATION_LIMIT;
 use crate::reed_solomon::{
     DecoderResult, EncoderResult, Error, Plan,
-    engine::{Engine, GF_ORDER, GfElement, tables},
+    engine::{Engine, GfElement, tables},
     rate::{
         DecoderWork, EncoderWork, Rate, RateDecoder, RateEncoder, engine_work::EngineWork, schedule,
     },
@@ -76,11 +76,7 @@ impl<E: Engine> Rate<E> for LowRate<E> {
     type RateDecoder = LowRateDecoder<E>;
 
     fn supports(original_count: usize, recovery_count: usize) -> bool {
-        original_count > 0
-            && recovery_count > 0
-            && original_count < GF_ORDER
-            && recovery_count < GF_ORDER
-            && original_count.next_power_of_two() + recovery_count <= GF_ORDER
+        schedule::low_supports(original_count, recovery_count)
     }
 }
 
@@ -180,9 +176,7 @@ impl<E: Engine> LowRateEncoder<E> {
     fn work_count(original_count: usize, recovery_count: usize) -> usize {
         assert!(Self::supports(original_count, recovery_count));
 
-        let chunk_size = original_count.next_power_of_two();
-
-        recovery_count.next_multiple_of(chunk_size)
+        schedule::low_encoder_work_count(original_count, recovery_count)
     }
 }
 
@@ -355,7 +349,7 @@ impl<E: Engine> LowRateDecoder<E> {
     fn work_count(original_count: usize, recovery_count: usize) -> usize {
         assert!(Self::supports(original_count, recovery_count));
 
-        (original_count.next_power_of_two() + recovery_count).next_power_of_two()
+        schedule::low_decoder_work_count(original_count, recovery_count)
     }
 }
 
@@ -363,7 +357,7 @@ impl<E: Engine> LowRateDecoder<E> {
 mod tests {
     use super::*;
     use crate::reed_solomon::{
-        engine::{GF_MODULUS, Scalar},
+        engine::{GF_MODULUS, GF_ORDER, Scalar},
         test_util,
     };
     use commonware_macros::test_group;

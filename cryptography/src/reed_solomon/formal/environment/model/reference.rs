@@ -229,42 +229,6 @@ pub const fn is_zero(data: &[GfElement], start: usize, end: usize) -> bool {
     zero
 }
 
-/// Whether the high-rate codec takes the counts and `chunk_size` is its chunk size: the counts
-/// are those `HighRate::supports` accepts, and `chunk_size` is `recovery_count` rounded up to
-/// a power of two.
-pub const fn high_chunk(original_count: usize, recovery_count: usize, chunk_size: usize) -> bool {
-    let counts = original_count > 0
-        && recovery_count > 0
-        && original_count < GF_ORDER
-        && recovery_count < GF_ORDER;
-    if !counts || !chunk_size.is_power_of_two() {
-        false
-    } else {
-        recovery_count <= chunk_size
-            && chunk_size / 2 < recovery_count
-            && chunk_size <= GF_ORDER - original_count
-    }
-}
-
-/// Whether `size` is the number of points of the high-rate decoding transforms: the end of the
-/// originals, `chunk_size + original_count`, rounded up to a power of two. Requires
-/// [`high_chunk`].
-pub const fn high_size(original_count: usize, chunk_size: usize, size: usize) -> bool {
-    let end = chunk_size + original_count;
-    size.is_power_of_two() && end <= size && size / 2 < end
-}
-
-/// The number of shards of the high-rate encoder's work buffer: `original_count` rounded up to
-/// a multiple of `chunk_size`, which must not be zero.
-pub const fn high_encoder_work_count(original_count: usize, chunk_size: usize) -> usize {
-    let last_count = original_count % chunk_size;
-    if last_count == 0 {
-        original_count
-    } else {
-        original_count - last_count + chunk_size
-    }
-}
-
 /// Whether `coefficients` are those of the high-rate codeword polynomial of the first
 /// `original_count` elements of `originals`, in the novel basis.
 ///
@@ -273,7 +237,8 @@ pub const fn high_encoder_work_count(original_count: usize, chunk_size: usize) -
 /// `chunk_size + j`. The polynomial has degree below `size - chunk_size`, which is what a list
 /// of `size - chunk_size` coefficients in the novel basis says, and it is zero at the points
 /// from `chunk_size + original_count` up to `size`. These are `size - chunk_size` values, so
-/// there is exactly one such polynomial. Requires [`high_chunk`] and [`high_size`].
+/// there is exactly one such polynomial. `chunk_size` and `size` must be the chunk size and the
+/// number of decoding points of counts that the high-rate schedules support.
 pub fn is_codeword_polynomial_high(
     coefficients: &[GfElement],
     originals: &[GfElement],
@@ -317,42 +282,6 @@ pub fn received_count_high(
     count
 }
 
-/// Whether the low-rate codec takes the counts and `chunk_size` is its chunk size: the counts
-/// are those `LowRate::supports` accepts, and `chunk_size` is `original_count` rounded up to
-/// a power of two.
-pub const fn low_chunk(original_count: usize, recovery_count: usize, chunk_size: usize) -> bool {
-    let counts = original_count > 0
-        && recovery_count > 0
-        && original_count < GF_ORDER
-        && recovery_count < GF_ORDER;
-    if !counts || !chunk_size.is_power_of_two() {
-        false
-    } else {
-        original_count <= chunk_size
-            && chunk_size / 2 < original_count
-            && chunk_size <= GF_ORDER - recovery_count
-    }
-}
-
-/// Whether `size` is the number of points of the low-rate decoding transforms: the end of the
-/// recovery shards, `chunk_size + recovery_count`, rounded up to a power of two. Requires
-/// [`low_chunk`].
-pub const fn low_size(recovery_count: usize, chunk_size: usize, size: usize) -> bool {
-    let end = chunk_size + recovery_count;
-    size.is_power_of_two() && end <= size && size / 2 < end
-}
-
-/// The number of shards of the low-rate encoder's work buffer: `recovery_count` rounded up to
-/// a multiple of `chunk_size`, which must not be zero.
-pub const fn low_encoder_work_count(recovery_count: usize, chunk_size: usize) -> usize {
-    let last_count = recovery_count % chunk_size;
-    if last_count == 0 {
-        recovery_count
-    } else {
-        recovery_count - last_count + chunk_size
-    }
-}
-
 /// Whether `coefficients` are those of the low-rate codeword polynomial of the first
 /// `original_count` elements of `originals`, in the novel basis.
 ///
@@ -361,7 +290,8 @@ pub const fn low_encoder_work_count(recovery_count: usize, chunk_size: usize) ->
 /// `chunk_size + i`. The polynomial has degree below `chunk_size`, which is what a list of
 /// `chunk_size` coefficients in the novel basis says, and it is zero at the points from
 /// `original_count` up to `chunk_size`. These are `chunk_size` values, so there is exactly one
-/// such polynomial. Requires [`low_chunk`].
+/// such polynomial. `chunk_size` must be the chunk size of counts that the low-rate schedules
+/// support.
 pub fn is_codeword_polynomial_low(
     coefficients: &[GfElement],
     originals: &[GfElement],

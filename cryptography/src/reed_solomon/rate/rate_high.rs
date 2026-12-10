@@ -1,6 +1,6 @@
 use crate::reed_solomon::{
     DecoderResult, EncoderResult, Error, Plan,
-    engine::{Engine, GF_ORDER, GfElement},
+    engine::{Engine, GfElement},
     rate::{
         DecoderWork, EncoderWork, Rate, RateDecoder, RateEncoder, engine_work::EngineWork, schedule,
     },
@@ -38,11 +38,7 @@ impl<E: Engine> Rate<E> for HighRate<E> {
     type RateDecoder = HighRateDecoder<E>;
 
     fn supports(original_count: usize, recovery_count: usize) -> bool {
-        original_count > 0
-            && recovery_count > 0
-            && original_count < GF_ORDER
-            && recovery_count < GF_ORDER
-            && recovery_count.next_power_of_two() + original_count <= GF_ORDER
+        schedule::high_supports(original_count, recovery_count)
     }
 }
 
@@ -141,9 +137,7 @@ impl<E: Engine> HighRateEncoder<E> {
     fn work_count(original_count: usize, recovery_count: usize) -> usize {
         assert!(Self::supports(original_count, recovery_count));
 
-        let chunk_size = recovery_count.next_power_of_two();
-
-        original_count.next_multiple_of(chunk_size)
+        schedule::high_encoder_work_count(original_count, recovery_count)
     }
 }
 
@@ -329,7 +323,7 @@ impl<E: Engine> HighRateDecoder<E> {
     fn work_count(original_count: usize, recovery_count: usize) -> usize {
         assert!(Self::supports(original_count, recovery_count));
 
-        (recovery_count.next_power_of_two() + original_count).next_power_of_two()
+        schedule::high_decoder_work_count(original_count, recovery_count)
     }
 }
 

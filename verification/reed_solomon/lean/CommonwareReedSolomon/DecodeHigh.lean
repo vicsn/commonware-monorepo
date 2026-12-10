@@ -767,160 +767,160 @@ theorem place_received_high.spec (shards : alloc.vec.Vec Std.U16) (orig rcv : Sl
 
 theorem decode_high_restores_erasures_true (input : formal.claims.inputs.DecodeHighRestoresErasures) :
     formal.claims.decode_high_restores_erasures input = RustM.ok true := by
-  obtain ⟨work, O, R, c, n, flags, shards, cr, i⟩ := input
+  obtain ⟨work, O, R, flags, shards, cr, i⟩ := input
   apply ok_true
   unfold formal.claims.decode_high_restores_erasures
   simp only [clone.bind_vec_clone_u16, clone.bind_vec_clone_bool]
-  step with high_chunk.spec O R c as ⟨b, hb⟩
+  step with high_supports.spec O R as ⟨b, hb⟩
   split
-  · obtain ⟨mu, hch⟩ := hb (by assumption)
-    have hch' := hch
-    obtain ⟨hO, hR, hc, hR1, hR2, hO2⟩ := hch'
-    step with high_size.spec O c n (by omega) as ⟨b1, hb1⟩
+  · obtain ⟨mu, c, hch⟩ := hb (by assumption)
+    have hM : 0 < 2 ^ mu := Nat.two_pow_pos mu
+    step with high_encoder_work_count.spec O R c mu hch as ⟨i2, P, hP, hP1, hP2⟩
     split
-    · obtain ⟨kk, hsz⟩ := hb1 (by assumption)
-      obtain ⟨kappa, hmk, hnk⟩ := hsz.chunks hch
-      have hsz' := hsz
-      obtain ⟨hn2, hend, -⟩ := hsz'
-      have hM : 0 < 2 ^ mu := Nat.two_pow_pos mu
-      step with high_encoder_work_count.spec O c (by omega) (by omega) (by omega)
-        as ⟨i2, P, hP, hP1, hP2⟩
+    · rename_i hlen
+      step with high_decoder_work_count.spec O R c mu hch as ⟨n, kk, hsz⟩
       split
-      · rename_i hlen
-        simp only [Std.bind_ok]
+      · rename_i hsl
+        step with chunk_size.spec O R c mu hch as ⟨c', hc'⟩
+        subst hc'
+        rename' c' => c
+        have hch' := hch
+        obtain ⟨hO, hR, hc, hR1, hR2, hO2⟩ := hch'
+        obtain ⟨kappa, hmk, hnk⟩ := hsz.chunks hch
+        have hsz' := hsz
+        obtain ⟨hn2, hend, -⟩ := hsz'
+        have hsln : alloc.vec.Vec.len shards = n := by simpa using hsl
+        simp only [hsln]
+        have hlen' : work.val.length = P * 2 ^ mu := by
+          have : work.val.length = i2.val := by rw [← hlen]; simp
+          rw [this, hP, hc]
+        have hsl' : shards.val.length = n.val := by
+          have : alloc.vec.Vec.len shards = n := by simpa using hsl
+          rw [← this]
+          simp
+        have hn65 : n.val ≤ 65536 := by
+          have : 2 ^ (kappa + mu) ≤ 2 ^ 16 := Nat.pow_le_pow_right (by decide) (by omega)
+          rw [hnk, ← pow_add]
+          exact this
+        have hk16 : kk ≤ 16 := by
+          have : 2 ^ kk ≤ 2 ^ 16 := by rw [← hn2]; exact hn65
+          exact (Nat.pow_le_pow_iff_right (by decide)).mp this
+        rw [hc] at hP1 hP2 hend hR1 hO2
+        have hchunk : Chunk O.val R.val (2 ^ mu) mu := ⟨hO, hR, rfl, hR1, hR2, hO2⟩
+        step with received_count_high.spec { data := flags } O R c (by omega)
+          as ⟨count, hcount⟩
         split
-        · rename_i hsl
-          have hlen' : work.val.length = P * 2 ^ mu := by
-            have : work.val.length = i2.val := by rw [← hlen]; simp
-            rw [this, hP, hc]
-          have hsl' : shards.val.length = n.val := by
-            have : alloc.vec.Vec.len shards = n := by simpa using hsl
-            rw [← this]
-            simp
-          have hn65 : n.val ≤ 65536 := by
-            have : 2 ^ (kappa + mu) ≤ 2 ^ 16 := Nat.pow_le_pow_right (by decide) (by omega)
-            rw [hnk, ← pow_add]
-            exact this
-          have hk16 : kk ≤ 16 := by
-            have : 2 ^ kk ≤ 2 ^ 16 := by rw [← hn2]; exact hn65
-            exact (Nat.pow_le_pow_iff_right (by decide)).mp this
-          rw [hc] at hP1 hP2 hend hR1 hO2
-          have hchunk : Chunk O.val R.val (2 ^ mu) mu := ⟨hO, hR, rfl, hR1, hR2, hO2⟩
-          step with received_count_high.spec { data := flags } O R c (by omega)
-            as ⟨count, hcount⟩
+        · simp
+        · rename_i hcnt
+          step with received.spec { data := flags } i as ⟨b2, hb2⟩
           split
           · simp
-          · rename_i hcnt
-            step with received.spec { data := flags } i as ⟨b2, hb2⟩
+          · rename_i hnr
+            have hrf : recv { data := flags } i.val = false := by
+              rw [← hb2]
+              simpa using hnr
+            step as ⟨tables, htab⟩
+            step as ⟨skew, hsk⟩
+            step with copy_block_loop.spec work.deref 0#usize O (alloc.vec.Vec.new Std.U16)
+              0#usize (by simp) (by rw [deref_val, hlen']; scalar_tac) (by simp)
+              (by intro j hj; simp at hj) as ⟨originals, hol, hov⟩
+            obtain ⟨f, hf⟩ := codeword_exists (wg (mkWork work tables skew)) (2 ^ mu) O.val
+              (2 ^ kappa * 2 ^ mu) (by omega) (by omega)
+            step with encode_high.spec (mkWork work tables skew) O R mu kappa P f ⟨htab, hsk⟩
+              hmk hchunk hlen' hP1 hP2 (by omega) hf as ⟨ew, hsw, hvw⟩
+            have hPM : 2 ^ mu ≤ P * 2 ^ mu := by
+              rcases Nat.eq_zero_or_pos P with h | h
+              · rw [h, Nat.zero_mul] at hP1
+                omega
+              · exact Nat.le_mul_of_pos_left _ h
+            have hewl : ew.elements.data.val.length = P * 2 ^ mu := by
+              rw [hsw.len]
+              exact hlen'
+            step with place_received_high.spec shards originals.deref ew.elements.data.deref
+              { data := flags } O R c (by rw [deref_val, hewl]; omega) (by omega)
+              (by rw [deref_val, hol]) (by omega) as ⟨shards1, hs1l, hs1v⟩
+            step with log_walsh.spec kk n tables.log hk16 hn2 as ⟨kernel, hkl, hkz⟩
+            step as ⟨erasures, hev, hel⟩
+            have hev' : erasures.slice.val = List.replicate n.val 0#u16 := hev
+            simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok]
+            step with locator_high.spec erasures.slice O R { data := flags } kernel.deref
+              kk mu tables.log hk16 hchunk (by rw [← hn2, ← hel]; rfl) (by omega)
+              (by
+                intro j
+                unfold sget
+                rw [hev']
+                by_cases hj : j < n.val
+                · simp [hj]
+                · simp [hj])
+              (by rw [deref_eq]; exact hkl) (by rw [deref_eq]; exact hkz) as ⟨s5, hs5l, hs5z⟩
+            have hcard : (Er { data := flags } O.val R.val (2 ^ mu)).card ≤ 2 ^ mu := by
+              have h1 := card_Er { data := flags } O.val R.val (2 ^ mu)
+              have h2 : count.val = (Kn { data := flags } O.val R.val (2 ^ mu)).card := by
+                rw [hcount, hc]
+              have h3 : O.val ≤ count.val := by scalar_tac
+              omega
+            step with decode_high.spec (mkWork shards1 tables skew) O R
+              (alloc.vec.Vec.deref { slice := s5 }) { data := flags }
+              cr mu kk f ⟨htab, hsk⟩ hk16 hchunk (by show shards1.val.length = _; omega)
+              (by omega) (by rw [deref_eq]; exact hs5l) (by rw [deref_eq]; exact hs5z)
+              (by rw [← hn2, hnk]; exact hf.1) hcard
+              (by
+                intro p hp
+                show gv shards1 p = _
+                have hp' := hp
+                rw [← hc] at hp'
+                rw [hs1v p, ifp hp']
+                obtain ⟨hp1, hp2, hp3⟩ := (mem_Kn _ _ _ _ _).mp hp
+                by_cases hpR : p < R.val
+                · rw [ifp hpR, gs_deref]
+                  exact hvw p hpR
+                · rw [ifn hpR, gs_deref, hov _ (by omega), gs_deref, hc]
+                  have h := hf.2.1 (p - 2 ^ mu) (by omega)
+                  rw [show 2 ^ mu + (p - 2 ^ mu) = p by omega] at h
+                  rw [h]
+                  simp only [Nat.zero_add]
+                  rfl)
+              (fun x h1 h2 => hf.2.2 x h1 (by rw [← hnk, hn2]; exact h2)) as ⟨ew1, hsd, hvd⟩
+            have hd1l : ew1.elements.data.val.length = n.val := by
+              rw [hsd.len]
+              show shards1.val.length = _
+              omega
             split
-            · simp
-            · rename_i hnr
-              have hrf : recv { data := flags } i.val = false := by
-                rw [← hb2]
-                simpa using hnr
-              step as ⟨tables, htab⟩
-              step as ⟨skew, hsk⟩
-              step with copy_block_loop.spec work.deref 0#usize O (alloc.vec.Vec.new Std.U16)
-                0#usize (by simp) (by rw [deref_val, hlen']; scalar_tac) (by simp)
-                (by intro j hj; simp at hj) as ⟨originals, hol, hov⟩
-              obtain ⟨f, hf⟩ := codeword_exists (wg (mkWork work tables skew)) (2 ^ mu) O.val
-                (2 ^ kappa * 2 ^ mu) (by omega) (by omega)
-              step with encode_high.spec (mkWork work tables skew) O R mu kappa P f ⟨htab, hsk⟩
-                hmk hchunk hlen' hP1 hP2 (by omega) hf as ⟨ew, hsw, hvw⟩
-              have hPM : 2 ^ mu ≤ P * 2 ^ mu := by
-                rcases Nat.eq_zero_or_pos P with h | h
-                · rw [h, Nat.zero_mul] at hP1
-                  omega
-                · exact Nat.le_mul_of_pos_left _ h
-              have hewl : ew.elements.data.val.length = P * 2 ^ mu := by
-                rw [hsw.len]
-                exact hlen'
-              step with place_received_high.spec shards originals.deref ew.elements.data.deref
-                { data := flags } O R c (by rw [deref_val, hewl]; omega) (by omega)
-                (by rw [deref_val, hol]) (by omega) as ⟨shards1, hs1l, hs1v⟩
-              step with log_walsh.spec kk n tables.log hk16 hn2 as ⟨kernel, hkl, hkz⟩
-              step as ⟨erasures, hev, hel⟩
-              have hev' : erasures.slice.val = List.replicate n.val 0#u16 := hev
-              simp only [alloc.vec.Vec.deref_mut, lift, Std.bind_ok]
-              step with locator_high.spec erasures.slice O R { data := flags } kernel.deref
-                kk mu tables.log hk16 hchunk (by rw [← hn2, ← hel]; rfl) (by omega)
-                (by
-                  intro j
-                  unfold sget
-                  rw [hev']
-                  by_cases hj : j < n.val
-                  · simp [hj]
-                  · simp [hj])
-                (by rw [deref_eq]; exact hkl) (by rw [deref_eq]; exact hkz) as ⟨s5, hs5l, hs5z⟩
-              have hcard : (Er { data := flags } O.val R.val (2 ^ mu)).card ≤ 2 ^ mu := by
-                have h1 := card_Er { data := flags } O.val R.val (2 ^ mu)
-                have h2 : count.val = (Kn { data := flags } O.val R.val (2 ^ mu)).card := by
-                  rw [hcount, hc]
-                have h3 : O.val ≤ count.val := by scalar_tac
-                omega
-              step with decode_high.spec (mkWork shards1 tables skew) O R
-                (alloc.vec.Vec.deref { slice := s5 }) { data := flags }
-                cr mu kk f ⟨htab, hsk⟩ hk16 hchunk (by show shards1.val.length = _; omega)
-                (by omega) (by rw [deref_eq]; exact hs5l) (by rw [deref_eq]; exact hs5z)
-                (by rw [← hn2, hnk]; exact hf.1) hcard
-                (by
-                  intro p hp
-                  show gv shards1 p = _
-                  have hp' := hp
-                  rw [← hc] at hp'
-                  rw [hs1v p, ifp hp']
-                  obtain ⟨hp1, hp2, hp3⟩ := (mem_Kn _ _ _ _ _).mp hp
-                  by_cases hpR : p < R.val
-                  · rw [ifp hpR, gs_deref]
-                    exact hvw p hpR
-                  · rw [ifn hpR, gs_deref, hov _ (by omega), gs_deref, hc]
-                    have h := hf.2.1 (p - 2 ^ mu) (by omega)
-                    rw [show 2 ^ mu + (p - 2 ^ mu) = p by omega] at h
-                    rw [h]
-                    simp only [Nat.zero_add]
-                    rfl)
-                (fun x h1 h2 => hf.2.2 x h1 (by rw [← hnk, hn2]; exact h2)) as ⟨ew1, hsd, hvd⟩
-              have hd1l : ew1.elements.data.val.length = n.val := by
-                rw [hsd.len]
-                show shards1.val.length = _
-                omega
+            · have hiR : i.val < R.val := by scalar_tac
               split
-              · have hiR : i.val < R.val := by scalar_tac
+              · rename_i hcr
+                step as ⟨i1, hi1⟩
+                step as ⟨i3, hi3⟩
+                simp only [decide_eq_true_eq]
+                apply UScalar.eq_of_val_eq
+                apply w_inj _ _ (by scalar_tac) (by scalar_tac)
+                rw [hi1, hi3, gv_index _ _ (by omega), gv_index _ _ (by omega)]
+                have h1 := hvd i.val ((mem_Er _ _ _ _ _).mpr ⟨by omega, Or.inl hrf⟩)
+                  (Or.inr ⟨hcr, hiR⟩)
+                exact h1.trans (hvw i.val hiR).symm
+              · simp
+            · have hiR : ¬ i.val < R.val := by scalar_tac
+              split
+              · simp
+              · have hic : c.val ≤ i.val := by scalar_tac
+                step as ⟨i1, hi1⟩
                 split
-                · rename_i hcr
-                  step as ⟨i1, hi1⟩
+                · simp
+                · have hie : i.val < c.val + O.val := by scalar_tac
                   step as ⟨i3, hi3⟩
+                  step as ⟨i4, hi4⟩
+                  step as ⟨i5, hi5⟩
                   simp only [decide_eq_true_eq]
                   apply UScalar.eq_of_val_eq
                   apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-                  rw [hi1, hi3, gv_index _ _ (by omega), gv_index _ _ (by omega)]
+                  rw [hi3, hi5, gv_index _ _ (by omega), gv_index _ _ (by omega), hi4,
+                    hov _ (by omega), gs_deref]
                   have h1 := hvd i.val ((mem_Er _ _ _ _ _).mpr ⟨by omega, Or.inl hrf⟩)
-                    (Or.inr ⟨hcr, hiR⟩)
-                  exact h1.trans (hvw i.val hiR).symm
-                · simp
-              · have hiR : ¬ i.val < R.val := by scalar_tac
-                split
-                · simp
-                · have hic : c.val ≤ i.val := by scalar_tac
-                  step as ⟨i1, hi1⟩
-                  split
-                  · simp
-                  · have hie : i.val < c.val + O.val := by scalar_tac
-                    step as ⟨i3, hi3⟩
-                    step as ⟨i4, hi4⟩
-                    step as ⟨i5, hi5⟩
-                    simp only [decide_eq_true_eq]
-                    apply UScalar.eq_of_val_eq
-                    apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-                    rw [hi3, hi5, gv_index _ _ (by omega), gv_index _ _ (by omega), hi4,
-                      hov _ (by omega), gs_deref]
-                    have h1 := hvd i.val ((mem_Er _ _ _ _ _).mpr ⟨by omega, Or.inl hrf⟩)
-                      (Or.inl (by omega))
-                    have h := hf.2.1 (i.val - c.val) (by omega)
-                    rw [show 2 ^ mu + (i.val - c.val) = i.val by omega] at h
-                    simp only [Nat.zero_add]
-                    exact h1.trans h
-        · simp
+                    (Or.inl (by omega))
+                  have h := hf.2.1 (i.val - c.val) (by omega)
+                  rw [show 2 ^ mu + (i.val - c.val) = i.val by omega] at h
+                  simp only [Nat.zero_add]
+                  exact h1.trans h
       · simp
     · simp
   · simp

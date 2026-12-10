@@ -258,55 +258,43 @@ theorem encode_low.spec_polynomial (e : Work) (oc rc : Std.Usize) (Q : Nat) (hg 
 
 /-! ## The reference definitions -/
 
-/-- The layout that `low_chunk` accepts. -/
-theorem low_chunk.spec (oc rc c : Std.Usize) :
-    formal.environment.model.reference.low_chunk oc rc c ⦃ b => b = true →
-      1 ≤ oc.val ∧ 1 ≤ rc.val ∧ c.val = np2 oc.val ∧ c.val + rc.val ≤ 65536 ⦄ := by
-  unfold formal.environment.model.reference.low_chunk
+/-- Production's `low_supports` accepts counts with a chunk size. -/
+theorem low_supports.spec (oc rc : Std.Usize) :
+    rate.schedule.low_supports oc rc ⦃ b => b = true →
+      ∃ c : Std.Usize, 1 ≤ oc.val ∧ 1 ≤ rc.val ∧ c.val = np2 oc.val ∧
+        c.val + rc.val ≤ 65536 ⦄ := by
+  unfold rate.schedule.low_supports
   simp only [engine.field.GF_ORDER]
   split
   · split
     · split
-      · simp only [Std.bind_ok]
-        split
-        · step as ⟨b, hb⟩
-          split
-          · split
-            · step as ⟨i, hi⟩
-              split
-              · step as ⟨i1, hi1⟩
-                intro hd
-                have hd' : c.val ≤ i1.val := by simpa using hd
-                have hpow : (c.val).isPowerOfTwo := by rwa [← hb]
-                obtain ⟨k, hk⟩ := pow_two_exists _ hpow
-                have h1 : 0 < oc.val := by scalar_tac
-                have h2 : 0 < rc.val := by scalar_tac
-                have h3 : oc.val ≤ c.val := by scalar_tac
-                have h4 : i.val < oc.val := by scalar_tac
-                refine ⟨h1, h2, ?_, by omega⟩
-                rw [hk]
-                apply np2_eq _ _ (by omega)
-                rcases Nat.eq_zero_or_pos k with h0 | h0
-                · exact Or.inl h0
-                · right
-                  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-                  rw [Nat.add_sub_cancel]
-                  rw [Nat.pow_succ] at hk
-                  omega
-              · step*
-            · step*
-          · step*
-        · step*
-      · step*
-    · step*
-  · step*
+      · split
+        · step with next_power_of_two.spec oc (by scalar_tac) as ⟨c, hc⟩
+          have h65 : c.val ≤ 65536 := by
+            rw [hc]
+            exact np2_le_of_le_pow _ 16 (by scalar_tac)
+          have hsz := usize_size_ge
+          step as ⟨i1, hi1⟩
+          intro hle
+          have hle' : i1.val ≤ 65536 := by simpa using hle
+          exact ⟨c, by scalar_tac, by scalar_tac, hc, by omega⟩
+        · simp
+      · simp
+    · simp
+  · simp
 
-/-- The number of shards of the encoder's work buffer is a number of whole chunks. -/
-theorem low_encoder_work_count.spec (rc c : Std.Usize) (hc : 0 < c.val)
+/-- The chunk size of supported counts. -/
+theorem chunk_size.spec (oc c : Std.Usize) (hc : c.val = np2 oc.val) (h : c.val ≤ 65536) :
+    rate.schedule.next_power_of_two oc ⦃ r => c = r ⦄ := by
+  have := le_np2 oc.val
+  step with next_power_of_two.spec oc (by omega) as ⟨r, hr⟩
+  exact UScalar.eq_of_val_eq (by rw [hr, hc])
+
+theorem next_multiple_of.spec (rc c : Std.Usize) (hc : 0 < c.val)
     (hb : rc.val + c.val ≤ 65536) :
-    formal.environment.model.reference.low_encoder_work_count rc c ⦃ r => ∃ Q,
+    rate.schedule.next_multiple_of rc c ⦃ r => ∃ Q,
       r.val = Q * c.val ∧ rc.val ≤ Q * c.val ∧ Q * c.val < rc.val + c.val ⦄ := by
-  unfold formal.environment.model.reference.low_encoder_work_count
+  unfold rate.schedule.next_multiple_of
   have hdm := Nat.div_add_mod rc.val c.val
   have hml := Nat.mod_lt rc.val hc
   step as ⟨last, hlast⟩
@@ -319,6 +307,16 @@ theorem low_encoder_work_count.spec (rc c : Std.Usize) (hc : 0 < c.val)
     step as ⟨i, hi⟩
     step as ⟨r, hr⟩
     refine ⟨rc.val / c.val + 1, ?_, ?_, ?_⟩ <;> rw [Nat.succ_mul, Nat.mul_comm] <;> omega
+
+/-- The number of shards of the encoder's work buffer is a number of whole chunks. -/
+theorem low_encoder_work_count.spec (oc rc c : Std.Usize) (hc : c.val = np2 oc.val)
+    (hb : rc.val + c.val ≤ 65536) :
+    rate.schedule.low_encoder_work_count oc rc ⦃ r => ∃ Q,
+      r.val = Q * c.val ∧ rc.val ≤ Q * c.val ∧ Q * c.val < rc.val + c.val ⦄ := by
+  unfold rate.schedule.low_encoder_work_count
+  step with chunk_size.spec oc c hc (by omega) as ⟨r, hr⟩
+  subst hr
+  exact next_multiple_of.spec rc c (by rw [hc]; exact np2_pos _) hb
 
 theorem is_codeword_polynomial_low_loop.spec (coefs originals : Slice Std.U16)
     (oc c : Std.Usize) (exp log : Table) (holds : Bool) (x : Std.Usize)
@@ -441,15 +439,14 @@ theorem gw_mk (data : alloc.vec.Vec Std.U16) (exp log : Table) (skew : SkewT) (j
 
 theorem encode_low_evaluates_codeword_polynomial_true (input : formal.claims.inputs.EncodeLowEvaluatesCodewordPolynomial) :
     formal.claims.encode_low_evaluates_codeword_polynomial input = RustM.ok true := by
-  obtain ⟨work, oc, rc, c, coefs, i⟩ := input
+  obtain ⟨work, oc, rc, coefs, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_low_evaluates_codeword_polynomial
   simp only [clone.bind_vec_clone_u16]
-  step with low_chunk.spec as ⟨b, hb⟩
+  step with low_supports.spec as ⟨b, hb⟩
   split
-  · obtain ⟨hoc, hrc, hc, hsup⟩ := hb (by assumption)
-    step with low_encoder_work_count.spec rc c (by rw [hc]; exact np2_pos _) (by omega)
-      as ⟨n, Q, hn, hQ1, hQ2⟩
+  · obtain ⟨c, hoc, hrc, hc, hsup⟩ := hb (by assumption)
+    step with low_encoder_work_count.spec oc rc c hc (by omega) as ⟨n, Q, hn, hQ1, hQ2⟩
     split
     · have hlenw : work.val.length = Q * c.val := by
         rw [← hn]
@@ -466,6 +463,8 @@ theorem encode_low_evaluates_codeword_polynomial_true (input : formal.claims.inp
           rcases Nat.eq_zero_or_pos Q with h | h
           · subst h; omega
           · exact h)
+        step with chunk_size.spec oc c hc (by omega) as ⟨c', hc'⟩
+        subst hc'
         step as ⟨tables, htab⟩
         step as ⟨skew, hsk⟩
         step with is_codeword_polynomial_low.spec coefs.deref work.deref oc c tables.exp
@@ -506,15 +505,14 @@ theorem encode_low_evaluates_codeword_polynomial_true (input : formal.claims.inp
 
 theorem encode_low_is_linear_true (input : formal.claims.inputs.EncodeLowIsLinear) :
     formal.claims.encode_low_is_linear input = RustM.ok true := by
-  obtain ⟨a, b, oc, rc, c, i⟩ := input
+  obtain ⟨a, b, oc, rc, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_low_is_linear
   simp only [clone.bind_vec_clone_u16]
-  step with low_chunk.spec as ⟨b1, hb1⟩
+  step with low_supports.spec as ⟨b1, hb1⟩
   split
-  · obtain ⟨hoc, hrc, hc, hsup⟩ := hb1 (by assumption)
-    step with low_encoder_work_count.spec rc c (by rw [hc]; exact np2_pos _) (by omega)
-      as ⟨n, Q, hn, hQ1, hQ2⟩
+  · obtain ⟨c, hoc, hrc, hc, hsup⟩ := hb1 (by assumption)
+    step with low_encoder_work_count.spec oc rc c hc (by omega) as ⟨n, Q, hn, hQ1, hQ2⟩
     split
     · have hlena : a.val.length = Q * c.val := by
         rw [← hn]

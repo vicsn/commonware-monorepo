@@ -7,7 +7,7 @@
 //! This file imports only `engine/field.rs`. `verification/reed_solomon` compiles it
 //! unchanged.
 
-use super::super::engine::field::{GF_MODULUS, GfElement, Log};
+use super::super::engine::field::{GF_MODULUS, GF_ORDER, GfElement, Log};
 
 /// Largest decoding domain that [`locator_direct`] evaluates, bounding the quadratic
 /// calculation and its stack storage.
@@ -60,6 +60,68 @@ pub(crate) const fn next_power_of_two(n: usize) -> usize {
         power <<= 1;
     }
     power
+}
+
+/// Smallest multiple of `chunk_size` that is at least `count`. `chunk_size` must not be zero.
+const fn next_multiple_of(count: usize, chunk_size: usize) -> usize {
+    let last_count = count % chunk_size;
+    if last_count == 0 {
+        count
+    } else {
+        count - last_count + chunk_size
+    }
+}
+
+/// Whether the high-rate schedules take the counts: both are at least one, and the recovery
+/// chunk of `next_power_of_two(recovery_count)` points and the originals fit the field.
+pub(crate) const fn high_supports(original_count: usize, recovery_count: usize) -> bool {
+    original_count > 0
+        && recovery_count > 0
+        && original_count < GF_ORDER
+        && recovery_count < GF_ORDER
+        && next_power_of_two(recovery_count) + original_count <= GF_ORDER
+}
+
+/// Number of shards of the high-rate encoder's work buffer: `original_count` rounded up to a
+/// multiple of the chunk size `next_power_of_two(recovery_count)`.
+///
+/// The counts must be supported ([`high_supports`]).
+pub(crate) const fn high_encoder_work_count(original_count: usize, recovery_count: usize) -> usize {
+    next_multiple_of(original_count, next_power_of_two(recovery_count))
+}
+
+/// Number of shards of the high-rate decoder's work buffer, the size of its transforms:
+/// `next_power_of_two(recovery_count) + original_count` rounded up to a power of two.
+///
+/// The counts must be supported ([`high_supports`]).
+pub(crate) const fn high_decoder_work_count(original_count: usize, recovery_count: usize) -> usize {
+    next_power_of_two(next_power_of_two(recovery_count) + original_count)
+}
+
+/// Whether the low-rate schedules take the counts: both are at least one, and the chunk of
+/// `next_power_of_two(original_count)` points and the recovery shards fit the field.
+pub(crate) const fn low_supports(original_count: usize, recovery_count: usize) -> bool {
+    original_count > 0
+        && recovery_count > 0
+        && original_count < GF_ORDER
+        && recovery_count < GF_ORDER
+        && next_power_of_two(original_count) + recovery_count <= GF_ORDER
+}
+
+/// Number of shards of the low-rate encoder's work buffer: `recovery_count` rounded up to a
+/// multiple of the chunk size `next_power_of_two(original_count)`.
+///
+/// The counts must be supported ([`low_supports`]).
+pub(crate) const fn low_encoder_work_count(original_count: usize, recovery_count: usize) -> usize {
+    next_multiple_of(recovery_count, next_power_of_two(original_count))
+}
+
+/// Number of shards of the low-rate decoder's work buffer, the size of its transforms:
+/// `next_power_of_two(original_count) + recovery_count` rounded up to a power of two.
+///
+/// The counts must be supported ([`low_supports`]).
+pub(crate) const fn low_decoder_work_count(original_count: usize, recovery_count: usize) -> usize {
+    next_power_of_two(next_power_of_two(original_count) + recovery_count)
 }
 
 /// IFFTs every full chunk of originals after the first and XORs it into the first chunk.

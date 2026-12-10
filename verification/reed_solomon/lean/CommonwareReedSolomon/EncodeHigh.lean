@@ -252,7 +252,7 @@ theorem next_power_of_two.spec (n : Std.Usize) (mu : Nat) (hn : n.val ≤ 2 ^ mu
 
 /-! ## The layout -/
 
-/-- What `high_chunk` checks: supported counts and their chunk size. -/
+/-- Supported counts and their chunk size. -/
 def Chunk (O R c mu : Nat) : Prop :=
   0 < O ∧ 0 < R ∧ c = 2 ^ mu ∧ R ≤ c ∧ (mu = 0 ∨ 2 ^ (mu - 1) < R) ∧ c + O ≤ 65536
 
@@ -262,60 +262,81 @@ theorem Chunk.mu_le {O R c mu : Nat} (h : Chunk O R c mu) : mu ≤ 16 := by
   have := (Nat.pow_lt_pow_iff_right (show 1 < 2 by decide)).mp this
   omega
 
-theorem high_chunk.spec (O R c : Std.Usize) :
-    formal.environment.model.reference.high_chunk O R c ⦃ b => b = true → ∃ mu, Chunk O.val R.val c.val mu ⦄ := by
-  unfold formal.environment.model.reference.high_chunk
+/-- The exponent of the power of two that is `n` rounded up. -/
+theorem clog_round (n : Nat) (hn : n ≤ 65536) :
+    n ≤ 2 ^ Nat.clog 2 n ∧ (Nat.clog 2 n = 0 ∨ 2 ^ (Nat.clog 2 n - 1) < n) ∧
+      Nat.clog 2 n ≤ 16 := by
+  refine ⟨Nat.le_pow_clog (by decide) n, ?_, (Nat.clog_le_iff_le_pow (by decide)).2 hn⟩
+  rcases Nat.lt_or_ge 1 n with h | h
+  · right
+    exact Nat.pow_pred_clog_lt_self (by decide) h
+  · left
+    exact Nat.clog_of_right_le_one h 2
+
+/-- Production's `high_supports` accepts counts with a chunk size. -/
+theorem high_supports.spec (O R : Std.Usize) :
+    rate.schedule.high_supports O R ⦃ b => b = true →
+      ∃ mu, ∃ c : Std.Usize, Chunk O.val R.val c.val mu ⦄ := by
+  unfold rate.schedule.high_supports
   simp only [engine.field.GF_ORDER]
-  by_cases h1 : O > 0#usize
-  · by_cases h2 : R > 0#usize
-    · by_cases h3 : O < 65536#usize
-      · simp only [h1, h2, h3, ↓reduceIte, Std.bind_ok]
-        split
-        · have h4 : R.val < 65536 := by scalar_tac
-          step as ⟨b, hb⟩
-          split
-          · have hpow : (c.val).isPowerOfTwo := by rwa [← hb]
-            obtain ⟨mu, hmu⟩ := pow_two_exists _ hpow
-            split
-            · step as ⟨i, hi⟩
-              split
-              · step as ⟨i1, hi1⟩
-                simp only [decide_eq_true_eq]
-                intro hle
-                refine ⟨mu, by scalar_tac, by scalar_tac, hmu, by scalar_tac, ?_, by scalar_tac⟩
-                have hlt : c.val / 2 < R.val := by scalar_tac
-                rcases Nat.eq_zero_or_pos mu with h0 | h0
-                · exact Or.inl h0
-                · right
-                  obtain ⟨m, rfl⟩ : ∃ m, mu = m + 1 := ⟨mu - 1, by omega⟩
-                  rw [hmu, pow_succ, Nat.mul_div_cancel _ (by decide)] at hlt
-                  exact hlt
-              · simp
-            · simp
-          · simp
-        · simp
-      · simp [h1, h2, h3]
-    · simp [h1, h2]
-  · simp [h1]
-
-/-- What `high_size` checks: the number of decoding points. -/
-def Size (O c n kk : Nat) : Prop := n = 2 ^ kk ∧ c + O ≤ n ∧ n / 2 < c + O
-
-theorem high_size.spec (O c n : Std.Usize) (h : c.val + O.val ≤ 65536) :
-    formal.environment.model.reference.high_size O c n ⦃ b => b = true → ∃ kk, Size O.val c.val n.val kk ⦄ := by
-  unfold formal.environment.model.reference.high_size
-  step as ⟨e, he⟩
-  step as ⟨b, hb⟩
   split
-  · have hpow : (n.val).isPowerOfTwo := by rwa [← hb]
-    obtain ⟨kk, hkk⟩ := pow_two_exists _ hpow
-    split
-    · step as ⟨i, hi⟩
-      simp only [decide_eq_true_eq]
-      intro hlt
-      exact ⟨kk, hkk, by scalar_tac, by scalar_tac⟩
+  · split
+    · split
+      · split
+        · have hR : R.val < 65536 := by scalar_tac
+          obtain ⟨h1, h2, h3⟩ := clog_round R.val (by omega)
+          step with next_power_of_two.spec R (Nat.clog 2 R.val) h1 h2 h3 as ⟨c, hc⟩
+          have h65 : c.val ≤ 65536 := by
+            rw [hc]
+            exact Nat.pow_le_pow_right (by decide) h3
+          have hsz := usize_size_ge
+          step as ⟨i1, hi1⟩
+          intro hle
+          have hle' : i1.val ≤ 65536 := by simpa using hle
+          exact ⟨Nat.clog 2 R.val, c, by scalar_tac, by scalar_tac, hc, by omega, h2,
+            by scalar_tac⟩
+        · simp
+      · simp
     · simp
   · simp
+
+/-- The chunk size of supported counts. -/
+theorem chunk_size.spec (O R c : Std.Usize) (mu : Nat) (h : Chunk O.val R.val c.val mu) :
+    rate.schedule.next_power_of_two R ⦃ r => r = c ⦄ := by
+  have h16 := Chunk.mu_le h
+  obtain ⟨_, _, h3, h4, h5, _⟩ := h
+  step with next_power_of_two.spec R mu (by omega) h5 h16 as ⟨r, hr⟩
+  exact UScalar.eq_of_val_eq (by rw [hr, h3])
+
+/-- The number of decoding points. -/
+def Size (O c n kk : Nat) : Prop := n = 2 ^ kk ∧ c + O ≤ n ∧ n / 2 < c + O
+
+/-- Production's `high_decoder_work_count` is the number of decoding points. -/
+theorem high_decoder_work_count.spec (O R c : Std.Usize) (mu : Nat)
+    (h : Chunk O.val R.val c.val mu) :
+    rate.schedule.high_decoder_work_count O R ⦃ n => ∃ kk, Size O.val c.val n.val kk ⦄ := by
+  unfold rate.schedule.high_decoder_work_count
+  step with chunk_size.spec O R c mu h as ⟨r, hr⟩
+  subst hr
+  have h6 := h.2.2.2.2.2
+  step as ⟨e, he⟩
+  obtain ⟨h1, h2, h3⟩ := clog_round e.val (by omega)
+  step with next_power_of_two.spec e (Nat.clog 2 e.val) h1 h2 h3 as ⟨n, hn⟩
+  have hO := h.1
+  have hlt : n.val / 2 < e.val := by
+    rw [hn]
+    rcases Nat.eq_zero_or_pos (Nat.clog 2 e.val) with h0 | h0
+    · rw [h0, pow_zero]
+      omega
+    · have hp : 2 ^ Nat.clog 2 e.val = 2 * 2 ^ (Nat.clog 2 e.val - 1) := by
+        rw [← pow_succ']
+        congr 1
+        omega
+      rw [hp, Nat.mul_div_cancel_left _ (by decide)]
+      rcases h2 with h2 | h2
+      · omega
+      · exact h2
+  exact ⟨Nat.clog 2 e.val, hn, by rw [hn]; omega, by omega⟩
 
 /-- The decoding points are `2^kappa` chunks. -/
 theorem Size.chunks {O R c mu n kk : Nat} (hc : Chunk O R c mu) (hs : Size O c n kk) :
@@ -338,11 +359,11 @@ theorem Size.chunks {O R c mu n kk : Nat} (hc : Chunk O R c mu) (hs : Size O c n
   congr 1
   omega
 
-theorem high_encoder_work_count.spec (O c : Std.Usize) (hc : 0 < c.val) (hO : O.val < 65536)
+theorem next_multiple_of.spec (O c : Std.Usize) (hc : 0 < c.val) (hO : O.val < 65536)
     (hc' : c.val ≤ 65536) :
-    formal.environment.model.reference.high_encoder_work_count O c ⦃ r => ∃ P, r.val = P * c.val ∧
+    rate.schedule.next_multiple_of O c ⦃ r => ∃ P, r.val = P * c.val ∧
       O.val ≤ P * c.val ∧ P * c.val < O.val + c.val ⦄ := by
-  unfold formal.environment.model.reference.high_encoder_work_count
+  unfold rate.schedule.next_multiple_of
   step as ⟨l, hl⟩
   have hdm := Nat.div_add_mod O.val c.val
   have hml := Nat.mod_lt O.val hc
@@ -360,6 +381,18 @@ theorem high_encoder_work_count.spec (O c : Std.Usize) (hc : 0 < c.val) (hO : O.
     step as ⟨i1, hi1⟩
     exact ⟨O.val / c.val + 1, by rw [Nat.add_mul]; omega, by rw [Nat.add_mul]; omega,
       by rw [Nat.add_mul]; omega⟩
+
+/-- Production's `high_encoder_work_count` is a number of whole chunks. -/
+theorem high_encoder_work_count.spec (O R c : Std.Usize) (mu : Nat)
+    (h : Chunk O.val R.val c.val mu) :
+    rate.schedule.high_encoder_work_count O R ⦃ r => ∃ P, r.val = P * c.val ∧
+      O.val ≤ P * c.val ∧ P * c.val < O.val + c.val ⦄ := by
+  unfold rate.schedule.high_encoder_work_count
+  step with chunk_size.spec O R c mu h as ⟨r, hr⟩
+  subst hr
+  obtain ⟨_, _, h3, _, _, h6⟩ := h
+  have : 0 < 2 ^ mu := Nat.two_pow_pos mu
+  exact next_multiple_of.spec O r (by omega) (by omega) (by omega)
 
 /-! ## The encoder -/
 
@@ -700,81 +733,80 @@ theorem isCodeword_nov (co : Nat → GF) (v : Nat → GF) (c O n : Nat) (hn : n 
 
 theorem encode_high_evaluates_codeword_polynomial_true (input : formal.claims.inputs.EncodeHighEvaluatesCodewordPolynomial) :
     formal.claims.encode_high_evaluates_codeword_polynomial input = RustM.ok true := by
-  obtain ⟨work, O, R, c, n, co, i⟩ := input
+  obtain ⟨work, O, R, co, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_high_evaluates_codeword_polynomial
   simp only [clone.bind_vec_clone_u16]
-  step with high_chunk.spec O R c as ⟨b, hb⟩
+  step with high_supports.spec O R as ⟨b, hb⟩
   split
-  · obtain ⟨mu, hch⟩ := hb (by assumption)
+  · obtain ⟨mu, c, hch⟩ := hb (by assumption)
     have hch' := hch
     obtain ⟨hO, hR, hc, hR1, hR2, hO2⟩ := hch'
-    step with high_size.spec O c n (by omega) as ⟨b1, hb1⟩
+    have hM : 0 < 2 ^ mu := Nat.two_pow_pos mu
+    step with high_encoder_work_count.spec O R c mu hch as ⟨i2, P, hP, hP1, hP2⟩
     split
-    · obtain ⟨kk, hsz⟩ := hb1 (by assumption)
-      obtain ⟨kappa, hmk, hnk⟩ := hsz.chunks hch
-      have hM : 0 < 2 ^ mu := Nat.two_pow_pos mu
-      step with high_encoder_work_count.spec O c (by omega) (by omega) (by omega)
-        as ⟨i2, P, hP, hP1, hP2⟩
+    · rename_i hlen
+      simp only [Std.bind_ok]
       split
-      · rename_i hlen
-        simp only [Std.bind_ok]
+      · rename_i hiR
+        step with chunk_size.spec O R c mu hch as ⟨c', hc'⟩
+        subst hc'
+        step with high_decoder_work_count.spec O R c' mu hch as ⟨n, kk, hsz⟩
+        obtain ⟨kappa, hmk, hnk⟩ := hsz.chunks hch
+        rename' c' => c
+        have hiR' : i.val < R.val := by simpa using hiR
+        have hlen' : work.val.length = P * 2 ^ mu := by
+          have : work.val.length = i2.val := by rw [← hlen]; simp
+          rw [this, hP, hc]
+        have hn65 : n.val ≤ 65536 := by
+          have : 2 ^ (kappa + mu) ≤ 2 ^ 16 := Nat.pow_le_pow_right (by decide) (by omega)
+          rw [hnk, ← pow_add]
+          exact this
+        rw [hc] at hP1 hP2
+        step as ⟨tables, htab⟩
+        step as ⟨skew, hsk⟩
+        step with is_codeword_polynomial_high.spec co.deref work.deref O c n tables.exp
+          tables.log htab hn65 (by have := hsz.2.1; omega)
+          (by rw [deref_val, hlen']; exact hP1) as ⟨b2, hb2⟩
         split
-        · rename_i hiR
-          have hiR' : i.val < R.val := by simpa using hiR
-          have hlen' : work.val.length = P * 2 ^ mu := by
-            have : work.val.length = i2.val := by rw [← hlen]; simp
-            rw [this, hP, hc]
-          have hn65 : n.val ≤ 65536 := by
-            have : 2 ^ (kappa + mu) ≤ 2 ^ 16 := Nat.pow_le_pow_right (by decide) (by omega)
-            rw [hnk, ← pow_add]
-            exact this
-          rw [hc] at hP1 hP2
-          step as ⟨tables, htab⟩
-          step as ⟨skew, hsk⟩
-          step with is_codeword_polynomial_high.spec co.deref work.deref O c n tables.exp
-            tables.log htab hn65 (by have := hsz.2.1; omega)
-            (by rw [deref_val, hlen']; exact hP1) as ⟨b2, hb2⟩
-          split
-          · obtain ⟨hcl, hcv⟩ := hb2 (by assumption)
-            have hf : IsCodeword (nov (gs co.deref) (n.val - c.val))
-                (wg (mkWork work tables skew)) (2 ^ mu) O.val (2 ^ kappa * 2 ^ mu) := by
-              rw [← hnk, ← hc]
-              apply isCodeword_nov _ _ _ _ _ hn65 hsz.2.1
-              intro y h1 h2
-              have h := hcv y h1 h2
-              rw [hcl] at h
-              rw [h]
-              by_cases hy : y - c.val < O.val
-              · rw [fwht.ifp hy, fwht.ifp hy, gs_deref]
-                rfl
-              · rw [fwht.ifn hy, fwht.ifn hy]
-            step with encode_high.spec (mkWork work tables skew) O R mu kappa P _ ⟨htab, hsk⟩ hmk
-              ⟨hO, hR, rfl, by omega, hR2, by omega⟩ hlen' hP1 hP2
-              (by rw [← hnk, ← hc]; exact hsz.2.1) hf as ⟨ew, hsw, hvw⟩
-            step as ⟨x, hx⟩
-            have hPM : 2 ^ mu ≤ P * 2 ^ mu := by
-              rcases Nat.eq_zero_or_pos P with h | h
-              · rw [h, Nat.zero_mul] at hP1
-                omega
-              · exact Nat.le_mul_of_pos_left _ h
-            have hil : i.val < ew.elements.data.val.length := by
-              rw [hsw.len]
-              show i.val < work.val.length
-              rw [hlen']
+        · obtain ⟨hcl, hcv⟩ := hb2 (by assumption)
+          have hf : IsCodeword (nov (gs co.deref) (n.val - c.val))
+              (wg (mkWork work tables skew)) (2 ^ mu) O.val (2 ^ kappa * 2 ^ mu) := by
+            rw [← hnk, ← hc]
+            apply isCodeword_nov _ _ _ _ _ hn65 hsz.2.1
+            intro y h1 h2
+            have h := hcv y h1 h2
+            rw [hcl] at h
+            rw [h]
+            by_cases hy : y - c.val < O.val
+            · rw [fwht.ifp hy, fwht.ifp hy, gs_deref]
+              rfl
+            · rw [fwht.ifn hy, fwht.ifn hy]
+          step with encode_high.spec (mkWork work tables skew) O R mu kappa P _ ⟨htab, hsk⟩ hmk
+            ⟨hO, hR, rfl, by omega, hR2, by omega⟩ hlen' hP1 hP2
+            (by rw [← hnk, ← hc]; exact hsz.2.1) hf as ⟨ew, hsw, hvw⟩
+          step as ⟨x, hx⟩
+          have hPM : 2 ^ mu ≤ P * 2 ^ mu := by
+            rcases Nat.eq_zero_or_pos P with h | h
+            · rw [h, Nat.zero_mul] at hP1
               omega
-            step as ⟨i1, hi1⟩
-            step with novel_basis_eval_loop.spec co.deref x tables.exp tables.log 0#u16 0#usize
-              htab (by simp) (by simp [novEval]) as ⟨i3, hi3⟩
-            simp only [decide_eq_true_eq]
-            apply UScalar.eq_of_val_eq
-            apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-            have hxv : x.val = i.val := cast_point i x _ (by omega) rfl hx
-            rw [hi3, hi1, gv_index ew.elements.data _ hil, hxv, hcl]
-            have h := hvw i.val hiR'
-            rw [nov_eval _ _ _ (by omega)] at h
-            exact h
-          · simp
+            · exact Nat.le_mul_of_pos_left _ h
+          have hil : i.val < ew.elements.data.val.length := by
+            rw [hsw.len]
+            show i.val < work.val.length
+            rw [hlen']
+            omega
+          step as ⟨i1, hi1⟩
+          step with novel_basis_eval_loop.spec co.deref x tables.exp tables.log 0#u16 0#usize
+            htab (by simp) (by simp [novEval]) as ⟨i3, hi3⟩
+          simp only [decide_eq_true_eq]
+          apply UScalar.eq_of_val_eq
+          apply w_inj _ _ (by scalar_tac) (by scalar_tac)
+          have hxv : x.val = i.val := cast_point i x _ (by omega) rfl hx
+          rw [hi3, hi1, gv_index ew.elements.data _ hil, hxv, hcl]
+          have h := hvw i.val hiR'
+          rw [nov_eval _ _ _ (by omega)] at h
+          exact h
         · simp
       · simp
     · simp
@@ -815,19 +847,18 @@ decreasing_by scalar_decr_tac
 
 theorem encode_high_is_linear_true (input : formal.claims.inputs.EncodeHighIsLinear) :
     formal.claims.encode_high_is_linear input = RustM.ok true := by
-  obtain ⟨a, b, O, R, c, i⟩ := input
+  obtain ⟨a, b, O, R, i⟩ := input
   apply ok_true
   unfold formal.claims.encode_high_is_linear
   simp only [clone.bind_vec_clone_u16]
-  step with high_chunk.spec O R c as ⟨b1, hb⟩
+  step with high_supports.spec O R as ⟨b1, hb⟩
   split
-  · obtain ⟨mu, hch⟩ := hb (by assumption)
+  · obtain ⟨mu, c, hch⟩ := hb (by assumption)
     have hch' := hch
     obtain ⟨hO, hR, hc, hR1, hR2, hO2⟩ := hch'
     have hM : 0 < 2 ^ mu := Nat.two_pow_pos mu
     have h16 := hch.mu_le
-    step with high_encoder_work_count.spec O c (by omega) (by omega) (by omega)
-      as ⟨i2, P, hP, hP1, hP2⟩
+    step with high_encoder_work_count.spec O R c mu hch as ⟨i2, P, hP, hP1, hP2⟩
     split
     · rename_i hlen
       split

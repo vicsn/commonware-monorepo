@@ -386,27 +386,19 @@ theorem decode_low.spec (e : Work) (oc rc : Std.Usize) (er : Slice Std.U16)
 
 /-! ## The reference definitions -/
 
-/-- The transform size that `low_size` accepts. -/
-theorem low_size.spec (rc c size : Std.Usize) (hb : c.val + rc.val ≤ 65536) :
-    formal.environment.model.reference.low_size rc c size ⦃ b => b = true →
+/-- Production's `low_decoder_work_count` is the transform size. -/
+theorem low_decoder_work_count.spec (oc rc c : Std.Usize) (hc : c.val = np2 oc.val)
+    (hb : c.val + rc.val ≤ 65536) :
+    rate.schedule.low_decoder_work_count oc rc ⦃ size =>
       ∃ k, k ≤ 16 ∧ size.val = 2 ^ k ∧ c.val + rc.val ≤ size.val ⦄ := by
-  unfold formal.environment.model.reference.low_size
+  unfold rate.schedule.low_decoder_work_count
+  step with chunk_size.spec oc c hc (by omega) as ⟨r, hr⟩
+  subst hr
   step as ⟨stop, hstop⟩
-  step as ⟨b, hb1⟩
-  split
-  · split
-    · step as ⟨i, hi⟩
-      intro hd
-      have hpow : (size.val).isPowerOfTwo := by rwa [← hb1]
-      obtain ⟨k, hk⟩ := pow_two_exists _ hpow
-      have h1 : stop.val ≤ size.val := by scalar_tac
-      have h2 : i.val < stop.val := by simpa using hd
-      refine ⟨k, ?_, hk, by omega⟩
-      have h3 : 2 ^ k < 2 ^ 17 := by omega
-      have := (Nat.pow_lt_pow_iff_right (a := 2) (by decide)).mp h3
-      omega
-    · step*
-  · step*
+  step with next_power_of_two.spec stop (by omega) as ⟨size, hsize⟩
+  refine ⟨Nat.clog 2 stop.val, (Nat.clog_le_iff_le_pow (by decide)).2 (by omega), hsize, ?_⟩
+  rw [hsize, ← hstop]
+  exact le_np2 _
 
 theorem receivedSet_succ (f : formal.environment.model.rate.Flags) (oc c i : Nat) :
     receivedSet f oc c (i + 1) =
@@ -641,125 +633,124 @@ theorem place_received_low.spec (shards : alloc.vec.Vec Std.U16)
 
 theorem decode_low_restores_erasures_true (input : formal.claims.inputs.DecodeLowRestoresErasures) :
     formal.claims.decode_low_restores_erasures input = RustM.ok true := by
-  obtain ⟨work, oc, rc, c, size, received, shards, cr, i⟩ := input
+  obtain ⟨work, oc, rc, received, shards, cr, i⟩ := input
   apply ok_true
   unfold formal.claims.decode_low_restores_erasures
   simp only [clone.bind_vec_clone_u16, clone.bind_vec_clone_bool]
-  step with low_chunk.spec as ⟨b, hb⟩
+  step with low_supports.spec as ⟨b, hb⟩
   split
-  · obtain ⟨hoc, hrc, hc, hsup⟩ := hb (by assumption)
-    step with low_size.spec rc c size hsup as ⟨b1, hb1⟩
+  · obtain ⟨c, hoc, hrc, hc, hsup⟩ := hb (by assumption)
+    step with low_encoder_work_count.spec oc rc c hc (by omega) as ⟨n, Q, hn, hQ1, hQ2⟩
     split
-    · obtain ⟨k, hk, hsize, hend⟩ := hb1 (by assumption)
-      step with low_encoder_work_count.spec rc c (by rw [hc]; exact np2_pos _) (by omega)
-        as ⟨n, Q, hn, hQ1, hQ2⟩
+    · have hlenw : work.val.length = Q * c.val := by
+        rw [← hn]
+        have h : work.len = n := by assumption
+        rw [← h]
+        simp
+      step with low_decoder_work_count.spec oc rc c hc hsup as ⟨size, k, hk, hsize, hend⟩
       split
-      · have hlenw : work.val.length = Q * c.val := by
-          rw [← hn]
-          have h : work.len = n := by assumption
-          rw [← h]
+      · have hsl : shards.len = size := by
+          have h : decide (shards.len = size) = true := by assumption
+          simpa using h
+        have hlens : shards.val.length = 2 ^ k := by
+          rw [← hsize, ← hsl]
           simp
-        simp only [Std.bind_ok]
+        step with chunk_size.spec oc c hc (by omega) as ⟨c', hc'⟩
+        subst hc'
+        simp only [hsl]
+        have hcQ : c.val ≤ Q * c.val := Nat.le_mul_of_pos_left _ (by
+          rcases Nat.eq_zero_or_pos Q with h | h
+          · subst h; omega
+          · exact h)
+        have hle := le_np2 oc.val
+        have h0 : (0#usize).val = 0 := rfl
+        step with received_count_low.spec { data := received } oc rc c hsup as ⟨count, hcount⟩
         split
-        · have hlens : shards.val.length = 2 ^ k := by
-            have h : decide (shards.len = size) = true := by assumption
-            simp only [decide_eq_true_eq] at h
-            rw [← hsize, ← h]
-            simp
-          have hcQ : c.val ≤ Q * c.val := Nat.le_mul_of_pos_left _ (by
-            rcases Nat.eq_zero_or_pos Q with h | h
-            · subst h; omega
-            · exact h)
-          have hle := le_np2 oc.val
-          have h0 : (0#usize).val = 0 := rfl
-          step with received_count_low.spec { data := received } oc rc c hsup as ⟨count, hcount⟩
+        · step*
+        · have hcnt : oc.val ≤ count.val := by scalar_tac
+          step with low.received.spec { data := received } i as ⟨bi, hbi⟩
           split
           · step*
-          · have hcnt : oc.val ≤ count.val := by scalar_tac
-            step with low.received.spec { data := received } i as ⟨bi, hbi⟩
+          · have hfl : flag { data := received } i.val = false := by
+              rw [← hbi]
+              simpa using (by assumption : ¬ bi = true)
+            step as ⟨tables, htab⟩
+            step as ⟨skew, hsk⟩
+            step with copy_block_loop.spec work.deref 0#usize oc (alloc.vec.Vec.new Std.U16)
+              0#usize (by simp) (by rw [deref_val, h0]; omega) (by simp)
+              (by intro j hj; simp at hj) as ⟨originals, hol, hov⟩
+            simp only [Nat.zero_add] at hov
+            step with encode_low.spec
+              { elements := { data := work, exp := tables.exp, log := tables.log }, skew := skew }
+              oc rc Q ⟨htab, hsk⟩ hrc (by rw [← hc]; exact hsup) (by rw [← hc]; exact hQ1)
+              (by rw [← hc]; exact hQ2)
+              (by rw [← hc]; show Q * c.val ≤ work.val.length; omega)
+              as ⟨ew, hse, a, ha, hva⟩
+            rw [← hc] at ha hva
+            have hlew : ew.elements.data.val.length = work.val.length := hse.1
+            step with place_received_low.spec shards originals.deref ew.elements.data.deref
+              { data := received } oc rc c (by rw [deref_val, hol])
+              (by rw [deref_val, hlew]; omega) (by omega) as ⟨shards1, hsl1, hsv1⟩
+            step with erasures_low.spec oc rc c size { data := received } tables k htab hk
+              hsize hc (by omega) (by omega) as ⟨er, herl, herv⟩
+            step with decode_low.spec
+              { elements := { data := shards1, exp := tables.exp, log := tables.log },
+                skew := skew }
+              oc rc er.deref { data := received } cr k a ⟨htab, hsk⟩ hk
+              (by show shards1.val.length = 2 ^ k; omega) (by rw [← hc]; exact hsup)
+              (by rw [← hc]; omega) (by rw [← hc, deref_val]; exact herl)
+              (by rw [← hc]; exact herv) (by rw [← hc, ← hcount]; exact hcnt) (by
+                rw [← hc]
+                intro p hp
+                obtain ⟨hp1, hp2, hp3⟩ := (mem_receivedSet _ _ _ _ _).mp hp
+                show gv shards1 p = _
+                rcases hp2 with h | h
+                · rw [(hsv1 p hp1 hp3).1 h, gs_deref, hov p h, gs_deref, ha p (by omega),
+                    ifp h]
+                  rfl
+                · rw [(hsv1 p hp1 hp3).2 (by omega) h, gs_deref]
+                  show gw ew (p - c.val) = _
+                  rw [hva (p - c.val) (by omega), Nat.add_sub_cancel' h]) (by
+                rw [← hc]
+                intro t h1 h2
+                rw [ha t h2, ifn (by omega)]) as ⟨ew1, hs1, horig, hrec⟩
+            rw [← hc] at horig hrec
+            have hl1 : ew1.elements.data.val.length = 2 ^ k := by
+              rw [hs1.1]
+              show shards1.val.length = 2 ^ k
+              omega
             split
-            · step*
-            · have hfl : flag { data := received } i.val = false := by
-                rw [← hbi]
-                simpa using (by assumption : ¬ bi = true)
-              step as ⟨tables, htab⟩
-              step as ⟨skew, hsk⟩
-              step with copy_block_loop.spec work.deref 0#usize oc (alloc.vec.Vec.new Std.U16)
-                0#usize (by simp) (by rw [deref_val, h0]; omega) (by simp)
-                (by intro j hj; simp at hj) as ⟨originals, hol, hov⟩
-              simp only [Nat.zero_add] at hov
-              step with encode_low.spec
-                { elements := { data := work, exp := tables.exp, log := tables.log }, skew := skew }
-                oc rc Q ⟨htab, hsk⟩ hrc (by rw [← hc]; exact hsup) (by rw [← hc]; exact hQ1)
-                (by rw [← hc]; exact hQ2)
-                (by rw [← hc]; show Q * c.val ≤ work.val.length; omega)
-                as ⟨ew, hse, a, ha, hva⟩
-              rw [← hc] at ha hva
-              have hlew : ew.elements.data.val.length = work.val.length := hse.1
-              step with place_received_low.spec shards originals.deref ew.elements.data.deref
-                { data := received } oc rc c (by rw [deref_val, hol])
-                (by rw [deref_val, hlew]; omega) (by omega) as ⟨shards1, hsl1, hsv1⟩
-              step with erasures_low.spec oc rc c size { data := received } tables k htab hk
-                hsize hc (by omega) (by omega) as ⟨er, herl, herv⟩
-              step with decode_low.spec
-                { elements := { data := shards1, exp := tables.exp, log := tables.log },
-                  skew := skew }
-                oc rc er.deref { data := received } cr k a ⟨htab, hsk⟩ hk
-                (by show shards1.val.length = 2 ^ k; omega) (by rw [← hc]; exact hsup)
-                (by rw [← hc]; omega) (by rw [← hc, deref_val]; exact herl)
-                (by rw [← hc]; exact herv) (by rw [← hc, ← hcount]; exact hcnt) (by
-                  rw [← hc]
-                  intro p hp
-                  obtain ⟨hp1, hp2, hp3⟩ := (mem_receivedSet _ _ _ _ _).mp hp
-                  show gv shards1 p = _
-                  rcases hp2 with h | h
-                  · rw [(hsv1 p hp1 hp3).1 h, gs_deref, hov p h, gs_deref, ha p (by omega),
-                      ifp h]
-                    rfl
-                  · rw [(hsv1 p hp1 hp3).2 (by omega) h, gs_deref]
-                    show gw ew (p - c.val) = _
-                    rw [hva (p - c.val) (by omega), Nat.add_sub_cancel' h]) (by
-                  rw [← hc]
-                  intro t h1 h2
-                  rw [ha t h2, ifn (by omega)]) as ⟨ew1, hs1, horig, hrec⟩
-              rw [← hc] at horig hrec
-              have hl1 : ew1.elements.data.val.length = 2 ^ k := by
-                rw [hs1.1]
-                show shards1.val.length = 2 ^ k
-                omega
+            · have hio : i.val < oc.val := by scalar_tac
+              step as ⟨i1, hi1⟩
+              step as ⟨i2, hi2⟩
+              simp only [decide_eq_true_eq]
+              apply UScalar.eq_of_val_eq
+              apply w_inj _ _ (by scalar_tac) (by scalar_tac)
+              rw [hi1, hi2, gv_index _ _ (by omega), gv_index _ _ (by omega)]
+              show gw ew1 i.val = _
+              rw [horig i.val hio hfl, ha i.val (by omega), ifp hio, hov i.val hio, gs_deref]
+              rfl
+            · have hio : ¬ i.val < oc.val := by scalar_tac
               split
-              · have hio : i.val < oc.val := by scalar_tac
-                step as ⟨i1, hi1⟩
-                step as ⟨i2, hi2⟩
-                simp only [decide_eq_true_eq]
-                apply UScalar.eq_of_val_eq
-                apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-                rw [hi1, hi2, gv_index _ _ (by omega), gv_index _ _ (by omega)]
-                show gw ew1 i.val = _
-                rw [horig i.val hio hfl, ha i.val (by omega), ifp hio, hov i.val hio, gs_deref]
-                rfl
-              · have hio : ¬ i.val < oc.val := by scalar_tac
+              · step*
+              · have hic : c.val ≤ i.val := by scalar_tac
+                step as ⟨stop, hstop⟩
                 split
                 · step*
-                · have hic : c.val ≤ i.val := by scalar_tac
-                  step as ⟨stop, hstop⟩
+                · have his : i.val < c.val + rc.val := by scalar_tac
                   split
+                  · rename_i hcr
+                    step as ⟨i2, hi2⟩
+                    step as ⟨i3, hi3⟩
+                    step as ⟨i4, hi4⟩
+                    simp only [decide_eq_true_eq]
+                    apply UScalar.eq_of_val_eq
+                    apply w_inj _ _ (by scalar_tac) (by scalar_tac)
+                    rw [hi2, hi4, gv_index _ _ (by omega), gv_index _ _ (by omega)]
+                    show gw ew1 i.val = gw ew i3.val
+                    rw [hrec hcr i.val hic his hfl, hi3, hva (i.val - c.val) (by omega),
+                      Nat.add_sub_cancel' hic]
                   · step*
-                  · have his : i.val < c.val + rc.val := by scalar_tac
-                    split
-                    · rename_i hcr
-                      step as ⟨i2, hi2⟩
-                      step as ⟨i3, hi3⟩
-                      step as ⟨i4, hi4⟩
-                      simp only [decide_eq_true_eq]
-                      apply UScalar.eq_of_val_eq
-                      apply w_inj _ _ (by scalar_tac) (by scalar_tac)
-                      rw [hi2, hi4, gv_index _ _ (by omega), gv_index _ _ (by omega)]
-                      show gw ew1 i.val = gw ew i3.val
-                      rw [hrec hcr i.val hic his hfl, hi3, hva (i.val - c.val) (by omega),
-                        Nat.add_sub_cancel' hic]
-                    · step*
-        · step*
       · step*
     · step*
   · step*

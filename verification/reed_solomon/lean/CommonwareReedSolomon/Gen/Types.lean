@@ -173,73 +173,64 @@ structure formal.claims.inputs.FormalDerivativeIsCoefficientwise where
   k : Std.Usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeHighEvaluatesCodewordPolynomial]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 213:0-228:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 213:0-224:1
     Visibility: public -/
 structure formal.claims.inputs.EncodeHighEvaluatesCodewordPolynomial where
   work : alloc.vec.Vec Std.U16
   original_count : Std.Usize
   recovery_count : Std.Usize
-  chunk_size : Std.Usize
-  size : Std.Usize
   coefficients : alloc.vec.Vec Std.U16
   i : Std.Usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeHighIsLinear]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 232:0-245:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 228:0-239:1
     Visibility: public -/
 structure formal.claims.inputs.EncodeHighIsLinear where
   a : alloc.vec.Vec Std.U16
   b : alloc.vec.Vec Std.U16
   original_count : Std.Usize
   recovery_count : Std.Usize
-  chunk_size : Std.Usize
   i : Std.Usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::inputs::DecodeHighRestoresErasures]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 249:0-268:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 243:0-258:1
     Visibility: public -/
 structure formal.claims.inputs.DecodeHighRestoresErasures where
   work : alloc.vec.Vec Std.U16
   original_count : Std.Usize
   recovery_count : Std.Usize
-  chunk_size : Std.Usize
-  size : Std.Usize
   received : alloc.vec.Vec Bool
   shards : alloc.vec.Vec Std.U16
   compute_recovery : Bool
   i : Std.Usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeLowEvaluatesCodewordPolynomial]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 272:0-285:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 262:0-273:1
     Visibility: public -/
 structure formal.claims.inputs.EncodeLowEvaluatesCodewordPolynomial where
   work : alloc.vec.Vec Std.U16
   original_count : Std.Usize
   recovery_count : Std.Usize
-  chunk_size : Std.Usize
   coefficients : alloc.vec.Vec Std.U16
   i : Std.Usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::inputs::EncodeLowIsLinear]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 289:0-302:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 277:0-288:1
     Visibility: public -/
 structure formal.claims.inputs.EncodeLowIsLinear where
   a : alloc.vec.Vec Std.U16
   b : alloc.vec.Vec Std.U16
   original_count : Std.Usize
   recovery_count : Std.Usize
-  chunk_size : Std.Usize
   i : Std.Usize
 
 /-- [commonware_verification_reed_solomon::formal::claims::inputs::DecodeLowRestoresErasures]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 306:0-325:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/claims/inputs.rs', lines 292:0-307:1
     Visibility: public -/
 structure formal.claims.inputs.DecodeLowRestoresErasures where
   work : alloc.vec.Vec Std.U16
   original_count : Std.Usize
   recovery_count : Std.Usize
-  chunk_size : Std.Usize
-  size : Std.Usize
   received : alloc.vec.Vec Bool
   shards : alloc.vec.Vec Std.U16
   compute_recovery : Bool

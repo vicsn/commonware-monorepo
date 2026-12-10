@@ -21,7 +21,11 @@ use super::{
             fwht::{convolve, new_log_walsh},
             transform::{fft, formal_derivative, ifft},
         },
-        rate::schedule::{Received as _, decode_high, decode_low, encode_high, encode_low},
+        rate::schedule::{
+            Received as _, decode_high, decode_low, encode_high, encode_low,
+            high_decoder_work_count, high_encoder_work_count, high_supports,
+            low_decoder_work_count, low_encoder_work_count, low_supports, next_power_of_two,
+        },
     },
     environment::{
         harness::{
@@ -32,11 +36,10 @@ use super::{
             elements::Elements,
             rate::{ElementWork, Flags, locator_high},
             reference::{
-                X, cantor_to_polynomial, derivative_coefficient, element, high_chunk,
-                high_encoder_work_count, high_size, indicator, is_codeword_polynomial_high,
-                is_codeword_polynomial_low, is_zero, locator_product, logarithm_sum, low_chunk,
-                low_encoder_work_count, low_size, novel_basis_eval, polynomial_mul, product,
-                received_count_high, received_count_low, subspace_polynomial, transform_fits,
+                X, cantor_to_polynomial, derivative_coefficient, element, indicator,
+                is_codeword_polynomial_high, is_codeword_polynomial_low, is_zero, locator_product,
+                logarithm_sum, novel_basis_eval, polynomial_mul, product, received_count_high,
+                received_count_low, subspace_polynomial, transform_fits,
             },
         },
     },
@@ -467,8 +470,10 @@ pub fn formal_derivative_is_coefficientwise(
 }
 
 /// **The high-rate encoder evaluates the codeword polynomial.** (Safety.) For counts that
-/// `high_chunk` accepts and `size` that `high_size` accepts, `work` is the encoder's work buffer:
-/// the originals at `0..original_count`, then anything up to a multiple of `chunk_size`. For every
+/// production's `high_supports` accepts, which is `HighRate::supports`, production gives the chunk
+/// size `chunk_size` (`next_power_of_two` of `recovery_count`) and the number `size` of decoding
+/// points (`high_decoder_work_count`). `work` is the encoder's work buffer of
+/// `high_encoder_work_count` shards: the originals at `0..original_count`, then anything. For every
 /// polynomial of degree below `size - chunk_size`, given by its `coefficients` in the novel basis,
 /// whose value at the point `chunk_size + j` is original `j` and which is zero at the points from
 /// `chunk_size + original_count` up to `size`: production's `encode_high` leaves in shard `i` below
@@ -477,24 +482,23 @@ pub fn formal_derivative_is_coefficientwise(
 /// originals or a wrong offset, and garbage after the originals cannot change them. Exactly one
 /// such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the hypothesis
 /// holds for every input and the claim fixes each recovery shard.
-/// Depends 38% on trusted code (statement 6%, assumptions 32%, plumbing 0%) of 695 lines.
+/// Depends 34% on trusted code (statement 6%, assumptions 28%, plumbing 0%) of 690 lines.
 pub fn encode_high_evaluates_codeword_polynomial(
     input: &inputs::EncodeHighEvaluatesCodewordPolynomial,
 ) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;
-    let chunk_size = input.chunk_size;
-    let size = input.size;
     let coefficients = &input.coefficients;
     let i = input.i;
-    let fits = high_chunk(original_count, recovery_count, chunk_size)
-        && high_size(original_count, chunk_size, size)
-        && work.len() == high_encoder_work_count(original_count, chunk_size)
+    let fits = high_supports(original_count, recovery_count)
+        && work.len() == high_encoder_work_count(original_count, recovery_count)
         && i < recovery_count;
     if !fits {
         true
     } else {
+        let chunk_size = next_power_of_two(recovery_count);
+        let size = high_decoder_work_count(original_count, recovery_count);
         let tables = new_exp_log();
         let skew = new_skew(&tables.exp, &tables.log);
         if !is_codeword_polynomial_high(
@@ -523,24 +527,23 @@ pub fn encode_high_evaluates_codeword_polynomial(
     }
 }
 
-/// **The high-rate encoder is linear.** (Safety.) For counts that `high_chunk` accepts, recovery
-/// element `i` of the XOR of two work buffers is the XOR of their recovery elements `i`. Each
-/// buffer holds its originals at `0..original_count`, then anything up to a multiple of
-/// `chunk_size`. Recovery shards must be linear in the originals for the code to be the linear code
+/// **The high-rate encoder is linear.** (Safety.) For counts that production's `high_supports`
+/// accepts, recovery element `i` of the XOR of two work buffers `a` and `b` is the XOR of their
+/// recovery elements `i`. Each buffer holds its originals at `0..original_count`, then anything
+/// up to production's `high_encoder_work_count` shards. Recovery shards must be linear in the originals for the code to be the linear code
 /// that the decoders invert. `encode_high_evaluates_codeword_polynomial` implies it only together
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 33% on trusted code (statement 7%, assumptions 24%, plumbing 2%) of 644 lines.
+/// Depends 30% on trusted code (statement 7%, assumptions 21%, plumbing 2%) of 640 lines.
 pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;
-    let chunk_size = input.chunk_size;
     let i = input.i;
-    let fits = high_chunk(original_count, recovery_count, chunk_size)
-        && a.len() == high_encoder_work_count(original_count, chunk_size)
+    let fits = high_supports(original_count, recovery_count)
+        && a.len() == high_encoder_work_count(original_count, recovery_count)
         && b.len() == a.len()
         && i < recovery_count;
     if !fits {
@@ -587,8 +590,8 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// codeword is its originals with the recovery elements that production's `encode_high` computes.
 /// `received` marks the positions of the decoder's work buffer that hold a shard: recovery element
 /// `i` goes to position `i` and original `j` to position `chunk_size + j`. `shards` is the
-/// decoder's work buffer before the received shards are put in, so every other position holds
-/// anything. If at least `original_count` shards are received, then after the erasure locator that
+/// decoder's work buffer, of the `size` shards that production's `high_decoder_work_count` gives,
+/// before the received shards are put in, so every other position holds anything. If at least `original_count` shards are received, then after the erasure locator that
 /// the decoder computes (`locator_high`, on the kernel production generates for `size` positions)
 /// and production's `decode_high`, every position of a missing original holds that original, and
 /// with `compute_recovery` every position of a missing recovery shard holds that recovery element.
@@ -597,23 +600,22 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// This is the MDS property: no choice of `original_count` received shards, and no leftover
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, and the claim fixes each restored value.
-/// Depends 31% on trusted code (statement 9%, assumptions 19%, plumbing 3%) of 991 lines.
+/// Depends 29% on trusted code (statement 8%, assumptions 17%, plumbing 4%) of 986 lines.
 pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;
-    let chunk_size = input.chunk_size;
-    let size = input.size;
     let shards = &input.shards;
     let compute_recovery = input.compute_recovery;
     let i = input.i;
-    let fits = high_chunk(original_count, recovery_count, chunk_size)
-        && high_size(original_count, chunk_size, size)
-        && work.len() == high_encoder_work_count(original_count, chunk_size)
-        && shards.len() == size;
+    let fits = high_supports(original_count, recovery_count)
+        && work.len() == high_encoder_work_count(original_count, recovery_count)
+        && shards.len() == high_decoder_work_count(original_count, recovery_count);
     if !fits {
         true
     } else {
+        let chunk_size = next_power_of_two(recovery_count);
+        let size = shards.len();
         let received = Flags {
             data: input.received.clone(),
         };
@@ -684,8 +686,10 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
 }
 
 /// **The low-rate encoder evaluates the codeword polynomial.** (Safety.) For counts that
-/// `low_chunk` accepts, `work` is the encoder's work buffer: the originals at `0..original_count`,
-/// then anything up to a multiple of `chunk_size`. For every polynomial of degree below
+/// production's `low_supports` accepts, which is `LowRate::supports`, production gives the chunk
+/// size `chunk_size` (`next_power_of_two` of `original_count`). `work` is the encoder's work buffer
+/// of `low_encoder_work_count` shards: the originals at `0..original_count`, then anything. For
+/// every polynomial of degree below
 /// `chunk_size`, given by its `coefficients` in the novel basis, whose value at the point `j` is
 /// original `j` and which is zero at the points from `original_count` up to `chunk_size`:
 /// production's `encode_low` leaves in shard `i` below `recovery_count` the value of that
@@ -693,22 +697,22 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
 /// shards that are not values of the codeword, such as a wrong chunk offset or unzeroed padding.
 /// Exactly one such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the
 /// hypothesis holds for every input and the claim fixes each recovery shard.
-/// Depends 37% on trusted code (statement 6%, assumptions 31%, plumbing 0%) of 683 lines.
+/// Depends 34% on trusted code (statement 6%, assumptions 28%, plumbing 0%) of 680 lines.
 pub fn encode_low_evaluates_codeword_polynomial(
     input: &inputs::EncodeLowEvaluatesCodewordPolynomial,
 ) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;
-    let chunk_size = input.chunk_size;
     let coefficients = &input.coefficients;
     let i = input.i;
-    let fits = low_chunk(original_count, recovery_count, chunk_size)
-        && work.len() == low_encoder_work_count(recovery_count, chunk_size)
+    let fits = low_supports(original_count, recovery_count)
+        && work.len() == low_encoder_work_count(original_count, recovery_count)
         && i < recovery_count;
     if !fits {
         true
     } else {
+        let chunk_size = next_power_of_two(original_count);
         let tables = new_exp_log();
         let skew = new_skew(&tables.exp, &tables.log);
         if !is_codeword_polynomial_low(
@@ -736,24 +740,23 @@ pub fn encode_low_evaluates_codeword_polynomial(
     }
 }
 
-/// **The low-rate encoder is linear.** (Safety.) For counts that `low_chunk` accepts, recovery
-/// element `i` of the XOR of two work buffers is the XOR of their recovery elements `i`. Each
-/// buffer holds its originals at `0..original_count`, then anything up to a multiple of
-/// `chunk_size`. Recovery shards must be linear in the originals for the code to be the linear code
+/// **The low-rate encoder is linear.** (Safety.) For counts that production's `low_supports`
+/// accepts, recovery element `i` of the XOR of two work buffers `a` and `b` is the XOR of their
+/// recovery elements `i`. Each buffer holds its originals at `0..original_count`, then anything
+/// up to production's `low_encoder_work_count` shards. Recovery shards must be linear in the originals for the code to be the linear code
 /// that the decoders invert. `encode_low_evaluates_codeword_polynomial` implies it only together
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 33% on trusted code (statement 7%, assumptions 25%, plumbing 1%) of 641 lines.
+/// Depends 30% on trusted code (statement 7%, assumptions 21%, plumbing 2%) of 637 lines.
 pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;
-    let chunk_size = input.chunk_size;
     let i = input.i;
-    let fits = low_chunk(original_count, recovery_count, chunk_size)
-        && a.len() == low_encoder_work_count(recovery_count, chunk_size)
+    let fits = low_supports(original_count, recovery_count)
+        && a.len() == low_encoder_work_count(original_count, recovery_count)
         && b.len() == a.len()
         && i < recovery_count;
     if !fits {
@@ -800,7 +803,8 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// codeword is its originals with the recovery elements that production's `encode_low` computes.
 /// `received` marks the positions of the decoder's work buffer that hold a shard: original `j` goes
 /// to position `j` and recovery element `i` to position `chunk_size + i`. `shards` is the decoder's
-/// work buffer before the received shards are put in, so every other position holds anything. If at
+/// work buffer, of the `size` shards that production's `low_decoder_work_count` gives, before the
+/// received shards are put in, so every other position holds anything. If at
 /// least `original_count` shards are received, then after the erasure locator that the decoder
 /// computes (`erasures_low`: `locator_direct` for a domain of at most `DIRECT_EVALUATION_LIMIT`
 /// positions, else `locator_low` on the kernel production generates for `size` positions) and
@@ -812,23 +816,22 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, it covers both paths of the erasure locator, and the claim fixes
 /// each restored value.
-/// Depends 32% on trusted code (statement 8%, assumptions 18%, plumbing 6%) of 1068 lines.
+/// Depends 29% on trusted code (statement 8%, assumptions 16%, plumbing 5%) of 1063 lines.
 pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
     let recovery_count = input.recovery_count;
-    let chunk_size = input.chunk_size;
-    let size = input.size;
     let shards = &input.shards;
     let compute_recovery = input.compute_recovery;
     let i = input.i;
-    let fits = low_chunk(original_count, recovery_count, chunk_size)
-        && low_size(recovery_count, chunk_size, size)
-        && work.len() == low_encoder_work_count(recovery_count, chunk_size)
-        && shards.len() == size;
+    let fits = low_supports(original_count, recovery_count)
+        && work.len() == low_encoder_work_count(original_count, recovery_count)
+        && shards.len() == low_decoder_work_count(original_count, recovery_count);
     if !fits {
         true
     } else {
+        let chunk_size = next_power_of_two(original_count);
+        let size = shards.len();
         let received = Flags {
             data: input.received.clone(),
         };

@@ -950,15 +950,10 @@ mod rate_schedules {
 mod high_rate_claims {
     use super::super::{
         claims::{self, inputs},
-        environment::model::reference::{
-            high_chunk, high_encoder_work_count, high_size, is_codeword_polynomial_high,
-        },
+        environment::model::reference::is_codeword_polynomial_high,
         fuzz::{high_coefficients as coefficients_of, high_layout as layout},
     };
-    use crate::reed_solomon::{
-        engine::{GfElement, Scalar, tables::get_exp_log},
-        rate::{HighRate, Rate},
-    };
+    use crate::reed_solomon::engine::{GfElement, tables::get_exp_log};
     use commonware_utils::test_rng;
     use rand::{Rng, RngExt as _};
 
@@ -967,46 +962,6 @@ mod high_rate_claims {
         (0..original_count.next_multiple_of(chunk_size))
             .map(|_| rng.random())
             .collect()
-    }
-
-    #[test]
-    fn layout_is_production_layout() {
-        for original_count in 0..40 {
-            for recovery_count in 0..40 {
-                let (chunk_size, size) = layout(original_count, recovery_count);
-                let supported = HighRate::<Scalar>::supports(original_count, recovery_count);
-                assert_eq!(
-                    high_chunk(original_count, recovery_count, chunk_size),
-                    supported
-                );
-                if supported {
-                    assert!(high_size(original_count, chunk_size, size));
-                    assert!(!high_size(original_count, chunk_size, size * 2));
-                    assert!(!high_chunk(original_count, recovery_count, chunk_size * 2));
-                    assert_eq!(
-                        high_encoder_work_count(original_count, chunk_size),
-                        original_count.next_multiple_of(chunk_size)
-                    );
-                }
-            }
-        }
-        for (original_count, recovery_count) in [
-            (1, 65535),
-            (32768, 32768),
-            (32769, 32768),
-            (65535, 1),
-            (65535, 2),
-            (65536, 1),
-        ] {
-            assert_eq!(
-                high_chunk(
-                    original_count,
-                    recovery_count,
-                    recovery_count.next_power_of_two()
-                ),
-                HighRate::<Scalar>::supports(original_count, recovery_count)
-            );
-        }
     }
 
     #[test]
@@ -1045,8 +1000,6 @@ mod high_rate_claims {
                         work: work.clone(),
                         original_count,
                         recovery_count,
-                        chunk_size,
-                        size,
                         coefficients: coefficients.clone(),
                         i
                     }
@@ -1056,7 +1009,6 @@ mod high_rate_claims {
                     b: other.clone(),
                     original_count,
                     recovery_count,
-                    chunk_size,
                     i
                 }));
             }
@@ -1103,8 +1055,6 @@ mod high_rate_claims {
                             work: work.clone(),
                             original_count,
                             recovery_count,
-                            chunk_size,
-                            size,
                             received: received.clone(),
                             shards: shards.clone(),
                             compute_recovery: round % 2 == 0,
@@ -1121,14 +1071,12 @@ mod high_rate_claims {
 mod low_rate_claims {
     use super::super::{
         claims::{self, inputs},
-        environment::model::reference::{
-            is_codeword_polynomial_low, low_chunk, low_encoder_work_count, low_size,
-        },
+        environment::model::reference::is_codeword_polynomial_low,
         fuzz::{low_coefficients as coefficients_of, low_layout as layout},
     };
     use crate::reed_solomon::{
-        engine::{GfElement, Scalar, tables::get_exp_log},
-        rate::{LowRate, Rate, schedule::DIRECT_EVALUATION_LIMIT},
+        engine::{GfElement, tables::get_exp_log},
+        rate::schedule::DIRECT_EVALUATION_LIMIT,
     };
     use commonware_utils::test_rng;
     use rand::{Rng, RngExt as _};
@@ -1138,46 +1086,6 @@ mod low_rate_claims {
         (0..recovery_count.next_multiple_of(chunk_size))
             .map(|_| rng.random())
             .collect()
-    }
-
-    #[test]
-    fn layout_is_production_layout() {
-        for original_count in 0..40 {
-            for recovery_count in 0..40 {
-                let (chunk_size, size) = layout(original_count, recovery_count);
-                let supported = LowRate::<Scalar>::supports(original_count, recovery_count);
-                assert_eq!(
-                    low_chunk(original_count, recovery_count, chunk_size),
-                    supported
-                );
-                if supported {
-                    assert!(low_size(recovery_count, chunk_size, size));
-                    assert!(!low_size(recovery_count, chunk_size, size * 2));
-                    assert!(!low_chunk(original_count, recovery_count, chunk_size * 2));
-                    assert_eq!(
-                        low_encoder_work_count(recovery_count, chunk_size),
-                        recovery_count.next_multiple_of(chunk_size)
-                    );
-                }
-            }
-        }
-        for (original_count, recovery_count) in [
-            (65535, 1),
-            (32768, 32768),
-            (32768, 32769),
-            (1, 65535),
-            (2, 65535),
-            (1, 65536),
-        ] {
-            assert_eq!(
-                low_chunk(
-                    original_count,
-                    recovery_count,
-                    original_count.next_power_of_two()
-                ),
-                LowRate::<Scalar>::supports(original_count, recovery_count)
-            );
-        }
     }
 
     #[test]
@@ -1215,7 +1123,6 @@ mod low_rate_claims {
                         work: work.clone(),
                         original_count,
                         recovery_count,
-                        chunk_size,
                         coefficients: coefficients.clone(),
                         i
                     }
@@ -1225,7 +1132,6 @@ mod low_rate_claims {
                     b: other.clone(),
                     original_count,
                     recovery_count,
-                    chunk_size,
                     i
                 }));
             }
@@ -1285,8 +1191,6 @@ mod low_rate_claims {
                             work: work.clone(),
                             original_count,
                             recovery_count,
-                            chunk_size,
-                            size,
                             received: received.clone(),
                             shards: shards.clone(),
                             compute_recovery: round % 2 == 0,

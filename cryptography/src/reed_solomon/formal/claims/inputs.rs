@@ -217,10 +217,6 @@ pub struct EncodeHighEvaluatesCodewordPolynomial {
     pub original_count: usize,
     /// The number of recovery shards.
     pub recovery_count: usize,
-    /// The chunk size of the layout.
-    pub chunk_size: usize,
-    /// The number of decoding points.
-    pub size: usize,
     /// The codeword polynomial, in the novel basis.
     pub coefficients: Vec<GfElement>,
     /// The recovery shard checked.
@@ -238,8 +234,6 @@ pub struct EncodeHighIsLinear {
     pub original_count: usize,
     /// The number of recovery shards.
     pub recovery_count: usize,
-    /// The chunk size of the layout.
-    pub chunk_size: usize,
     /// The recovery shard checked.
     pub i: usize,
 }
@@ -253,10 +247,6 @@ pub struct DecodeHighRestoresErasures {
     pub original_count: usize,
     /// The number of recovery shards.
     pub recovery_count: usize,
-    /// The chunk size of the layout.
-    pub chunk_size: usize,
-    /// The number of decoding points.
-    pub size: usize,
     /// Which positions of the decoder's work buffer hold a received shard.
     pub received: Vec<bool>,
     /// The decoder's work buffer before the received shards are put in.
@@ -276,8 +266,6 @@ pub struct EncodeLowEvaluatesCodewordPolynomial {
     pub original_count: usize,
     /// The number of recovery shards.
     pub recovery_count: usize,
-    /// The chunk size of the layout.
-    pub chunk_size: usize,
     /// The codeword polynomial, in the novel basis.
     pub coefficients: Vec<GfElement>,
     /// The recovery shard checked.
@@ -295,8 +283,6 @@ pub struct EncodeLowIsLinear {
     pub original_count: usize,
     /// The number of recovery shards.
     pub recovery_count: usize,
-    /// The chunk size of the layout.
-    pub chunk_size: usize,
     /// The recovery shard checked.
     pub i: usize,
 }
@@ -310,10 +296,6 @@ pub struct DecodeLowRestoresErasures {
     pub original_count: usize,
     /// The number of recovery shards.
     pub recovery_count: usize,
-    /// The chunk size of the layout.
-    pub chunk_size: usize,
-    /// The number of decoding points.
-    pub size: usize,
     /// Which positions of the decoder's work buffer hold a received shard.
     pub received: Vec<bool>,
     /// The decoder's work buffer before the received shards are put in.
