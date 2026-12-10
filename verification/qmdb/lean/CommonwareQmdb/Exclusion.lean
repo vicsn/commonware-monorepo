@@ -10,8 +10,7 @@ Proves `exclusion_sound` and `exclusion_complete` of
 `storage/src/qmdb/current/ordered/formal/claims.rs` about production's `excludes`
 (`current/ordered/exclusion.rs`). Checked; nothing here is trusted.
 
-Keys are ordered by `toN`, their bytes as naturals under Mathlib's lexicographic
-`LinearOrder (List Nat)`, which `bytes_lt` computes. Production's binary search `next_index`
+Keys are `u64`, ordered by their values. Production's binary search `next_index`
 (`current/ordered/successor.rs`) returns the cyclic successor (`IsSucc`) among strictly ascending
 keys, so under `linked` no key lies strictly inside a span (soundness), and `count_spans` shows exactly one span holds an inactive query (completeness).
 -/
@@ -24,130 +23,59 @@ set_option linter.dupNamespace false
 
 namespace commonware_verification_qmdb.ordered.formal
 open claims.terms environment.harness
-open commonware_verification_qmdb.formal_hash (bytes_eq)
 
 open commonware_verification_qmdb.formal (spansA IsSucc count_spans)
 
-/-- A byte string as a list of naturals, ordered lexicographically. -/
-def toN (k : List Std.U8) : List Nat := k.map (·.val)
+/-- Key `j` of `u`, as a natural. -/
+def kN (u : List Std.U64) (j : Nat) : Nat := ((u[j]?).map (·.val)).getD 0
 
-theorem toN_inj {a b : List Std.U8} (h : toN a = toN b) : a = b := by
-  unfold toN at h
-  exact List.map_injective_iff.2 (fun x y hxy => by scalar_tac) h
+theorem kN_eq (u : List Std.U64) (j : Nat) (h : j < u.length) : kN u j = u[j].val := by
+  simp [kN, List.getElem?_eq_getElem h]
 
 @[simp] theorem deref_val' {α : Type _} (v : alloc.vec.Vec α) :
     (alloc.vec.Vec.deref v).val = v.val := by
   simp [alloc.vec.Vec.deref, Slice.from_val]
 
-@[step] theorem bytes_lt_loop.spec (a b : Slice Std.U8) (i : Std.Usize) (hi : i.val ≤ a.length) :
-    bytes_lt_loop a b i ⦃ r => (r = true ↔ toN (a.val.drop i.val) < toN (b.val.drop i.val)) ⦄ := by
-  unfold bytes_lt_loop
-  step*
-  · have ha : i.val < a.val.length := by scalar_tac
-    have hb : i.val < b.val.length := by scalar_tac
-    rw [List.drop_eq_getElem_cons ha, List.drop_eq_getElem_cons hb]
-    simp only [toN, List.map_cons, List.cons_lt_cons_iff]
-    subst i3_post i4_post
-    have hne : (a.val[i.val]).val ≠ (b.val[i.val]).val := by
-      intro h; simp_all [UScalar.eq_equiv]
-    simp [hne]
-  · have ha : i.val < a.val.length := by scalar_tac
-    have hb : i.val < b.val.length := by scalar_tac
-    rw [List.drop_eq_getElem_cons ha, List.drop_eq_getElem_cons hb, r_post, i5_post]
-    simp only [toN, List.map_cons, List.cons_lt_cons_iff]
-    subst i3_post i4_post
-    have he : (a.val[i.val]).val = (b.val[i.val]).val := by
-      have := ‹¬(_ != _) = true›
-      simpa [bne_iff_ne] using this
-    simp [he]
-  · have hb : b.val.length ≤ i.val := by scalar_tac
-    have ha : i.val < a.val.length := by scalar_tac
-    rw [List.drop_eq_nil_of_le hb, List.drop_eq_getElem_cons ha]
-    simp only [toN, List.map_cons, List.map_nil, List.not_lt_nil, iff_false]
-    simp; scalar_tac
-  · have ha : a.val.length = i.val := by scalar_tac
-    rw [List.drop_eq_nil_of_le (le_of_eq ha)]
-    rcases Nat.lt_or_ge i.val b.val.length with hb | hb
-    · rw [List.drop_eq_getElem_cons hb]
-      simp only [toN, List.map_cons, List.map_nil, List.nil_lt_cons, iff_true]
-      simp; scalar_tac
-    · rw [List.drop_eq_nil_of_le hb]
-      simp only [toN, List.map_nil, List.not_lt_nil, iff_false]
-      simp; scalar_tac
-termination_by a.length - i.val
-decreasing_by all_goals scalar_decr_tac
+theorem lt_u64 : core.cmp.PartialOrd.lt core.cmp.PartialOrdU64 =
+    fun a b => ok (decide (a.val < b.val)) := rfl
 
-@[step] theorem bytes_lt.spec (a b : Slice Std.U8) :
-    bytes_lt a b ⦃ r => (r = true ↔ toN a.val < toN b.val) ⦄ := by
-  unfold bytes_lt
-  step*
-  simpa using r_post
+theorem eq_u64 : core.cmp.PartialOrdU64.partialEqInst.eq = fun a b => ok (decide (a = b)) := rfl
 
-@[step] theorem bytes_eq.spec (a b : Slice Std.U8) :
-    bytes_eq a b ⦃ r => (r = true ↔ a.val = b.val) ⦄ := by
-  unfold bytes_eq
-  simp [CommonwareVerification.slice_eq_u8_ok, Slice.eq_iff]
-
-@[step] theorem Key.eq.spec (a b : Key) :
-    Key.Insts.CoreCmpPartialEqKey.eq a b ⦃ r => (r = true ↔ a.val = b.val) ⦄ := by
-  unfold Key.Insts.CoreCmpPartialEqKey.eq
-  step*
-  simpa using r_post
-
-@[step] theorem Key.lt.spec (a b : Key) :
-    Key.Insts.CoreCmpPartialOrdKey.lt a b ⦃ r => (r = true ↔ toN a.val < toN b.val) ⦄ := by
-  unfold Key.Insts.CoreCmpPartialOrdKey.lt
-  step*
-  simpa using r_post
-
-/-- Key `j` of `u`, as naturals. -/
-def kN (u : List Key) (j : Nat) : List Nat := toN ((u[j]?.map (·.val)).getD [])
-
-theorem kN_eq (u : List Key) (j : Nat) (h : j < u.length) : kN u j = toN u[j].val := by
-  simp [kN, List.getElem?_eq_getElem h]
-
-@[step] theorem excludes.spec (k n q : Key) :
-    ordered.exclusion.excludes Key.Insts.CoreCmpPartialOrdKey k n q ⦃ r =>
-      r = decide (toN q.val ≠ toN k.val ∧ spansA (toN k.val) (toN n.val) (toN q.val)) ⦄ := by
+@[step] theorem excludes.spec (k n q : Std.U64) :
+    ordered.exclusion.excludes core.cmp.PartialOrdU64 k n q ⦃ r =>
+      r = decide (q.val ≠ k.val ∧ spansA k.val n.val q.val) ⦄ := by
   unfold ordered.exclusion.excludes core.cmp.impls.PartialEqShared.eq
     core.cmp.impls.PartialOrdShared.lt
-  have e1 : Key.Insts.CoreCmpPartialOrdKey.partialEqInst.eq =
-      Key.Insts.CoreCmpPartialEqKey.eq := rfl
-  have e2 : core.cmp.PartialOrd.lt Key.Insts.CoreCmpPartialOrdKey =
-      Key.Insts.CoreCmpPartialOrdKey.lt := rfl
-  rw [e1, e2]
-  step
-  split
-  · have := b_post.1 ‹_›
-    simp [this]
-  · step; step; step
-    have hqk : toN q.val ≠ toN k.val := fun h => ‹¬b = true› (b_post.2 (toN_inj h))
-    have hkq : toN k.val < toN q.val ↔ ¬ toN q.val < toN k.val :=
-      ⟨fun h => not_lt.2 h.le, fun h => lt_of_le_of_ne (not_lt.1 h) (Ne.symm hqk)⟩
-    simp only [spansA, hkq, ne_eq, hqk, not_false_eq_true, true_and]
-    cases b1 <;> cases b2 <;> cases before_end <;> simp_all
+  rw [eq_u64, lt_u64]
+  by_cases hqk : q = k
+  · simp [hqk]
+  · have hv : q.val ≠ k.val := fun h => hqk (UScalar.eq_of_val_eq h)
+    simp only [hqk, decide_false, bind_ok, Bool.false_eq_true, ↓reduceIte]
+    simp only [spansA, ne_eq, hv, not_false_eq_true, true_and]
+    by_cases h1 : k.val < n.val <;> by_cases h2 : q.val < k.val <;> by_cases h3 : q.val < n.val <;>
+      simp [h1, h2, h3] <;> omega
 
 /-- Whether update `j` excludes `q`. -/
-def exclB (ks ns : List Key) (j : Nat) (q : List Nat) : Bool :=
+def exclB (ks ns : List Std.U64) (j : Nat) (q : Nat) : Bool :=
   decide (q ≠ kN ks j ∧ spansA (kN ks j) (kN ns j) q)
 
-@[step] theorem excluded_by.spec (ks ns : Slice Key) (i : Std.Usize) (q : Key)
+@[step] theorem excluded_by.spec (ks ns : Slice Std.U64) (i : Std.Usize) (q : Std.U64)
     (h : i.val < ks.length) (h' : i.val < ns.length) :
-    excluded_by ks ns i q ⦃ r => r = exclB ks.val ns.val i.val (toN q.val) ⦄ := by
+    excluded_by ks ns i q ⦃ r => r = exclB ks.val ns.val i.val q.val ⦄ := by
   unfold excluded_by
   step*
-  rw [r_post, exclB, kN_eq _ _ h, kN_eq _ _ h', k_post, k1_post]
+  rw [r_post, exclB, kN_eq _ _ h, kN_eq _ _ h', i1_post, i2_post]
 
 /-- The keys are strictly ascending. -/
-def Asc (u : List Key) : Prop := ∀ a b, a < b → b < u.length → kN u a < kN u b
+def Asc (u : List Std.U64) : Prop := ∀ a b, a < b → b < u.length → kN u a < kN u b
 
-theorem asc_le {u : List Key} (ha : Asc u) {a b : Nat} (h : a ≤ b) (hb : b < u.length) :
+theorem asc_le {u : List Std.U64} (ha : Asc u) {a b : Nat} (h : a ≤ b) (hb : b < u.length) :
     kN u a ≤ kN u b := by
   rcases Nat.lt_or_eq_of_le h with h | h
   · exact le_of_lt (ha a b h hb)
   · rw [h]
 
-@[step] theorem ascending_loop.spec (u : Slice Key) (i : Std.Usize) (hi : 1 ≤ i.val) :
+@[step] theorem ascending_loop.spec (u : Slice Std.U64) (i : Std.Usize) (hi : 1 ≤ i.val) :
     claims.terms.ascending_loop u i ⦃ r => r = true →
       ∀ j, i.val ≤ j → j < u.length → kN u.val (j - 1) < kN u.val j ⦄ := by
   unfold claims.terms.ascending_loop
@@ -158,13 +86,14 @@ theorem asc_le {u : List Key} (ha : Asc u) {a b : Nat} (h : a ≤ b) (hb : b < u
     have hlt : i.val < u.val.length := by scalar_tac
     have e : i.val - 1 = i2.val := by scalar_tac
     have hlt2 : i2.val < u.val.length := by omega
-    rw [e, kN_eq _ _ hlt2, kN_eq _ _ hlt, ← k_post, ← k1_post]
-    simpa using b_post.1 ‹_›
+    have h := ‹¬i3 ≥ i4›
+    rw [e, kN_eq _ _ hlt2, kN_eq _ _ hlt, ← i3_post, ← i4_post]
+    scalar_tac
   · exact r_post r_post1 j (by omega) j_post1
 termination_by u.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem ascending.spec (u : Slice Key) :
+@[step] theorem ascending.spec (u : Slice Std.U64) :
     claims.terms.ascending u ⦃ r => r = true → Asc u.val ⦄ := by
   unfold claims.terms.ascending
   step*
@@ -179,27 +108,28 @@ decreasing_by all_goals scalar_decr_tac
     · exact lt_trans (ih h (by omega)) h1
     · rw [h]; exact h1
 
-@[step] theorem next_index_loop.spec (u : Slice Key) (key : Key) (lo hi : Std.Usize)
+@[step] theorem next_index_loop.spec (u : Slice Std.U64) (key : Std.U64) (lo hi : Std.Usize)
     (hasc : Asc u.val) (hlh : lo.val ≤ hi.val) (hh : hi.val ≤ u.length)
-    (hlo : ∀ j, j < lo.val → ¬ toN key.val < kN u.val j)
-    (hhi : ∀ j, hi.val ≤ j → j < u.length → toN key.val < kN u.val j) :
-    ordered.successor.next_index_loop Key.Insts.CoreCmpPartialOrdKey key u lo hi ⦃ r =>
-      r.val ≤ u.length ∧ (∀ j, j < r.val → ¬ toN key.val < kN u.val j) ∧
-        (∀ j, r.val ≤ j → j < u.length → toN key.val < kN u.val j) ⦄ := by
+    (hlo : ∀ j, j < lo.val → ¬ key.val < kN u.val j)
+    (hhi : ∀ j, hi.val ≤ j → j < u.length → key.val < kN u.val j) :
+    ordered.successor.next_index_loop core.cmp.PartialOrdU64 key u lo hi ⦃ r =>
+      r.val ≤ u.length ∧ (∀ j, j < r.val → ¬ key.val < kN u.val j) ∧
+        (∀ j, r.val ≤ j → j < u.length → key.val < kN u.val j) ⦄ := by
   unfold ordered.successor.next_index_loop
-  have e2 : core.cmp.PartialOrd.lt Key.Insts.CoreCmpPartialOrdKey =
-      Key.Insts.CoreCmpPartialOrdKey.lt := rfl
   step*
   · intro j hj hj'
     have hm : mid.val < u.val.length := by scalar_tac
-    have hk : toN key.val < kN u.val mid.val := by
-      rw [kN_eq _ _ hm, ← t_post]; exact b_post.1 ‹_›
+    have hk : key.val < kN u.val mid.val := by
+      rw [kN_eq _ _ hm, ← t_post]
+      simpa [core.cmp.impls.PartialOrdU64.lt] using ‹core.cmp.impls.PartialOrdU64.lt key t = true›
     exact lt_of_lt_of_le hk (asc_le hasc hj hj')
   · exact ⟨r_post, r_post1, r_post2⟩
   · intro j hj
     have hm : mid.val < u.val.length := by scalar_tac
-    have hk : ¬ toN key.val < kN u.val mid.val := by
-      rw [kN_eq _ _ hm, ← t_post]; exact fun h => ‹¬b = true› (b_post.2 h)
+    have hk : ¬ key.val < kN u.val mid.val := by
+      rw [kN_eq _ _ hm, ← t_post]
+      exact fun h => ‹¬core.cmp.impls.PartialOrdU64.lt key t = true›
+        (by simpa [core.cmp.impls.PartialOrdU64.lt] using h)
     rcases Nat.lt_or_ge j lo.val with hj' | hj'
     · exact hlo j hj'
     · exact fun h => hk (lt_of_lt_of_le h (asc_le hasc (by omega) hm))
@@ -209,11 +139,11 @@ decreasing_by all_goals scalar_decr_tac
 termination_by hi.val - lo.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem next_index.spec (u : Slice Key) (key : Key) (hasc : Asc u.val)
+@[step] theorem next_index.spec (u : Slice Std.U64) (key : Std.U64) (hasc : Asc u.val)
     (hne : 0 < u.length) :
-    ordered.successor.next_index Key.Insts.CoreCmpPartialOrdKey key u ⦃ r =>
+    ordered.successor.next_index core.cmp.PartialOrdU64 key u ⦃ r =>
       r.val < u.length ∧
-        IsSucc (List.range u.length) (kN u.val) (toN key.val) (kN u.val r.val) ⦄ := by
+        IsSucc (List.range u.length) (kN u.val) (key.val) (kN u.val r.val) ⦄ := by
   unfold ordered.successor.next_index
   step*
   · refine ⟨by scalar_tac, ⟨lo.val, List.mem_range.2 (by scalar_tac), rfl⟩, fun m hm hlt => ?_,
@@ -231,7 +161,7 @@ decreasing_by all_goals scalar_decr_tac
     · rw [List.mem_range] at hm
       simpa using asc_le hasc (Nat.zero_le m) hm
 
-@[step] theorem linked_loop.spec (ks ns : Slice Key) (i : Std.Usize) (hasc : Asc ks.val)
+@[step] theorem linked_loop.spec (ks ns : Slice Std.U64) (i : Std.Usize) (hasc : Asc ks.val)
     (hl : ns.length = ks.length) :
     claims.terms.linked_loop ks ns i ⦃ r => r = true →
       ∀ j, i.val ≤ j → j < ks.length →
@@ -243,24 +173,24 @@ decreasing_by all_goals scalar_decr_tac
     subst this
     have hi : i.val < ks.val.length := by scalar_tac
     have hi' : i.val < ns.val.length := by scalar_tac
-    have hi2 : i2.val < ks.val.length := by scalar_tac
-    have hk : toN k.val = kN ks.val i.val := by rw [kN_eq _ _ hi, k_post]
-    have heq : kN ks.val i2.val = kN ns.val i.val := by
-      rw [kN_eq _ _ hi2, kN_eq _ _ hi', ← k1_post, ← k2_post]
-      simp only [deref_val'] at b_post
-      rw [b_post.1 ‹_›]
+    have hi3 : i3.val < ks.val.length := by scalar_tac
+    have hk : i2.val = kN ks.val i.val := by rw [kN_eq _ _ hi, i2_post]
+    have heq : kN ks.val i3.val = kN ns.val i.val := by
+      rw [kN_eq _ _ hi3, kN_eq _ _ hi', ← i4_post, ← i5_post]
+      have h := ‹¬(i4 != i5) = true›
+      simp at h; rw [h]
     rw [← heq, ← hk]
-    exact i2_post1
+    exact i3_post1
   · exact r_post r_post1 j (by omega) ‹_›
 termination_by ks.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
 /-- What `linked` checks. -/
-def Linked (ks ns : List Key) : Prop :=
+def Linked (ks ns : List Std.U64) : Prop :=
   ns.length = ks.length ∧ Asc ks ∧
     ∀ j, j < ks.length → IsSucc (List.range ks.length) (kN ks) (kN ks j) (kN ns j)
 
-@[step] theorem linked.spec (ks ns : Slice Key) :
+@[step] theorem linked.spec (ks ns : Slice Std.U64) :
     claims.terms.linked ks ns ⦃ r => r = true → Linked ks.val ns.val ⦄ := by
   unfold claims.terms.linked
   step*
@@ -270,14 +200,14 @@ def Linked (ks ns : List Key) : Prop :=
   have hasc := b_post ‹_›
   exact ⟨by simpa using hl, hasc, fun j hj => r_post r_post1 j (Nat.zero_le _) (by simpa using hj)⟩
 
-@[step] theorem active_loop.spec (u : Slice Key) (key : Key) (i : Std.Usize) :
+@[step] theorem active_loop.spec (u : Slice Std.U64) (key : Std.U64) (i : Std.Usize) :
     claims.terms.active_loop u key i ⦃ r =>
-      (r = true ↔ ∃ j, i.val ≤ j ∧ j < u.length ∧ kN u.val j = toN key.val) ⦄ := by
+      (r = true ↔ ∃ j, i.val ≤ j ∧ j < u.length ∧ kN u.val j = key.val) ⦄ := by
   unfold claims.terms.active_loop
   step*
   · have hlt : i.val < u.length := by scalar_tac
     refine iff_of_true trivial ⟨i.val, le_rfl, hlt, ?_⟩
-    rw [kN_eq _ _ hlt, ← k_post]; simpa using congrArg toN (b_post.1 ‹_›)
+    rw [kN_eq _ _ hlt, ← i2_post, ‹i2 = key›]
   · have hlt : i.val < u.length := by scalar_tac
     rw [r_post]
     constructor
@@ -286,17 +216,17 @@ def Linked (ks ns : List Key) : Prop :=
       rcases Nat.lt_or_ge j (i.val + 1) with hj | hj
       · have : j = i.val := by omega
         subst this
-        exfalso; apply ‹¬b = true›; rw [b_post]
-        rw [kN_eq _ _ hlt, ← k_post] at h3; simpa using toN_inj h3
+        exfalso; apply ‹¬i2 = key›
+        rw [kN_eq _ _ hlt, ← i2_post] at h3; exact UScalar.eq_of_val_eq h3
       · exact ⟨j, by omega, h2, h3⟩
 termination_by u.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
-@[step] theorem excluding_loop.spec (ks ns : Slice Key) (q : Key) (count i : Std.Usize)
+@[step] theorem excluding_loop.spec (ks ns : Slice Std.U64) (q : Std.U64) (count i : Std.Usize)
     (hl : ns.length = ks.length) (hc : count.val ≤ i.val) (hi : i.val ≤ ks.length) :
     excluding_loop ks ns q count i ⦃ r =>
       r.val = count.val + ((List.range' i.val (ks.length - i.val)).filter
-        (fun j => exclB ks.val ns.val j (toN q.val))).length ⦄ := by
+        (fun j => exclB ks.val ns.val j (q.val))).length ⦄ := by
   unfold excluding_loop
   step*
   · have hlt : i.val < ks.length := by scalar_tac
@@ -313,7 +243,7 @@ termination_by ks.length - i.val
 decreasing_by all_goals scalar_decr_tac
 
 /-- No key lies strictly inside the span from a key to its cyclic successor. -/
-theorem not_spans_key (S : List Nat) (g : Nat → List Nat) (k n : List Nat) (j : Nat) (hj : j ∈ S)
+theorem not_spans_key (S : List Nat) (g : Nat → Nat) (k n : Nat) (j : Nat) (hj : j ∈ S)
     (hs : IsSucc S g k n) : ¬ spansA k n (g j) := by
   obtain ⟨-, h2, h3⟩ := hs
   unfold spansA
@@ -340,7 +270,7 @@ theorem exclusion_sound_true (input : claims.inputs.ExclusionSound) :
   have hL := b_post ‹_›
   have hn : i.val < nexts.length := by have := hL.1; scalar_tac
   step*
-  have hx : exclB keys.val nexts.val i.val (toN query.val) = true := b1_post ▸ ‹b1 = true›
+  have hx : exclB keys.val nexts.val i.val (query.val) = true := b1_post ▸ ‹b1 = true›
   simp only [exclB, decide_eq_true_eq] at hx
   simp only [decide_eq_true_eq]
   rw [b2_post]
@@ -360,11 +290,11 @@ theorem exclusion_complete_true (input : claims.inputs.ExclusionComplete) :
     have := hL.1
     scalar_tac
   · have hL := b_post ‹_›
-    have hna : ∀ j, j < keys.length → kN keys.val j ≠ toN query.val :=
+    have hna : ∀ j, j < keys.length → kN keys.val j ≠ query.val :=
       fun j hj he => ‹¬b1 = true› (b1_post.2 ⟨j, Nat.zero_le _, hj, he⟩)
     have hne : keys.length ≠ 0 := fun h => ‹¬keys.len = 0#usize› (by scalar_tac)
     have hcount : ((List.range keys.length).filter
-        (fun j => decide (spansA (kN keys.val j) (kN nexts.val j) (toN query.val)))).length = 1 := by
+        (fun j => decide (spansA (kN keys.val j) (kN nexts.val j) (query.val)))).length = 1 := by
       apply count_spans
       · apply List.Nodup.map_on _ List.nodup_range
         intro x hx y hy hxy
@@ -377,9 +307,9 @@ theorem exclusion_complete_true (input : claims.inputs.ExclusionComplete) :
       · intro m hm; exact hna m (List.mem_range.1 hm)
       · intro l hl; exact hL.2.2 l (List.mem_range.1 hl)
     have hcongr : (List.range' 0 (keys.length - 0)).filter
-        (fun j => exclB keys.val nexts.val j (toN query.val)) =
+        (fun j => exclB keys.val nexts.val j (query.val)) =
         (List.range keys.length).filter
-          (fun j => decide (spansA (kN keys.val j) (kN nexts.val j) (toN query.val))) := by
+          (fun j => decide (spansA (kN keys.val j) (kN nexts.val j) (query.val))) := by
       rw [Nat.sub_zero, ← List.range_eq_range']
       apply List.filter_congr
       intro j hj

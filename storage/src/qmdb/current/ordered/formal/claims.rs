@@ -1,12 +1,14 @@
 //! The claims about exclusion proofs. Every function here returns `true` on every input; Lean
 //! proves it for each function of this module, and fails if one is missing.
+//!
+//! Keys are `u64`; [`super`] argues why the claims carry over to production's keys.
 
 #[path = "claims/inputs.rs"]
 pub(crate) mod inputs;
 #[path = "claims/terms.rs"]
 pub(crate) mod terms;
 
-use super::environment::harness::{Key, excluded_by, excluding};
+use super::environment::harness::{excluded_by, excluding};
 use terms::{active, linked};
 
 /// **An accepted exclusion proves that the key is not active.** (Safety.) In a database whose
@@ -15,12 +17,12 @@ use terms::{active, linked};
 /// a server denying that an active key exists. Every honest database is linked, and an `excludes`
 /// that omitted the `query == key` check, included `next` in the span or treated every span as
 /// wrapping would accept an active key.
-/// Depends 73% on trusted code (statement 39%, assumptions 3%, plumbing 31%) of 110 lines.
+/// Depends 61% on trusted code (statement 57%, assumptions 0%, plumbing 4%) of 76 lines.
 pub(crate) fn exclusion_sound(input: &inputs::ExclusionSound) -> bool {
-    let keys: &[Key] = &input.state.keys;
-    let nexts: &[Key] = &input.state.nexts;
+    let keys: &[u64] = &input.state.keys;
+    let nexts: &[u64] = &input.state.nexts;
     let i = input.i;
-    let query = &input.query;
+    let query = input.query;
     if i >= keys.len() || !linked(keys, nexts) || !excluded_by(keys, nexts, i, query) {
         return true;
     }
@@ -33,11 +35,11 @@ pub(crate) fn exclusion_sound(input: &inputs::ExclusionSound) -> bool {
 /// disagree on whose span holds it. An `excludes` that ignored the span wrapping past the largest
 /// key would leave keys below the smallest and above the largest without a proof, and one that
 /// treated every span as wrapping would let several updates claim the same key.
-/// Depends 75% on trusted code (statement 35%, assumptions 3%, plumbing 37%) of 120 lines.
+/// Depends 65% on trusted code (statement 49%, assumptions 0%, plumbing 16%) of 86 lines.
 pub(crate) fn exclusion_complete(input: &inputs::ExclusionComplete) -> bool {
-    let keys: &[Key] = &input.state.keys;
-    let nexts: &[Key] = &input.state.nexts;
-    let query = &input.query;
+    let keys: &[u64] = &input.state.keys;
+    let nexts: &[u64] = &input.state.nexts;
+    let query = input.query;
     if keys.len() == 0 || !linked(keys, nexts) || active(keys, query) {
         return true;
     }

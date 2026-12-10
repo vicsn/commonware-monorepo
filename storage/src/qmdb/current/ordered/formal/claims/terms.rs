@@ -1,17 +1,13 @@
 //! The terms the claims are stated in. Lean checks every function of [`super`] as a claim, so
 //! these live in a module of their own.
 
-use super::super::{
-    super::successor::next_index,
-    environment::harness::{Key, bytes_lt},
-};
-use crate::formal_hash::bytes_eq;
+use super::super::super::successor::next_index;
 
 /// Whether `key` is one of the active keys `keys`.
-pub(crate) fn active(keys: &[Key], key: &Key) -> bool {
+pub(crate) const fn active(keys: &[u64], key: u64) -> bool {
     let mut i = 0;
     while i < keys.len() {
-        if bytes_eq(&keys[i].0, &key.0) {
+        if keys[i] == key {
             return true;
         }
         i += 1;
@@ -20,10 +16,10 @@ pub(crate) fn active(keys: &[Key], key: &Key) -> bool {
 }
 
 /// Whether `keys` is strictly ascending, so its keys are distinct.
-pub(crate) fn ascending(keys: &[Key]) -> bool {
+pub(crate) const fn ascending(keys: &[u64]) -> bool {
     let mut i = 1;
     while i < keys.len() {
-        if !bytes_lt(&keys[i - 1].0, &keys[i].0) {
+        if keys[i - 1] >= keys[i] {
             return false;
         }
         i += 1;
@@ -35,13 +31,13 @@ pub(crate) fn ascending(keys: &[Key]) -> bool {
 /// link repair (`any::batch::repair_links`) links them: the keys are strictly ascending and
 /// every next key is the key that production's `next_index` picks after the update's own,
 /// so the next keys form one cyclic, sorted list over exactly the active keys.
-pub(crate) fn linked(keys: &[Key], nexts: &[Key]) -> bool {
+pub(crate) fn linked(keys: &[u64], nexts: &[u64]) -> bool {
     if nexts.len() != keys.len() || !ascending(keys) {
         return false;
     }
     let mut i = 0;
     while i < keys.len() {
-        if !bytes_eq(&keys[next_index(&keys[i], keys)].0, &nexts[i].0) {
+        if keys[next_index(&keys[i], keys)] != nexts[i] {
             return false;
         }
         i += 1;

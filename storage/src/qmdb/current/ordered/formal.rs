@@ -10,17 +10,18 @@
 //! `claims` returns `true` on every input.
 //!
 //! An auditor reads `claims`, with what an active key and a linked set of updates are
-//! (`claims::terms`); `environment::harness` holds keys as byte strings in byte-lexicographic
-//! order, as production's keys are, and runs `excludes` on them. That link repair gives every
-//! rewritten update the next key `next_index` picks, and so keeps the updates linked, is not
-//! proved here; the ordered fuzz target checks it.
+//! (`claims::terms`); `environment::harness` only runs `excludes` on each update. That link
+//! repair gives every rewritten update the next key `next_index` picks, and so keeps the updates
+//! linked, is not proved here; the ordered fuzz target checks it.
+//!
+//! The claims take keys as `u64`. `excludes` and `next_index` are generic over `K: PartialOrd`
+//! and only compare keys with `==` and `<`, so what they return on a set of keys depends only on
+//! how those keys are ordered. Any set of at most 2^64 keys under a strict total order, such as
+//! production's fixed-size keys in byte order, maps to `u64` keys in the same order, so the claims
+//! carry over to it. That transfer is argued here, not proved in Lean.
 
 // Explicit matches and loops keep the code in the subset Aeneas translates.
-#![allow(
-    clippy::option_if_let_else,
-    clippy::len_zero,
-    clippy::non_canonical_partial_ord_impl
-)]
+#![allow(clippy::option_if_let_else, clippy::len_zero)]
 
 #[path = "formal/claims.rs"]
 pub(crate) mod claims;

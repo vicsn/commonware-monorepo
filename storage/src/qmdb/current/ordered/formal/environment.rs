@@ -1,4 +1,4 @@
-//! What the claims run on: keys as byte strings and production's `excludes`, run by [`harness`].
+//! What the claims run on: production's `excludes`, run by [`harness`] on `u64` keys.
 //! The claims assume no model.
 
 #[path = "environment/harness.rs"]

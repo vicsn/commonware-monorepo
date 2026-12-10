@@ -48,8 +48,9 @@ claims compare production with production or with terms stated in `claims/terms.
   [`claims/terms.rs`](../../storage/src/qmdb/current/ordered/formal/claims/terms.rs), which
   defines an active key and a linked set of updates: read in full.
   [`environment/harness.rs`](../../storage/src/qmdb/current/ordered/formal/environment/harness.rs)
-  holds keys (`Key`) as byte strings in byte-lexicographic order, as production's keys are, and
-  runs `excludes` on them; review that the order is the byte order.
+  runs `excludes` on each update; it needs little review. The claims take keys as `u64`; review
+  the argument in `formal.rs` that they carry over to production's keys, because `excludes` and
+  `next_index` only compare keys with `==` and `<`.
 
 Each module's `fuzz.rs` (feature `fuzzing`) runs its claims on fuzzed inputs, and on the honest
 inputs it builds from them (a walk whose hypotheses hold, a linked database), for the fuzz target
@@ -105,7 +106,7 @@ which the Aeneas library does not model; that file is trusted.
 from the update's key and lies in the cyclic span up to its next key. Link repair
 (`any::batch::repair_links`) writes each update's next key with `next_index`, which
 `Exclusion.lean` proves returns the cyclic successor among sorted keys. `claims::terms::linked`
-says the active keys, byte strings, are strictly ascending and each update's next key is the one
+says the active keys are strictly ascending and each update's next key is the one
 `next_index` picks after its own; it is a hypothesis of both exclusion claims. With the Merkle
 binding claims of [`verification/merkle`](../merkle/README.md), `exclusion_sound` means that a
 verified exclusion proof implies absence.

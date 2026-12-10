@@ -19,10 +19,6 @@ mod formal;
 
 extern crate alloc;
 
-// The hash model, at the path production's crates re-export it.
-#[path = "../../../cryptography/src/formal/environment.rs"]
-mod formal_hash;
-
 #[path = "../../../storage/src/index/chain.rs"]
 mod chain;
 
