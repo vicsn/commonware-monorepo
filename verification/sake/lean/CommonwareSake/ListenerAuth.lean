@@ -67,7 +67,8 @@ theorem listener_session_step (p : PTrace) (a : Action) (l d : Std.U64) (t : Ter
       Message.Syn msg ∈ p.network ∧
       listenStart e (start ns e) now w l (ident d) y msg = .Ok (t, a') := by
   cases a with
-  | Listen l' d' ns e now st en syn =>
+  | Listen a =>
+    obtain ⟨l', d', ns, e, now, st, en, syn⟩ := a
     simp only [pstep, plisten, psend] at h
     split at h
     · rename_i msg hm

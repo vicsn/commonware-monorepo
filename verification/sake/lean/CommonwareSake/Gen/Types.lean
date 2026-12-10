@@ -100,8 +100,31 @@ inductive formal.environment.model.symbolic.Term where
   formal.environment.model.symbolic.Term →
   formal.environment.model.symbolic.Term
 
+/-- [commonware_verification_sake::formal::attacker::Listen]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 173:0-182:1 -/
+structure formal.attacker.Listen where
+  listener : Std.U64
+  dialer : Std.U64
+  «namespace» : Std.U64
+  early : Bool
+  now : Std.U64
+  start : Std.U64
+  «end» : Std.U64
+  syn : Std.Usize
+
+/-- [commonware_verification_sake::formal::attacker::Dial]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 159:0-167:1 -/
+structure formal.attacker.Dial where
+  dialer : Std.U64
+  listener : Std.U64
+  «namespace» : Std.U64
+  early : Bool
+  now : Std.U64
+  start : Std.U64
+  «end» : Std.U64
+
 /-- [commonware_verification_sake::formal::attacker::Action]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 123:0-171:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/attacker.rs', lines 123:0-154:1 -/
 @[discriminant isize]
 inductive formal.attacker.Action where
 | Fresh : formal.attacker.Action
@@ -119,25 +142,8 @@ inductive formal.attacker.Action where
   formal.attacker.Recipe →
   formal.attacker.Action
 | SendAck : formal.attacker.Recipe → formal.attacker.Action
-| Dial :
-  Std.U64 →
-  Std.U64 →
-  Std.U64 →
-  Bool →
-  Std.U64 →
-  Std.U64 →
-  Std.U64 →
-  formal.attacker.Action
-| Listen :
-  Std.U64 →
-  Std.U64 →
-  Std.U64 →
-  Bool →
-  Std.U64 →
-  Std.U64 →
-  Std.U64 →
-  Std.Usize →
-  formal.attacker.Action
+| Dial : formal.attacker.Dial → formal.attacker.Action
+| Listen : formal.attacker.Listen → formal.attacker.Action
 | FinishDial : Std.Usize → Std.Usize → formal.attacker.Action
 | FinishListen : Std.Usize → Std.Usize → formal.attacker.Action
 

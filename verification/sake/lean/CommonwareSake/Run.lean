@@ -251,8 +251,8 @@ def pstep (p : PTrace) : Action → PTrace
     match pderive p.known c with
     | some c => psend p (.Ack c)
     | none => p
-  | .Dial d l ns e now st en => pdial p d l ns e now st en
-  | .Listen l d ns e now st en syn => plisten p l d ns e now st en syn
+  | .Dial ⟨d, l, ns, e, now, st, en⟩ => pdial p d l ns e now st en
+  | .Listen ⟨l, d, ns, e, now, st, en, syn⟩ => plisten p l d ns e now st en syn
   | .FinishDial s h => pfinishDial p s h
   | .FinishListen s h => pfinishListen p s h
 
@@ -320,7 +320,7 @@ theorem send_ok (w : Trace) (hk : w.known.val.length + 3 ≤ Usize.max)
 
 theorem dial_ok (w : Trace) (room : Room w) (d l ns : Std.U64) (e : Bool)
     (now st en : Std.U64) :
-    ∃ w', formal.environment.model.trace.dial w d l ns e now st en = RustM.ok w' ∧
+    ∃ w', formal.environment.model.trace.dial w ⟨d, l, ns, e, now, st, en⟩ = RustM.ok w' ∧
       rep w' = pdial (rep w) d l ns e now st en := by
   obtain ⟨hk, hn, he, hs, -, hx⟩ := room
   simp only [formal.environment.model.trace.dial, formal.environment.model.symbolic.identity, draw_trace_ok w hx, bind_ok,
@@ -346,7 +346,7 @@ theorem dial_ok (w : Trace) (room : Room w) (d l ns : Std.U64) (e : Bool)
 
 theorem listen_ok (w : Trace) (room : Room w) (l d ns : Std.U64) (e : Bool)
     (now st en : Std.U64) (syn : Std.Usize) :
-    ∃ w', formal.environment.model.trace.listen w l d ns e now st en syn = RustM.ok w' ∧
+    ∃ w', formal.environment.model.trace.listen w ⟨l, d, ns, e, now, st, en, syn⟩ = RustM.ok w' ∧
       rep w' = plisten (rep w) l d ns e now st en syn := by
   obtain ⟨hk, hn, he, hs, -, hx⟩ := room
   unfold formal.environment.model.trace.listen plisten
@@ -538,8 +538,12 @@ theorem step_ok (w : Trace) (room : Room w) (a : Action) :
     rcases hc : pderive (rep w).known c with _ | c'
     all_goals try simp_all [rep]
     exact send_ok w hk hn _
-  | Dial d l ns e now st en => exact dial_ok w room d l ns e now st en
-  | Listen l d ns e now st en syn => exact listen_ok w room l d ns e now st en syn
+  | Dial a =>
+    obtain ⟨d, l, ns, e, now, st, en⟩ := a
+    exact dial_ok w room d l ns e now st en
+  | Listen a =>
+    obtain ⟨l, d, ns, e, now, st, en, syn⟩ := a
+    exact listen_ok w room l d ns e now st en syn
   | FinishDial s h => exact finish_dial_ok w room s h
   | FinishListen s h => exact finish_listen_ok w room s h
 

@@ -2378,7 +2378,7 @@ def formal.claims.roles_sign_different_transcripts
     else ok true
 
 /-- [commonware_verification_sake::formal::environment::model::trace::taken]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 248:0-256:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 233:0-241:1 -/
 def formal.environment.model.trace.taken
   (finished : Slice Std.Usize) (session : Std.Usize) (i : Std.Usize) :
   RustM Bool
@@ -2396,7 +2396,7 @@ def formal.environment.model.trace.taken
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::environment::model::trace::compromise_session]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 336:0-357:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 321:0-342:1 -/
 def formal.environment.model.trace.compromise_session
   (trace : formal.environment.model.trace.Trace) (session : Std.Usize) :
   RustM formal.environment.model.trace.Trace
@@ -2470,7 +2470,7 @@ def
 }
 
 /-- [commonware_verification_sake::formal::environment::model::trace::finish_listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 306:0-333:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 291:0-318:1 -/
 def formal.environment.model.trace.finish_listen
   (trace : formal.environment.model.trace.Trace) (session : Std.Usize)
   (ack : Std.Usize) :
@@ -2663,7 +2663,7 @@ def
 }
 
 /-- [commonware_verification_sake::formal::environment::model::trace::finish_dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 260:0-302:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 245:0-287:1 -/
 def formal.environment.model.trace.finish_dial
   (trace : formal.environment.model.trace.Trace) (session : Std.Usize)
   (syn_ack : Std.Usize) :
@@ -2743,26 +2743,26 @@ def formal.environment.model.trace.copy_syn
   ok { msg with epk := t, sig := t1 }
 
 /-- [commonware_verification_sake::formal::environment::model::trace::listen]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 203:0-245:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 195:0-230:1 -/
 def formal.environment.model.trace.listen
-  (trace : formal.environment.model.trace.Trace) (listener : Std.U64)
-  (dialer : Std.U64) («namespace» : Std.U64) (early : Bool) (now : Std.U64)
-  (start : Std.U64) («end» : Std.U64) (syn : Std.Usize) :
+  (trace : formal.environment.model.trace.Trace)
+  (action : formal.attacker.Listen) :
   RustM formal.environment.model.trace.Trace
   := do
   let i := alloc.vec.Vec.len trace.network
-  if syn >= i
+  if action.syn >= i
   then ok trace
   else
     let m ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        formal.environment.model.trace.Message) trace.network syn
+        formal.environment.model.trace.Message) trace.network action.syn
     match m with
     | formal.environment.model.trace.Message.Syn msg =>
       let msg1 ← formal.environment.model.trace.copy_syn msg
-      let peer ← formal.environment.model.symbolic.identity dialer
+      let peer ← formal.environment.model.symbolic.identity action.dialer
       let (fresh, trace1) ← formal.environment.model.trace.draw trace
-      let t ← formal.environment.model.symbolic.start «namespace» early
+      let t ←
+        formal.environment.model.symbolic.start action.namespace action.early
       let r ←
         rules.listen_start
           formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
@@ -2771,11 +2771,11 @@ def formal.environment.model.trace.listen
           formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
           ()
           {
-            early,
+            early := action.early,
             transcript := t,
-            now,
-            window := { start, «end» },
-            signer := listener,
+            now := action.now,
+            window := { start := action.start, «end» := action.end },
+            signer := action.listener,
             peer
           } fresh msg1
       match r with
@@ -2786,12 +2786,12 @@ def formal.environment.model.trace.listen
             transcript
         let v ←
           alloc.vec.Vec.push trace1.events
-            (formal.environment.model.trace.Event.ListenAnswered listener
-            dialer t1)
+            (formal.environment.model.trace.Event.ListenAnswered
+            action.listener action.dialer t1)
         let v1 ←
           alloc.vec.Vec.push trace1.sessions
-            (formal.environment.model.trace.Session.Listener listener dialer
-            transcript)
+            (formal.environment.model.trace.Session.Listener action.listener
+            action.dialer transcript)
         formal.environment.model.trace.send
           { trace1 with events := v, sessions := v1 }
           (formal.environment.model.trace.Message.SynAck syn_ack)
@@ -2800,16 +2800,16 @@ def formal.environment.model.trace.listen
     | formal.environment.model.trace.Message.Ack _ => ok trace
 
 /-- [commonware_verification_sake::formal::environment::model::trace::dial]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 162:0-198:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 161:0-191:1 -/
 def formal.environment.model.trace.dial
-  (trace : formal.environment.model.trace.Trace) (dialer : Std.U64)
-  (listener : Std.U64) («namespace» : Std.U64) (early : Bool) (now : Std.U64)
-  (start : Std.U64) («end» : Std.U64) :
+  (trace : formal.environment.model.trace.Trace)
+  (action : formal.attacker.Dial) :
   RustM formal.environment.model.trace.Trace
   := do
-  let peer ← formal.environment.model.symbolic.identity listener
+  let peer ← formal.environment.model.symbolic.identity action.listener
   let (fresh, trace1) ← formal.environment.model.trace.draw trace
-  let t ← formal.environment.model.symbolic.start «namespace» early
+  let t ←
+    formal.environment.model.symbolic.start action.namespace action.early
   let (secret, transcript, syn) ←
     rules.dial_start
       formal.environment.model.instance.Native.Insts.Commonware_verification_sakeRulesTermsTermTermTermUsize
@@ -2818,11 +2818,11 @@ def formal.environment.model.trace.dial
       formal.environment.model.instance.Draw.Insts.Commonware_verification_sakeRulesFreshUsize
       ()
       {
-        early,
+        early := action.early,
         transcript := t,
-        now,
-        window := { start, «end» },
-        signer := dialer,
+        now := action.now,
+        window := { start := action.start, «end» := action.end },
+        signer := action.dialer,
         peer
       } fresh
   let t1 ←
@@ -2830,17 +2830,18 @@ def formal.environment.model.trace.dial
       transcript
   let v ←
     alloc.vec.Vec.push trace1.events
-      (formal.environment.model.trace.Event.DialStarted dialer listener t1)
+      (formal.environment.model.trace.Event.DialStarted action.dialer
+      action.listener t1)
   let v1 ←
     alloc.vec.Vec.push trace1.sessions
-      (formal.environment.model.trace.Session.Dialer dialer listener secret
-      transcript start «end»)
+      (formal.environment.model.trace.Session.Dialer action.dialer
+      action.listener secret transcript action.start action.end)
   formal.environment.model.trace.send
     { trace1 with events := v, sessions := v1 }
     (formal.environment.model.trace.Message.Syn syn)
 
 /-- [commonware_verification_sake::formal::environment::model::trace::step]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 360:0-436:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 345:0-400:1 -/
 def formal.environment.model.trace.step
   (trace : formal.environment.model.trace.Trace)
   (action : formal.attacker.Action) :
@@ -2905,21 +2906,17 @@ def formal.environment.model.trace.step
     | some confirmation1 =>
       formal.environment.model.trace.send trace
         (formal.environment.model.trace.Message.Ack confirmation1)
-  | formal.attacker.Action.Dial dialer listener «namespace» early now start
-    «end» =>
-    formal.environment.model.trace.dial trace dialer listener «namespace»
-      early now start «end»
-  | formal.attacker.Action.Listen listener dialer «namespace» early now start
-    «end» syn =>
-    formal.environment.model.trace.listen trace listener dialer «namespace»
-      early now start «end» syn
+  | formal.attacker.Action.Dial action1 =>
+    formal.environment.model.trace.dial trace action1
+  | formal.attacker.Action.Listen action1 =>
+    formal.environment.model.trace.listen trace action1
   | formal.attacker.Action.FinishDial session syn_ack =>
     formal.environment.model.trace.finish_dial trace session syn_ack
   | formal.attacker.Action.FinishListen session ack =>
     formal.environment.model.trace.finish_listen trace session ack
 
 /-- [commonware_verification_sake::formal::environment::model::trace::execute]: loop 0:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 449:4-452:5 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 413:4-416:5 -/
 @[rust_loop]
 def formal.environment.model.trace.execute_loop
   (actions : Slice formal.attacker.Action)
@@ -2937,7 +2934,7 @@ def formal.environment.model.trace.execute_loop
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::environment::model::trace::execute]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 439:0-454:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/trace.rs', lines 403:0-418:1 -/
 @[reducible]
 def formal.environment.model.trace.execute
   (actions : Slice formal.attacker.Action) :
@@ -2970,12 +2967,26 @@ def formal.claims.handshake_reachable
       let s ←
         lift (Array.to_slice
           (Array.make 4#usize [
-            formal.attacker.Action.Dial input.dialer input.listener
-            input.namespace input.early input.dialer_now input.dialer_start
-            input.dialer_end, formal.attacker.Action.Listen input.listener
-            input.dialer input.namespace input.early input.listener_now
-            input.listener_start input.listener_end 0#usize,
-            formal.attacker.Action.FinishDial 0#usize 1#usize,
+            formal.attacker.Action.Dial
+            {
+              dialer := input.dialer,
+              listener := input.listener,
+              «namespace» := input.namespace,
+              early := input.early,
+              now := input.dialer_now,
+              start := input.dialer_start,
+              «end» := input.dialer_end
+            }, formal.attacker.Action.Listen
+            {
+              listener := input.listener,
+              dialer := input.dialer,
+              «namespace» := input.namespace,
+              early := input.early,
+              now := input.listener_now,
+              start := input.listener_start,
+              «end» := input.listener_end,
+              syn := 0#usize
+            }, formal.attacker.Action.FinishDial 0#usize 1#usize,
             formal.attacker.Action.FinishListen 1#usize 2#usize
             ]))
       let t ← formal.environment.model.trace.execute s

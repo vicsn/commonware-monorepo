@@ -315,7 +315,8 @@ theorem inv_step (p : PTrace) (inv : Inv p) (a : Action) : Inv (pstep p a) := by
       subst hx
       exact derive_safe p inv _ _ hc
     · exact inv
-  | Dial d l ns e now st en =>
+  | Dial a =>
+    obtain ⟨d, l, ns, e, now, st, en⟩ := a
     simp only [pstep, pdial]
     refine inv_of inv (fun e he => by simp [psend, he]) (fun t ht => ?_) (fun x hx => ?_)
     · simp only [psend, base, List.mem_append, fields, List.mem_cons, List.not_mem_nil,
@@ -328,7 +329,8 @@ theorem inv_step (p : PTrace) (inv : Inv p) (a : Action) : Inv (pstep p a) := by
       rcases hx with h | rfl
       · exact .inl h
       · exact .inr ⟨e, ns, now, rfl⟩
-  | Listen l d ns e now st en syn =>
+  | Listen a =>
+    obtain ⟨l, d, ns, e, now, st, en, syn⟩ := a
     simp only [pstep, plisten]
     split
     · rename_i msg hm

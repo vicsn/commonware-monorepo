@@ -13,7 +13,7 @@ use super::{
         Context as Ctx, Error, Version, dial_end, dial_start, listen_end, listen_start,
         rules::{self, Context, Rejection, Syn, SynAck, Window},
     },
-    attacker::{Action, Recipe, Schedule},
+    attacker::{Action, Dial, Listen, Recipe, Schedule},
     claims::{self, inputs},
     environment::model::{
         instance::{Draw, Hashed, Keyed, Signer},
@@ -231,7 +231,7 @@ pub(crate) const fn with_version(handshake: &inputs::Handshake, early: bool) -> 
 /// finishes and the listener finishes.
 pub(crate) fn honest_schedule(handshake: &inputs::Handshake) -> Schedule {
     vec![
-        Action::Dial {
+        Action::Dial(Dial {
             dialer: handshake.dialer,
             listener: handshake.listener,
             namespace: handshake.namespace,
@@ -239,8 +239,8 @@ pub(crate) fn honest_schedule(handshake: &inputs::Handshake) -> Schedule {
             now: handshake.dialer_now,
             start: handshake.dialer_window.start,
             end: handshake.dialer_window.end,
-        },
-        Action::Listen {
+        }),
+        Action::Listen(Listen {
             listener: handshake.listener,
             dialer: handshake.dialer,
             namespace: handshake.namespace,
@@ -249,7 +249,7 @@ pub(crate) fn honest_schedule(handshake: &inputs::Handshake) -> Schedule {
             start: handshake.listener_window.start,
             end: handshake.listener_window.end,
             syn: 0,
-        },
+        }),
         Action::FinishDial {
             session: 0,
             syn_ack: 1,

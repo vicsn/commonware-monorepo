@@ -481,8 +481,12 @@ theorem sinv_step (p : PTrace) (inv : Inv p) (sinv : SInv p) (hf : p.fresh.val <
       subst hx
       exact derive_secret p sinv _ _ hc
     · exact sinv
-  | Dial d l ns e now st en => exact sinv_dial p sinv hf d l ns e now st en
-  | Listen l d ns e now st en syn => exact sinv_listen p sinv hf l d ns e now st en syn
+  | Dial a =>
+    obtain ⟨d, l, ns, e, now, st, en⟩ := a
+    exact sinv_dial p sinv hf d l ns e now st en
+  | Listen a =>
+    obtain ⟨l, d, ns, e, now, st, en, syn⟩ := a
+    exact sinv_listen p sinv hf l d ns e now st en syn
   | FinishDial s h => exact sinv_finish_dial p sinv s h
   | FinishListen s h => exact sinv_finish_listen p sinv s h
 
@@ -524,7 +528,8 @@ theorem links_step (p : PTrace) (hk : Links p) (a : Action) : Links (pstep p a) 
       fun l d t h => hs _ (hk.answer l d t (h2 _ _ _ h)),
       fun l d t h => hs _ (hk.listen l d t (h3 _ _ _ h))⟩
   cases a with
-  | Listen l d ns e now st en syn =>
+  | Listen a =>
+    obtain ⟨l, d, ns, e, now, st, en, syn⟩ := a
     simp only [pstep, plisten, psend]
     split
     · split
@@ -580,7 +585,8 @@ theorem links_step (p : PTrace) (hk : Links p) (a : Action) : Links (pstep p a) 
           · exact List.mem_of_getElem? hs
       · exact keep _ (fun x hx => hx) (fun _ _ _ h => h) (fun _ _ _ h => h) (fun _ _ _ h => h)
     · exact hk
-  | Dial d l ns e now st en =>
+  | Dial a =>
+    obtain ⟨d, l, ns, e, now, st, en⟩ := a
     exact keep _ (fun x hx => by simp [pstep, pdial, psend, hx])
       (fun _ _ _ h => by simpa [pstep, pdial, psend] using h)
       (fun _ _ _ h => by simpa [pstep, pdial, psend] using h)

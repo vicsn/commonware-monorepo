@@ -144,30 +144,41 @@ pub(crate) enum Action {
     /// Send an `Ack` built from a recipe.
     SendAck(Recipe),
     /// A dialer starts a handshake with a listener.
-    Dial {
-        dialer: u64,
-        listener: u64,
-        namespace: u64,
-        early: bool,
-        now: u64,
-        start: u64,
-        end: u64,
-    },
-    /// A listener answers the `Syn` at position `syn` of the network.
-    Listen {
-        listener: u64,
-        dialer: u64,
-        namespace: u64,
-        early: bool,
-        now: u64,
-        start: u64,
-        end: u64,
-        syn: usize,
-    },
+    Dial(Dial),
+    /// A listener answers a `Syn` on the network.
+    Listen(Listen),
     /// The dialer of session `session` reads the `SynAck` at position `syn_ack`.
     FinishDial { session: usize, syn_ack: usize },
     /// The listener of session `session` reads the `Ack` at position `ack`.
     FinishListen { session: usize, ack: usize },
+}
+
+/// A dialer that starts a handshake with a listener: its namespace, version, clock and window.
+#[cfg_attr(test, derive(Clone))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct Dial {
+    pub(crate) dialer: u64,
+    pub(crate) listener: u64,
+    pub(crate) namespace: u64,
+    pub(crate) early: bool,
+    pub(crate) now: u64,
+    pub(crate) start: u64,
+    pub(crate) end: u64,
+}
+
+/// A listener that answers the `Syn` at position `syn` of the network: its namespace, version,
+/// clock and window.
+#[cfg_attr(test, derive(Clone))]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub(crate) struct Listen {
+    pub(crate) listener: u64,
+    pub(crate) dialer: u64,
+    pub(crate) namespace: u64,
+    pub(crate) early: bool,
+    pub(crate) now: u64,
+    pub(crate) start: u64,
+    pub(crate) end: u64,
+    pub(crate) syn: usize,
 }
 
 /// The actions of a run, in order.

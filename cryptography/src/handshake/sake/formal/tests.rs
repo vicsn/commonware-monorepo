@@ -5,7 +5,7 @@ use super::{
         Context as Ctx, dial_start, listen_start,
         rules::{self, Context, Syn, Terms, Window},
     },
-    attacker::{Action, Recipe, Unbound, derive, man_in_the_middle},
+    attacker::{Action, Dial, Listen, Recipe, Unbound, derive, man_in_the_middle},
     claims::{self, inputs},
     environment::model::{
         instance::{Draw, Hashed, Keyed, Native, Signer},
@@ -21,7 +21,7 @@ use crate::{Signer as _, ed25519, formal_hash::Hash};
 use commonware_utils::test_rng;
 
 const fn dial(dialer: u64, listener: u64) -> Action {
-    Action::Dial {
+    Action::Dial(Dial {
         dialer,
         listener,
         namespace: 7,
@@ -29,11 +29,11 @@ const fn dial(dialer: u64, listener: u64) -> Action {
         now: 10,
         start: 0,
         end: 100,
-    }
+    })
 }
 
 const fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
-    Action::Listen {
+    Action::Listen(Listen {
         listener,
         dialer,
         namespace: 7,
@@ -42,7 +42,7 @@ const fn listen(listener: u64, dialer: u64, syn: usize) -> Action {
         start: 0,
         end: 100,
         syn,
-    }
+    })
 }
 
 /// An honest dialer 1 and listener 2 in namespace 7, each inside the other's window.

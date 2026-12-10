@@ -239,7 +239,8 @@ theorem cinv_step (p : PTrace) (inv : Inv p) (sent : Sent p) (cinv : CInv p) (a 
       subst hx
       exact cinv_derived cinv hg hev _ _ hc'
     · exact cinv
-  | Dial d l ns e now st en =>
+  | Dial a =>
+    obtain ⟨d, l, ns, e, now, st, en⟩ := a
     refine cinv_send cinv _ rfl hev fun x hx => ?_
     simp only [fields, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
@@ -247,7 +248,8 @@ theorem cinv_step (p : PTrace) (inv : Inv p) (sent : Sent p) (cinv : CInv p) (a 
     · exact fun s hs => codeOk_plain (by
         simp only [parts, dialSigned, List.mem_cons, List.not_mem_nil, or_false] at hs
         rcases hs with rfl | rfl <;> simp)
-  | Listen l d ns e now st en syn =>
+  | Listen a =>
+    obtain ⟨l, d, ns, e, now, st, en, syn⟩ := a
     simp only [pstep, plisten] at hev ⊢
     split
     · rename_i msg hm

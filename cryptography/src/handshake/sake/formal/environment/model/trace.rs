@@ -26,7 +26,7 @@
 use super::{
     super::super::{
         super::rules::{self, Context, Syn, SynAck, Window},
-        attacker::{Action, derive},
+        attacker::{Action, Dial, Listen, derive},
     },
     instance::{Draw, Native, Signer},
     symbolic::{self, Term},
@@ -158,86 +158,71 @@ const fn draw(trace: &mut Trace) -> usize {
 }
 
 /// A dialer starts: it runs `dial_start`, logs the start, keeps its session and sends the `Syn`.
-#[allow(clippy::too_many_arguments)]
-fn dial(
-    trace: &mut Trace,
-    dialer: u64,
-    listener: u64,
-    namespace: u64,
-    early: bool,
-    now: u64,
-    start: u64,
-    end: u64,
-) {
-    let signer = Signer(dialer);
-    let peer = symbolic::identity(listener);
+fn dial(trace: &mut Trace, action: &Dial) {
+    let signer = Signer(action.dialer);
+    let peer = symbolic::identity(action.listener);
     let fresh = draw(trace);
     let context = Context {
-        early,
-        transcript: symbolic::start(namespace, early),
-        now,
-        window: &Window { start, end },
+        early: action.early,
+        transcript: symbolic::start(action.namespace, action.early),
+        now: action.now,
+        window: &Window {
+            start: action.start,
+            end: action.end,
+        },
         signer: &signer,
         peer: &peer,
     };
     let (secret, transcript, syn) = rules::dial_start(&Native, context, Draw(fresh));
     trace.events.push(Event::DialStarted {
-        dialer,
-        listener,
+        dialer: action.dialer,
+        listener: action.listener,
         transcript: transcript.clone(),
     });
     trace.sessions.push(Session::Dialer {
-        dialer,
-        listener,
+        dialer: action.dialer,
+        listener: action.listener,
         secret,
         transcript,
-        start,
-        end,
+        start: action.start,
+        end: action.end,
     });
     send(trace, Message::Syn(syn));
 }
 
 /// A listener answers: it reads a `Syn`, runs `listen_start`, and if it accepts, logs the answer,
 /// keeps its session and sends the `SynAck`.
-#[allow(clippy::too_many_arguments)]
-fn listen(
-    trace: &mut Trace,
-    listener: u64,
-    dialer: u64,
-    namespace: u64,
-    early: bool,
-    now: u64,
-    start: u64,
-    end: u64,
-    syn: usize,
-) {
-    if syn >= trace.network.len() {
+fn listen(trace: &mut Trace, action: &Listen) {
+    if action.syn >= trace.network.len() {
         return;
     }
-    let msg = match &trace.network[syn] {
+    let msg = match &trace.network[action.syn] {
         Message::Syn(msg) => copy_syn(msg),
         _ => return,
     };
-    let signer = Signer(listener);
-    let peer = symbolic::identity(dialer);
+    let signer = Signer(action.listener);
+    let peer = symbolic::identity(action.dialer);
     let fresh = draw(trace);
     let context = Context {
-        early,
-        transcript: symbolic::start(namespace, early),
-        now,
-        window: &Window { start, end },
+        early: action.early,
+        transcript: symbolic::start(action.namespace, action.early),
+        now: action.now,
+        window: &Window {
+            start: action.start,
+            end: action.end,
+        },
         signer: &signer,
         peer: &peer,
     };
     if let Ok((transcript, syn_ack)) = rules::listen_start(&Native, context, Draw(fresh), &msg) {
         trace.events.push(Event::ListenAnswered {
-            listener,
-            dialer,
+            listener: action.listener,
+            dialer: action.dialer,
             transcript: transcript.clone(),
         });
         trace.sessions.push(Session::Listener {
-            listener,
-            dialer,
+            listener: action.listener,
+            dialer: action.dialer,
             transcript,
         });
         send(trace, Message::SynAck(syn_ack));
@@ -407,29 +392,8 @@ fn step(trace: &mut Trace, action: &Action) {
                 send(trace, Message::Ack(confirmation));
             }
         }
-        Action::Dial {
-            dialer,
-            listener,
-            namespace,
-            early,
-            now,
-            start,
-            end,
-        } => dial(
-            trace, *dialer, *listener, *namespace, *early, *now, *start, *end,
-        ),
-        Action::Listen {
-            listener,
-            dialer,
-            namespace,
-            early,
-            now,
-            start,
-            end,
-            syn,
-        } => listen(
-            trace, *listener, *dialer, *namespace, *early, *now, *start, *end, *syn,
-        ),
+        Action::Dial(action) => dial(trace, action),
+        Action::Listen(action) => listen(trace, action),
         Action::FinishDial { session, syn_ack } => finish_dial(trace, *session, *syn_ack),
         Action::FinishListen { session, ack } => finish_listen(trace, *session, *ack),
     }

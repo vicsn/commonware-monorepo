@@ -57,8 +57,8 @@ theorem handshake_reachable_true (input : formal.claims.inputs.HandshakeReachabl
       have e4 : listenerNow < dialerEnd := by scalar_tac
       simp only [e1, e2, e3, e4, ↓reduceIte, decide_true, lift, bind_ok]
       obtain ⟨w, hw, hrep⟩ := execute_ok (Array.to_slice (Array.make 4#usize [
-        Action.Dial dialer listener ns early dialerNow dialerStart dialerEnd,
-        Action.Listen listener dialer ns early listenerNow listenerStart listenerEnd 0#usize,
+        Action.Dial ⟨dialer, listener, ns, early, dialerNow, dialerStart, dialerEnd⟩,
+        Action.Listen ⟨listener, dialer, ns, early, listenerNow, listenerStart, listenerEnd, 0#usize⟩,
         Action.FinishDial 0#usize 1#usize, Action.FinishListen 1#usize 2#usize]))
         (by
           simp [Array.to_slice]
