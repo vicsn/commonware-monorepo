@@ -15,7 +15,7 @@ use terms::{active, linked};
 /// a server denying that an active key exists. Every honest database is linked, and an `excludes`
 /// that omitted the `query == key` check, included `next` in the span or treated every span as
 /// wrapping would accept an active key.
-/// Depends 75% on trusted code: 90 of the 120 source lines it runs are in formal modules.
+/// Depends 75% on trusted code (statement 36%, assumptions 11%, plumbing 28%) of 120 lines.
 pub(crate) fn exclusion_sound(input: &inputs::ExclusionSound) -> bool {
     let keys: &[Key] = &input.state.keys;
     let nexts: &[Key] = &input.state.nexts;
@@ -33,7 +33,7 @@ pub(crate) fn exclusion_sound(input: &inputs::ExclusionSound) -> bool {
 /// disagree on whose span holds it. An `excludes` that ignored the span wrapping past the largest
 /// key would leave keys below the smallest and above the largest without a proof, and one that
 /// treated every span as wrapping would let several updates claim the same key.
-/// Depends 77% on trusted code: 100 of the 130 source lines it runs are in formal modules.
+/// Depends 77% on trusted code (statement 32%, assumptions 10%, plumbing 35%) of 130 lines.
 pub(crate) fn exclusion_complete(input: &inputs::ExclusionComplete) -> bool {
     let keys: &[Key] = &input.state.keys;
     let nexts: &[Key] = &input.state.nexts;

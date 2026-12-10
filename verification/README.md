@@ -113,7 +113,7 @@ A claim's doc comment has the form
 ```text
 /// **Title.** (Kind.) Statement, in terms of the arguments, with every exception named. Why the
 /// statement matters and why it is not trivial.
-/// Depends P% on trusted code: T of the N source lines it runs are in formal modules.
+/// Depends P% on trusted code (statement S%, assumptions A%, plumbing H%) of N lines.
 ```
 
 - The title is a short sentence in the present tense stating the property. Properties are not
@@ -136,7 +136,10 @@ A claim's doc comment has the form
 - The last line says how much of what the claim runs an auditor must read rather than Lean
   proves about production: of the source lines of the claim and of every extracted function it
   reaches, the share in formal modules (`formal.rs` and `formal/`), against production elsewhere
-  in the repository. Lines of Rust's core library count as neither, and the trait
+  in the repository. It splits that share by the role of each file in the layout above:
+  the statement (`claims.rs` and `claims/`), the assumptions (`attacker.rs`, `environment/model`
+  and the shared hash model) and plumbing (`environment/harness` and `environment/extract`),
+  each a share of all `N` lines. Lines of Rust's core library count as neither, and the trait
   implementations a claim is given are not reached. `verification/coverage/trusted.sh --write`
   writes this line and `--check` fails if it is stale. In this line only, *trusted* means the
   formal modules, not the trusted base above.

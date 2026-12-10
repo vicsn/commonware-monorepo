@@ -30,7 +30,7 @@ use terms::{
 /// succeeds and pins every field of the checked shard, which decode later compares, so a `check`
 /// that hashed other bytes, verified another position or recorded another commitment would break
 /// it.
-/// Depends 60% on trusted code: 229 of the 384 source lines it runs are in formal modules.
+/// Depends 60% on trusted code (statement 21%, assumptions 37%, plumbing 2%) of 384 lines.
 pub(crate) fn encoded_shards_check<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::EncodedShardsCheck,
@@ -55,7 +55,7 @@ pub(crate) fn encoded_shards_check<H: Hash<Vec<u8>, Digest = Digest>, C: Commitm
 /// without which erasure coding buys no availability. Every honest encoding meets its hypothesis,
 /// and it requires `Ok` with the exact bytes, so a decode that always fails, which satisfies every
 /// safety claim here, violates it.
-/// Depends 36% on trusted code: 262 of the 734 source lines it runs are in formal modules.
+/// Depends 36% on trusted code (statement 4%, assumptions 24%, plumbing 8%) of 734 lines.
 pub(crate) fn encoded_shards_decode<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::EncodedShardsDecode,
@@ -89,7 +89,7 @@ pub(crate) fn encoded_shards_decode<H: Hash<Vec<u8>, Digest = Digest>, C: Commit
 /// different shards sent by a malicious encoder. The shard sets are arbitrary, so a decode that
 /// reconstructed from `min` shards without checking the rest of the codeword against the commitment
 /// would break it without any collision.
-/// Depends 43% on trusted code: 361 of the 833 source lines it runs are in formal modules.
+/// Depends 43% on trusted code (statement 13%, assumptions 23%, plumbing 7%) of 833 lines.
 pub(crate) fn decodes_agree<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::TwoDecodes<C::Proof>,
@@ -126,7 +126,7 @@ pub(crate) fn decodes_agree<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
 /// that some participants decode and others, holding `min` checked shards, cannot: once anyone
 /// decodes, everyone can. It is stronger than [`decodes_agree`], which a decode that fails on some
 /// valid sets of shards still satisfies.
-/// Depends 42% on trusted code: 338 of the 810 source lines it runs are in formal modules.
+/// Depends 42% on trusted code (statement 10%, assumptions 21%, plumbing 11%) of 810 lines.
 pub(crate) fn decoding_is_all_or_nothing<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::TwoDecodes<C::Proof>,
@@ -164,7 +164,7 @@ pub(crate) fn decoding_is_all_or_nothing<H: Hash<Vec<u8>, Digest = Digest>, C: C
 /// ([`unopened`](terms::unopened)). This is the Unique Commitments guarantee of `Scheme`: a
 /// commitment identifies its data, so callers can use it as the data's name. A commitment to another layout of the same bytes (other padding, width or
 /// positions) would decode under a decode that did not re-encode and rebuild the commitment.
-/// Depends 33% on trusted code: 236 of the 708 source lines it runs are in formal modules.
+/// Depends 33% on trusted code (statement 4%, assumptions 24%, plumbing 5%) of 708 lines.
 pub(crate) fn decode_commits_canonically<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::DecodeCommitsCanonically<C::Proof>,
@@ -198,7 +198,7 @@ pub(crate) fn decode_commits_canonically<H: Hash<Vec<u8>, Digest = Digest>, C: C
 /// not the canonical one, so that different sets of shards reconstruct different data. Any party
 /// can build such a commitment, and a decode that skipped the comparison of the re-encoded recovery
 /// shards, or the rebuild of the commitment after reconstruction, would accept it.
-/// Depends 42% on trusted code: 340 of the 812 source lines it runs are in formal modules.
+/// Depends 42% on trusted code (statement 10%, assumptions 24%, plumbing 8%) of 812 lines.
 pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::ForgedCodewordFails,
@@ -233,7 +233,7 @@ pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commit
 /// mixed into data neither committed to. The shards are arbitrary, so a foreign shard may carry the
 /// same bytes as an honest one; decode must reject it on the commitment it was checked against, not
 /// on its bytes.
-/// Depends 34% on trusted code: 207 of the 602 source lines it runs are in formal modules.
+/// Depends 34% on trusted code (statement 7%, assumptions 23%, plumbing 4%) of 602 lines.
 pub(crate) fn decode_rejects_other_commitments<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::DecodeRejectsOtherCommitments<C::Proof>,
@@ -268,7 +268,7 @@ pub(crate) fn decode_rejects_other_commitments<H: Hash<Vec<u8>, Digest = Digest>
 /// for one position, both accepted, which decode relies on to treat a checked shard as the
 /// committed one. It pins every field `check` returns, so a `check` that took the digest from the
 /// opening rather than hashing the shard would break it.
-/// Depends 78% on trusted code: 199 of the 256 source lines it runs are in formal modules.
+/// Depends 78% on trusted code (statement 15%, assumptions 63%, plumbing 0%) of 256 lines.
 pub(crate) fn check_binds<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::CheckBinds<C::Proof>,
@@ -306,7 +306,7 @@ pub(crate) fn check_binds<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
 /// checked shards although decode takes its width from the first shard it is given, and a decode
 /// that took the first `min` shards given rather than the shards at the first positions would break
 /// it.
-/// Depends 37% on trusted code: 197 of the 536 source lines it runs are in formal modules.
+/// Depends 37% on trusted code (statement 5%, assumptions 26%, plumbing 6%) of 536 lines.
 pub(crate) fn decode_ignores_order<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::DecodeIgnoresOrder,
@@ -336,7 +336,7 @@ pub(crate) fn decode_ignores_order<H: Hash<Vec<u8>, Digest = Digest>, C: Commitm
 /// repeating one shard. A list of honest shards with one repeated meets the hypothesis, and a
 /// decode that overwrote the earlier shard at that position would count past `min` with fewer
 /// positions.
-/// Depends 37% on trusted code: 196 of the 534 source lines it runs are in formal modules.
+/// Depends 37% on trusted code (statement 9%, assumptions 26%, plumbing 2%) of 534 lines.
 pub(crate) fn decode_rejects_duplicates<H: Hash<Vec<u8>, Digest = Digest>, C: Commitment>(
     model: &Model<H, C>,
     input: &inputs::DecodeRejectsDuplicates,

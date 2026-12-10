@@ -46,7 +46,7 @@ use super::{
 /// is a basis, the values of a `u16` are exactly the elements of the field and no two shard values
 /// stand for the same element. It depends on production's sixteen constants: an entry of
 /// `CANTOR_BASIS` that is the XOR of others breaks it.
-/// Depends 74% on trusted code: 14 of the 19 source lines it runs are in formal modules.
+/// Depends 74% on trusted code (statement 16%, assumptions 58%, plumbing 0%) of 19 lines.
 pub fn cantor_basis_is_independent(input: &inputs::CantorBasisIsIndependent) -> bool {
     input.a == input.b || cantor_to_polynomial(input.a) != cantor_to_polynomial(input.b)
 }
@@ -58,7 +58,7 @@ pub fn cantor_basis_is_independent(input: &inputs::CantorBasisIsIndependent) -> 
 /// proof of `subspace_polynomial_is_shift` uses it, and that claim fixes the skew table and the
 /// novel basis. Most bases fail it, and so do tables built for another polynomial than the one
 /// `CANTOR_BASIS` is chosen for.
-/// Depends 30% on trusted code: 30 of the 101 source lines it runs are in formal modules.
+/// Depends 30% on trusted code (statement 13%, assumptions 11%, plumbing 6%) of 101 lines.
 pub fn cantor_basis_is_cantor(input: &inputs::CantorBasisIsCantor) -> bool {
     let i = input.i;
     if i == 0 {
@@ -79,7 +79,7 @@ pub fn cantor_basis_is_cantor(input: &inputs::CantorBasisIsCantor) -> bool {
 /// element, reduces by another polynomial or stores an entry outside the Cantor basis gives wrong
 /// products. It fixes the value of each entry, not only its type, and with `log_inverts_exp` it
 /// proves that `x` generates the multiplicative group, which no claim assumes.
-/// Depends 46% on trusted code: 51 of the 111 source lines it runs are in formal modules.
+/// Depends 46% on trusted code (statement 9%, assumptions 32%, plumbing 5%) of 111 lines.
 pub fn exp_is_power_of_x(input: &inputs::ExpIsPowerOfX) -> bool {
     let e = input.e;
     let tables = tables();
@@ -97,7 +97,7 @@ pub fn exp_is_power_of_x(input: &inputs::ExpIsPowerOfX) -> bool {
 /// repeat and `mul` would multiply by the wrong element for some logarithms, so the claim fails
 /// unless `GF_POLYNOMIAL` is primitive. The last entry matters because `mul` reads it when the sum
 /// of logarithms is `GF_MODULUS`, the second encoding of zero.
-/// Depends 20% on trusted code: 15 of the 75 source lines it runs are in formal modules.
+/// Depends 20% on trusted code (statement 12%, assumptions 0%, plumbing 8%) of 75 lines.
 pub fn log_inverts_exp(input: &inputs::LogInvertsExp) -> bool {
     let e = input.e;
     let tables = tables();
@@ -113,7 +113,7 @@ pub fn log_inverts_exp(input: &inputs::LogInvertsExp) -> bool {
 /// over logarithms, so this is what makes them cover every nonzero multiplier, and
 /// `nonzero_has_inverse` reads `log[a]` of any `a`. A logarithm table that leaves an element
 /// unwritten, or gives zero a logarithm below `GF_MODULUS`, fails it.
-/// Depends 21% on trusted code: 16 of the 76 source lines it runs are in formal modules.
+/// Depends 21% on trusted code (statement 13%, assumptions 0%, plumbing 8%) of 76 lines.
 pub fn exp_inverts_log(input: &inputs::ExpInvertsLog) -> bool {
     let a = input.a;
     let tables = tables();
@@ -132,7 +132,7 @@ pub fn exp_inverts_log(input: &inputs::ExpInvertsLog) -> bool {
 /// product here would corrupt recovery shards without any error. It compares production with
 /// `polynomial_mul`, which uses no table, and covers zero, which has no logarithm and which `mul`
 /// handles apart.
-/// Depends 41% on trusted code: 49 of the 120 source lines it runs are in formal modules.
+/// Depends 41% on trusted code (statement 8%, assumptions 28%, plumbing 5%) of 120 lines.
 pub fn mul_is_polynomial_mul(input: &inputs::MulIsPolynomialMul) -> bool {
     let a = input.a;
     let log_m = input.log_m;
@@ -148,7 +148,7 @@ pub fn mul_is_polynomial_mul(input: &inputs::MulIsPolynomialMul) -> bool {
 /// derivative of the erasure locator by multiplying through `GF_MODULUS` minus its logarithm, and
 /// recovery is wrong if that does not invert. For `a == 1` the logarithm passed is `GF_MODULUS`, so
 /// the claim also checks the second encoding of one.
-/// Depends 14% on trusted code: 12 of the 83 source lines it runs are in formal modules.
+/// Depends 14% on trusted code (statement 7%, assumptions 0%, plumbing 7%) of 83 lines.
 pub fn nonzero_has_inverse(input: &inputs::NonzeroHasInverse) -> bool {
     let a = input.a;
     let tables = tables();
@@ -161,7 +161,7 @@ pub fn nonzero_has_inverse(input: &inputs::NonzeroHasInverse) -> bool {
 /// the linearity of the encoders (`encode_high_is_linear`, `encode_low_is_linear`) rest on it.
 /// `mul` works through logarithms, which turn products into sums, so distributivity over XOR holds
 /// only because the tables are those of a field and zero is handled apart.
-/// Depends 16% on trusted code: 14 of the 85 source lines it runs are in formal modules.
+/// Depends 16% on trusted code (statement 9%, assumptions 0%, plumbing 7%) of 85 lines.
 pub fn mul_distributes_over_xor(input: &inputs::MulDistributesOverXor) -> bool {
     let a = input.a;
     let b = input.b;
@@ -176,7 +176,7 @@ pub fn mul_distributes_over_xor(input: &inputs::MulDistributesOverXor) -> bool {
 /// decoders multiply through a sum of logarithms (`convolve_sums_logarithms`), and that is a
 /// product of elements only by this law (`locator_multiplies`). It covers sums that reach or pass
 /// `GF_MODULUS`, where an `add_mod` that reduced modulo 65536 would give the wrong element.
-/// Depends 21% on trusted code: 19 of the 90 source lines it runs are in formal modules.
+/// Depends 21% on trusted code (statement 14%, assumptions 0%, plumbing 7%) of 90 lines.
 pub fn mul_adds_logarithms(input: &inputs::MulAddsLogarithms) -> bool {
     let a = input.a;
     let log_m = input.log_m;
@@ -197,7 +197,7 @@ pub fn mul_adds_logarithms(input: &inputs::MulAddsLogarithms) -> bool {
 /// transform (`convolve_sums_logarithms`). Both fold a carry or borrow back in, and an
 /// implementation that drops it is off by one exactly on the sums that wrap, which the claim covers
 /// along with the second encoding `GF_MODULUS` of zero.
-/// Depends 47% on trusted code: 9 of the 19 source lines it runs are in formal modules.
+/// Depends 47% on trusted code (statement 47%, assumptions 0%, plumbing 0%) of 19 lines.
 pub fn add_mod_and_sub_mod_are_modular(input: &inputs::AddModAndSubModAreModular) -> bool {
     let a = input.a;
     let b = input.b;
@@ -213,7 +213,7 @@ pub fn add_mod_and_sub_mod_are_modular(input: &inputs::AddModAndSubModAreModular
 /// `mul(a, log_m)`. The portable `Scalar` engine multiplies every chunk through these tables, so a
 /// wrong shift or table index corrupts its shards. The tables hold products of nibbles only, so the
 /// claim needs `mul_distributes_over_xor` and holds for no other split of the element.
-/// Depends 17% on trusted code: 18 of the 105 source lines it runs are in formal modules.
+/// Depends 17% on trusted code (statement 7%, assumptions 0%, plumbing 10%) of 105 lines.
 pub fn mul16_is_mul(input: &inputs::Mul16IsMul) -> bool {
     let a = input.a;
     let log_m = input.log_m;
@@ -228,7 +228,7 @@ pub fn mul16_is_mul(input: &inputs::Mul16IsMul) -> bool {
 /// split between byte `i` and byte `i + SHARD_CHUNK_BYTES / 2`, so a layout bug would mix
 /// neighbouring elements. This is what lets results about one element per shard apply to this
 /// primitive on chunks.
-/// Depends 22% on trusted code: 28 of the 125 source lines it runs are in formal modules.
+/// Depends 22% on trusted code (statement 11%, assumptions 2%, plumbing 9%) of 125 lines.
 pub fn chunk_mul_is_elementwise(input: &inputs::ChunkMulIsElementwise) -> bool {
     let chunk = input.chunk;
     let log_m = input.log_m;
@@ -250,7 +250,7 @@ pub fn chunk_mul_is_elementwise(input: &inputs::ChunkMulIsElementwise) -> bool {
 /// elements are. It is the butterfly step of the `Scalar` transforms on chunks. As in
 /// `chunk_mul_is_elementwise`, the split of each element across two bytes rules out a layout that
 /// mixes neighbours.
-/// Depends 23% on trusted code: 30 of the 131 source lines it runs are in formal modules.
+/// Depends 23% on trusted code (statement 12%, assumptions 2%, plumbing 9%) of 131 lines.
 pub fn chunk_mul_add_is_elementwise(input: &inputs::ChunkMulAddIsElementwise) -> bool {
     let x = input.x;
     let y = input.y;
@@ -275,7 +275,7 @@ pub fn chunk_mul_add_is_elementwise(input: &inputs::ChunkMulAddIsElementwise) ->
 /// these polynomials, and `skew_holds_shifted_offsets` relies on their values. It computes each
 /// value as `2^m` products through production's `mul` and holds only for a Cantor basis
 /// (`cantor_basis_is_cantor`).
-/// Depends 32% on trusted code: 33 of the 104 source lines it runs are in formal modules.
+/// Depends 32% on trusted code (statement 10%, assumptions 16%, plumbing 6%) of 104 lines.
 pub fn subspace_polynomial_is_shift(input: &inputs::SubspacePolynomialIsShift) -> bool {
     let m = input.m;
     let x = input.x;
@@ -293,7 +293,7 @@ pub fn subspace_polynomial_is_shift(input: &inputs::SubspacePolynomialIsShift) -
 /// zero. These are all the entries. The FFT and IFFT read each butterfly's factor from this table,
 /// so a wrong entry gives wrong transform outputs. The claim fixes the value of every entry,
 /// including the `GF_MODULUS` that marks a zero factor.
-/// Depends 19% on trusted code: 29 of the 155 source lines it runs are in formal modules.
+/// Depends 19% on trusted code (statement 12%, assumptions 0%, plumbing 7%) of 155 lines.
 pub fn skew_holds_shifted_offsets(input: &inputs::SkewHoldsShiftedOffsets) -> bool {
     let m = input.m;
     let j = input.j;
@@ -321,7 +321,7 @@ pub fn skew_holds_shifted_offsets(input: &inputs::SkewHoldsShiftedOffsets) -> bo
 /// the erasure locator this way, so a wrong kernel or a truncated pass that skips nonzero entries
 /// would give wrong recovered shards. It holds for every erasure pattern and every
 /// `truncated_size`, and fixes each result modulo `GF_MODULUS`.
-/// Depends 20% on trusted code: 49 of the 241 source lines it runs are in formal modules.
+/// Depends 20% on trusted code (statement 7%, assumptions 9%, plumbing 4%) of 241 lines.
 pub fn convolve_sums_logarithms(input: &inputs::ConvolveSumsLogarithms) -> bool {
     let erased = &input.erased;
     let truncated_size = input.truncated_size;
@@ -348,7 +348,7 @@ pub fn convolve_sums_logarithms(input: &inputs::ConvolveSumsLogarithms) -> bool 
 /// `decode_low_restores_erasures` rely on. `convolve` fixes its result only modulo `GF_MODULUS` and
 /// may leave either encoding of one, so the claim checks that `mul` gives the same product for
 /// both.
-/// Depends 25% on trusted code: 66 of the 265 source lines it runs are in formal modules.
+/// Depends 25% on trusted code (statement 8%, assumptions 13%, plumbing 4%) of 265 lines.
 pub fn locator_multiplies(input: &inputs::LocatorMultiplies) -> bool {
     let erased = &input.erased;
     let truncated_size = input.truncated_size;
@@ -376,7 +376,7 @@ pub fn locator_multiplies(input: &inputs::LocatorMultiplies) -> bool {
 /// schedule of the `Scalar` engine on one element per shard. The encoders compute every recovery
 /// shard and the decoders every restored one with this transform. It holds for every offset and
 /// truncation that `transform_fits` accepts, so the truncated passes that skip work are covered.
-/// Depends 35% on trusted code: 139 of the 401 source lines it runs are in formal modules.
+/// Depends 35% on trusted code (statement 6%, assumptions 24%, plumbing 5%) of 401 lines.
 pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool {
     let data = &input.data;
     let pos = input.pos;
@@ -409,7 +409,7 @@ pub fn fft_evaluates_novel_basis(input: &inputs::FftEvaluatesNovelBasis) -> bool
 /// turn the scaled shards into coefficients. Both zero the inputs past `truncated_size` first, so
 /// honest runs meet the hypothesis, and the claim fixes the output by every input it must
 /// reproduce.
-/// Depends 41% on trusted code: 178 of the 437 source lines it runs are in formal modules.
+/// Depends 41% on trusted code (statement 6%, assumptions 30%, plumbing 5%) of 437 lines.
 pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis) -> bool {
     let data = &input.data;
     let pos = input.pos;
@@ -443,7 +443,7 @@ pub fn ifft_interpolates_novel_basis(input: &inputs::IfftInterpolatesNovelBasis)
 /// which is the derivative wherever the polynomial vanishes. Both decoders read the derivative of
 /// the codeword times the locator at the erased points, where that product vanishes. A schedule
 /// that summed over the set bits, or ran past the shard count, would fail it.
-/// Depends 40% on trusted code: 63 of the 158 source lines it runs are in formal modules.
+/// Depends 40% on trusted code (statement 12%, assumptions 24%, plumbing 4%) of 158 lines.
 pub fn formal_derivative_is_coefficientwise(
     input: &inputs::FormalDerivativeIsCoefficientwise,
 ) -> bool {
@@ -475,7 +475,7 @@ pub fn formal_derivative_is_coefficientwise(
 /// originals or a wrong offset, and garbage after the originals cannot change them. Exactly one
 /// such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the hypothesis
 /// holds for every input and the claim fixes each recovery shard.
-/// Depends 39% on trusted code: 273 of the 693 source lines it runs are in formal modules.
+/// Depends 39% on trusted code (statement 6%, assumptions 32%, plumbing 1%) of 693 lines.
 pub fn encode_high_evaluates_codeword_polynomial(input: &inputs::EncodeHighEvaluatesCodewordPolynomial) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -527,7 +527,7 @@ pub fn encode_high_evaluates_codeword_polynomial(input: &inputs::EncodeHighEvalu
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 35% on trusted code: 224 of the 644 source lines it runs are in formal modules.
+/// Depends 35% on trusted code (statement 7%, assumptions 25%, plumbing 3%) of 644 lines.
 pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
@@ -593,7 +593,7 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// This is the MDS property: no choice of `original_count` received shards, and no leftover
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, and the claim fixes each restored value.
-/// Depends 33% on trusted code: 327 of the 991 source lines it runs are in formal modules.
+/// Depends 33% on trusted code (statement 9%, assumptions 19%, plumbing 5%) of 991 lines.
 pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -689,7 +689,7 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
 /// shards that are not values of the codeword, such as a wrong chunk offset or unzeroed padding.
 /// Exactly one such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the
 /// hypothesis holds for every input and the claim fixes each recovery shard.
-/// Depends 39% on trusted code: 264 of the 681 source lines it runs are in formal modules.
+/// Depends 39% on trusted code (statement 6%, assumptions 31%, plumbing 2%) of 681 lines.
 pub fn encode_low_evaluates_codeword_polynomial(input: &inputs::EncodeLowEvaluatesCodewordPolynomial) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -738,7 +738,7 @@ pub fn encode_low_evaluates_codeword_polynomial(input: &inputs::EncodeLowEvaluat
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 35% on trusted code: 224 of the 641 source lines it runs are in formal modules.
+/// Depends 35% on trusted code (statement 7%, assumptions 25%, plumbing 3%) of 641 lines.
 pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
@@ -806,7 +806,7 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, it covers both paths of the erasure locator, and the claim fixes
 /// each restored value.
-/// Depends 33% on trusted code: 354 of the 1068 source lines it runs are in formal modules.
+/// Depends 33% on trusted code (statement 8%, assumptions 18%, plumbing 7%) of 1068 lines.
 pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;

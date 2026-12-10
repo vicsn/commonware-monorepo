@@ -7,7 +7,15 @@ Inputs:
 
 A claim runs the source lines of every function it reaches. A line is trusted if it lies in a
 formal module (formal.rs or formal/), which an auditor reads rather than Lean proves about, and
-production otherwise. Lines outside the repository (Rust's core library, which Aeneas extracts
+production otherwise. Trusted lines are split by the role of their file (verification/README.md):
+  statement   claims.rs and claims/ (inputs, terms): what the claim says
+  attacker    attacker.rs: what the adversary controls
+  model       environment/model and the shared hash model: what production does not compute
+  harness     environment/harness: plumbing that runs production
+  extract     environment/extract: searches whose result the claim checks
+  other       any other file of a formal module
+The doc line groups them as statement, assumptions (attacker and model) and plumbing (harness,
+extract and other), each a share of all the lines the claim runs. Lines outside the repository (Rust's core library, which Aeneas extracts
 from /rustc) count as neither. Lines are counted once per claim, so a loop that Aeneas extracts
 as a function of its own does not count twice.
 
@@ -24,10 +32,33 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 MARKER = re.compile(r"^(\s*)/// Depends \d+% on trusted code")
+ROLES = ("statement", "attacker", "model", "harness", "extract", "other")
+GROUPS = {
+    "statement": ("statement",),
+    "assumptions": ("attacker", "model"),
+    "plumbing": ("harness", "extract", "other"),
+}
 
 
 def is_formal(path):
     return path.endswith("/formal.rs") or "/formal/" in path
+
+
+def role(path):
+    """The role of a file of a formal module, from its path below formal/."""
+    rest = path.split("/formal/", 1)[1] if "/formal/" in path else ""
+    if rest == "claims.rs" or rest.startswith("claims/"):
+        return "statement"
+    if rest == "attacker.rs" or rest.startswith("attacker/"):
+        return "attacker"
+    # The hash model that every target shares is cryptography/src/formal/environment.rs.
+    if rest == "environment.rs" or rest.startswith("environment/model"):
+        return "model"
+    if rest.startswith("environment/harness"):
+        return "harness"
+    if rest.startswith("environment/extract"):
+        return "extract"
+    return "other"
 
 
 def repo_path(target, file):
@@ -62,27 +93,39 @@ def lines_by_claim(pairs):
 
 
 def count(files):
-    trusted = production = outside = 0
-    for path, lines in files.items():
+    """Lines by role, plus "production" and "outside"."""
+    lines = collections.Counter({r: 0 for r in (*ROLES, "production", "outside")})
+    for path, spans in files.items():
         if path is None:
-            outside += len(lines)
+            lines["outside"] += len(spans)
         elif is_formal(path):
-            trusted += len(lines)
+            lines[role(path)] += len(spans)
         else:
-            production += len(lines)
-    return trusted, production, outside
+            lines["production"] += len(spans)
+    return lines
 
 
-def doc_line(indent, trusted, production):
-    total = trusted + production
-    percent = round(100 * trusted / total) if total else 0
-    return (
-        f"{indent}/// Depends {percent}% on trusted code: {trusted} of the {total} source lines it "
-        "runs are in formal modules.\n"
-    )
+def percents(parts):
+    """Whole percentages of `parts` that sum to 100, by largest remainder."""
+    total = sum(parts)
+    if not total:
+        return [0] * len(parts)
+    exact = [100 * p / total for p in parts]
+    out = [int(e) for e in exact]
+    for i in sorted(range(len(parts)), key=lambda i: out[i] - exact[i])[: 100 - sum(out)]:
+        out[i] += 1
+    return out
 
 
-def update(path, claim, trusted, production, write):
+def doc_line(indent, lines):
+    groups = [sum(lines[r] for r in roles) for roles in GROUPS.values()]
+    shares = percents([*groups, lines["production"]])
+    total = sum(groups) + lines["production"]
+    split = ", ".join(f"{name} {p}%" for name, p in zip(GROUPS, shares))
+    return f"{indent}/// Depends {sum(shares[:-1])}% on trusted code ({split}) of {total} lines.\n"
+
+
+def update(path, claim, lines, write):
     """Set the claim's last doc line; returns whether it already held that line."""
     full = os.path.join(ROOT, path)
     text = open(full).readlines()
@@ -96,7 +139,7 @@ def update(path, claim, trusted, production, write):
     if i == 0 or not text[i - 1].lstrip().startswith("///"):
         sys.exit(f"{path}: {claim} has no doc comment")
     indent = re.match(r"^\s*", text[i - 1]).group(0)
-    line = doc_line(indent, trusted, production)
+    line = doc_line(indent, lines)
     if MARKER.match(text[i - 1]):
         if text[i - 1] == line:
             return True
@@ -118,20 +161,25 @@ def main():
 
     spans = lines_by_claim(args.claims)
     stale = []
-    print(f"{'claim':<44} {'trusted':>7} {'production':>10} {'outside':>7} {'% trusted':>9}  file")
+    columns = (*ROLES, "production", "outside")
+    print("Source lines each claim runs, by role; % is the trusted share of the repository's lines.")
+    print(f"{'claim':<42}" + "".join(f" {c[:10]:>10}" for c in columns) + f" {'%':>6}  file")
+    totals = collections.Counter()
     for (path, claim), files in sorted(spans.items()):
-        trusted, production, outside = count(files)
-        total = trusted + production
+        lines = count(files)
+        totals.update(lines)
+        trusted = sum(lines[r] for r in ROLES)
+        total = trusted + lines["production"]
         percent = 100 * trusted / total if total else 0
-        print(f"{claim:<44} {trusted:>7} {production:>10} {outside:>7} {percent:>8.1f}%  {path}")
+        print(f"{claim:<42}" + "".join(f" {lines[c]:>10}" for c in columns)
+              + f" {percent:>5.1f}%  {path}")
         if args.write or args.check:
-            if not update(path, claim, trusted, production, args.write):
+            if not update(path, claim, lines, args.write):
                 stale.append(f"{path}: {claim}")
-    totals = [sum(c) for c in zip(*(count(f) for f in spans.values()))] or [0, 0, 0]
-    print(
-        f"{len(spans)} claims; summed over claims: {totals[0]} trusted, {totals[1]} production, "
-        f"{totals[2]} outside the repository"
-    )
+    trusted = sum(totals[r] for r in ROLES)
+    total = trusted + totals["production"]
+    print(f"{'all ' + str(len(spans)) + ' claims':<42}" + "".join(f" {totals[c]:>10}" for c in columns)
+          + f" {100 * trusted / total if total else 0:>5.1f}%")
     if stale:
         print(f"{'updated' if args.write else 'stale'} doc comments: {len(stale)}")
         for s in stale:

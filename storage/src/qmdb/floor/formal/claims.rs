@@ -24,7 +24,7 @@ use terms::{ascends, at_least};
 /// floor past an active update that was not rewritten would prune the only copy of a live value.
 /// Its hypotheses hold for every honest batch, and a `decide` that moved the floor past more than
 /// its update, or limits that wrapped instead of saturating in `Walk::new`, would break it.
-/// Depends 63% on trusted code: 58 of the 92 source lines it runs are in formal modules.
+/// Depends 63% on trusted code (statement 35%, assumptions 0%, plumbing 28%) of 92 lines.
 pub(crate) fn walk_keeps_floor(input: &inputs::WalkKeepsFloor) -> bool {
     let floor = input.floor;
     let tip = input.tip;
