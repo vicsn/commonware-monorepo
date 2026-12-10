@@ -1,6 +1,7 @@
 module
 
 public import CommonwareMerkle.RangeSide
+public import CommonwareMerkle.Pair
 
 /-! # Two range proofs that open a location to different elements under one root collide -/
 
@@ -161,7 +162,7 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
   clear o3_post1 o3_post2 o3_post3 o3_post4 o3_post5
   simp only
   step
-  step with walk_peaks.spec law i4 outA.deref out.deref folded folded1
+  step with fold_both.spec law i4 outA.deref out.deref folded folded1
     (by simp only [Slice.length, deref_val]; rw [lA, lB])
     (by rw [deref_val, i4_post]; exact fA) (by rw [deref_val, i4_post]; exact fB)
   subst o4_post
@@ -258,7 +259,7 @@ theorem extract_range.spec (location na nb sa sb : Std.U64) (ia ib : Std.Usize)
        · rw [rA] at h; cases h
        · rw [rB] at h; cases h)
     | (subst ‹_ = (some _ : Option (D × Std.Usize × D × Std.Usize × Option (Collision D)))›
-       rcases t1 with ⟨da', ca', db', cb', found⟩
+       rcases t with ⟨da', ca', db', cb', found⟩
        obtain ⟨ha, hb, hc1, hc2⟩ := o7_post
        rw [rA] at ha
        rw [rB] at hb

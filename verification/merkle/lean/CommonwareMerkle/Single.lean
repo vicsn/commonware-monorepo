@@ -142,25 +142,8 @@ theorem root_digest_ok (n : Std.U64) (i : Std.Usize) (location : Std.U64) (e : S
     (opens : Opens law l location e digests peak)
     (hf : foldPeaksN law (peakListN l digests.val peak) l.to_fold.val = some f) :
     element.root_digest H nodes n i location e digests = ok (.Ok (commitF law n i f)) := by
-  have key : element.root_digest H nodes n i location e digests ⦃ r =>
-      r = .Ok (commitF law n i f) ⦄ := by
-    unfold element.root_digest
-    step*
-    all_goals
-      obtain rfl : layout = l := Option.some.inj (‹o = some layout›.symm.trans (o_post.trans hl))
-      subst ‹r = core.result.Result.Ok peaks›
-      obtain ⟨peak', opens', hp⟩ := r_post
-      obtain rfl := opens_unique law opens opens'
-      have hd : (alloc.vec.Vec.deref peaks).val = peakListN layout digests.val peak := by
-        simp [alloc.vec.Vec.deref, hp]
-      rw [hd, hf] at o1_post
-    · rw [‹o1 = none›] at o1_post
-      exact absurd o1_post (by simp)
-    · rw [‹o1 = some folded›] at o1_post
-      obtain rfl := Option.some.inj o1_post
-      rw [t_post]
-  obtain ⟨r, hr, hp⟩ := spec_exists key
-  rw [hr, hp]
+  obtain ⟨r, hr, hp⟩ := spec_exists (root_digest_iff law n i location e digests room)
+  rw [hr, (hp _).mpr ⟨inside, l, peak, f, hl, opens, hf, rfl⟩]
 
 end Complete
 

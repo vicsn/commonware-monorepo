@@ -1,6 +1,6 @@
 module
 
-public import CommonwareMerkle.Root
+public import CommonwareMerkle.Pair
 public import CommonwareVerification.Result
 
 /-! # The Rust claims hold
@@ -74,28 +74,6 @@ theorem binding_true (law : Lawful H A nodes) (input : claims.inputs.Binding D) 
   generalize alloc.vec.Vec.deref pbV = pb
   step*
 
-/-- `root_digest` accepts only a location below the leaf count. -/
-theorem root_digest_inside {n : Std.U64} {i : Std.Usize} {location : Std.U64}
-    {e : Slice Std.U8} {digests : Slice D} {root : D}
-    (h : element.root_digest H nodes n i location e digests = ok (.Ok root)) :
-    location.val < n.val := by
-  unfold element.root_digest at h
-  split at h
-  · simp at h
-  · scalar_tac
-
-/-- `root_digest` accepts only as `Accepts` describes, and only a location below the leaf count. -/
-@[step] theorem root_digest.spec_inside (law : Lawful H A nodes) (n : Std.U64) (i : Std.Usize)
-    (location : Std.U64) (e : Slice Std.U8) (digests : Slice D)
-    (room : digests.length < Usize.max) :
-    element.root_digest H nodes n i location e digests ⦃ r =>
-      ∀ root, r = .Ok root → location.val < n.val ∧ Accepts law n i location e digests root ⦄ := by
-  obtain ⟨r, hr, hp⟩ := spec_exists (root_digest.spec law n i location e digests room)
-  rw [hr]
-  cases r with
-  | Ok root => simpa using ⟨root_digest_inside hr, hp root rfl⟩
-  | Err _ => simp
-
 theorem root_binding_true (law : Lawful H A nodes) (input : claims.inputs.RootBinding D) :
     root_binding H A nodes input ⦃ r => r = true ⦄ := by
   obtain ⟨location, ⟨aV, ⟨na, ia, daV⟩⟩, ⟨bV, ⟨nb, ib, dbV⟩⟩⟩ := input
@@ -110,7 +88,8 @@ theorem root_binding_true (law : Lawful H A nodes) (input : claims.inputs.RootBi
     have hn : na = nb := ‹_›
     subst hn
     obtain ⟨c, hc, hcol⟩ := o_post
-      (Or.inr (Or.inr ‹¬ia = ib›)) ra rb (r_post ra ‹_›).2 (r1_post rb ‹_›).2 (b2_post.mp ‹_›)
+      (Or.inr (Or.inr ‹¬ia = ib›)) ra rb (r_post ra ‹_›).1 (r_post ra ‹_›).2 (r1_post rb ‹_›).1 (r1_post rb ‹_›).2
+      (b2_post.mp ‹_›)
   · simp_all
   · simp_all
 

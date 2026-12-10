@@ -269,10 +269,10 @@ pub(crate) fn opened_peaks<N: Nodes>(
     }
 }
 
-/// The root that a single-element proof gives for `element` at `location`, in a structure with
-/// `leaves` leaves of which the proof commits `inactive` peaks as inactive, from the proof's
-/// `digests`. A location outside the leaves is rejected whatever the geometry.
-pub(crate) fn root_digest<N: Nodes>(
+/// The digest that the peaks of a single-element proof fold to, for `element` at `location` in
+/// a structure with `leaves` leaves of which the proof commits `inactive` peaks as inactive,
+/// from the proof's `digests`. A location outside the leaves is rejected whatever the geometry.
+pub(crate) fn root_folded<N: Nodes>(
     nodes: &N,
     leaves: u64,
     inactive: usize,
@@ -293,6 +293,23 @@ pub(crate) fn root_digest<N: Nodes>(
     };
     match fold_peaks(nodes, layout.to_fold, &peaks) {
         None => Err(Error::InvalidProof),
-        Some(folded) => Ok(nodes.commit(leaves, inactive, &folded)),
+        Some(folded) => Ok(folded),
+    }
+}
+
+/// The root that a single-element proof gives for `element` at `location`, in a structure with
+/// `leaves` leaves of which the proof commits `inactive` peaks as inactive, from the proof's
+/// `digests`: the commitment to the size and to what [`root_folded`] gives.
+pub(crate) fn root_digest<N: Nodes>(
+    nodes: &N,
+    leaves: u64,
+    inactive: usize,
+    location: u64,
+    element: &[u8],
+    digests: &[N::Digest],
+) -> Result<N::Digest, Error> {
+    match root_folded(nodes, leaves, inactive, location, element, digests) {
+        Ok(folded) => Ok(nodes.commit(leaves, inactive, &folded)),
+        Err(error) => Err(error),
     }
 }

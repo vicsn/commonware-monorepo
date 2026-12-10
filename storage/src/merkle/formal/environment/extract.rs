@@ -2,7 +2,9 @@
 //!
 //! [`extract`] walks two openings of one peak, [`extract_root`] two single-element proofs,
 //! [`extract_range`] two range proofs and [`extract_multi`] two multi-proofs, and each returns
-//! where their computations first agree on different inputs. No review is needed: a claim returns
+//! where their computations first agree on different inputs. Where the two computations take
+//! the same steps, production's own code runs both at once over [`Pair`], whose hash operations
+//! record the collision. No review is needed: a claim returns
 //! `true` only if `is_collision` accepts what they return, and Lean proves that the claims return
 //! `true`.
 
@@ -16,7 +18,9 @@
 
 use super::super::{
     super::proof::{
-        element::{Nodes, Peak, fold_peaks, opened_peaks},
+        element::{
+            Layout, Nodes, Peak, fold_peaks, opened_peaks, reconstruct, root_digest, root_folded,
+        },
         multi::{Multi, child, digests_equal, multi_list, split, witness},
         range::{Inputs, Listed, range_list, rebuild, rebuild_peaks},
     },
@@ -24,10 +28,6 @@ use super::super::{
 };
 use crate::formal_hash::{bytes_eq, same};
 use alloc::vec::Vec;
-
-/// One step of [`walk`]: the digests both openings give for a subtree, the indices of their
-/// first unread siblings, and the lowest collision found on the way up.
-type Walk<D> = (D, usize, D, usize, Option<Collision<D>>);
 
 /// Whether two node inputs `(la, ra)` and `(lb, rb)` differ while their digests `da` and `db`
 /// agree, all compared by bytes.
@@ -53,88 +53,154 @@ fn lowest<D>(
     }
 }
 
-/// Rebuilds the subtree at `position` with `2^height` leaves from two openings of its leaf at
-/// `offset`, as `reconstruct` does for each: `a` with the siblings `pa[ca..]` and `b` with
-/// `pb[cb..]`. Returns `None` if an opening runs out of siblings. If `a != b`, the walk records
-/// the lowest node or leaf where the two openings agree on the digest, which is a collision.
-#[allow(clippy::too_many_arguments)]
-fn walk<N: Nodes>(
-    nodes: &N,
-    position: u64,
-    height: u32,
-    offset: u64,
-    a: &[u8],
-    pa: &[N::Digest],
-    ca: usize,
-    b: &[u8],
-    pb: &[N::Digest],
-    cb: usize,
-) -> Option<Walk<N::Digest>>
+/// The lowest collision found among the hash operations of two computations, if any.
+#[derive(Clone, Copy)]
+pub(crate) enum Found<D> {
+    /// No operation so far agreed on the digest of different inputs.
+    Nothing,
+    /// The lowest operation that did.
+    Collision(Collision<D>),
+}
+
+/// The digests that two computations give for one node, and the lowest collision found below
+/// it: two different inputs that one hash operation of the two computations maps to the same
+/// digest.
+#[derive(Clone, Copy)]
+pub(crate) struct Both<D> {
+    /// The digest of the first computation.
+    pub(crate) a: D,
+    /// The digest of the second computation.
+    pub(crate) b: D,
+    /// The lowest collision among the hash operations that made the digests.
+    pub(crate) found: Found<D>,
+}
+
+/// Runs two computations over `nodes` in lockstep: every hash operation is `nodes`' own on each
+/// side, and records a collision if the two sides agree on the digest but not on the inputs, so
+/// production's code over `Pair` walks two proofs at once. The first computation hashes the
+/// element it is given and the second hashes `b`.
+pub(crate) struct Pair<'a, N> {
+    /// The structure's nodes.
+    pub(crate) nodes: &'a N,
+    /// The element of the second computation.
+    pub(crate) b: &'a [u8],
+}
+
+/// `first` if it holds a collision, otherwise `second`.
+const fn either<D: Copy>(first: Found<D>, second: Found<D>) -> Found<D> {
+    match first {
+        Found::Collision(_) => first,
+        Found::Nothing => second,
+    }
+}
+
+/// The collision that `found` holds, if any.
+const fn collision<D: Copy>(found: Found<D>) -> Option<Collision<D>> {
+    match found {
+        Found::Collision(collision) => Some(collision),
+        Found::Nothing => None,
+    }
+}
+
+impl<N: Nodes> Nodes for Pair<'_, N>
 where
     N::Digest: AsRef<[u8]>,
 {
-    if height == 0 {
-        let da = nodes.leaf_digest(position, a);
-        let db = nodes.leaf_digest(position, b);
-        let found = if !bytes_eq(a, b) && same(&da, &db) {
-            Some(Collision::Leaf(position))
+    type Digest = Both<N::Digest>;
+
+    fn children(&self, position: u64, height: u32) -> (u64, u64) {
+        self.nodes.children(position, height)
+    }
+
+    fn leaf_digest(&self, position: u64, element: &[u8]) -> Self::Digest {
+        let a = self.nodes.leaf_digest(position, element);
+        let b = self.nodes.leaf_digest(position, self.b);
+        let found = if !bytes_eq(element, self.b) && same(&a, &b) {
+            Found::Collision(Collision::Leaf(position))
         } else {
-            None
+            Found::Nothing
         };
-        return Some((da, ca, db, cb, found));
+        Both { a, b, found }
     }
-    let (left, right) = nodes.children(position, height);
-    let half = 1u64 << (height - 1);
-    if offset < half {
-        let (la, ca, lb, cb, found) =
-            match walk(nodes, left, height - 1, offset, a, pa, ca, b, pb, cb) {
-                Some(result) => result,
-                None => return None,
-            };
-        if ca >= pa.len() || cb >= pb.len() {
-            return None;
-        }
-        let ra = pa[ca];
-        let rb = pb[cb];
-        let da = nodes.node_digest(position, &la, &ra);
-        let db = nodes.node_digest(position, &lb, &rb);
-        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
-            Collision::Node(position, la, ra, lb, rb)
-        });
-        Some((da, ca + 1, db, cb + 1, found))
-    } else {
-        if ca >= pa.len() || cb >= pb.len() {
-            return None;
-        }
-        let la = pa[ca];
-        let lb = pb[cb];
-        let (ra, ca, rb, cb, found) = match walk(
-            nodes,
-            right,
-            height - 1,
-            offset - half,
-            a,
-            pa,
-            ca + 1,
-            b,
-            pb,
-            cb + 1,
-        ) {
-            Some(result) => result,
-            None => return None,
+
+    fn node_digest(
+        &self,
+        position: u64,
+        left: &Self::Digest,
+        right: &Self::Digest,
+    ) -> Self::Digest {
+        let a = self.nodes.node_digest(position, &left.a, &right.a);
+        let b = self.nodes.node_digest(position, &left.b, &right.b);
+        let here = if differs(&a, &b, &left.a, &right.a, &left.b, &right.b) {
+            Found::Collision(Collision::Node(position, left.a, right.a, left.b, right.b))
+        } else {
+            Found::Nothing
         };
-        let da = nodes.node_digest(position, &la, &ra);
-        let db = nodes.node_digest(position, &lb, &rb);
-        let found = lowest(found, differs(&da, &db, &la, &ra, &lb, &rb), || {
-            Collision::Node(position, la, ra, lb, rb)
-        });
-        Some((da, ca, db, cb, found))
+        let found = either(left.found, either(right.found, here));
+        Both { a, b, found }
     }
+
+    fn layout(&self, leaves: u64, inactive: usize, location: u64) -> Option<Layout> {
+        self.nodes.layout(leaves, inactive, location)
+    }
+
+    fn fold(&self, acc: &Self::Digest, peak: &Self::Digest) -> Self::Digest {
+        let a = self.nodes.fold(&acc.a, &peak.a);
+        let b = self.nodes.fold(&acc.b, &peak.b);
+        let here = if differs(&a, &b, &acc.a, &peak.a, &acc.b, &peak.b) {
+            Found::Collision(Collision::Fold(acc.a, peak.a, acc.b, peak.b))
+        } else {
+            Found::Nothing
+        };
+        let found = either(acc.found, either(peak.found, here));
+        Both { a, b, found }
+    }
+
+    fn commit(&self, leaves: u64, inactive: usize, folded: &Self::Digest) -> Self::Digest {
+        let a = self.nodes.commit(leaves, inactive, &folded.a);
+        let b = self.nodes.commit(leaves, inactive, &folded.b);
+        let here = if same(&a, &b) && !same(&folded.a, &folded.b) {
+            Found::Collision(Collision::Commit(
+                leaves, inactive, folded.a, leaves, inactive, folded.b,
+            ))
+        } else {
+            Found::Nothing
+        };
+        let found = either(folded.found, here);
+        Both { a, b, found }
+    }
+
+    fn backward(&self) -> bool {
+        self.nodes.backward()
+    }
+
+    fn peaks(&self, leaves: u64) -> Option<Vec<Peak>> {
+        self.nodes.peaks(leaves)
+    }
+}
+
+/// The digests `pa` and `pb` side by side, with no collision found, or `None` if the lists
+/// differ in length.
+fn both<D: Copy>(pa: &[D], pb: &[D]) -> Option<Vec<Both<D>>> {
+    if pa.len() != pb.len() {
+        return None;
+    }
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < pa.len() {
+        out.push(Both {
+            a: pa[i],
+            b: pb[i],
+            found: Found::Nothing,
+        });
+        i += 1;
+    }
+    Some(out)
 }
 
 /// Given two openings at `location` of the peak at `position` with `2^height` leaves from
 /// location `start`, finds where their computations of the peak digest first agree on
-/// different inputs.
+/// different inputs: production's `reconstruct` rebuilds both at once over [`Pair`].
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn extract<N: Nodes>(
     nodes: &N,
@@ -153,132 +219,51 @@ where
     if height >= 64 || location < start || location - start >= 1u64 << height {
         return None;
     }
-    match walk(
-        nodes,
+    let siblings = match both(pa, pb) {
+        Some(siblings) => siblings,
+        None => return None,
+    };
+    match reconstruct(
+        &Pair { nodes, b },
         position,
         height,
         location - start,
         a,
-        pa,
-        0,
-        b,
-        pb,
+        &siblings,
         0,
     ) {
         None => None,
-        Some((_, _, _, _, found)) => found,
+        Some((peak, _)) => collision(peak.found),
     }
 }
 
-/// `first` if it holds a collision, otherwise `second`.
-fn either<D>(first: Option<Collision<D>>, second: Option<Collision<D>>) -> Option<Collision<D>> {
-    match first {
-        Some(found) => Some(found),
-        None => second,
-    }
-}
-
-/// Folds `pa[i..end]` into `acc_a` and `pb[i..end]` into `acc_b` as `fold_from` does, and
-/// records the first fold whose digests agree on different inputs.
-type Folded<D> = (D, D, Option<Collision<D>>);
-
-/// See [`Folded`]. Returns `None` if a list ends before `end`.
-#[allow(clippy::too_many_arguments)]
-fn walk_fold<N: Nodes>(
-    nodes: &N,
-    acc_a: N::Digest,
-    acc_b: N::Digest,
-    pa: &[N::Digest],
-    pb: &[N::Digest],
-    i: usize,
-    end: usize,
-) -> Option<Folded<N::Digest>>
-where
-    N::Digest: AsRef<[u8]>,
-{
-    if i >= end {
-        return Some((acc_a, acc_b, None));
-    }
-    if i >= pa.len() || i >= pb.len() {
-        return None;
-    }
-    let next_a = nodes.fold(&acc_a, &pa[i]);
-    let next_b = nodes.fold(&acc_b, &pb[i]);
-    let here = if differs(&next_a, &next_b, &acc_a, &pa[i], &acc_b, &pb[i]) {
-        Some(Collision::Fold(acc_a, pa[i], acc_b, pb[i]))
-    } else {
-        None
-    };
-    match walk_fold(nodes, next_a, next_b, pa, pb, i + 1, end) {
-        None => None,
-        Some((fa, fb, found)) => Some((fa, fb, either(here, found))),
-    }
-}
-
-/// Bags `pa[i..]` and `pb[i..]`, which have equal and positive lengths, as `bag_back` does,
-/// and records the lowest fold whose digests agree on different inputs.
-fn walk_bag<N: Nodes>(nodes: &N, pa: &[N::Digest], pb: &[N::Digest], i: usize) -> Folded<N::Digest>
-where
-    N::Digest: AsRef<[u8]>,
-{
-    if i + 1 >= pa.len() {
-        return (pa[i], pb[i], None);
-    }
-    let (ra, rb, found) = walk_bag(nodes, pa, pb, i + 1);
-    let da = nodes.fold(&pa[i], &ra);
-    let db = nodes.fold(&pb[i], &rb);
-    let here = if differs(&da, &db, &pa[i], &ra, &pb[i], &rb) {
-        Some(Collision::Fold(pa[i], ra, pb[i], rb))
-    } else {
-        None
-    };
-    (da, db, either(found, here))
-}
-
-/// Folds the peak lists `pa` and `pb`, which have equal lengths, as `fold_peaks` does, and
-/// records a fold whose digests agree on different inputs. Returns `None` if `fold_peaks`
-/// would.
-fn walk_peaks<N: Nodes>(
+/// Folds the peak lists `pa` and `pb` at once, as production's `fold_peaks` folds each, and
+/// returns a fold whose digests agree on different inputs, if there is one. Returns `None` if
+/// the lists differ in length or `fold_peaks` rejects them.
+fn fold_both<N: Nodes>(
     nodes: &N,
     to_fold: usize,
     pa: &[N::Digest],
     pb: &[N::Digest],
-) -> Option<Folded<N::Digest>>
+) -> Option<Option<Collision<N::Digest>>>
 where
     N::Digest: AsRef<[u8]>,
 {
-    if pa.is_empty() || pa.len() != pb.len() {
-        return None;
-    }
-    let prefix = if to_fold == 0 { 1 } else { to_fold };
-    if prefix > pa.len() {
-        return None;
-    }
-    if !nodes.backward() {
-        return walk_fold(nodes, pa[0], pb[0], pa, pb, 1, pa.len());
-    }
-    let (aa, ab, prefix_found) = match walk_fold(nodes, pa[0], pb[0], pa, pb, 1, prefix) {
-        Some(result) => result,
+    let peaks = match both(pa, pb) {
+        Some(peaks) => peaks,
         None => return None,
     };
-    if prefix >= pa.len() {
-        return Some((aa, ab, prefix_found));
+    match fold_peaks(&Pair { nodes, b: &[] }, to_fold, &peaks) {
+        None => None,
+        Some(folded) => Some(collision(folded.found)),
     }
-    let (ba, bb, bag_found) = walk_bag(nodes, pa, pb, prefix);
-    let da = nodes.fold(&aa, &ba);
-    let db = nodes.fold(&ab, &bb);
-    let here = if differs(&da, &db, &aa, &ba, &ab, &bb) {
-        Some(Collision::Fold(aa, ba, ab, bb))
-    } else {
-        None
-    };
-    Some((da, db, either(prefix_found, either(bag_found, here))))
 }
 
 /// Given two single-element proofs at `location`, of `a` with `na` leaves, `ia` inactive peaks
 /// and digests `da`, and of `b` with `nb`, `ib` and `db`, finds where their computations of the
-/// root first agree on different inputs: the commitment to the leaf count, the folding of the
-/// peaks, or the opened peak.
+/// root first agree on different inputs. If the sizes differ, that is the commitment to the
+/// size. Otherwise the layouts are the same, and production's `root_digest` computes both roots
+/// at once over [`Pair`].
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn extract_root<N: Nodes>(
     nodes: &N,
@@ -295,56 +280,24 @@ pub(crate) fn extract_root<N: Nodes>(
 where
     N::Digest: AsRef<[u8]>,
 {
-    let la = match nodes.layout(na, ia, location) {
-        Some(layout) => layout,
-        None => return None,
-    };
-    let lb = match nodes.layout(nb, ib, location) {
-        Some(layout) => layout,
-        None => return None,
-    };
-    let peaks_a = match opened_peaks(nodes, &la, location, a, da) {
-        Ok(peaks) => peaks,
-        Err(_) => return None,
-    };
-    let peaks_b = match opened_peaks(nodes, &lb, location, b, db) {
-        Ok(peaks) => peaks,
-        Err(_) => return None,
-    };
-    let fa = match fold_peaks(nodes, la.to_fold, &peaks_a) {
-        Some(folded) => folded,
-        None => return None,
-    };
-    let fb = match fold_peaks(nodes, lb.to_fold, &peaks_b) {
-        Some(folded) => folded,
-        None => return None,
-    };
-    // Different leaf counts, inactive boundaries or folded peaks: the commitments collide.
-    if !(na == nb && ia == ib && same(&fa, &fb)) {
+    if !(na == nb && ia == ib) {
+        let fa = match root_folded(nodes, na, ia, location, a, da) {
+            Ok(folded) => folded,
+            Err(_) => return None,
+        };
+        let fb = match root_folded(nodes, nb, ib, location, b, db) {
+            Ok(folded) => folded,
+            Err(_) => return None,
+        };
         return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
     }
-    // The same leaf count and boundary give the same layout, so the peak lists line up.
-    match walk_peaks(nodes, la.to_fold, &peaks_a, &peaks_b) {
-        None => None,
-        Some((_, _, Some(collision))) => Some(collision),
-        Some((_, _, None)) => {
-            let cursor = la.before + la.after;
-            match walk(
-                nodes,
-                la.position,
-                la.height,
-                location - la.start,
-                a,
-                da,
-                cursor,
-                b,
-                db,
-                cursor,
-            ) {
-                None => None,
-                Some((_, _, _, _, found)) => found,
-            }
-        }
+    let digests = match both(da, db) {
+        Some(digests) => digests,
+        None => return None,
+    };
+    match root_digest(&Pair { nodes, b }, na, ia, location, a, &digests) {
+        Ok(root) => collision(root.found),
+        Err(_) => None,
     }
 }
 
@@ -692,10 +645,10 @@ where
         Some(list) => list,
         None => return None,
     };
-    match walk_peaks(nodes, fold_count(cut, ia), &pa, &pb) {
+    match fold_both(nodes, fold_count(cut, ia), &pa, &pb) {
         None => return None,
-        Some((_, _, Some(collision))) => return Some(collision),
-        Some((_, _, None)) => {}
+        Some(Some(collision)) => return Some(collision),
+        Some(None) => {}
     }
     // The peak lists agree, so the peak that holds `location` does: walk into it.
     let peaks = match nodes.peaks(na) {
@@ -982,10 +935,10 @@ where
         return Some(Collision::Commit(na, ia, fa, nb, ib, fb));
     }
     // The same size gives the same peaks, one entry each: compare the lists.
-    match walk_peaks(nodes, ia, &la, &lb) {
+    match fold_both(nodes, ia, &la, &lb) {
         None => return None,
-        Some((_, _, Some(collision))) => return Some(collision),
-        Some((_, _, None)) => {}
+        Some(Some(collision)) => return Some(collision),
+        Some(None) => {}
     }
     // The peak lists agree, so the peak that holds `location` does: walk into it.
     let peaks = match nodes.peaks(na) {

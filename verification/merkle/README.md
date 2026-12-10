@@ -5,8 +5,8 @@ with [`range_root`](../../storage/src/merkle/proof/range.rs), and multi-proofs w
 [`multi_root`](../../storage/src/merkle/proof/multi.rs). The single-element claims are stated
 over `root_digest` in [`element.rs`](../../storage/src/merkle/proof/element.rs), which takes the
 proof's layout from the geometry, rebuilds the peak that holds the element (`reconstruct`), bags
-the peak list as `Hasher::root_with_folded_peaks` does (`fold_peaks`) and commits the leaf count
-and inactive peaks (`commit`). Production writes every keyless QMDB operation through
+the peak list as `Hasher::root_with_folded_peaks` does (`fold_peaks`; `root_folded` does all
+three) and commits the leaf count and inactive peaks (`commit`). Production writes every keyless QMDB operation through
 [`frame.rs`](../../storage/src/qmdb/operation/frame.rs). The claims run these functions; how they
 are proved is in [`verification/README.md`](../README.md).
 
@@ -25,7 +25,7 @@ only with the `fuzzing` feature. Each follows the layout of
 | [`merkle/formal/attacker.rs`](../../storage/src/merkle/formal/attacker.rs) | What the adversary sends: a peak opening (`PeakOpening`), the size and digests of a proof (`Proof`), and single-element, range and multi-proofs (`Opening`, `RangeProof`, `MultiProof`). | All of it. |
 | [`merkle/formal/environment/model.rs`](../../storage/src/merkle/formal/environment/model.rs) | The trusted shape of a peak (`Peak`) and the honest structure, by the same geometry as production: the honest peak digest and opening (`subtree`, `siblings`), and the honest list of nodes (`nodes_of`, `peak_nodes`) ordered by position (`sort_nodes`). `completeness` and `multi_completeness` are stated over it. | All of it. |
 | [`merkle/formal/environment/harness.rs`](../../storage/src/merkle/formal/environment/harness.rs) | `Ranged`, a `Nodes` with production's `single_layout`, and `peak_digest`, which runs production's `reconstruct` on one peak. | Little. |
-| [`merkle/formal/environment/extract.rs`](../../storage/src/merkle/formal/environment/extract.rs) | The searches that find the collisions the claims report. | None: a claim returns `true` only if `is_collision` accepts what they find. |
+| [`merkle/formal/environment/extract.rs`](../../storage/src/merkle/formal/environment/extract.rs) | The searches that find the collisions the claims report. Where two proofs take the same steps, production's own code runs both at once over `Pair`, whose hash operations record the collision. | None: a claim returns `true` only if `is_collision` accepts what they find. |
 | [`merkle/formal/fuzz.rs`](../../storage/src/merkle/formal/fuzz.rs) | `Claim` and `check`, which run any Merkle claim on production's structures; builders of claim inputs from production's proofs and honest structures (`range_proof`, `opening`, `multi_proof`, `honest_peak`, `honest_opening`, `range_claims`, `multi_binding_claim`, `multi_completeness_claim`); `multi_completeness_applies`; and the comparisons `check_range_verifier` and `check_multi_verifier`. Not extracted. | As tests. |
 | [`merkle/formal/tests.rs`](../../storage/src/merkle/formal/tests.rs) | Tests that run `multi_completeness` on production's MMR and MMB. | As tests. |
 | [`qmdb/formal/claims.rs`](../../storage/src/qmdb/formal/claims.rs) | The keyless claims, each over one input, after a `Nodes` for the binding claims. | All of it. |

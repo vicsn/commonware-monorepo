@@ -20,6 +20,7 @@ pub(crate) fn descends(values: &[u64], i: usize) -> bool {
 
 /// Two different inputs that one hash operation maps to the same digest, for the two elements
 /// `a` and `b` that the searches in `extract.rs` were given.
+#[derive(Clone, Copy)]
 pub(crate) enum Collision<D> {
     /// `leaf_digest(p, a)` and `leaf_digest(p, b)` have the same bytes, with `a != b`.
     Leaf(u64),

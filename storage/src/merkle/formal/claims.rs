@@ -68,7 +68,7 @@ where
 /// leaf of a peak to two elements, the step that `root_binding` extends to the root. The digests of
 /// the openings are arbitrary, and a `reconstruct` that left an input out of a hash would let two
 /// openings agree with no collision.
-/// Depends 82% on trusted code (statement 21%, assumptions 2%, plumbing 59%) of 266 lines.
+/// Depends 83% on trusted code (statement 20%, assumptions 2%, plumbing 61%) of 285 lines.
 pub(crate) fn binding<N: Nodes>(nodes: &N, input: &inputs::Binding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -112,7 +112,7 @@ where
 /// carries it to production's verifier, and `value_binding` and `commit_binding` build on it. The
 /// sizes are the adversary's, so a `root_digest` that did not commit the leaf count and inactive
 /// peaks would break it.
-/// Depends 65% on trusted code (statement 13%, assumptions 1%, plumbing 51%) of 484 lines.
+/// Depends 54% on trusted code (statement 16%, assumptions 1%, plumbing 37%) of 394 lines.
 pub(crate) fn root_binding<N: Nodes>(nodes: &N, input: &inputs::RootBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -160,7 +160,7 @@ where
 /// those claims would be about code that does not ship. It equates the roots of two different
 /// reconstructions, so a `range.rs` that read the digests in another order or bagged the peaks
 /// differently would break it, and every honest one-element proof meets its hypothesis.
-/// Depends 14% on trusted code (statement 7%, assumptions 1%, plumbing 6%) of 627 lines.
+/// Depends 14% on trusted code (statement 7%, assumptions 1%, plumbing 6%) of 640 lines.
 pub(crate) fn single_range<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::SingleRange<N::Digest, E>,
@@ -217,7 +217,7 @@ where
 /// root, against `verify_range_inclusion` itself. The ranges may start and end anywhere, so the
 /// location may sit in different peaks of different layouts, and a `range_root` that did not tie
 /// each element to its position would break it.
-/// Depends 60% on trusted code (statement 11%, assumptions 1%, plumbing 48%) of 942 lines.
+/// Depends 61% on trusted code (statement 10%, assumptions 1%, plumbing 50%) of 978 lines.
 pub(crate) fn range_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::RangeBinding<N::Digest, E>,
@@ -305,7 +305,7 @@ where
 /// location through `verify_multi_inclusion`, including one proof that lists a location twice with
 /// two elements (take `input.a` and `input.b` to be the same proof). The positions are the
 /// adversary's, so a `multi_root` that trusted them to place an element would break it.
-/// Depends 61% on trusted code (statement 14%, assumptions 1%, plumbing 46%) of 720 lines.
+/// Depends 63% on trusted code (statement 13%, assumptions 1%, plumbing 49%) of 756 lines.
 pub(crate) fn multi_binding<N: Nodes, E: AsRef<[u8]>>(
     nodes: &N,
     input: &inputs::MultiBinding<N::Digest, E>,

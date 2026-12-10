@@ -2,6 +2,7 @@ module
 
 public import CommonwareMerkle.MultiWalk
 public import CommonwareMerkle.MultiPeaks
+public import CommonwareMerkle.Pair
 
 /-! # Two multi-proofs that select a location with different elements under one root collide -/
 
@@ -106,7 +107,7 @@ theorem extract_multi.spec (location na nb : Std.U64) (ia ib : Std.Usize)
   subst epk
   have hla_len := multiPeaksN_length law ae _ _ _ _ _ hma
   have hlb_len := multiPeaksN_length law ae _ _ _ _ _ hmb
-  step with walk_peaks.spec law ia list.deref list1.deref folded folded1
+  step with fold_both.spec law ia list.deref list1.deref folded folded1
     (by simp only [Slice.length, deref_val]; rw [el, el1]; omega)
     (by rw [deref_val, el]; exact hfa) (by rw [deref_val, el1]; exact hfb)
   rename_i found

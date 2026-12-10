@@ -141,7 +141,7 @@ structure formal.claims.inputs.MultiCompleteness (E : Type _) where
   chosen : alloc.vec.Vec E
 
 /-- [commonware_verification_merkle::formal::claims::terms::Collision]
-    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 23:0-35:1 -/
+    Source: 'src/../../../storage/src/merkle/formal/claims/terms.rs', lines 24:0-36:1 -/
 @[discriminant isize]
 inductive formal.claims.terms.Collision (D : Type _) where
 | Leaf : Std.U64 → formal.claims.terms.Collision D
@@ -199,19 +199,27 @@ inductive element.Error where
 | InvalidProof : element.Error
 | MissingElements : element.Error
 
-/-- [commonware_verification_merkle::formal::environment::extract::walk::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 128:73-130:9 -/
-def formal.environment.extract.walk.closure_1 (N : Type _) (Clause0_Digest :
-  Type _) :=
-  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest
+/-- [commonware_verification_merkle::formal::environment::extract::Found]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 58:0-63:1 -/
+@[discriminant isize]
+inductive formal.environment.extract.Found (D : Type _) where
+| Nothing : formal.environment.extract.Found D
+| Collision :
+  formal.claims.terms.Collision D →
+  formal.environment.extract.Found D
 
-/-- [commonware_verification_merkle::formal::environment::extract::walk::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 101:73-103:9 -/
-def formal.environment.extract.walk.closure (N : Type _) (Clause0_Digest :
-  Type _) :=
-  Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
-  Clause0_Digest
+/-- [commonware_verification_merkle::formal::environment::extract::Both]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 69:0-76:1 -/
+structure formal.environment.extract.Both (D : Type _) where
+  a : D
+  b : D
+  found : formal.environment.extract.Found D
+
+/-- [commonware_verification_merkle::formal::environment::extract::Pair]
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 82:0-87:1 -/
+structure formal.environment.extract.Pair (N : Type _) where
+  nodes : N
+  b : Slice Std.U8
 
 /-- [commonware_verification_merkle::range::Inputs]
     Source: 'src/../../../storage/src/merkle/proof/range.rs', lines 151:0-160:1 -/
@@ -245,14 +253,14 @@ structure formal.environment.harness.Ranged (N : Type _) where
   nodes : N
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 542:73-544:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 495:73-497:9 -/
 def formal.environment.extract.walk_range.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_range::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 495:73-497:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 448:73-450:9 -/
 def formal.environment.extract.walk_range.closure (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
@@ -267,14 +275,14 @@ structure multi.Multi (E : Type _) (D : Type _) where
   digests : Slice D
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure#1}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 927:73-929:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 880:73-882:9 -/
 def formal.environment.extract.walk_multi.closure_1 (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×
   Clause0_Digest
 
 /-- [commonware_verification_merkle::formal::environment::extract::walk_multi::{closure}]
-    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 893:73-895:9 -/
+    Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 846:73-848:9 -/
 def formal.environment.extract.walk_multi.closure (N : Type _) (E : Type _)
   (Clause0_Digest : Type _) :=
   Std.U64 × Clause0_Digest × Clause0_Digest × Clause0_Digest ×

@@ -100,7 +100,7 @@ pub(crate) fn fixed_injective(input: &inputs::FixedInjective) -> bool {
 /// they claim. It rules out a server substituting another operation at a location, or passing one
 /// variant off as the other, which `root_binding` alone does not: it binds bytes, and this claim
 /// needs `variable_injective` to bind the operation.
-/// Depends 68% on trusted code (statement 21%, assumptions 1%, plumbing 46%) of 615 lines.
+/// Depends 60% on trusted code (statement 24%, assumptions 1%, plumbing 35%) of 525 lines.
 pub(crate) fn value_binding<N: Nodes>(nodes: &N, input: &inputs::ValueBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
@@ -164,7 +164,7 @@ where
 /// different last commits, and so two inactivity floors or metadata, under one root.
 /// `root_binding` does not cover it, as the two locations differ: it needs the root's commitment
 /// to the size.
-/// Depends 70% on trusted code (statement 20%, assumptions 1%, plumbing 49%) of 664 lines.
+/// Depends 63% on trusted code (statement 23%, assumptions 1%, plumbing 39%) of 574 lines.
 pub(crate) fn commit_binding<N: Nodes>(nodes: &N, input: &inputs::CommitBinding<N::Digest>) -> bool
 where
     N::Digest: AsRef<[u8]>,
