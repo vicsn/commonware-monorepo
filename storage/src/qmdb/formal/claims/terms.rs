@@ -2,12 +2,43 @@
 //! same. Byte equality comes from the shared hash model, `crate::formal_hash`. Lean checks
 //! every function of `super` as a claim, so these live in a module of their own.
 
-use crate::formal_hash::bytes_eq;
+use super::inputs::Operation;
+use crate::{formal_hash::bytes_eq, qmdb::operation::frame::Keyless};
 
-/// Whether an operation with these parts can be in memory. Longer parts cannot exist; excluding
-/// them keeps the encoding's length representable.
-pub(crate) const fn fits(value: &[u8], floor: &[u8]) -> bool {
-    value.len() <= usize::MAX / 4 && floor.len() <= usize::MAX / 4
+/// Whether a part with this encoding can be in memory. Longer parts cannot exist; excluding them
+/// keeps the encoding's length representable.
+const fn part_fits(part: &[u8]) -> bool {
+    part.len() <= usize::MAX / 4
+}
+
+/// Whether `op` can be in memory: each of its parts can.
+pub(crate) fn fits(op: &Operation) -> bool {
+    match op {
+        Keyless::Append(value) => part_fits(value),
+        Keyless::Commit(None, floor) => part_fits(floor),
+        Keyless::Commit(Some(metadata), floor) => part_fits(metadata) && part_fits(floor),
+    }
+}
+
+/// Whether the parts of `op` have the sizes of the fixed encoding: `value_size` bytes for a
+/// value, which can be in memory, and 8 for a floor.
+pub(crate) const fn fixed_sizes(op: &Operation, value_size: usize) -> bool {
+    if value_size > usize::MAX / 4 {
+        return false;
+    }
+    match op {
+        Keyless::Append(value) => value.len() == value_size,
+        Keyless::Commit(None, floor) => floor.len() == 8,
+        Keyless::Commit(Some(metadata), floor) => metadata.len() == value_size && floor.len() == 8,
+    }
+}
+
+/// Whether `op` is a commit.
+pub(crate) const fn is_commit(op: &Operation) -> bool {
+    match op {
+        Keyless::Append(_) => false,
+        Keyless::Commit(_, _) => true,
+    }
 }
 
 /// Whether `a` is a prefix of `b`.
@@ -25,41 +56,26 @@ pub(crate) const fn is_prefix(a: &[u8], b: &[u8]) -> bool {
     true
 }
 
-/// Whether two operations, given as for `variable`, are the same: the same variant and the
-/// same parts. The parts a variant does not carry are ignored.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn same_operation(
-    append_a: bool,
-    value_a: &[u8],
-    present_a: bool,
-    floor_a: &[u8],
-    append_b: bool,
-    value_b: &[u8],
-    present_b: bool,
-    floor_b: &[u8],
-) -> bool {
-    if append_a || append_b {
-        return append_a && append_b && bytes_eq(value_a, value_b);
+/// Whether `a` and `b` are the same operation: the same variant with the same parts.
+pub(crate) fn same_operation(a: &Operation, b: &Operation) -> bool {
+    match (a, b) {
+        (Keyless::Append(a), Keyless::Append(b)) => bytes_eq(a, b),
+        (Keyless::Commit(None, a), Keyless::Commit(None, b)) => bytes_eq(a, b),
+        (Keyless::Commit(Some(ma), a), Keyless::Commit(Some(mb), b)) => {
+            bytes_eq(ma, mb) && bytes_eq(a, b)
+        }
+        _ => false,
     }
-    present_a == present_b
-        && (!present_a || bytes_eq(value_a, value_b))
-        && bytes_eq(floor_a, floor_b)
 }
 
-/// Whether two commits carry metadata encodings of which one is a proper prefix of the other: a
-/// value codec that is not prefix-free.
-#[allow(clippy::too_many_arguments)]
-pub(crate) const fn prefix_conflict(
-    append_a: bool,
-    value_a: &[u8],
-    present_a: bool,
-    append_b: bool,
-    value_b: &[u8],
-    present_b: bool,
-) -> bool {
-    !append_a
-        && !append_b
-        && present_a
-        && present_b
-        && (is_prefix(value_a, value_b) || is_prefix(value_b, value_a))
+/// Whether `a` and `b` are commits that carry metadata encodings of which one is a proper prefix
+/// of the other, if the commits differ and have one encoding: a value codec that is not
+/// prefix-free.
+pub(crate) fn prefix_conflict(a: &Operation, b: &Operation) -> bool {
+    match (a, b) {
+        (Keyless::Commit(Some(a), _), Keyless::Commit(Some(b), _)) => {
+            is_prefix(a, b) || is_prefix(b, a)
+        }
+        _ => false,
+    }
 }

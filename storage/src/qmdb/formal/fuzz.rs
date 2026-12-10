@@ -1,15 +1,12 @@
 //! Runs the claims of `super` on production's keyless operations, for the fuzz targets. `Claim`
-//! and `check` run any claim on production's nodes; `Parts` converts production's operations
-//! into the claims' inputs, and `keyless_proof_claims` builds the binding claims of a proof;
-//! `encodes_variable` and `encodes_fixed` check that production writes the bytes the claims
-//! render. This glue is not extracted or proved.
+//! and `check` run any claim on production's nodes; `variable_parts` and `fixed_parts` convert
+//! production's operations into the claims' inputs, and `keyless_proof_claims` builds the binding
+//! claims of a proof; `encodes_variable` and `encodes_fixed` check that production writes the
+//! bytes the claims render. This glue is not extracted or proved.
 
 use super::{
     attacker,
-    claims::{
-        self,
-        inputs::{self, Parts},
-    },
+    claims::{self, inputs},
     environment::harness::{fixed, variable},
 };
 use crate::{
@@ -17,6 +14,7 @@ use crate::{
     qmdb::{
         self,
         keyless::Operation,
+        operation::frame::Keyless,
         value::{FixedEncoding, FixedValue, VariableEncoding, VariableValue},
     },
 };
@@ -51,45 +49,27 @@ pub fn check<F: Family, H: Hasher>(claim: &Claim<H::Digest>) -> bool {
     }
 }
 
-impl<F: Family, V: VariableValue> From<&Operation<F, VariableEncoding<V>>> for Parts {
-    fn from(op: &Operation<F, VariableEncoding<V>>) -> Self {
-        match op {
-            Operation::Append(value) => Self {
-                append: true,
-                value: value.encode().to_vec(),
-                present: false,
-                floor: Vec::new(),
-            },
-            Operation::Commit(metadata, floor) => Self {
-                append: false,
-                value: metadata
-                    .as_ref()
-                    .map_or_else(Vec::new, |m| m.encode().to_vec()),
-                present: metadata.is_some(),
-                floor: floor.encode().to_vec(),
-            },
-        }
+/// `op` by the variable encodings of its parts.
+fn variable_parts<F: Family, V: VariableValue>(
+    op: &Operation<F, VariableEncoding<V>>,
+) -> inputs::Operation {
+    match op {
+        Operation::Append(value) => Keyless::Append(value.encode().to_vec()),
+        Operation::Commit(metadata, floor) => Keyless::Commit(
+            metadata.as_ref().map(|m| m.encode().to_vec()),
+            floor.encode().to_vec(),
+        ),
     }
 }
 
-impl<F: Family, V: FixedValue> From<&Operation<F, FixedEncoding<V>>> for Parts {
-    fn from(op: &Operation<F, FixedEncoding<V>>) -> Self {
-        match op {
-            Operation::Append(value) => Self {
-                append: true,
-                value: value.encode().to_vec(),
-                present: false,
-                floor: vec![0; 8],
-            },
-            Operation::Commit(metadata, floor) => Self {
-                append: false,
-                value: metadata
-                    .as_ref()
-                    .map_or_else(|| vec![0; V::SIZE], |m| m.encode().to_vec()),
-                present: metadata.is_some(),
-                floor: floor.as_u64().to_be_bytes().to_vec(),
-            },
-        }
+/// `op` by the fixed encodings of its parts.
+fn fixed_parts<F: Family, V: FixedValue>(op: &Operation<F, FixedEncoding<V>>) -> inputs::Operation {
+    match op {
+        Operation::Append(value) => Keyless::Append(value.encode().to_vec()),
+        Operation::Commit(metadata, floor) => Keyless::Commit(
+            metadata.as_ref().map(|m| m.encode().to_vec()),
+            floor.as_u64().to_be_bytes().to_vec(),
+        ),
     }
 }
 
@@ -97,21 +77,12 @@ impl<F: Family, V: FixedValue> From<&Operation<F, FixedEncoding<V>>> for Parts {
 pub fn encodes_variable<F: Family, V: VariableValue>(
     op: &Operation<F, VariableEncoding<V>>,
 ) -> bool {
-    let parts = Parts::from(op);
-    op.encode()[..] == variable(parts.append, &parts.value, parts.present, &parts.floor)[..]
+    op.encode()[..] == variable(&variable_parts(op))[..]
 }
 
 /// Whether production writes `op` as `fixed` renders its parts.
 pub fn encodes_fixed<F: Family, V: FixedValue>(op: &Operation<F, FixedEncoding<V>>) -> bool {
-    let parts = Parts::from(op);
-    op.encode()[..]
-        == fixed(
-            parts.append,
-            &parts.value,
-            parts.present,
-            V::SIZE,
-            &parts.floor,
-        )[..]
+    op.encode()[..] == fixed(&fixed_parts(op), V::SIZE)[..]
 }
 
 /// The binding claims on `proof`, a single-operation proof of `op` at `location` from a keyless
@@ -123,27 +94,26 @@ pub fn keyless_proof_claims<F: Family, D: commonware_cryptography::Digest, V: Va
     proof: &Proof<F, D>,
     other: &Operation<F, VariableEncoding<V>>,
 ) -> Vec<Claim<D>> {
-    let operation = |op| attacker::OperationProof {
-        parts: Parts::from(op),
-        proof: proof.into(),
-    };
     let mut claims = vec![Claim::ValueBinding(inputs::ValueBinding {
         location: *location,
-        a: operation(op),
-        b: operation(other),
+        a: attacker::OperationProof {
+            operation: variable_parts(op),
+            proof: proof.into(),
+        },
+        b: attacker::OperationProof {
+            operation: variable_parts(other),
+            proof: proof.into(),
+        },
     })];
-    let (a, b) = (Parts::from(op), Parts::from(other));
-    if !a.append && !b.append {
-        let commit = |parts: Parts| attacker::CommitProof {
+    if matches!((op, other), (Operation::Commit(..), Operation::Commit(..))) {
+        let commit = |op| attacker::LocatedProof {
             location: *location,
-            metadata: parts.value,
-            present: parts.present,
-            floor: parts.floor,
+            operation: variable_parts(op),
             proof: proof.into(),
         };
         claims.push(Claim::CommitBinding(inputs::CommitBinding {
-            a: commit(a),
-            b: commit(b),
+            a: commit(op),
+            b: commit(other),
         }));
     }
     claims
@@ -155,8 +125,8 @@ pub fn variable_injective_claim<F: Family, V: VariableValue, D>(
     b: &Operation<F, VariableEncoding<V>>,
 ) -> Claim<D> {
     Claim::VariableInjective(inputs::VariableInjective {
-        a: a.into(),
-        b: b.into(),
+        a: variable_parts(a),
+        b: variable_parts(b),
     })
 }
 
@@ -167,7 +137,7 @@ pub fn fixed_injective_claim<F: Family, V: FixedValue, D>(
 ) -> Claim<D> {
     Claim::FixedInjective(inputs::FixedInjective {
         value_size: V::SIZE,
-        a: a.into(),
-        b: b.into(),
+        a: fixed_parts(a),
+        b: fixed_parts(b),
     })
 }

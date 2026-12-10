@@ -3466,19 +3466,75 @@ def element.Error.Insts.CoreCmpEq : core.cmp.Eq element.Error := {
   partialEqInst := element.Error.Insts.CoreCmpPartialEqError
 }
 
-/-- [commonware_verification_merkle::qmdb_formal::claims::terms::fits]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 9:0-11:1 -/
-def qmdb_formal.claims.terms.fits
-  (value : Slice Std.U8) (floor : Slice Std.U8) : RustM Bool := do
-  let i := Slice.len value
+/-- [commonware_verification_merkle::qmdb_formal::claims::terms::part_fits]:
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 10:0-12:1 -/
+def qmdb_formal.claims.terms.part_fits (part : Slice Std.U8) : RustM Bool := do
+  let i := Slice.len part
   let i1 ← core.num.Usize.MAX / 4#usize
-  if i <= i1
-  then let i2 := Slice.len floor
-       ok (i2 <= i1)
-  else ok false
+  ok (i <= i1)
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::terms::fits]:
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 15:0-21:1 -/
+def qmdb_formal.claims.terms.fits
+  (op : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)) :
+  RustM Bool
+  := do
+  match op with
+  | frame.Keyless.Append value =>
+    let s := alloc.vec.Vec.deref value
+    qmdb_formal.claims.terms.part_fits s
+  | frame.Keyless.Commit o floor =>
+    match o with
+    | none =>
+      let s := alloc.vec.Vec.deref floor
+      qmdb_formal.claims.terms.part_fits s
+    | some metadata =>
+      let s := alloc.vec.Vec.deref metadata
+      let b ← qmdb_formal.claims.terms.part_fits s
+      if b
+      then
+        let s1 := alloc.vec.Vec.deref floor
+        qmdb_formal.claims.terms.part_fits s1
+      else ok false
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::terms::fixed_sizes]:
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 25:0-34:1 -/
+def qmdb_formal.claims.terms.fixed_sizes
+  (op : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8))
+  (value_size : Std.Usize) :
+  RustM Bool
+  := do
+  let i ← core.num.Usize.MAX / 4#usize
+  if value_size > i
+  then ok false
+  else
+    match op with
+    | frame.Keyless.Append value =>
+      let i1 := alloc.vec.Vec.len value
+      ok (i1 = value_size)
+    | frame.Keyless.Commit o floor =>
+      match o with
+      | none => let i1 := alloc.vec.Vec.len floor
+                ok (i1 = 8#usize)
+      | some metadata =>
+        let i1 := alloc.vec.Vec.len metadata
+        if i1 = value_size
+        then let i2 := alloc.vec.Vec.len floor
+             ok (i2 = 8#usize)
+        else ok false
+
+/-- [commonware_verification_merkle::qmdb_formal::claims::terms::is_commit]:
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 37:0-42:1 -/
+def qmdb_formal.claims.terms.is_commit
+  (op : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)) :
+  RustM Bool
+  := do
+  match op with
+  | frame.Keyless.Append _ => ok false
+  | frame.Keyless.Commit _ _ => ok true
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::is_prefix]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 19:4-26:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 50:4-57:1 -/
 @[rust_loop]
 def qmdb_formal.claims.terms.is_prefix_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : RustM Bool := do
@@ -3495,7 +3551,7 @@ def qmdb_formal.claims.terms.is_prefix_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::is_prefix]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 14:0-26:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 45:0-57:1 -/
 def qmdb_formal.claims.terms.is_prefix
   (a : Slice Std.U8) (b : Slice Std.U8) : RustM Bool := do
   let i := Slice.len a
@@ -3505,66 +3561,77 @@ def qmdb_formal.claims.terms.is_prefix
   else qmdb_formal.claims.terms.is_prefix_loop a b 0#usize
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::same_operation]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 31:0-47:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 60:0-69:1 -/
 def qmdb_formal.claims.terms.same_operation
-  (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
-  (floor_a : Slice Std.U8) (append_b : Bool) (value_b : Slice Std.U8)
-  (present_b : Bool) (floor_b : Slice Std.U8) :
+  (a : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8))
+  (b : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)) :
   RustM Bool
   := do
-  if append_a
-  then
-    if append_a
-    then if append_b
-         then formal_hash.bytes_eq value_a value_b
-         else ok false
-    else ok false
-  else
-    if append_b
-    then
-      if append_a
-      then if append_b
-           then formal_hash.bytes_eq value_a value_b
-           else ok false
-      else ok false
-    else
-      if present_a = present_b
-      then
-        if present_a
-        then
-          let b ← formal_hash.bytes_eq value_a value_b
-          if b
-          then formal_hash.bytes_eq floor_a floor_b
+  match a with
+  | frame.Keyless.Append a1 =>
+    match b with
+    | frame.Keyless.Append b1 =>
+      let s := alloc.vec.Vec.deref a1
+      let s1 := alloc.vec.Vec.deref b1
+      formal_hash.bytes_eq s s1
+    | frame.Keyless.Commit _ _ => ok false
+  | frame.Keyless.Commit o a1 =>
+    match b with
+    | frame.Keyless.Append _ => ok false
+    | frame.Keyless.Commit o1 b1 =>
+      match o with
+      | none =>
+        match o1 with
+        | none =>
+          let s := alloc.vec.Vec.deref a1
+          let s1 := alloc.vec.Vec.deref b1
+          formal_hash.bytes_eq s s1
+        | some _ => ok false
+      | some ma =>
+        match o1 with
+        | none => ok false
+        | some mb =>
+          let s := alloc.vec.Vec.deref ma
+          let s1 := alloc.vec.Vec.deref mb
+          let b2 ← formal_hash.bytes_eq s s1
+          if b2
+          then
+            let s2 := alloc.vec.Vec.deref a1
+            let s3 := alloc.vec.Vec.deref b1
+            formal_hash.bytes_eq s2 s3
           else ok false
-        else formal_hash.bytes_eq floor_a floor_b
-      else ok false
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::terms::prefix_conflict]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 52:0-65:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims/terms.rs', lines 74:0-81:1 -/
 def qmdb_formal.claims.terms.prefix_conflict
-  (append_a : Bool) (value_a : Slice Std.U8) (present_a : Bool)
-  (append_b : Bool) (value_b : Slice Std.U8) (present_b : Bool) :
+  (a : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8))
+  (b : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)) :
   RustM Bool
   := do
-  if append_a
-  then ok false
-  else
-    if append_b
-    then ok false
-    else
-      if present_a
-      then
-        if present_b
-        then
-          let b ← qmdb_formal.claims.terms.is_prefix value_a value_b
-          if b
+  match a with
+  | frame.Keyless.Append _ => ok false
+  | frame.Keyless.Commit o _ =>
+    match b with
+    | frame.Keyless.Append _ => ok false
+    | frame.Keyless.Commit o1 _ =>
+      match o with
+      | none => ok false
+      | some a1 =>
+        match o1 with
+        | none => ok false
+        | some b1 =>
+          let s := alloc.vec.Vec.deref a1
+          let s1 := alloc.vec.Vec.deref b1
+          let b2 ← qmdb_formal.claims.terms.is_prefix s s1
+          if b2
           then ok true
-          else qmdb_formal.claims.terms.is_prefix value_b value_a
-        else ok false
-      else ok false
+          else
+            let s2 := alloc.vec.Vec.deref b1
+            let s3 := alloc.vec.Vec.deref a1
+            qmdb_formal.claims.terms.is_prefix s2 s3
 
 /-- [commonware_verification_merkle::frame::metadata]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 51:0-59:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 60:0-68:1 -/
 def frame.metadata
   {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
   S) (sink : S) (metadata : Option V) :
@@ -3577,7 +3644,7 @@ def frame.metadata
     PartInst.write_to value sink1
 
 /-- [commonware_verification_merkle::frame::commit_payload_variable]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 63:0-70:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 72:0-79:1 -/
 def frame.commit_payload_variable
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -3592,7 +3659,7 @@ def frame.commit_payload_variable
 @[global_simps, irreducible] def frame.COMMIT : Std.U8 := 0#u8
 
 /-- [commonware_verification_merkle::frame::commit_variable]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 107:0-114:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 116:0-123:1 -/
 def frame.commit_variable
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -3608,7 +3675,7 @@ def frame.commit_variable
 @[global_simps, irreducible] def frame.APPEND : Std.U8 := 4#u8
 
 /-- [commonware_verification_merkle::frame::append_variable]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 94:0-97:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 103:0-106:1 -/
 def frame.append_variable
   {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
   S) (sink : S) (value : V) :
@@ -3617,8 +3684,24 @@ def frame.append_variable
   let sink1 ← SinkInst.put_u8 sink frame.APPEND
   PartInst.write_to value sink1
 
+/-- [commonware_verification_merkle::frame::keyless_variable]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 137:0-145:1 -/
+def frame.keyless_variable
+  {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
+  frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
+  (op : frame.Keyless V L) :
+  RustM S
+  := do
+  match op with
+  | frame.Keyless.Append value =>
+    frame.append_variable SinkInst PartInst sink value
+  | frame.Keyless.Commit o floor =>
+    match o with
+    | none => frame.commit_variable SinkInst PartInst PartInst1 sink none floor
+    | some _ => frame.commit_variable SinkInst PartInst PartInst1 sink o floor
+
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::push_all]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 40:4-43:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 39:4-42:5 -/
 @[rust_loop]
 def qmdb_formal.environment.harness.push_all_loop
   (bytes : alloc.vec.Vec Std.U8) (part : Slice Std.U8) (i : Std.Usize) :
@@ -3635,7 +3718,7 @@ def qmdb_formal.environment.harness.push_all_loop
 partial_fixpoint
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::push_all]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 38:0-44:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 37:0-43:1 -/
 @[reducible]
 def qmdb_formal.environment.harness.push_all
   (bytes : alloc.vec.Vec Std.U8) (part : Slice Std.U8) :
@@ -3643,19 +3726,20 @@ def qmdb_formal.environment.harness.push_all
   := do
   qmdb_formal.environment.harness.push_all_loop bytes part 0#usize
 
-/-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink> for commonware_verification_merkle::qmdb_formal::environment::harness::Raw<'_0>}::write_to]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 32:4-34:5 -/
+/-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink> for alloc::vec::Vec<u8>}::write_to]:
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 31:4-33:5 -/
 def
-  qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink.write_to
-  (self : qmdb_formal.environment.harness.Raw)
+  alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to
+  (self : alloc.vec.Vec Std.U8)
   (sink : qmdb_formal.environment.harness.ByteSink) :
   RustM qmdb_formal.environment.harness.ByteSink
   := do
-  let v ← qmdb_formal.environment.harness.push_all sink.bytes self
+  let s := alloc.vec.Vec.deref self
+  let v ← qmdb_formal.environment.harness.push_all sink.bytes s
   ok { bytes := v }
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}::put_zeros]: loop 0:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 21:8-24:9 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 22:8-25:9 -/
 @[rust_loop]
 def
   qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros_loop
@@ -3673,7 +3757,7 @@ def
 partial_fixpoint
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}::put_zeros]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 19:4-25:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 20:4-26:5 -/
 @[reducible]
 def
   qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros
@@ -3684,7 +3768,7 @@ def
     self count 0#usize
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}::put_u8]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 15:4-17:5 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 16:4-18:5 -/
 def
   qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_u8
   (self : qmdb_formal.environment.harness.ByteSink) (byte : Std.U8) :
@@ -3694,7 +3778,7 @@ def
   ok { bytes := v }
 
 /-- Trait implementation: [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Sink for commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink}]
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 14:0-26:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 15:0-27:1 -/
 @[reducible]
 def
   qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
@@ -3705,93 +3789,59 @@ def
     qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros
 }
 
-/-- Trait implementation: [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink> for commonware_verification_merkle::qmdb_formal::environment::harness::Raw<'_0>}]
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 31:0-35:1 -/
+/-- Trait implementation: [commonware_verification_merkle::qmdb_formal::environment::harness::{impl commonware_verification_merkle::frame::Part<commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink> for alloc::vec::Vec<u8>}]
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 30:0-34:1 -/
 @[reducible]
-def
-  qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-  : frame.Part qmdb_formal.environment.harness.Raw
-  qmdb_formal.environment.harness.ByteSink := {
+def alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink :
+  frame.Part (alloc.vec.Vec Std.U8) qmdb_formal.environment.harness.ByteSink
+  := {
   SinkInst :=
     qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
   write_to :=
-    qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink.write_to
+    alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to
 }
 
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::variable]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 49:0-59:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 46:0-50:1 -/
 def qmdb_formal.environment.harness.variable
-  (append : Bool) (value : Slice Std.U8) (present : Bool)
-  (floor : Slice Std.U8) :
+  (op : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)) :
   RustM (alloc.vec.Vec Std.U8)
   := do
-  if append
-  then
-    let sink ←
-      frame.append_variable
-        qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
-        qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-        { bytes := (alloc.vec.Vec.new Std.U8) } value
-    ok sink.bytes
-  else
-    if present
-    then
-      let sink ←
-        frame.commit_variable
-          qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          { bytes := (alloc.vec.Vec.new Std.U8) } (some value) floor
-      ok sink.bytes
-    else
-      let sink ←
-        frame.commit_variable
-          qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          { bytes := (alloc.vec.Vec.new Std.U8) } none floor
-      ok sink.bytes
+  let sink ←
+    frame.keyless_variable
+      qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
+      alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink
+      alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink
+      { bytes := (alloc.vec.Vec.new Std.U8) } op
+  ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::variable_injective]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 30:0-53:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 30:0-43:1 -/
 def qmdb_formal.claims.variable_injective
   (input : qmdb_formal.claims.inputs.VariableInjective) : RustM Bool := do
-  let value_a := alloc.vec.Vec.deref input.a.value
-  let floor_a := alloc.vec.Vec.deref input.a.floor
-  let value_b := alloc.vec.Vec.deref input.b.value
-  let floor_b := alloc.vec.Vec.deref input.b.floor
-  let b ← qmdb_formal.claims.terms.fits value_a floor_a
+  let b ← qmdb_formal.claims.terms.fits input.a
   if b
   then
-    let b1 ← qmdb_formal.claims.terms.fits value_b floor_b
+    let b1 ← qmdb_formal.claims.terms.fits input.b
     if b1
     then
-      let b2 ←
-        qmdb_formal.claims.terms.same_operation input.a.append value_a
-          input.a.present floor_a input.b.append value_b input.b.present
-          floor_b
+      let b2 ← qmdb_formal.claims.terms.same_operation input.a input.b
       if b2
       then ok true
       else
-        let a ←
-          qmdb_formal.environment.harness.variable input.a.append value_a
-            input.a.present floor_a
-        let b3 ←
-          qmdb_formal.environment.harness.variable input.b.append value_b
-            input.b.present floor_b
-        let s := alloc.vec.Vec.deref a
-        let s1 := alloc.vec.Vec.deref b3
-        let b4 ← formal_hash.bytes_eq s s1
-        if b4
-        then
-          qmdb_formal.claims.terms.prefix_conflict input.a.append value_a
-            input.a.present input.b.append value_b input.b.present
+        let v ← qmdb_formal.environment.harness.variable input.a
+        let s := alloc.vec.Vec.deref v
+        let v1 ← qmdb_formal.environment.harness.variable input.b
+        let s1 := alloc.vec.Vec.deref v1
+        let b3 ← formal_hash.bytes_eq s s1
+        if b3
+        then qmdb_formal.claims.terms.prefix_conflict input.a input.b
         else ok true
     else ok true
   else ok true
 
 /-- [commonware_verification_merkle::frame::commit_payload_fixed]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 74:0-91:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 83:0-100:1 -/
 def frame.commit_payload_fixed
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -3811,7 +3861,7 @@ def frame.commit_payload_fixed
   PartInst1.write_to floor sink1
 
 /-- [commonware_verification_merkle::frame::commit_fixed]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 117:0-125:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 126:0-134:1 -/
 def frame.commit_fixed
   {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
   frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
@@ -3827,7 +3877,7 @@ def frame.commit_fixed
 @[global_simps, irreducible] def frame.FIXED_FLOOR_SIZE : Std.Usize := 8#usize
 
 /-- [commonware_verification_merkle::frame::append_fixed]:
-    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 100:0-104:1 -/
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 109:0-113:1 -/
 def frame.append_fixed
   {S : Type _} {V : Type _} (SinkInst : frame.Sink S) (PartInst : frame.Part V
   S) (sink : S) (value : V) :
@@ -3838,92 +3888,75 @@ def frame.append_fixed
   let i ← 1#usize + frame.FIXED_FLOOR_SIZE
   SinkInst.put_zeros sink2 i
 
+/-- [commonware_verification_merkle::frame::keyless_fixed]:
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 148:0-160:1 -/
+def frame.keyless_fixed
+  {S : Type _} {V : Type _} {L : Type _} (SinkInst : frame.Sink S) (PartInst :
+  frame.Part V S) (PartInst1 : frame.Part L S) (sink : S)
+  (op : frame.Keyless V L) (value_size : Std.Usize) :
+  RustM S
+  := do
+  match op with
+  | frame.Keyless.Append value =>
+    frame.append_fixed SinkInst PartInst sink value
+  | frame.Keyless.Commit o floor =>
+    match o with
+    | none =>
+      frame.commit_fixed SinkInst PartInst PartInst1 sink none value_size floor
+    | some _ =>
+      frame.commit_fixed SinkInst PartInst PartInst1 sink o value_size floor
+
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::fixed]:
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 62:0-78:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 54:0-58:1 -/
 def qmdb_formal.environment.harness.fixed
-  (append : Bool) (value : Slice Std.U8) (present : Bool)
-  (value_size : Std.Usize) (floor : Slice Std.U8) :
+  (op : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8))
+  (value_size : Std.Usize) :
   RustM (alloc.vec.Vec Std.U8)
   := do
-  if append
-  then
-    let sink ←
-      frame.append_fixed
-        qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
-        qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-        { bytes := (alloc.vec.Vec.new Std.U8) } value
-    ok sink.bytes
-  else
-    if present
-    then
-      let sink ←
-        frame.commit_fixed
-          qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          { bytes := (alloc.vec.Vec.new Std.U8) } (some value) value_size floor
-      ok sink.bytes
-    else
-      let sink ←
-        frame.commit_fixed
-          qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          qmdb_formal.environment.harness.Raw.Insts.Commonware_verification_merkleFramePartByteSink
-          { bytes := (alloc.vec.Vec.new Std.U8) } none value_size floor
-      ok sink.bytes
+  let sink ←
+    frame.keyless_fixed
+      qmdb_formal.environment.harness.ByteSink.Insts.Commonware_verification_merkleFrameSink
+      alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink
+      alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink
+      { bytes := (alloc.vec.Vec.new Std.U8) } op value_size
+  ok sink.bytes
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::fixed_injective]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 62:0-89:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 53:0-64:1 -/
 def qmdb_formal.claims.fixed_injective
   (input : qmdb_formal.claims.inputs.FixedInjective) : RustM Bool := do
-  let value_a := alloc.vec.Vec.deref input.a.value
-  let floor_a := alloc.vec.Vec.deref input.a.floor
-  let value_b := alloc.vec.Vec.deref input.b.value
-  let floor_b := alloc.vec.Vec.deref input.b.floor
-  let b ← qmdb_formal.claims.terms.fits value_a floor_a
+  let b ← qmdb_formal.claims.terms.fits input.a
   if b
   then
-    let b1 ← qmdb_formal.claims.terms.fits value_b floor_b
+    let b1 ← qmdb_formal.claims.terms.fits input.b
     if b1
     then
-      let i := Slice.len value_a
-      if i != input.value_size
-      then ok true
-      else
-        let i1 := Slice.len value_b
-        if i1 != input.value_size
-        then ok true
-        else
-          let i2 := Slice.len floor_a
-          if i2 != 8#usize
+      let b2 ← qmdb_formal.claims.terms.fixed_sizes input.a input.value_size
+      if b2
+      then
+        let b3 ←
+          qmdb_formal.claims.terms.fixed_sizes input.b input.value_size
+        if b3
+        then
+          let b4 ← qmdb_formal.claims.terms.same_operation input.a input.b
+          if b4
           then ok true
           else
-            let i3 := Slice.len floor_b
-            if i3 != 8#usize
-            then ok true
-            else
-              let b2 ←
-                qmdb_formal.claims.terms.same_operation input.a.append value_a
-                  input.a.present floor_a input.b.append value_b
-                  input.b.present floor_b
-              if b2
-              then ok true
-              else
-                let a ←
-                  qmdb_formal.environment.harness.fixed input.a.append value_a
-                    input.a.present input.value_size floor_a
-                let b3 ←
-                  qmdb_formal.environment.harness.fixed input.b.append value_b
-                    input.b.present input.value_size floor_b
-                let s := alloc.vec.Vec.deref a
-                let s1 := alloc.vec.Vec.deref b3
-                let b4 ← formal_hash.bytes_eq s s1
-                ok (¬ b4)
+            let v ←
+              qmdb_formal.environment.harness.fixed input.a input.value_size
+            let s := alloc.vec.Vec.deref v
+            let v1 ←
+              qmdb_formal.environment.harness.fixed input.b input.value_size
+            let s1 := alloc.vec.Vec.deref v1
+            let b5 ← formal_hash.bytes_eq s s1
+            ok (¬ b5)
+        else ok true
+      else ok true
     else ok true
   else ok true
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::value_binding]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 101:0-153:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 76:0-116:1 -/
 def qmdb_formal.claims.value_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -3931,16 +3964,12 @@ def qmdb_formal.claims.value_binding
   (input : qmdb_formal.claims.inputs.ValueBinding Clause0_Digest) :
   RustM Bool
   := do
-  let value_a := alloc.vec.Vec.deref input.a.parts.value
-  let floor_a := alloc.vec.Vec.deref input.a.parts.floor
   let da := alloc.vec.Vec.deref input.a.proof.digests
-  let value_b := alloc.vec.Vec.deref input.b.parts.value
-  let floor_b := alloc.vec.Vec.deref input.b.parts.floor
   let db := alloc.vec.Vec.deref input.b.proof.digests
-  let b ← qmdb_formal.claims.terms.fits value_a floor_a
+  let b ← qmdb_formal.claims.terms.fits input.a.operation
   if b
   then
-    let b1 ← qmdb_formal.claims.terms.fits value_b floor_b
+    let b1 ← qmdb_formal.claims.terms.fits input.b.operation
     if b1
     then
       let i := Slice.len da
@@ -3952,18 +3981,15 @@ def qmdb_formal.claims.value_binding
         then ok true
         else
           let b2 ←
-            qmdb_formal.claims.terms.same_operation input.a.parts.append
-              value_a input.a.parts.present floor_a input.b.parts.append
-              value_b input.b.parts.present floor_b
+            qmdb_formal.claims.terms.same_operation input.a.operation
+              input.b.operation
           if b2
           then ok true
           else
             let a ←
-              qmdb_formal.environment.harness.variable input.a.parts.append
-                value_a input.a.parts.present floor_a
+              qmdb_formal.environment.harness.variable input.a.operation
             let b3 ←
-              qmdb_formal.environment.harness.variable input.b.parts.append
-                value_b input.b.parts.present floor_b
+              qmdb_formal.environment.harness.variable input.b.operation
             let s := alloc.vec.Vec.deref a
             let r ←
               element.root_digest elementNodesInst nodes input.a.proof.leaves
@@ -3986,9 +4012,8 @@ def qmdb_formal.claims.value_binding
                   let b5 ← formal_hash.bytes_eq s2 s3
                   if b5
                   then
-                    qmdb_formal.claims.terms.prefix_conflict
-                      input.a.parts.append value_a input.a.parts.present
-                      input.b.parts.append value_b input.b.parts.present
+                    qmdb_formal.claims.terms.prefix_conflict input.a.operation
+                      input.b.operation
                   else
                     let s4 := alloc.vec.Vec.deref a
                     let s5 := alloc.vec.Vec.deref b3
@@ -4013,7 +4038,7 @@ def qmdb_formal.claims.value_binding
   else ok true
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::commit_binding]:
-    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 165:0-218:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/claims.rs', lines 129:0-175:1 -/
 def qmdb_formal.claims.commit_binding
   {N : Type _} {Clause0_Digest : Type _} (elementNodesInst : element.Nodes N
   Clause0_Digest) (coreconvertAsRefClause0_DigestSliceU8Inst :
@@ -4021,147 +4046,155 @@ def qmdb_formal.claims.commit_binding
   (input : qmdb_formal.claims.inputs.CommitBinding Clause0_Digest) :
   RustM Bool
   := do
-  let metadata_a := alloc.vec.Vec.deref input.a.metadata
-  let floor_a := alloc.vec.Vec.deref input.a.floor
   let da := alloc.vec.Vec.deref input.a.proof.digests
-  let metadata_b := alloc.vec.Vec.deref input.b.metadata
-  let floor_b := alloc.vec.Vec.deref input.b.floor
   let db := alloc.vec.Vec.deref input.b.proof.digests
-  if input.a.proof.leaves = 0#u64
-  then ok true
-  else
-    if input.b.proof.leaves = 0#u64
-    then ok true
-    else
-      let i ← input.a.proof.leaves - 1#u64
-      if input.a.location != i
+  let b ← qmdb_formal.claims.terms.is_commit input.a.operation
+  if b
+  then
+    let b1 ← qmdb_formal.claims.terms.is_commit input.b.operation
+    if b1
+    then
+      if input.a.proof.leaves = 0#u64
       then ok true
       else
-        let i1 ← input.b.proof.leaves - 1#u64
-        if input.b.location != i1
+        if input.b.proof.leaves = 0#u64
         then ok true
         else
-          let b ← qmdb_formal.claims.terms.fits metadata_a floor_a
-          if b
-          then
-            let b1 ← qmdb_formal.claims.terms.fits metadata_b floor_b
-            if b1
-            then
-              let i2 := Slice.len da
-              if i2 = core.num.Usize.MAX
-              then ok true
-              else
-                let i3 := Slice.len db
-                if i3 = core.num.Usize.MAX
-                then ok true
-                else
-                  let b2 ←
-                    qmdb_formal.claims.terms.same_operation false metadata_a
-                      input.a.present floor_a false metadata_b input.b.present
-                      floor_b
-                  if b2
+          let i ← input.a.proof.leaves - 1#u64
+          if input.a.location != i
+          then ok true
+          else
+            let i1 ← input.b.proof.leaves - 1#u64
+            if input.b.location != i1
+            then ok true
+            else
+              let b2 ← qmdb_formal.claims.terms.fits input.a.operation
+              if b2
+              then
+                let b3 ← qmdb_formal.claims.terms.fits input.b.operation
+                if b3
+                then
+                  let i2 := Slice.len da
+                  if i2 = core.num.Usize.MAX
                   then ok true
                   else
-                    let a ←
-                      qmdb_formal.environment.harness.variable false metadata_a
-                        input.a.present floor_a
-                    let b3 ←
-                      qmdb_formal.environment.harness.variable false metadata_b
-                        input.b.present floor_b
-                    let s := alloc.vec.Vec.deref a
-                    let r ←
-                      element.root_digest elementNodesInst nodes
-                        input.a.proof.leaves input.a.proof.inactive
-                        input.a.location s da
-                    let s1 := alloc.vec.Vec.deref b3
-                    let r1 ←
-                      element.root_digest elementNodesInst nodes
-                        input.b.proof.leaves input.b.proof.inactive
-                        input.b.location s1 db
-                    match r with
-                    | core.result.Result.Ok ra =>
-                      match r1 with
-                      | core.result.Result.Ok rb =>
-                        let b4 ←
-                          formal_hash.same
-                            coreconvertAsRefClause0_DigestSliceU8Inst ra rb
-                        if b4
-                        then
-                          if input.a.proof.leaves = input.b.proof.leaves
-                          then
-                            if input.a.proof.inactive = input.b.proof.inactive
+                    let i3 := Slice.len db
+                    if i3 = core.num.Usize.MAX
+                    then ok true
+                    else
+                      let b4 ←
+                        qmdb_formal.claims.terms.same_operation
+                          input.a.operation input.b.operation
+                      if b4
+                      then ok true
+                      else
+                        let a ←
+                          qmdb_formal.environment.harness.variable
+                            input.a.operation
+                        let b5 ←
+                          qmdb_formal.environment.harness.variable
+                            input.b.operation
+                        let s := alloc.vec.Vec.deref a
+                        let r ←
+                          element.root_digest elementNodesInst nodes
+                            input.a.proof.leaves input.a.proof.inactive
+                            input.a.location s da
+                        let s1 := alloc.vec.Vec.deref b5
+                        let r1 ←
+                          element.root_digest elementNodesInst nodes
+                            input.b.proof.leaves input.b.proof.inactive
+                            input.b.location s1 db
+                        match r with
+                        | core.result.Result.Ok ra =>
+                          match r1 with
+                          | core.result.Result.Ok rb =>
+                            let b6 ←
+                              formal_hash.same
+                                coreconvertAsRefClause0_DigestSliceU8Inst ra rb
+                            if b6
                             then
-                              let s2 := alloc.vec.Vec.deref a
-                              let s3 := alloc.vec.Vec.deref b3
-                              let b5 ← formal_hash.bytes_eq s2 s3
-                              if b5
+                              if input.a.proof.leaves = input.b.proof.leaves
                               then
-                                qmdb_formal.claims.terms.prefix_conflict false
-                                  metadata_a input.a.present false metadata_b
-                                  input.b.present
+                                if input.a.proof.inactive =
+                                  input.b.proof.inactive
+                                then
+                                  let s2 := alloc.vec.Vec.deref a
+                                  let s3 := alloc.vec.Vec.deref b5
+                                  let b7 ← formal_hash.bytes_eq s2 s3
+                                  if b7
+                                  then
+                                    qmdb_formal.claims.terms.prefix_conflict
+                                      input.a.operation input.b.operation
+                                  else
+                                    let s4 := alloc.vec.Vec.deref a
+                                    let s5 := alloc.vec.Vec.deref b5
+                                    let o ←
+                                      formal.environment.extract.extract_root
+                                        elementNodesInst
+                                        coreconvertAsRefClause0_DigestSliceU8Inst
+                                        nodes input.a.location s4
+                                        input.a.proof.leaves
+                                        input.a.proof.inactive da
+                                        input.b.location s5
+                                        input.b.proof.leaves
+                                        input.b.proof.inactive db
+                                    match o with
+                                    | none => ok false
+                                    | some collision =>
+                                      let s6 := alloc.vec.Vec.deref a
+                                      let s7 := alloc.vec.Vec.deref b5
+                                      formal.claims.terms.is_collision
+                                        elementNodesInst
+                                        coreconvertAsRefClause0_DigestSliceU8Inst
+                                        nodes s6 s7 collision
+                                else
+                                  let s2 := alloc.vec.Vec.deref a
+                                  let s3 := alloc.vec.Vec.deref b5
+                                  let o ←
+                                    formal.environment.extract.extract_root
+                                      elementNodesInst
+                                      coreconvertAsRefClause0_DigestSliceU8Inst
+                                      nodes input.a.location s2
+                                      input.a.proof.leaves
+                                      input.a.proof.inactive da
+                                      input.b.location s3 input.b.proof.leaves
+                                      input.b.proof.inactive db
+                                  match o with
+                                  | none => ok false
+                                  | some collision =>
+                                    let s4 := alloc.vec.Vec.deref a
+                                    let s5 := alloc.vec.Vec.deref b5
+                                    formal.claims.terms.is_collision
+                                      elementNodesInst
+                                      coreconvertAsRefClause0_DigestSliceU8Inst
+                                      nodes s4 s5 collision
                               else
-                                let s4 := alloc.vec.Vec.deref a
-                                let s5 := alloc.vec.Vec.deref b3
+                                let s2 := alloc.vec.Vec.deref a
+                                let s3 := alloc.vec.Vec.deref b5
                                 let o ←
                                   formal.environment.extract.extract_root
                                     elementNodesInst
                                     coreconvertAsRefClause0_DigestSliceU8Inst
-                                    nodes input.a.location s4
+                                    nodes input.a.location s2
                                     input.a.proof.leaves input.a.proof.inactive
-                                    da input.b.location s5 input.b.proof.leaves
+                                    da input.b.location s3 input.b.proof.leaves
                                     input.b.proof.inactive db
                                 match o with
                                 | none => ok false
                                 | some collision =>
-                                  let s6 := alloc.vec.Vec.deref a
-                                  let s7 := alloc.vec.Vec.deref b3
+                                  let s4 := alloc.vec.Vec.deref a
+                                  let s5 := alloc.vec.Vec.deref b5
                                   formal.claims.terms.is_collision
                                     elementNodesInst
                                     coreconvertAsRefClause0_DigestSliceU8Inst
-                                    nodes s6 s7 collision
-                            else
-                              let s2 := alloc.vec.Vec.deref a
-                              let s3 := alloc.vec.Vec.deref b3
-                              let o ←
-                                formal.environment.extract.extract_root
-                                  elementNodesInst
-                                  coreconvertAsRefClause0_DigestSliceU8Inst
-                                  nodes input.a.location s2
-                                  input.a.proof.leaves input.a.proof.inactive
-                                  da input.b.location s3 input.b.proof.leaves
-                                  input.b.proof.inactive db
-                              match o with
-                              | none => ok false
-                              | some collision =>
-                                let s4 := alloc.vec.Vec.deref a
-                                let s5 := alloc.vec.Vec.deref b3
-                                formal.claims.terms.is_collision
-                                  elementNodesInst
-                                  coreconvertAsRefClause0_DigestSliceU8Inst
-                                  nodes s4 s5 collision
-                          else
-                            let s2 := alloc.vec.Vec.deref a
-                            let s3 := alloc.vec.Vec.deref b3
-                            let o ←
-                              formal.environment.extract.extract_root
-                                elementNodesInst
-                                coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                                input.a.location s2 input.a.proof.leaves
-                                input.a.proof.inactive da input.b.location s3
-                                input.b.proof.leaves input.b.proof.inactive db
-                            match o with
-                            | none => ok false
-                            | some collision =>
-                              let s4 := alloc.vec.Vec.deref a
-                              let s5 := alloc.vec.Vec.deref b3
-                              formal.claims.terms.is_collision elementNodesInst
-                                coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                                s4 s5 collision
-                        else ok true
-                      | core.result.Result.Err _ => ok true
-                    | core.result.Result.Err _ => ok true
-            else ok true
-          else ok true
+                                    nodes s4 s5 collision
+                            else ok true
+                          | core.result.Result.Err _ => ok true
+                        | core.result.Result.Err _ => ok true
+                else ok true
+              else ok true
+    else ok true
+  else ok true
 
 /-- [commonware_verification_merkle::frame::UPDATE]
     Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 10:0-10:32 -/

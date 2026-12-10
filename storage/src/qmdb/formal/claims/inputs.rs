@@ -1,35 +1,24 @@
 //! The inputs of the claims of [`super`]: one struct per claim, named for it, holding everything
-//! the claim quantifies over except the `Nodes` it runs on, and [`Parts`], an operation given by
-//! the encodings of its parts. What the adversary sends is in [`attacker`].
+//! the claim quantifies over except the `Nodes` it runs on, and [`Operation`], an operation given
+//! by the encodings of its parts. What the adversary sends is in [`attacker`].
 //!
 //! [`attacker`]: super::super::attacker
 
-use super::super::attacker::{CommitProof, OperationProof};
+use super::super::attacker::{LocatedProof, OperationProof};
+use crate::qmdb::operation::frame::Keyless;
 use alloc::vec::Vec;
 
-/// A keyless operation, given by its variant and the encodings of its parts, as
-/// [`variable`](super::super::environment::harness::variable) takes them. An append carries
-/// `value`. A commit carries `value` as its metadata if `present`, and the floor encoded as
-/// `floor`. The parts a variant does not carry are ignored.
-#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
-pub struct Parts {
-    /// Whether the operation is an append; otherwise it is a commit.
-    pub append: bool,
-    /// The encoding of the appended value, or of the commit's metadata.
-    pub value: Vec<u8>,
-    /// Whether a commit carries metadata.
-    pub present: bool,
-    /// The encoding of a commit's floor.
-    pub floor: Vec<u8>,
-}
+/// A keyless operation, production's [`Keyless`] over the encodings of its parts: an append of a
+/// value, or a commit with optional metadata and a floor.
+pub type Operation = Keyless<Vec<u8>, Vec<u8>>;
 
 /// The input of [`super::variable_injective`]: two operations.
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct VariableInjective {
     /// The first operation.
-    pub a: Parts,
+    pub a: Operation,
     /// The second operation.
-    pub b: Parts,
+    pub b: Operation,
 }
 
 /// The input of [`super::fixed_injective`]: the size of fixed values, and two operations.
@@ -38,9 +27,9 @@ pub struct FixedInjective {
     /// The size of every encoded value.
     pub value_size: usize,
     /// The first operation.
-    pub a: Parts,
+    pub a: Operation,
     /// The second operation.
-    pub b: Parts,
+    pub b: Operation,
 }
 
 /// The input of [`super::value_binding`]: two proofs of operations at one location.
@@ -58,7 +47,7 @@ pub struct ValueBinding<D> {
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct CommitBinding<D> {
     /// The first proof.
-    pub a: CommitProof<D>,
+    pub a: LocatedProof<D>,
     /// The second proof.
-    pub b: CommitProof<D>,
+    pub b: LocatedProof<D>,
 }

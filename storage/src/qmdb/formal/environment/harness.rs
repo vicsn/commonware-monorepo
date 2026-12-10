@@ -2,6 +2,7 @@
 //! their parts, for the claims in [`super::super::claims`]. Nothing is assumed about the codecs
 //! of the parts, so this needs little review.
 
+use super::super::claims::inputs::Operation;
 use crate::qmdb::operation::frame::{self, Part, Sink};
 use alloc::vec::Vec;
 
@@ -26,11 +27,9 @@ impl Sink for ByteSink {
 }
 
 /// A part given by its encoding.
-pub(crate) struct Raw<'a>(pub(crate) &'a [u8]);
-
-impl Part<ByteSink> for Raw<'_> {
+impl Part<ByteSink> for Vec<u8> {
     fn write_to(&self, sink: &mut ByteSink) {
-        push_all(&mut sink.bytes, self.0);
+        push_all(&mut sink.bytes, self);
     }
 }
 
@@ -43,36 +42,17 @@ fn push_all(bytes: &mut Vec<u8>, part: &[u8]) {
     }
 }
 
-/// The variable encoding of a keyless operation, from the encodings of its parts. `append`
-/// selects the variant. An append carries `value`. A commit carries `value` as its metadata if
-/// `present`, and the floor encoded as `floor`.
-pub(crate) fn variable(append: bool, value: &[u8], present: bool, floor: &[u8]) -> Vec<u8> {
+/// The variable encoding of `op`, as production's `frame::keyless_variable` writes it.
+pub(crate) fn variable(op: &Operation) -> Vec<u8> {
     let mut sink = ByteSink { bytes: Vec::new() };
-    if append {
-        frame::append_variable(&mut sink, &Raw(value));
-    } else if present {
-        frame::commit_variable(&mut sink, Some(&Raw(value)), &Raw(floor));
-    } else {
-        frame::commit_variable::<ByteSink, Raw<'_>, Raw<'_>>(&mut sink, None, &Raw(floor));
-    }
+    frame::keyless_variable(&mut sink, op);
     sink.bytes
 }
 
-/// The fixed encoding of a keyless operation, as [`variable`], for values of `value_size` bytes.
-pub(crate) fn fixed(
-    append: bool,
-    value: &[u8],
-    present: bool,
-    value_size: usize,
-    floor: &[u8],
-) -> Vec<u8> {
+/// The fixed encoding of `op`, as production's `frame::keyless_fixed` writes it for values of
+/// `value_size` bytes.
+pub(crate) fn fixed(op: &Operation, value_size: usize) -> Vec<u8> {
     let mut sink = ByteSink { bytes: Vec::new() };
-    if append {
-        frame::append_fixed(&mut sink, &Raw(value));
-    } else if present {
-        frame::commit_fixed(&mut sink, Some(&Raw(value)), value_size, &Raw(floor));
-    } else {
-        frame::commit_fixed::<ByteSink, Raw<'_>, Raw<'_>>(&mut sink, None, value_size, &Raw(floor));
-    }
+    frame::keyless_fixed(&mut sink, op, value_size);
     sink.bytes
 }

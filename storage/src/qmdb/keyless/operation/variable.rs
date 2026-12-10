@@ -14,14 +14,13 @@ impl<V: VariableValue> OperationCodec for VariableEncoding<V> {
 
     fn write_operation<F: Family>(op: &Operation<F, Self>, buf: &mut impl BufMut) {
         let sink = &mut BufSink(buf);
-        match op {
-            Operation::Append(value) => frame::append_variable(sink, &Encoded(value)),
-            Operation::Commit(metadata, floor) => frame::commit_variable(
-                sink,
-                metadata.as_ref().map(Encoded).as_ref(),
-                &Encoded(floor),
-            ),
-        }
+        let op = match op {
+            Operation::Append(value) => frame::Keyless::Append(Encoded(value)),
+            Operation::Commit(metadata, floor) => {
+                frame::Keyless::Commit(metadata.as_ref().map(Encoded), Encoded(floor))
+            }
+        };
+        frame::keyless_variable(sink, &op);
     }
 
     fn read_operation<F: Family>(

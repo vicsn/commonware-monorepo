@@ -25,16 +25,14 @@ impl<V: FixedValue> OperationCodec for FixedEncoding<V> {
 
     fn write_operation<F: Family>(op: &Operation<F, Self>, buf: &mut impl BufMut) {
         let sink = &mut BufSink(buf);
-        match op {
-            // Padded to the size of a commit: the option byte and the floor.
-            Operation::Append(value) => frame::append_fixed(sink, &Encoded(value)),
-            Operation::Commit(metadata, floor) => frame::commit_fixed(
-                sink,
-                metadata.as_ref().map(Encoded).as_ref(),
-                V::SIZE,
-                &FixedFloor(floor.as_u64()),
-            ),
-        }
+        let op = match op {
+            Operation::Append(value) => frame::Keyless::Append(Encoded(value)),
+            Operation::Commit(metadata, floor) => {
+                frame::Keyless::Commit(metadata.as_ref().map(Encoded), FixedFloor(floor.as_u64()))
+            }
+        };
+        // An append is padded to the size of a commit: the option byte and the floor.
+        frame::keyless_fixed(sink, &op, V::SIZE);
     }
 
     fn read_operation<F: Family>(

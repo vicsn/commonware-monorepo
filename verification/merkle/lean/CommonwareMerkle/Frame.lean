@@ -21,17 +21,37 @@ open claims.terms environment.harness
 
 /-! ## The encodings as lists -/
 
-/-- The variable encoding of a keyless operation, from the encodings of its parts. -/
-def encV (append present : Bool) (v f : List Std.U8) : List Std.U8 :=
-  if append then 4#u8 :: v
-  else if present then 0#u8 :: 1#u8 :: (v ++ f)
-  else 0#u8 :: 0#u8 :: f
+/-- A keyless operation, given by the encodings of its parts. -/
+abbrev Op := frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)
+
+/-- The variable encoding of a keyless operation. -/
+def encV : Op → List Std.U8
+  | .Append v => 4#u8 :: v.val
+  | .Commit (some m) f => 0#u8 :: 1#u8 :: (m.val ++ f.val)
+  | .Commit none f => 0#u8 :: 0#u8 :: f.val
 
 /-- The fixed encoding of a keyless operation, for values of `n` bytes. -/
-def encF (append present : Bool) (n : Nat) (v f : List Std.U8) : List Std.U8 :=
-  if append then 4#u8 :: (v ++ List.replicate 9 0#u8)
-  else if present then 0#u8 :: 1#u8 :: (v ++ f)
-  else 0#u8 :: 0#u8 :: (List.replicate n 0#u8 ++ f)
+def encF (n : Nat) : Op → List Std.U8
+  | .Append v => 4#u8 :: (v.val ++ List.replicate 9 0#u8)
+  | .Commit (some m) f => 0#u8 :: 1#u8 :: (m.val ++ f.val)
+  | .Commit none f => 0#u8 :: 0#u8 :: (List.replicate n 0#u8 ++ f.val)
+
+/-- Every part of the operation has at most a quarter of `Usize.max` bytes. -/
+def Fits : Op → Prop
+  | .Append v => v.length ≤ Usize.max / 4
+  | .Commit (some m) f => m.length ≤ Usize.max / 4 ∧ f.length ≤ Usize.max / 4
+  | .Commit none f => f.length ≤ Usize.max / 4
+
+/-- The parts of the operation have the sizes of the fixed encoding. -/
+def FixedSizes (n : Nat) : Op → Prop
+  | .Append v => v.length = n
+  | .Commit (some m) f => m.length = n ∧ f.length = 8
+  | .Commit none f => f.length = 8
+
+/-- Two commits carry metadata of which one is a prefix of the other. -/
+def Conflict : Op → Op → Prop
+  | .Commit (some x) _, .Commit (some y) _ => x.val <+: y.val ∨ y.val <+: x.val
+  | _, _ => False
 
 /-! ## Collecting bytes -/
 
@@ -78,68 +98,75 @@ decreasing_by scalar_decr_tac
   unfold ByteSink.Insts.Commonware_verification_merkleFrameSink.put_zeros
   simpa using put_zeros_loop.spec s count 0#usize (by simp) (by simpa using room)
 
-@[step] theorem write_to.spec (part : Raw) (s : ByteSink)
-    (room : s.bytes.length + Slice.length part < Usize.max) :
-    Raw.Insts.Commonware_verification_merkleFramePartByteSink.write_to part s ⦃ r =>
+@[step] theorem write_to.spec (part : alloc.vec.Vec Std.U8) (s : ByteSink)
+    (room : s.bytes.length + part.length < Usize.max) :
+    alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to part s ⦃ r =>
       r.bytes.val = s.bytes.val ++ part.val ⦄ := by
-  unfold Raw.Insts.Commonware_verification_merkleFramePartByteSink.write_to push_all
+  unfold alloc.vec.VecU8.Insts.Commonware_verification_merkleFramePartByteSink.write_to push_all
   step*
-  simp_all
+  · simpa [alloc.vec.Vec.deref] using room
+  · simp_all [alloc.vec.Vec.deref]
 
 /-! ## The encodings -/
 
-@[step] theorem fits.spec (v f : Slice Std.U8) :
-    fits v f ⦃ r => (r = true ↔ (v.length ≤ Usize.max / 4 ∧ f.length ≤ Usize.max / 4)) ⦄ := by
+@[step] theorem part_fits.spec (v : Slice Std.U8) :
+    part_fits v ⦃ r => (r = true ↔ v.length ≤ Usize.max / 4) ⦄ := by
+  unfold part_fits
+  step*
+
+@[step] theorem fits.spec (op : Op) : fits op ⦃ r => (r = true ↔ Fits op) ⦄ := by
   unfold fits
-  step*
-  all_goals simp_all [core.num.Usize.MAX]
-  all_goals scalar_tac
+  rcases op with v | ⟨_ | m, f⟩ <;> simp only [] <;> step* <;>
+    simp_all [Fits, alloc.vec.Vec.deref]
 
-@[step] theorem variable.spec (append : Bool) (v : Slice Std.U8) (present : Bool)
-    (f : Slice Std.U8) (fv : v.length ≤ Usize.max / 4) (ff : f.length ≤ Usize.max / 4) :
-    «variable» append v present f ⦃ r => r.val = encV append present v.val f.val ⦄ := by
-  unfold «variable» frame.append_variable frame.commit_variable frame.commit_payload_variable
-    frame.metadata
-  step*
-  all_goals simp_all [encV, frame.APPEND, frame.COMMIT]
-  all_goals scalar_tac
+@[step] theorem fixed_sizes.spec (op : Op) (n : Std.Usize) :
+    fixed_sizes op n ⦃ r => (r = true ↔ (n.val ≤ Usize.max / 4 ∧ FixedSizes n.val op)) ⦄ := by
+  unfold fixed_sizes
+  rcases op with v | ⟨_ | m, f⟩ <;> simp only [] <;> step* <;>
+    simp_all [FixedSizes, core.num.Usize.MAX] <;> scalar_tac
 
-@[step] theorem fixed.spec (append : Bool) (v : Slice Std.U8) (present : Bool) (n : Std.Usize)
-    (f : Slice Std.U8) (fv : v.length ≤ Usize.max / 4) (ff : f.length ≤ Usize.max / 4)
+@[step] theorem is_commit.spec (op : Op) :
+    is_commit op ⦃ r => (r = true ↔ ∃ m f, op = .Commit m f) ⦄ := by
+  unfold is_commit
+  rcases op with v | ⟨m, f⟩ <;> simp
+
+@[step] theorem variable.spec (op : Op) (fit : Fits op) :
+    «variable» op ⦃ r => r.val = encV op ⦄ := by
+  unfold «variable» frame.keyless_variable frame.append_variable frame.commit_variable
+    frame.commit_payload_variable frame.metadata
+  rcases op with v | ⟨_ | m, f⟩ <;> simp only [Fits] at fit <;> simp only [] <;> step* <;>
+    simp_all [encV, frame.APPEND, frame.COMMIT] <;> scalar_tac
+
+@[step] theorem fixed.spec (op : Op) (n : Std.Usize) (fit : Fits op)
     (fn : n.val ≤ Usize.max / 4) :
-    fixed append v present n f ⦃ r => r.val = encF append present n.val v.val f.val ⦄ := by
-  unfold fixed frame.append_fixed frame.commit_fixed frame.commit_payload_fixed
-  step*
-  all_goals simp_all [encF, frame.APPEND, frame.COMMIT, frame.FIXED_FLOOR_SIZE]
-  all_goals scalar_tac
+    fixed op n ⦃ r => r.val = encF n.val op ⦄ := by
+  unfold fixed frame.keyless_fixed frame.append_fixed frame.commit_fixed
+    frame.commit_payload_fixed
+  rcases op with v | ⟨_ | m, f⟩ <;> simp only [Fits] at fit <;> simp only [] <;> step* <;>
+    simp_all [encF, frame.APPEND, frame.COMMIT, frame.FIXED_FLOOR_SIZE] <;> scalar_tac
 
 /-! ## Injectivity of the encodings, as lists -/
 
-/-- Two operations are the same: the same variant and the same parts it carries. -/
-def SameOp (aa pa ab pb : Bool) (va fa vb fb : List Std.U8) : Prop :=
-  if aa || ab then aa = true ∧ ab = true ∧ va = vb
-  else pa = pb ∧ (pa = true → va = vb) ∧ fa = fb
+theorem vec_eq_iff (a b : alloc.vec.Vec Std.U8) : a = b ↔ a.val = b.val :=
+  alloc.vec.Vec.eq_iff a b
 
-theorem encV_inj (aa pa ab pb : Bool) (va fa vb fb : List Std.U8)
-    (h : encV aa pa va fa = encV ab pb vb fb) :
-    SameOp aa pa ab pb va fa vb fb ∨
-      (aa = false ∧ ab = false ∧ pa = true ∧ pb = true ∧ (va <+: vb ∨ vb <+: va)) := by
-  cases aa <;> cases ab <;> cases pa <;> cases pb <;> simp [encV] at h
-  all_goals first
-    | (left; simp [SameOp, h]; done)
-    | (right
-       simp only [true_and]
-       rcases List.append_eq_append_iff.mp h with ⟨t, hb, -⟩ | ⟨t, ha, -⟩
-       · exact Or.inl ⟨t, hb.symm⟩
-       · exact Or.inr ⟨t, ha.symm⟩)
+theorem encV_inj (a b : Op) (h : encV a = encV b) : a = b ∨ Conflict a b := by
+  rcases a with va | ⟨_ | ma, fa⟩ <;> rcases b with vb | ⟨_ | mb, fb⟩ <;>
+    simp [encV, Conflict, vec_eq_iff] at h ⊢
+  · exact h
+  · exact h
+  · right
+    rcases List.append_eq_append_iff.mp h with ⟨t, hb, -⟩ | ⟨t, ha, -⟩
+    · exact Or.inl ⟨t, hb.symm⟩
+    · exact Or.inr ⟨t, ha.symm⟩
 
-theorem encF_inj (aa pa ab pb : Bool) (n : Nat) (va fa vb fb : List Std.U8)
-    (hva : va.length = n) (hvb : vb.length = n) (hfa : fa.length = 8) (hfb : fb.length = 8)
-    (h : encF aa pa n va fa = encF ab pb n vb fb) : SameOp aa pa ab pb va fa vb fb := by
-  cases aa <;> cases ab <;> cases pa <;> cases pb <;> simp [encF] at h <;> simp [SameOp]
-  all_goals first
-    | exact h
-    | exact List.append_inj h (by rw [hva, hvb])
+theorem encF_inj (n : Nat) (a b : Op) (sa : FixedSizes n a) (sb : FixedSizes n b)
+    (h : encF n a = encF n b) : a = b := by
+  rcases a with va | ⟨_ | ma, fa⟩ <;> rcases b with vb | ⟨_ | mb, fb⟩ <;>
+    simp [encF, FixedSizes, vec_eq_iff] at h sa sb ⊢
+  · exact h
+  · exact h
+  · exact List.append_inj h (by rw [sa.1, sb.1])
 
 /-! ## Comparing bytes -/
 
@@ -190,65 +217,53 @@ decreasing_by scalar_decr_tac
 theorem slice_eq_iff (a b : Slice Std.U8) : a = b ↔ a.val = b.val :=
   ⟨fun h => h ▸ rfl, Slice.ext a b⟩
 
-/-- `same_operation` decides `SameOp`. -/
-@[step] theorem same_operation.spec (aa : Bool) (va : Slice Std.U8) (pa : Bool)
-    (fa : Slice Std.U8) (ab : Bool) (vb : Slice Std.U8) (pb : Bool) (fb : Slice Std.U8) :
-    same_operation aa va pa fa ab vb pb fb ⦃ r =>
-      (r = true ↔ SameOp aa pa ab pb va.val fa.val vb.val fb.val) ⦄ := by
+theorem deref_eq_iff (a b : alloc.vec.Vec Std.U8) :
+    alloc.vec.Vec.deref a = alloc.vec.Vec.deref b ↔ a = b := by
+  rw [slice_eq_iff, vec_eq_iff]
+  simp [alloc.vec.Vec.deref]
+
+/-- `same_operation` decides equality. -/
+@[step] theorem same_operation.spec (a b : Op) :
+    same_operation a b ⦃ r => (r = true ↔ a = b) ⦄ := by
   unfold same_operation
-  cases aa <;> cases ab <;> cases pa <;> cases pb <;> simp only [if_true, if_false,
-    Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte] <;> (try step*) <;>
-    simp_all [SameOp, slice_eq_iff]
+  rcases a with va | ⟨_ | ma, fa⟩ <;> rcases b with vb | ⟨_ | mb, fb⟩ <;> simp only [] <;>
+    (try step*) <;> simp_all [deref_eq_iff]
 
 /-- `prefix_conflict` decides whether two commits carry metadata of which one is a prefix of
 the other. -/
-@[step] theorem prefix_conflict.spec (aa : Bool) (va : Slice Std.U8) (pa ab : Bool)
-    (vb : Slice Std.U8) (pb : Bool) :
-    prefix_conflict aa va pa ab vb pb ⦃ r =>
-      (r = true ↔ (aa = false ∧ ab = false ∧ pa = true ∧ pb = true ∧
-        (va.val <+: vb.val ∨ vb.val <+: va.val))) ⦄ := by
+@[step] theorem prefix_conflict.spec (a b : Op) :
+    prefix_conflict a b ⦃ r => (r = true ↔ Conflict a b) ⦄ := by
   unfold prefix_conflict
-  cases aa <;> cases ab <;> cases pa <;> cases pb <;> simp only [if_true, if_false,
-    Bool.false_eq_true, Bool.true_eq_false, Bool.not_true, Bool.not_false, Bool.and_false,
-    Bool.false_and, Bool.and_true, Bool.true_and, ↓reduceIte] <;> (try step*) <;> simp_all
+  rcases a with va | ⟨_ | ma, fa⟩ <;> rcases b with vb | ⟨_ | mb, fb⟩ <;> simp only [] <;>
+    (try step*) <;> simp_all [Conflict, alloc.vec.Vec.deref]
 
 /-! ## The claims -/
 
 theorem variable_injective_true (input : claims.inputs.VariableInjective) :
     claims.variable_injective input ⦃ r => r = true ⦄ := by
-  obtain ⟨⟨aa, vaV, pa, faV⟩, ⟨ab, vbV, pb, fbV⟩⟩ := input
+  obtain ⟨oa, ob⟩ := input
   unfold claims.variable_injective
   dsimp only
-  generalize alloc.vec.Vec.deref vaV = va
-  generalize alloc.vec.Vec.deref faV = fa
-  generalize alloc.vec.Vec.deref vbV = vb
-  generalize alloc.vec.Vec.deref fbV = fb
   step*
-  all_goals
-    have h : encV aa pa va.val fa.val = encV ab pb vb.val fb.val := by
-      have := congrArg Slice.val (b4_post.mp (by assumption))
-      simpa [alloc.vec.Vec.deref, a_post, b3_post] using this
-    rcases encV_inj aa pa ab pb _ _ _ _ h with same | ⟨ha, hb, hpa, hpb, pre⟩
+  have h : encV oa = encV ob := by
+    have := congrArg Slice.val (b3_post.mp (by assumption))
+    simpa [alloc.vec.Vec.deref, v_post, v1_post] using this
+  rcases encV_inj oa ob h with same | conflict
   all_goals simp_all
 
 theorem fixed_injective_true (input : claims.inputs.FixedInjective) :
     claims.fixed_injective input ⦃ r => r = true ⦄ := by
-  obtain ⟨n, ⟨aa, vaV, pa, faV⟩, ⟨ab, vbV, pb, fbV⟩⟩ := input
+  obtain ⟨n, oa, ob⟩ := input
   unfold claims.fixed_injective
   dsimp only
-  generalize alloc.vec.Vec.deref vaV = va
-  generalize alloc.vec.Vec.deref faV = fa
-  generalize alloc.vec.Vec.deref vbV = vb
-  generalize alloc.vec.Vec.deref fbV = fb
   step*
-  by_cases hb4 : b4 = true
+  by_cases hb5 : b5 = true
   · exfalso
-    have h : encF aa pa n.val va.val fa.val = encF ab pb n.val vb.val fb.val := by
-      have := congrArg Slice.val (b4_post.mp hb4)
-      simpa [alloc.vec.Vec.deref, a_post, b3_post] using this
-    have := encF_inj aa pa ab pb n.val _ _ _ _ (by scalar_tac) (by scalar_tac) (by scalar_tac)
-      (by scalar_tac) h
-    exact ‹¬b2 = true› (b2_post.mpr this)
+    have h : encF n.val oa = encF n.val ob := by
+      have := congrArg Slice.val (b5_post.mp hb5)
+      simpa [alloc.vec.Vec.deref, v_post, v1_post] using this
+    have := encF_inj n.val oa ob (by simp_all) (by simp_all) h
+    exact ‹¬b4 = true› (b4_post.mpr this)
   · simp_all
 
 end commonware_verification_merkle.qmdb_formal

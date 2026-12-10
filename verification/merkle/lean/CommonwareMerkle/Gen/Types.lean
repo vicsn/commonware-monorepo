@@ -253,49 +253,46 @@ structure multi.Multi (E : Type _) (D : Type _) where
   positions : Slice Std.U64
   digests : Slice D
 
-/-- [commonware_verification_merkle::qmdb_formal::claims::inputs::Parts]
-    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 15:0-24:1
+/-- [commonware_verification_merkle::frame::Keyless]
+    Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 52:0-57:1
     Visibility: public -/
-structure qmdb_formal.claims.inputs.Parts where
-  append : Bool
-  value : alloc.vec.Vec Std.U8
-  present : Bool
-  floor : alloc.vec.Vec Std.U8
+@[discriminant isize]
+inductive frame.Keyless (V : Type _) (L : Type _) where
+| Append : V → frame.Keyless V L
+| Commit : Option V → L → frame.Keyless V L
 
 /-- [commonware_verification_merkle::qmdb_formal::attacker::OperationProof]
-    Source: 'src/../../../storage/src/qmdb/formal/attacker.rs', lines 11:0-16:1
+    Source: 'src/../../../storage/src/qmdb/formal/attacker.rs', lines 10:0-15:1
     Visibility: public -/
 structure qmdb_formal.attacker.OperationProof (D : Type _) where
-  parts : qmdb_formal.claims.inputs.Parts
+  operation : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)
   proof : formal.attacker.Proof D
 
-/-- [commonware_verification_merkle::qmdb_formal::attacker::CommitProof]
-    Source: 'src/../../../storage/src/qmdb/formal/attacker.rs', lines 20:0-31:1
+/-- [commonware_verification_merkle::qmdb_formal::attacker::LocatedProof]
+    Source: 'src/../../../storage/src/qmdb/formal/attacker.rs', lines 20:0-27:1
     Visibility: public -/
-structure qmdb_formal.attacker.CommitProof (D : Type _) where
+structure qmdb_formal.attacker.LocatedProof (D : Type _) where
   location : Std.U64
-  metadata : alloc.vec.Vec Std.U8
-  present : Bool
-  floor : alloc.vec.Vec Std.U8
+  operation : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)
   proof : formal.attacker.Proof D
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::inputs::VariableInjective]
-    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 28:0-33:1
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 17:0-22:1
     Visibility: public -/
 structure qmdb_formal.claims.inputs.VariableInjective where
-  a : qmdb_formal.claims.inputs.Parts
-  b : qmdb_formal.claims.inputs.Parts
+  a : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)
+  b : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::inputs::FixedInjective]
-    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 37:0-44:1
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 26:0-33:1
     Visibility: public -/
 structure qmdb_formal.claims.inputs.FixedInjective where
   value_size : Std.Usize
-  a : qmdb_formal.claims.inputs.Parts
-  b : qmdb_formal.claims.inputs.Parts
+  a : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)
+  b : frame.Keyless (alloc.vec.Vec Std.U8) (alloc.vec.Vec Std.U8)
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::inputs::ValueBinding]
-    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 48:0-55:1
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 37:0-44:1
     Visibility: public -/
 structure qmdb_formal.claims.inputs.ValueBinding (D : Type _) where
   location : Std.U64
@@ -303,11 +300,11 @@ structure qmdb_formal.claims.inputs.ValueBinding (D : Type _) where
   b : qmdb_formal.attacker.OperationProof D
 
 /-- [commonware_verification_merkle::qmdb_formal::claims::inputs::CommitBinding]
-    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 59:0-64:1
+    Source: 'src/../../../storage/src/qmdb/formal/claims/inputs.rs', lines 48:0-53:1
     Visibility: public -/
 structure qmdb_formal.claims.inputs.CommitBinding (D : Type _) where
-  a : qmdb_formal.attacker.CommitProof D
-  b : qmdb_formal.attacker.CommitProof D
+  a : qmdb_formal.attacker.LocatedProof D
+  b : qmdb_formal.attacker.LocatedProof D
 
 /-- Trait declaration: [commonware_verification_merkle::frame::Sink]
     Source: 'src/../../../storage/src/qmdb/operation/frame.rs', lines 36:0-42:1 -/
@@ -321,13 +318,8 @@ structure frame.Part (Self : Type _) (S : Type _) where
   SinkInst : frame.Sink S
   write_to : Self → S → RustM S
 
-/-- [commonware_verification_merkle::qmdb_formal::environment::harness::Raw]
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 29:0-29:47 -/
-@[reducible]
-def qmdb_formal.environment.harness.Raw := Slice Std.U8
-
 /-- [commonware_verification_merkle::qmdb_formal::environment::harness::ByteSink]
-    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 9:0-12:1 -/
+    Source: 'src/../../../storage/src/qmdb/formal/environment/harness.rs', lines 10:0-13:1 -/
 structure qmdb_formal.environment.harness.ByteSink where
   bytes : alloc.vec.Vec Std.U8
 

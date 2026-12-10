@@ -47,6 +47,15 @@ pub(crate) trait Part<S: Sink> {
     fn write_to(&self, sink: &mut S);
 }
 
+/// A keyless operation, over the types of its parts: `V` for a value and `L` for a floor.
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub enum Keyless<V, L> {
+    /// An append of a value.
+    Append(V),
+    /// A commit with optional metadata and a floor.
+    Commit(Option<V>, L),
+}
+
 /// Writes optional metadata: a byte that says if it is present, then its encoding.
 fn metadata<S: Sink, V: Part<S>>(sink: &mut S, metadata: Option<&V>) {
     match metadata {
@@ -122,4 +131,30 @@ pub(crate) fn commit_fixed<S: Sink, V: Part<S>, L: Part<S>>(
 ) {
     sink.put_u8(COMMIT);
     commit_payload_fixed(sink, metadata_value, value_size, floor);
+}
+
+/// Writes a keyless operation in the variable encoding.
+pub(crate) fn keyless_variable<S: Sink, V: Part<S>, L: Part<S>>(sink: &mut S, op: &Keyless<V, L>) {
+    match op {
+        Keyless::Append(value) => append_variable(sink, value),
+        Keyless::Commit(None, floor) => commit_variable::<S, V, L>(sink, None, floor),
+        Keyless::Commit(Some(metadata_value), floor) => {
+            commit_variable(sink, Some(metadata_value), floor)
+        }
+    }
+}
+
+/// Writes a keyless operation in the fixed encoding. Values have `value_size` bytes.
+pub(crate) fn keyless_fixed<S: Sink, V: Part<S>, L: Part<S>>(
+    sink: &mut S,
+    op: &Keyless<V, L>,
+    value_size: usize,
+) {
+    match op {
+        Keyless::Append(value) => append_fixed(sink, value),
+        Keyless::Commit(None, floor) => commit_fixed::<S, V, L>(sink, None, value_size, floor),
+        Keyless::Commit(Some(metadata_value), floor) => {
+            commit_fixed(sink, Some(metadata_value), value_size, floor)
+        }
+    }
 }
