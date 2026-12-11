@@ -84,7 +84,8 @@ theorem next_head_some (cur : Cur M) (e : Slot) (c : alloc.vec.Vec Std.U64)
   rw [hst, ht, he]
   simp [OI, Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.is_empty, ho,
     Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64.take, SI,
-    Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.key, core.mem.replace]
+    Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple.key, core.mem.take,
+    alloc.vec.DefaultVec.default]
   split
   · rename_i h
     have h := congrArg (fun x : Std.Usize => x.val) h

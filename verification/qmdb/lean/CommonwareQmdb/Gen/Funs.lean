@@ -771,7 +771,7 @@ def
   (self : index_formal.environment.harness.Chains) (_ : Unit) :
   RustM ((alloc.vec.Vec Std.U64) × index_formal.environment.harness.Chains)
   := do
-  let (v, v1) := core.mem.replace self (alloc.vec.Vec.new Std.U64)
+  let (v, v1) ← core.mem.take (core.default.DefaultVec Std.U64) self
   ok (v, v1)
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::{impl commonware_verification_qmdb::chain::OverflowMap<(), u64> for commonware_verification_qmdb::index_formal::environment::harness::Chains}::is_empty]:

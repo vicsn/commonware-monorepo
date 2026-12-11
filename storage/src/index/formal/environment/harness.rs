@@ -37,7 +37,7 @@ impl OverflowMap<(), u64> for Chains {
     }
 
     fn take(&mut self, _: &()) -> Vec<u64> {
-        core::mem::replace(&mut self.0, Vec::new())
+        core::mem::take(&mut self.0)
     }
 
     fn put(&mut self, _: (), chain: Vec<u64>) {
