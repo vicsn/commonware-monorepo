@@ -330,8 +330,8 @@ command computes.
              function's own body. In headline cones 671: every arm 22, no branch and run
              127, called, not run on every arm 83, reached 397, ran 527. Not reached: no
              case yet 23, generic 17, closure: runs inside its parent 55, needs the storage
-             model 44, async 1. These counts are older than this tree, which has 830
-             generated functions: 9 that the file does not list, and 0 that it lists are
+             model 44, async 1. These counts are older than this tree, which has 833
+             generated functions: 12 that the file does not list, and 0 that it lists are
              gone. A run of verification/differential/run.sh rewrites the file. Headlines
              whose statement reaches no generated function that a case ran: 4 of 18.
  ungenerated 12 Commonware items are not generated (extractor/not-generated.allow): 4 still

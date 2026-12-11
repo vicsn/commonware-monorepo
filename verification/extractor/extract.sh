@@ -45,6 +45,8 @@ trap 'rm -rf "$stats" "$tables"' EXIT
 
 flags=()
 for p in "${packages[@]}"; do flags+=(-p "$p"); done
+# The claims are compiled only under this feature.
+features=(--features commonware-runtime/formal)
 # Files of an earlier run that this run no longer writes must not survive it.
 for p in "${packages[@]}"; do rm -rf "$out/${p//-/_}"; done
 cd "$repo"
@@ -58,7 +60,7 @@ COMMONWARE_EXTRACT_TARGETS="$repo/verification/targets.toml" \
 COMMONWARE_EXTRACT_OUT="$tables" \
 COMMONWARE_DROPS2_WRITE="$tables" \
 CARGO_TARGET_DIR="$target" \
-    cargo "+$toolchain" check --lib "${flags[@]}"
+    cargo "+$toolchain" check --lib "${flags[@]}" "${features[@]}"
 # The driver only runs when rustc runs, so the extracted crates are rebuilt every time.
 RUSTC_WRAPPER= CARGO_TARGET_DIR="$target" cargo "+$toolchain" clean --quiet "${flags[@]}"
 RUSTC_WRAPPER= \
@@ -70,7 +72,7 @@ COMMONWARE_EXTRACT_OUT="$out" \
 COMMONWARE_EXTRACT_STATS="$stats" \
 COMMONWARE_DROPS2_GEN="$tables" \
 CARGO_TARGET_DIR="$target" \
-    cargo "+$toolchain" check --lib "${flags[@]}"
+    cargo "+$toolchain" check --lib "${flags[@]}" "${features[@]}"
 # The page of what the extractor trusts, from its own tables, targets.toml and the counts of the
 # run (trust.rs).
 "$driver" --trusted-rules "$repo/verification/targets.toml" "$stats" > "$dest/extractor/TRUSTED-RULES.md"
@@ -85,6 +87,7 @@ if [ -f "$repo/verification/targets-survey.toml" ]; then
     spkgs=($(sed -n 's/^\[\(.*\)\]$/\1/p' "$repo/verification/targets-survey.toml" | tr '_' '-'))
     sflags=()
     for p in "${spkgs[@]}"; do sflags+=(-p "$p"); done
+    sfeatures=(--features commonware-runtime/formal)
     rm -rf "$survey_out"
     stables="$tables/survey"
     mkdir -p "$stables" "$survey_out"
@@ -105,7 +108,7 @@ if [ -f "$repo/verification/targets-survey.toml" ]; then
     COMMONWARE_EXTRACT_OUT="$stables" \
     COMMONWARE_DROPS2_WRITE="$stables" \
     CARGO_TARGET_DIR="$target" \
-        cargo "+$toolchain" check --lib "${sflags[@]}"
+        cargo "+$toolchain" check --lib "${sflags[@]}" "${sfeatures[@]}"
     RUSTC_WRAPPER= CARGO_TARGET_DIR="$target" cargo "+$toolchain" clean --quiet "${sflags[@]}"
     RUSTC_WRAPPER= \
     RUSTC_WORKSPACE_WRAPPER="$driver" \
@@ -116,7 +119,7 @@ if [ -f "$repo/verification/targets-survey.toml" ]; then
     COMMONWARE_EXTRACT_STATS="$stats" \
     COMMONWARE_DROPS2_GEN="$stables" \
     CARGO_TARGET_DIR="$target" \
-        cargo "+$toolchain" check --lib "${sflags[@]}"
+        cargo "+$toolchain" check --lib "${sflags[@]}" "${sfeatures[@]}"
     rm -f "${links[@]}"
 fi
 

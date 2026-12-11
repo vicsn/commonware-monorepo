@@ -414,6 +414,7 @@ import Commonware.Proofs.UtilsTryJoinAllAlways
 import Commonware.Proofs.UtilsTryJoinAllRule
 import Commonware.Proofs.UtilsTryJoinAllElems
 import Commonware.Proofs.UtilsCached
+import Commonware.Claims.RuntimeIobuf
 
 /-!
 # Registry of the hypothesis bundles

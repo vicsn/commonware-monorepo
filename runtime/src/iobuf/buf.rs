@@ -1219,6 +1219,10 @@ fn resolve_range(len: usize, range: impl RangeBounds<usize>) -> (usize, usize) {
     (start, end)
 }
 
+#[cfg(feature = "formal")]
+#[path = "buf/formal.rs"]
+mod formal;
+
 #[cfg(all(test, not(feature = "loom")))]
 #[commonware_macros::test_group("miri")]
 mod unit_tests {

@@ -4294,7 +4294,7 @@ Commonware.Proofs.FixedJournal.R3Pub.pending_drop_needs_counts:
 
 ## Modules the checks of the whole library do not read: 7
 
-The library has 860 modules. Each builds, and the sorry guard and the positional
+The library has 862 modules. Each builds, and the sorry guard and the positional
 check run on each as it builds. The checks of the whole library (the read cones, the uses
 of the bundles and the destructors of the hand models) run at the end of
 Core/LibraryChecks.lean, which imports every module
@@ -4402,6 +4402,6 @@ code without a body, 412 more reached. Ran 580, arms 1532 of 2739: an arm is a b
 function's own body. In headline cones 671: every arm 22, no branch and run 127, called, not run on
 every arm 83, reached 397, ran 527. Not reached: no case yet 23, generic 17, closure: runs inside
 its parent 55, needs the storage model 44, async 1. These counts are older than this tree, which has
-830 generated functions: 9 that the file does not list, and 0 that it lists are gone. A run of
+833 generated functions: 12 that the file does not list, and 0 that it lists are gone. A run of
 verification/differential/run.sh rewrites the file
 ```

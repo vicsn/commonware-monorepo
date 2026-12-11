@@ -86,6 +86,8 @@ arbitrary = [
 # Exports bcmalloc's statistics as runtime metrics when commonware-allocator's
 # bcmalloc is the global allocator. This turns on the allocator's per-heap
 # counters for the whole binary.
+# Compiles the claims that verification/ extracts to Lean. Nothing in production uses it.
+formal = []
 bcmalloc = [
 	"commonware-allocator/bcmalloc-metrics",
 	"dep:commonware-allocator",

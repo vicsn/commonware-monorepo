@@ -45,6 +45,14 @@ ptr = "ptr"
 len = "len"
 owner = "owner"
 
+[commonware_runtime::iobuf::buf::formal::claims::inputs::Bounds]
+len = "len"
+start = "start"
+end = "end"
+
+[commonware_runtime::iobuf::buf::formal::claims::inputs::Len]
+len = "len"
+
 [commonware_runtime::iobuf::bufs::IoBufsMut]
 inner = "inner"
 

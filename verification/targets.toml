@@ -382,6 +382,8 @@ atomic_cells = [
     "commonware_runtime::iobuf::* | the counting layer (Core/RawConcRep.lean) reads the counts and the owner pointer of the buffer types as plain cells",
 ]
 roots = [
+    # The claims of runtime/src/iobuf/buf/formal (the Lean side is Commonware/Claims).
+    "commonware_runtime::iobuf::buf::formal::claims::*",
     "commonware_runtime::utils::buffer::paged::page_size",
     "commonware_runtime::utils::buffer::paged::physical_page",
     "commonware_runtime::utils::buffer::paged::Slot::offset",
