@@ -1,10 +1,12 @@
 name = "commonware_coding"
 defaultTargets = ["CommonwareCoding"]
 
+# Aeneas's Lean library from the commonware-lean-models branch of the vicsn fork: upstream 8f4466db
+# with models of the std items that production calls and upstream does not model yet.
 [[require]]
 name = "aeneas"
-git = { url = "https://github.com/AeneasVerif/aeneas", subDir = "backends/lean" }
-rev = "8f4466db9f0d59267b8e76b54473a21a005cf7be"
+git = { url = "https://github.com/vicsn/aeneas", subDir = "backends/lean" }
+rev = "de2f1612ee41a825e0bd5905801fdc4a945fb037"
 
 # The claim check, the result-monad prelude and shared lemmas (verification/lean).
 [[require]]
