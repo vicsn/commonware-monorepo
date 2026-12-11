@@ -141,13 +141,6 @@ theorem collect_dup {B T P E : Type _} (inst : rules.Backend B Shard Digest T P 
     have := hn _ (List.getElem_mem hi)
     rw [this] at h; cases h
 
-theorem other_eq {B T P E : Type _} (inst : rules.Backend B Shard Digest T P E) (env : B)
-    (sf : Digest → Digest → Bool) (hsf : ∀ a b, inst.same env a b = ok (sf a b))
-    (root : Digest) (c : CS) :
-    formal.claims.terms.other inst env root c = ok (!sf c.root root) := by
-  unfold formal.claims.terms.other
-  simp [hsf]
-
 theorem foreign_loop_spec {B T P E : Type _} (inst : rules.Backend B Shard Digest T P E) (env : B)
     (sf : Digest → Digest → Bool) (hsf : ∀ a b, inst.same env a b = ok (sf a b))
     (root : Digest) (cs : Slice CS) (count i : Std.Usize)
@@ -155,7 +148,7 @@ theorem foreign_loop_spec {B T P E : Type _} (inst : rules.Backend B Shard Diges
     formal.claims.terms.foreign_loop inst env root cs count i ⦃ c =>
       c.val = count.val + ((cs.val.drop i.val).filter (fun d => !sf d.root root)).length ⦄ := by
   unfold formal.claims.terms.foreign_loop
-  simp only [other_eq inst env sf hsf, bind_tc_ok]
+  simp only [hsf, bind_tc_ok]
   step*
   · have hd := List.drop_eq_getElem_cons (l := cs.val) (i := i.val) (by scalar_tac)
     subst c_post
@@ -163,14 +156,15 @@ theorem foreign_loop_spec {B T P E : Type _} (inst : rules.Backend B Shard Diges
     next hx =>
       step*
       rw [hd]
-      simp only [List.filter_cons, hx, ite_true, List.length_cons, c_post, count1_post, i2_post]
-      omega
+      simp only [List.filter_cons, hx, c_post, i2_post]
+      simp
     next hx =>
       step*
       rw [hd]
       simp only [Bool.not_eq_true] at hx
-      simp only [List.filter_cons, hx, c_post, i2_post]
-      simp
+      simp only [List.filter_cons, hx, Bool.not_false, ite_true, List.length_cons, c_post,
+        count1_post, i2_post]
+      omega
   · have : cs.val.length ≤ i.val := by scalar_tac
     simp [List.drop_of_length_le this]
 termination_by cs.length - i.val

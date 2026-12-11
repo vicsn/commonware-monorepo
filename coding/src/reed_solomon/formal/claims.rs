@@ -234,7 +234,7 @@ pub(crate) fn forged_codeword_fails<H: Hash<Vec<u8>, Digest = Digest>, C: Commit
 /// It holds for every backend and for arbitrary checked shards, so a foreign shard may carry the
 /// same bytes as an honest one; decode must reject it on the commitment it was checked against, not
 /// on its bytes.
-/// Depends 12% on trusted code (statement 12%, assumptions 0%, plumbing 0%) of 386 lines.
+/// Depends 11% on trusted code (statement 11%, assumptions 0%, plumbing 0%) of 379 lines.
 pub(crate) fn decode_rejects_other_commitments<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
     env: &B,
     input: &inputs::DecodeRejectsOtherCommitments,

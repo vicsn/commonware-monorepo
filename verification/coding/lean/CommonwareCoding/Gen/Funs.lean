@@ -1391,22 +1391,6 @@ def formal.claims.terms.binding_broken
     | rules.Error.InvalidDataLength _ => ok false
     | rules.Error.CommitmentMismatch => ok false
 
-/-- [commonware_verification_coding::formal::claims::terms::other]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 252:0-258:1 -/
-def formal.claims.terms.other
-  {B : Type _} {Clause0_Tree : Type _} {Clause0_Proof : Type _} {Clause0_Error
-  : Type _}
-  (rulesBackendBVecU8ArrayU832Clause0_TreeClause0_ProofClause0_ErrorInst :
-  rules.Backend B (alloc.vec.Vec Std.U8) (Array Std.U8 32#usize) Clause0_Tree
-  Clause0_Proof Clause0_Error) (env : B) (root : Array Std.U8 32#usize)
-  (chunk : rules.Checked (Array Std.U8 32#usize) (alloc.vec.Vec Std.U8)) :
-  RustM Bool
-  := do
-  let b ←
-    rulesBackendBVecU8ArrayU832Clause0_TreeClause0_ProofClause0_ErrorInst.same
-      env chunk.root root
-  ok (¬ b)
-
 /-- [commonware_verification_coding::formal::claims::terms::foreign]: loop 0:
     Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 242:4-247:5 -/
 @[rust_loop]
@@ -1425,12 +1409,11 @@ def formal.claims.terms.foreign_loop
   then
     let c ← Slice.index_usize chunks i
     let b ←
-      formal.claims.terms.other
-        rulesBackendBVecU8ArrayU832Clause0_TreeClause0_ProofClause0_ErrorInst
-        env root c
+      rulesBackendBVecU8ArrayU832Clause0_TreeClause0_ProofClause0_ErrorInst.same
+        env c.root root
     let count1 ← if b
-                   then count + 1#usize
-                   else ok count
+                   then ok count
+                   else count + 1#usize
     let i2 ← i + 1#usize
     formal.claims.terms.foreign_loop
       rulesBackendBVecU8ArrayU832Clause0_TreeClause0_ProofClause0_ErrorInst env
@@ -1456,7 +1439,7 @@ def formal.claims.terms.foreign
     root chunks 0#usize 0#usize
 
 /-- [commonware_verification_coding::formal::claims::terms::rejected]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 288:0-296:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 279:0-287:1 -/
 def formal.claims.terms.rejected
   {B : Type _} {Clause0_Tree : Type _} {Clause0_Proof : Type _} {Clause0_Error
   : Type _}
@@ -1482,7 +1465,7 @@ def formal.claims.terms.rejected
   else ok true
 
 /-- [commonware_verification_coding::formal::claims::terms::rejects_before_slots]: loop 0:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 277:4-284:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 268:4-275:1 -/
 @[rust_loop]
 def formal.claims.terms.rejects_before_slots_loop
   {B : Type _} {Clause0_Tree : Type _} {Clause0_Proof : Type _} {Clause0_Error
@@ -1514,7 +1497,7 @@ def formal.claims.terms.rejects_before_slots_loop
 partial_fixpoint
 
 /-- [commonware_verification_coding::formal::claims::terms::rejects_before_slots]:
-    Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 263:0-284:1 -/
+    Source: 'src/../../../coding/src/reed_solomon/formal/claims/terms.rs', lines 254:0-275:1 -/
 def formal.claims.terms.rejects_before_slots
   {B : Type _} {Clause0_Tree : Type _} {Clause0_Proof : Type _} {Clause0_Error
   : Type _}

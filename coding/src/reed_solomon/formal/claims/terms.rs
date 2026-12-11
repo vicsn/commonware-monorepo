@@ -240,21 +240,12 @@ pub(crate) fn foreign<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
     let mut count = 0;
     let mut i = 0;
     while i < chunks.len() {
-        if other(env, root, &chunks[i]) {
+        if !env.same(&chunks[i].root, root) {
             count += 1;
         }
         i += 1;
     }
     count
-}
-
-/// Whether `chunk` was checked against a commitment `env` does not judge the same as `root`.
-fn other<B: Backend<Shard = Vec<u8>, Digest = Digest>>(
-    env: &B,
-    root: &Digest,
-    chunk: &CheckedShard,
-) -> bool {
-    !env.same(&chunk.root, root)
 }
 
 /// Whether decode rejects `chunks` before it indexes them by position: the first is wider
