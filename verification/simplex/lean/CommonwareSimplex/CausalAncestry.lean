@@ -805,6 +805,21 @@ theorem outputs_admitted_prefix (n : U32) (rows : Slice Round) (floor payload : 
     exact List.prefix_iff_getElem.mpr ⟨by omega, fun i r =>
       (outputs_admitted_agreement n rows floor payload left right run i (by omega) r).symm⟩
 
+/-- A common deterministic per-payload projection preserves the observed prefix relation. -/
+theorem outputs_admitted_projected_prefix (n : U32) (rows : Slice Round) (floor payload : U64)
+    (left right : Observation) (run : outputs_admitted n rows floor payload left right = .ok true)
+    (project : U64 → List α) :
+    left.entries.val.flatMap (fun o => project o.payload) <+:
+        right.entries.val.flatMap (fun o => project o.payload) ∨
+      right.entries.val.flatMap (fun o => project o.payload) <+:
+        left.entries.val.flatMap (fun o => project o.payload) := by
+  have preserves (l r : List Output) (h : l <+: r) :
+      l.flatMap (fun o => project o.payload) <+: r.flatMap (fun o => project o.payload) := by
+    obtain ⟨tail, rfl⟩ := h
+    exact ⟨tail.flatMap (fun o => project o.payload), by rw [List.flatMap_append]⟩
+  exact (outputs_admitted_prefix n rows floor payload left right run).imp
+    (preserves _ _) (preserves _ _)
+
 end commonware_verification_simplex.formal.environment.model.history
 
 namespace commonware_verification_simplex.formal.claims.proofs

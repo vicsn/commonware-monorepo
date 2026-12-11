@@ -171,16 +171,36 @@ fn unequal_final_tips_from_admitted_ordinary_paths() {
         entries: vec![right.entries[1]],
     };
     assert!(!observes(&rows, 0, result.right, false, &omitted));
-    assert!(claims::causal_rotating_prefix(
-        &inputs::CausalRotatingPrefix {
-            n: 4,
-            rows,
-            floor: 0,
-            payload: 99,
-            left,
-            right,
+    let mut input = inputs::CausalRotatingPrefix {
+        n: 4,
+        rows,
+        floor: 0,
+        payload: 99,
+        left,
+        right,
+    };
+    assert!(input.left.entries.len() < input.right.entries.len());
+    assert!(claims::causal_rotating_prefix(&input));
+
+    for row in &mut input.rows {
+        std::mem::swap(&mut row.left, &mut row.right);
+        std::mem::swap(&mut row.left_decided_at, &mut row.right_decided_at);
+        for voter in &mut row.voters {
+            std::mem::swap(&mut voter.notarize.left, &mut voter.notarize.right);
+            std::mem::swap(&mut voter.decision.left, &mut voter.decision.right);
         }
+    }
+    std::mem::swap(&mut input.left, &mut input.right);
+    assert!(input.left.entries.len() > input.right.entries.len());
+    assert!(outputs_admitted(
+        input.n,
+        &input.rows,
+        input.floor,
+        input.payload,
+        &input.left,
+        &input.right,
     ));
+    assert!(claims::causal_rotating_prefix(&input));
 
     let mut rows = make();
     retarget_right(

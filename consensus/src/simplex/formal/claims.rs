@@ -389,12 +389,12 @@ pub fn finalized_rotating_prefix(input: &inputs::FinalizedRotatingPrefix) -> boo
 /// arrive by the observation time. Nullified views contribute no output. Two
 /// quorum finalizations retain admitted paths and agree through the earlier tip
 /// even when the two supplied logs do not bind.
-/// This models block identities and parents in one ordinary rotating epoch,
-/// with authenticated signer attribution and one proposal per observer per view.
-/// It requires a common floor and stops each history at its first observed
-/// finalization. Live actor and application output correspondence, transaction
-/// linearization, cryptographic authentication, restart, and cross-epoch
-/// consistency remain outside this model.
+/// This models one ordinary rotating epoch with a common floor, authenticated
+/// signer attribution, one proposal per observer per view, and each observer's
+/// first finalization. Applying one deterministic projection per payload preserves
+/// pairwise prefix agreement after concatenation in log order.
+/// Live publication, transaction linearization, temporal nonrollback, cryptographic
+/// authentication, restart, and cross-epoch consistency remain outside this model.
 /// Depends 64% on trusted code (statement 5%, assumptions 57%, plumbing 2%) of 596 lines.
 pub fn causal_rotating_prefix(input: &inputs::CausalRotatingPrefix) -> bool {
     let rows: &[history::Round] = &input.rows;
