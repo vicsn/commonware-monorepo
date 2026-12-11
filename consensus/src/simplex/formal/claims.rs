@@ -22,6 +22,7 @@ pub mod terms;
 /// and requires the proposal evidence appropriate for that vote. Therefore
 /// arbitrary sequences cannot yield two notarize votes, two finalize votes,
 /// both nullify and finalize, or a new notarize after nullify in the same round.
+/// Depends 67% on trusted code (statement 44%, assumptions 0%, plumbing 23%) of 119 lines.
 pub fn signer_discipline<T, L>(input: inputs::SignerDiscipline<T, L>) -> bool {
     let mut state = input.state;
     let request = input.request;
@@ -82,6 +83,7 @@ pub fn signer_discipline<T, L>(input: inputs::SignerDiscipline<T, L>) -> bool {
 /// also permits a subsequent first notarize if verification completes. This
 /// allows certified proposals to collect finalize votes from participants
 /// who missed the original proposal.
+/// Depends 59% on trusted code (statement 37%, assumptions 0%, plumbing 22%) of 121 lines.
 pub fn permissive_signing(_input: &inputs::PermissiveSigning) -> bool {
     use harness::{Outcome, Request, reserve};
 
@@ -134,6 +136,7 @@ pub fn permissive_signing(_input: &inputs::PermissiveSigning) -> bool {
 /// certified subject as the candidate even though the local vote was for
 /// another subject. The caller supplies this replay ordering, a valid
 /// notarization and positive certification.
+/// Depends 15% on trusted code (statement 15%, assumptions 0%, plumbing 0%) of 117 lines.
 pub fn finalize_other_notarized_subject(input: &inputs::FinalizeOtherNotarizedSubject) -> bool {
     let voted = input.voted;
     let notarized = input.notarized;
@@ -159,6 +162,7 @@ pub fn finalize_other_notarized_subject(input: &inputs::FinalizeOtherNotarizedSu
 /// a notarize on an empty slot restores its verified proposal and prevents
 /// signing another notarize. It leaves finalization bound to its notarization,
 /// including when the journaled vote has a different subject.
+/// Depends 24% on trusted code (statement 24%, assumptions 0%, plumbing 0%) of 137 lines.
 pub fn vote_subjects_follow_round_evidence(
     input: &inputs::VoteSubjectsFollowRoundEvidence,
 ) -> bool {
@@ -197,6 +201,7 @@ pub fn vote_subjects_follow_round_evidence(
 /// conflicting notarization in `input` replaces the live round's locally notarized
 /// proposal and records equivocation. Even if certification succeeds, the
 /// signer cannot finalize the replacement in that round.
+/// Depends 16% on trusted code (statement 16%, assumptions 0%, plumbing 0%) of 133 lines.
 pub fn withhold_finalize_on_equivocation(input: &inputs::WithholdFinalizeOnEquivocation) -> bool {
     let voted = input.voted;
     let notarized = input.notarized;
@@ -221,6 +226,7 @@ pub fn withhold_finalize_on_equivocation(input: &inputs::WithholdFinalizeOnEquiv
 
 /// **Publication waits for sync.** (Safety.) A freshly appended vote for `input.view` cannot
 /// pass the publication guard before its journal section is synced.
+/// Depends 29% on trusted code (statement 29%, assumptions 0%, plumbing 0%) of 21 lines.
 pub fn publication_waits_for_sync(input: &inputs::PublicationWaitsForSync) -> bool {
     let view = input.view;
     let mut writes = JournalWrites::new();
@@ -230,6 +236,7 @@ pub fn publication_waits_for_sync(input: &inputs::PublicationWaitsForSync) -> bo
 
 /// **Sync releases publication.** (Liveness.) The successful sync of the
 /// section for `input.view` clears the publication guard for that iteration.
+/// Depends 40% on trusted code (statement 40%, assumptions 0%, plumbing 0%) of 35 lines.
 pub fn sync_releases_publication(input: &inputs::SyncReleasesPublication) -> bool {
     let view = input.view;
     let mut writes = JournalWrites::new();
@@ -248,6 +255,7 @@ pub fn sync_releases_publication(input: &inputs::SyncReleasesPublication) -> boo
 /// **Pruning leaves a durable anchor.** (Safety.) A journal section lost to
 /// `input.retention` cannot be above the view of the durable finalization that
 /// justified pruning. The anchor's own section survives this prune.
+/// Depends 54% on trusted code (statement 54%, assumptions 0%, plumbing 0%) of 13 lines.
 pub fn pruning_preserves_anchor(input: &inputs::PruningPreservesAnchor) -> bool {
     let vote = input.vote;
     let finalized = input.finalized;
@@ -260,6 +268,7 @@ pub fn pruning_preserves_anchor(input: &inputs::PruningPreservesAnchor) -> bool 
 /// beneath the configured floor, the signing fence still forbids fresh
 /// votes in its view. The authenticated floor must be applied before replay
 /// and the finalized frontier must advance monotonically.
+/// Depends 75% on trusted code (statement 75%, assumptions 0%, plumbing 0%) of 12 lines.
 pub fn skipped_vote_stays_retired(input: &inputs::SkippedVoteStaysRetired) -> bool {
     let vote = input.vote;
     let floor = input.floor;
@@ -274,6 +283,7 @@ pub fn skipped_vote_stays_retired(input: &inputs::SkippedVoteStaysRetired) -> bo
 /// reading `input.anchor` only if `input.floor` already covers it.
 /// If the recovered finalization is relied on to omit persisting the
 /// configured floor, it covers that floor.
+/// Depends 75% on trusted code (statement 46%, assumptions 29%, plumbing 0%) of 24 lines.
 pub fn durable_anchor_survives_floor(input: &inputs::DurableAnchorSurvivesFloor) -> bool {
     let anchor = input.anchor;
     let floor = input.floor;
@@ -292,6 +302,7 @@ pub fn durable_anchor_survives_floor(input: &inputs::DurableAnchorSurvivesFloor)
 /// notarize after nullify, and either order of a finalize/nullify conflict are
 /// blocked even when all external signing prerequisites hold. A nullify with
 /// an existing reservation can only be retried for the same view.
+/// Depends 53% on trusted code (statement 30%, assumptions 7%, plumbing 16%) of 118 lines.
 pub fn replay_preserves_signing_reservations(
     input: &inputs::ReplayPreservesSigningReservations,
 ) -> bool {
@@ -333,6 +344,7 @@ pub fn replay_preserves_signing_reservations(
 /// that vote class or allow a finalize/nullify conflict. A retired view is
 /// fenced even if its vote record is pruned or skipped. Above the recovered
 /// frontier the synced record restores the signing reservation.
+/// Depends 39% on trusted code (statement 7%, assumptions 32%, plumbing 0%) of 284 lines.
 pub fn crash_preserves_vote_discipline(input: &inputs::CrashPreservesVoteDiscipline) -> bool {
     let crash = &input.crash;
     let first = input.first;
@@ -349,6 +361,7 @@ pub fn crash_preserves_vote_discipline(input: &inputs::CrashPreservesVoteDiscipl
 /// `input.left` and `input.right` at the same round cannot notarize distinct proposals, finalize distinct proposals,
 /// or finalize and nullify. The properties let replicas disregard duplicate
 /// same-kind certificates and prevent both kinds of view resolution.
+/// Depends 56% on trusted code (statement 3%, assumptions 49%, plumbing 4%) of 579 lines.
 pub fn certified_quorum_exclusion(input: &inputs::CertifiedQuorumExclusion) -> bool {
     let n = input.n;
     let members: &[quorum::Member] = &input.members;
@@ -361,6 +374,7 @@ pub fn certified_quorum_exclusion(input: &inputs::CertifiedQuorumExclusion) -> b
 /// honest signature whose original issuance used an admitted matching
 /// notarization. Together with notarization uniqueness, this rules out a
 /// notarization for a different proposal in the finalized round.
+/// Depends 55% on trusted code (statement 3%, assumptions 48%, plumbing 4%) of 567 lines.
 pub fn finalization_has_matching_notarization(
     input: &inputs::FinalizationHasMatchingNotarization,
 ) -> bool {
@@ -388,6 +402,7 @@ pub fn finalization_has_matching_notarization(
 /// both. Agreement compares all payloads and parent views through the tip.
 /// The right chain either includes that view or supplies its crossing edge.
 /// A finalization's matching notarization comes from its honest issuance.
+/// Depends 59% on trusted code (statement 4%, assumptions 51%, plumbing 4%) of 635 lines.
 pub fn finalized_rotating_prefix(input: &inputs::FinalizedRotatingPrefix) -> bool {
     let n = input.n;
     let before: &[ancestry::Row] = &input.before;
@@ -416,6 +431,7 @@ pub fn finalized_rotating_prefix(input: &inputs::FinalizedRotatingPrefix) -> boo
 /// finalizations derived from the issuance histories in `input` have admitted
 /// paths to the common floor and agree through the earlier finalized tip.
 /// The evaluator records finalizations even when an observer loses its ancestry.
+/// Depends 58% on trusted code (statement 2%, assumptions 53%, plumbing 3%) of 512 lines.
 pub fn causal_rotating_prefix(input: &inputs::CausalRotatingPrefix) -> bool {
     let n = input.n;
     let rows: &[history::Round] = &input.rows;
@@ -434,6 +450,7 @@ pub fn causal_rotating_prefix(input: &inputs::CausalRotatingPrefix) -> bool {
 /// A covering finalization must be below the candidate view, so it remains in the
 /// same term, and its authenticated quorum must be available to the signer
 /// before its retry. This only opens the nullify gate on a later finalize attempt.
+/// Depends 63% on trusted code (statement 39%, assumptions 0%, plumbing 24%) of 46 lines.
 pub fn stable_term_finalize_heals(input: &inputs::StableTermFinalizeHeals) -> bool {
     let term_start = input.term_start;
     let view = input.view;
@@ -457,6 +474,7 @@ pub fn stable_term_finalize_heals(input: &inputs::StableTermFinalizeHeals) -> bo
 /// Starting with an uncertified covering interval, no candidate in `input.history`
 /// can certify both the nullification and a conflicting finalization. Every
 /// potential healing frontier is recomputed from earlier committee receipts.
+/// Depends 58% on trusted code (statement 2%, assumptions 52%, plumbing 4%) of 607 lines.
 pub fn stable_cover_exclusion(input: &inputs::StableCoverExclusion) -> bool {
     let n = input.n;
     let term_start = input.term_start;
@@ -479,6 +497,7 @@ pub fn stable_cover_exclusion(input: &inputs::StableCoverExclusion) -> bool {
 /// at the required view. Proposal recording requires either an exact preferred
 /// parent match or an exact match to the payload currently usable at the
 /// captured view. Finalize readiness itself uses the required view.
+/// Depends 73% on trusted code (statement 42%, assumptions 31%, plumbing 0%) of 128 lines.
 pub fn handoff_finality_requires_parent(input: &inputs::HandoffFinalityRequiresParent) -> bool {
     let previous = input.previous;
     let parent = input.parent;
@@ -540,6 +559,7 @@ pub fn handoff_finality_requires_parent(input: &inputs::HandoffFinalityRequiresP
 /// the parent even after replay. The witness's authenticated parent shares name
 /// the captured payload and precede the observed parent and signing attempt.
 /// This includes a sole validator that issues both votes.
+/// Depends 56% on trusted code (statement 4%, assumptions 48%, plumbing 4%) of 582 lines.
 pub fn handoff_finality_has_anchored_signer(
     input: &inputs::HandoffFinalityHasAnchoredSigner,
 ) -> bool {
@@ -578,6 +598,7 @@ pub fn handoff_finality_has_anchored_signer(
 ///
 /// An invalid attestation racing honest ones cannot prevent an attempt from
 /// producing a certificate once the collector has a quorum of valid votes.
+/// Depends 61% on trusted code (statement 18%, assumptions 43%, plumbing 0%) of 135 lines.
 pub fn conditional_collector_progress(input: &inputs::ConditionalCollectorProgress) -> bool {
     let quorum = input.quorum;
     let deliveries: &[collector::Delivery] = &input.deliveries;

@@ -521,12 +521,12 @@ structure formal.environment.model.history.History where
   equal : Bool
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure#1}]
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 529:67-529:88 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 548:67-548:88 -/
 @[reducible]
 def formal.claims.handoff_finality_requires_parent.closure_1 := Bool
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure}]
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 523:75-525:5 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 542:75-544:5 -/
 def formal.claims.handoff_finality_requires_parent.closure := Bool × Bool
 
 /-- [commonware_verification_simplex::formal::environment::model::collector::attempt::{closure#5}]

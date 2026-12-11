@@ -762,7 +762,7 @@ def formal.environment.harness.reserve
     else ok (formal.environment.harness.Outcome.Declined, state1)
 
 /-- [commonware_verification_simplex::formal::claims::signer_discipline]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 25:0-77:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 26:0-78:1
     Visibility: public -/
 def formal.claims.signer_discipline
   {T : Type _} {L : Type _} (input : formal.claims.inputs.SignerDiscipline T L)
@@ -856,7 +856,7 @@ def formal.claims.signer_discipline
     else ok false
 
 /-- [commonware_verification_simplex::formal::claims::permissive_signing]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 85:0-128:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 87:0-130:1
     Visibility: public -/
 def formal.claims.permissive_signing
   (_input : formal.claims.inputs.PermissiveSigning) : RustM Bool := do
@@ -950,7 +950,7 @@ def formal.claims.permissive_signing
   else ok false
 
 /-- [commonware_verification_simplex::formal::claims::finalize_other_notarized_subject]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 137:0-154:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 140:0-157:1
     Visibility: public -/
 def formal.claims.finalize_other_notarized_subject
   (input : formal.claims.inputs.FinalizeOtherNotarizedSubject) :
@@ -990,7 +990,7 @@ def formal.claims.finalize_other_notarized_subject
     else ok false
 
 /-- [commonware_verification_simplex::formal::claims::vote_subjects_follow_round_evidence]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 162:0-194:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 166:0-198:1
     Visibility: public -/
 def formal.claims.vote_subjects_follow_round_evidence
   (input : formal.claims.inputs.VoteSubjectsFollowRoundEvidence) :
@@ -1061,7 +1061,7 @@ def formal.claims.vote_subjects_follow_round_evidence
   else ok false
 
 /-- [commonware_verification_simplex::formal::claims::withhold_finalize_on_equivocation]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 200:0-220:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 205:0-225:1
     Visibility: public -/
 def formal.claims.withhold_finalize_on_equivocation
   (input : formal.claims.inputs.WithholdFinalizeOnEquivocation) :
@@ -1128,7 +1128,7 @@ def recovery.JournalWrites.new : RustM recovery.JournalWrites := do
   ok { «section» := none }
 
 /-- [commonware_verification_simplex::formal::claims::publication_waits_for_sync]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 224:0-229:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 230:0-235:1
     Visibility: public -/
 def formal.claims.publication_waits_for_sync
   (input : formal.claims.inputs.PublicationWaitsForSync) : RustM Bool := do
@@ -1150,7 +1150,7 @@ def recovery.JournalWrites.impl.section
   ok self.section
 
 /-- [commonware_verification_simplex::formal::claims::sync_releases_publication]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 233:0-246:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 240:0-253:1
     Visibility: public -/
 def formal.claims.sync_releases_publication
   (input : formal.claims.inputs.SyncReleasesPublication) : RustM Bool := do
@@ -1179,7 +1179,7 @@ def recovery.above_finalized
   ok (view > finalized)
 
 /-- [commonware_verification_simplex::formal::claims::pruning_preserves_anchor]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 251:0-257:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 259:0-265:1
     Visibility: public -/
 def formal.claims.pruning_preserves_anchor
   (input : formal.claims.inputs.PruningPreservesAnchor) : RustM Bool := do
@@ -1194,7 +1194,7 @@ def formal.claims.pruning_preserves_anchor
   else ok false
 
 /-- [commonware_verification_simplex::formal::claims::skipped_vote_stays_retired]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 263:0-271:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 272:0-280:1
     Visibility: public -/
 def formal.claims.skipped_vote_stays_retired
   (input : formal.claims.inputs.SkippedVoteStaysRetired) : RustM Bool := do
@@ -1225,7 +1225,7 @@ def formal.environment.model.replay.recovered_frontier
   else ok floor
 
 /-- [commonware_verification_simplex::formal::claims::durable_anchor_survives_floor]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 277:0-287:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 287:0-297:1
     Visibility: public -/
 def formal.claims.durable_anchor_survives_floor
   (input : formal.claims.inputs.DurableAnchorSurvivesFloor) : RustM Bool := do
@@ -1271,7 +1271,7 @@ def formal.environment.harness.copy_signing
   | signing.Decision.Finalize => ok state
 
 /-- [commonware_verification_simplex::formal::claims::replay_preserves_signing_reservations]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 295:0-329:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 306:0-340:1
     Visibility: public -/
 def formal.claims.replay_preserves_signing_reservations
   (input : formal.claims.inputs.ReplayPreservesSigningReservations) :
@@ -4895,7 +4895,7 @@ def formal.environment.model.replay.exposes_pair
     else ok false
 
 /-- [commonware_verification_simplex::formal::claims::crash_preserves_vote_discipline]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 336:0-346:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 348:0-358:1
     Visibility: public -/
 def formal.claims.crash_preserves_vote_discipline
   (input : formal.claims.inputs.CrashPreservesVoteDiscipline) :
@@ -5406,7 +5406,7 @@ def formal.environment.model.quorum.certified_pair
     (formal.environment.model.quorum.Query.Exclusion left right)
 
 /-- [commonware_verification_simplex::formal::claims::certified_quorum_exclusion]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 352:0-358:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 365:0-371:1
     Visibility: public -/
 def formal.claims.certified_quorum_exclusion
   (input : formal.claims.inputs.CertifiedQuorumExclusion) : RustM Bool := do
@@ -5421,7 +5421,7 @@ def formal.claims.certified_quorum_exclusion
   else ok true
 
 /-- [commonware_verification_simplex::formal::claims::finalization_has_matching_notarization]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 364:0-382:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 378:0-396:1
     Visibility: public -/
 def formal.claims.finalization_has_matching_notarization
   (input : formal.claims.inputs.FinalizationHasMatchingNotarization) :
@@ -5552,7 +5552,7 @@ def formal.environment.model.ancestry.scan
     { equal_prefix := true, same_parent := true, admitted := true } 0#usize
 
 /-- [commonware_verification_simplex::formal::claims::finalized_rotating_prefix]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 391:0-413:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 406:0-428:1
     Visibility: public -/
 def formal.claims.finalized_rotating_prefix
   (input : formal.claims.inputs.FinalizedRotatingPrefix) : RustM Bool := do
@@ -6360,7 +6360,7 @@ def formal.environment.model.history.evaluate
     } floor 0#usize
 
 /-- [commonware_verification_simplex::formal::claims::causal_rotating_prefix]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 419:0-428:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 435:0-444:1
     Visibility: public -/
 def formal.claims.causal_rotating_prefix
   (input : formal.claims.inputs.CausalRotatingPrefix) : RustM Bool := do
@@ -6384,7 +6384,7 @@ def formal.claims.causal_rotating_prefix
     else ok true
 
 /-- [commonware_verification_simplex::formal::claims::stable_term_finalize_heals]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 437:0-454:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 454:0-471:1
     Visibility: public -/
 def formal.claims.stable_term_finalize_heals
   (input : formal.claims.inputs.StableTermFinalizeHeals) : RustM Bool := do
@@ -6477,7 +6477,7 @@ def formal.environment.model.stable_term.frontier
     «end» candidates frontier 0#usize
 
 /-- [commonware_verification_simplex::formal::claims::stable_cover_exclusion]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 460:0-470:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 478:0-488:1
     Visibility: public -/
 def formal.claims.stable_cover_exclusion
   (input : formal.claims.inputs.StableCoverExclusion) : RustM Bool := do
@@ -6524,7 +6524,7 @@ def formal.environment.model.stable_term.parent_available
   else ok false
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(u64,), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure#1}<'_0>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 529:67-529:88 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 548:67-548:88 -/
 def
   formal.claims.handoff_finality_requires_parent.closure_1.Insts.CoreOpsFunctionFnOnceTupleU64Bool.call_once
   (c : formal.claims.handoff_finality_requires_parent.closure_1)
@@ -6534,7 +6534,7 @@ def
   ok c
 
 /-- Trait implementation: [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(u64,), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure#1}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 529:67-529:88 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 548:67-548:88 -/
 @[reducible]
 def
   formal.claims.handoff_finality_requires_parent.closure_1.Insts.CoreOpsFunctionFnOnceTupleU64Bool
@@ -6545,7 +6545,7 @@ def
 }
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure}<'_0, '_1>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 523:75-525:5 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 542:75-544:5 -/
 def
   formal.claims.handoff_finality_requires_parent.closure.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
   (c : formal.claims.handoff_finality_requires_parent.closure) (_ : Unit) :
@@ -6557,7 +6557,7 @@ def
   else ok false
 
 /-- Trait implementation: [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure}<'_0, '_1>}]
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 523:75-525:5 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 542:75-544:5 -/
 @[reducible]
 def
   formal.claims.handoff_finality_requires_parent.closure.Insts.CoreOpsFunctionFnOnceTupleBool
@@ -6568,7 +6568,7 @@ def
 }
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 482:0-534:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 501:0-553:1
     Visibility: public -/
 def formal.claims.handoff_finality_requires_parent
   (input : formal.claims.inputs.HandoffFinalityRequiresParent) :
@@ -6681,7 +6681,7 @@ def formal.claims.handoff_finality_requires_parent
     else ok true
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_has_anchored_signer]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 543:0-564:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 563:0-584:1
     Visibility: public -/
 def formal.claims.handoff_finality_has_anchored_signer
   (input : formal.claims.inputs.HandoffFinalityHasAnchoredSigner) :
@@ -6919,7 +6919,7 @@ def formal.environment.model.collector.collect
   ok { verified := i, pending := i1, valid_pending := i2 }
 
 /-- [commonware_verification_simplex::formal::claims::conditional_collector_progress]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 581:0-604:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 602:0-625:1
     Visibility: public -/
 def formal.claims.conditional_collector_progress
   (input : formal.claims.inputs.ConditionalCollectorProgress) :
