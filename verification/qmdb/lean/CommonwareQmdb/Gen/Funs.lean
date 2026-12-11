@@ -1115,7 +1115,7 @@ def index_formal.claims.update_replaces
           index_formal.claims.terms.same_values s1 s2
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::appended]: loop 0:
-    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 122:8-122:44 -/
+    Source: 'src/../../../storage/src/index/formal/environment/harness.rs', lines 122:8-122:40 -/
 @[rust_loop]
 def index_formal.environment.harness.appended_loop
   {M : Type _} (chainTallyInst : chain.Tally M)
@@ -1135,14 +1135,15 @@ def index_formal.environment.harness.appended_loop
       index_formal.environment.harness.Slot.Insts.Commonware_verification_qmdbChainIndexEntryU64Tuple
       index_formal.environment.harness.Chains.Insts.Commonware_verification_qmdbChainOverflowMapTupleU64
       chainTallyInst cursor
-  match o with
-  | none =>
-    ok (cursor1,
-      fun c => back { cursor with overflow := (next_back c).overflow })
-  | some _ =>
+  let b := core.option.Option.is_some o
+  if b
+  then
     index_formal.environment.harness.appended_loop chainTallyInst
       (fun c => back { cursor with overflow := (next_back c).overflow })
       cursor1
+  else
+    ok (cursor1,
+      fun c => back { cursor with overflow := (next_back c).overflow })
 partial_fixpoint
 
 /-- [commonware_verification_qmdb::index_formal::environment::harness::appended]:

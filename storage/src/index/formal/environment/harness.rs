@@ -119,7 +119,7 @@ pub(crate) fn appended<M: Tally>(
     let mut overflow = Chains(chain);
     let written = {
         let mut cursor = Cursor::new(Slot { value: head }, &mut overflow, tally);
-        while let Some(_) = cursor.next() {}
+        while cursor.next().is_some() {}
         cursor.insert(new);
         cursor.finish();
         match cursor.take_entry() {
