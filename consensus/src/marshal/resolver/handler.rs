@@ -1,5 +1,5 @@
 use crate::{
-    marshal::core::Cutoff,
+    marshal::core::{Cutoff, ExpectedCommitment},
     types::{Height, Round},
 };
 use bytes::{BufMut, Bytes};
@@ -243,6 +243,24 @@ pub enum Finalized {
     /// This happens when a finalization names the block commitment but not the
     /// block height.
     ByRound { round: Round },
+}
+
+/// Selects the commitment checks for a response shared by these local subscribers.
+pub(crate) fn expected_block_commitment<C>(
+    annotations: &[Annotation],
+    commitment: C,
+) -> ExpectedCommitment<C> {
+    let mut index = 0;
+    while index < annotations.len() {
+        if matches!(
+            &annotations[index],
+            Annotation::Certified { .. } | Annotation::Finalized(_)
+        ) {
+            return ExpectedCommitment::Trusted(commitment);
+        }
+        index += 1;
+    }
+    ExpectedCommitment::Untrusted(commitment)
 }
 
 /// A raw resolver key for backfilling data.
@@ -616,6 +634,37 @@ mod tests {
     use std::collections::BTreeSet;
 
     type D = Sha256Digest;
+
+    #[test]
+    fn test_expected_block_commitment_checks_all_subscribers() {
+        let height = Height::new(4);
+        let round = Round::new(Epoch::new(1), View::new(2));
+        let untrusted = Annotation::Untrusted {
+            height,
+            round: Some(round),
+        };
+        let notarization = Annotation::Notarization { round };
+        let certified = Annotation::Certified { height };
+        let finalized = Annotation::Finalized(Finalized::ByRound { round });
+
+        for (annotations, expected) in [
+            (&[][..], ExpectedCommitment::Untrusted(7)),
+            (
+                &[notarization, untrusted][..],
+                ExpectedCommitment::Untrusted(7),
+            ),
+            (
+                &[notarization, certified][..],
+                ExpectedCommitment::Trusted(7),
+            ),
+            (
+                &[untrusted, finalized, notarization][..],
+                ExpectedCommitment::Trusted(7),
+            ),
+        ] {
+            assert_eq!(expected_block_commitment(annotations, 7), expected);
+        }
+    }
 
     #[test]
     fn handle_retains_open_deliveries_only() {

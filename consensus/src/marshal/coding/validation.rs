@@ -43,6 +43,29 @@ pub(crate) enum ReconstructionError<D: Digest> {
     ContextDigest(D, D),
 }
 
+/// Checks a proposal against the active configuration and selects its verify route.
+/// Reusing the exact parent commitment skips the proposal-context check.
+pub(crate) fn validate_routed_proposal<B, C, H, X>(
+    payload: Commitment<B, C, H>,
+    parent: Commitment<B, C, H>,
+    expected_config: CodingConfig,
+    context: &X,
+) -> Result<bool, ProposalError>
+where
+    B: Digestible,
+    C: Scheme,
+    H: Hasher,
+    X: EncodeSize + Write,
+{
+    let is_reproposal = payload == parent;
+    validate_proposal(
+        payload,
+        expected_config,
+        (!is_reproposal).then_some(context),
+    )?;
+    Ok(is_reproposal)
+}
+
 /// Consolidated validation for coding proposal checks.
 ///
 /// If `context` is `None`, only coding-config validation is applied.
@@ -327,6 +350,53 @@ mod tests {
         assert_eq!(
             validate_proposal(fixture.commitment, fixture.config, Some(&fixture.context)),
             Ok(())
+        );
+    }
+
+    #[test]
+    fn test_validate_routed_proposal_requires_the_exact_parent_and_config() {
+        let fixture = baseline_fixture();
+        assert_eq!(
+            validate_routed_proposal(
+                fixture.commitment,
+                fixture.parent_commitment,
+                fixture.config,
+                &fixture.context,
+            ),
+            Ok(false)
+        );
+        assert_eq!(
+            validate_routed_proposal(
+                fixture.parent_commitment,
+                fixture.parent_commitment,
+                fixture.config,
+                &fixture.context,
+            ),
+            Ok(true)
+        );
+        let different_parent = commitment_for(
+            fixture.parent.digest,
+            fixture.parent.context,
+            fixture.config,
+            b"different root",
+        );
+        assert_eq!(
+            validate_routed_proposal(
+                fixture.parent_commitment,
+                different_parent,
+                fixture.config,
+                &fixture.context,
+            ),
+            Err(ProposalError::ContextDigest)
+        );
+        assert_eq!(
+            validate_routed_proposal(
+                fixture.parent_commitment,
+                fixture.parent_commitment,
+                coding_config_for_participants(7),
+                &fixture.context,
+            ),
+            Err(ProposalError::CodingConfig)
         );
     }
 

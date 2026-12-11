@@ -105,7 +105,7 @@ use crate::{
         coding::{
             Coding, shards,
             types::{CodedBlock, coding_config_for_participants, hash_context},
-            validation::{ProposalError, validate_block, validate_proposal},
+            validation::{ProposalError, validate_block, validate_routed_proposal},
         },
         core,
     },
@@ -851,38 +851,40 @@ where
         let n_participants =
             u16::try_from(scheme.participants().len()).expect("too many participants");
         let coding_config = coding_config_for_participants(n_participants);
-        let is_reproposal = payload == consensus_context.parent.1;
+        let is_reproposal = match validate_routed_proposal(
+            payload,
+            consensus_context.parent.1,
+            coding_config,
+            &consensus_context,
+        ) {
+            Ok(is_reproposal) => is_reproposal,
+            Err(err) => {
+                match err {
+                    ProposalError::CodingConfig => {
+                        warn!(
+                            round = %consensus_context.round,
+                            got = ?payload.config(),
+                            expected = ?coding_config,
+                            "rejected proposal with unexpected coding configuration"
+                        );
+                    }
+                    ProposalError::ContextDigest => {
+                        let expected = hash_context::<H, _>(&consensus_context);
+                        let got = payload.context();
+                        warn!(
+                            round = %consensus_context.round,
+                            expected = ?expected,
+                            got = ?got,
+                            "rejected proposal with mismatched context digest"
+                        );
+                    }
+                }
 
-        // Validate proposal-level invariants:
-        // - coding config must match active participant set
-        // - context digest must match unless this is a re-proposal
-        let proposal_context = (!is_reproposal).then_some(&consensus_context);
-        if let Err(err) = validate_proposal(payload, coding_config, proposal_context) {
-            match err {
-                ProposalError::CodingConfig => {
-                    warn!(
-                        round = %consensus_context.round,
-                        got = ?payload.config(),
-                        expected = ?coding_config,
-                        "rejected proposal with unexpected coding configuration"
-                    );
-                }
-                ProposalError::ContextDigest => {
-                    let expected = hash_context::<H, _>(&consensus_context);
-                    let got = payload.context();
-                    warn!(
-                        round = %consensus_context.round,
-                        expected = ?expected,
-                        got = ?got,
-                        "rejected proposal with mismatched context digest"
-                    );
-                }
+                let (tx, rx) = oneshot::channel();
+                tx.send_lossy(false);
+                return rx;
             }
-
-            let (tx, rx) = oneshot::channel();
-            tx.send_lossy(false);
-            return rx;
-        }
+        };
 
         // Re-proposals skip context-digest validation because the consensus context will point
         // at the prior epoch-boundary block while the embedded block context is from the

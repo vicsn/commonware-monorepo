@@ -1501,17 +1501,7 @@ where
                     .map_into(|(annotation, _)| annotation)
                     .into_vec();
 
-                // Any `Certified` or `Finalized` subscriber authenticates the shared commitment
-                let expected = if annotations.iter().any(|annotation| {
-                    matches!(
-                        annotation,
-                        Annotation::Certified { .. } | Annotation::Finalized(_)
-                    )
-                }) {
-                    ExpectedCommitment::Trusted(commitment)
-                } else {
-                    ExpectedCommitment::Untrusted(commitment)
-                };
+                let expected = handler::expected_block_commitment(&annotations, commitment);
                 let Ok(block) =
                     V::decode_block(value, &self.block_codec_config, expected, &self.strategy)
                         .await
