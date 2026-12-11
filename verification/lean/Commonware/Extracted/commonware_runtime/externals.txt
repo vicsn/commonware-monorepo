@@ -1,4 +1,4 @@
-# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 5dc9a3a32ca32597a1d59f6e3bb9ab2b
+# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 bdf91e8e425475563d4703edaffef959
 # Items referenced by the extracted code that are not extracted.
 # Each needs a hand-written model with this Lean name.
 Commonware.Core.Builtin.cloneCopy	helper: the builtin impl Clone for a closure whose captured values are all Copy, a fn item or a fn pointer, which copies the value (Core/BuiltinImpls.lean)
@@ -254,6 +254,7 @@ instance <(u16, u32) as std::cmp::PartialEq>	impl core::tuple::<impl std::cmp::P
 instance <(u64, u64) as std::cmp::PartialEq>	impl core::tuple::<impl std::cmp::PartialEq for (U, T)>
 instance <(u64, u64) as std::default::Default>	impl core::tuple::<impl std::default::Default for (U, T)>
 instance <(u64, u64) as std::hash::Hash>	impl core::hash::impls::<impl std::hash::Hash for (T, B)>
+instance <(usize, usize) as std::cmp::PartialEq>	impl core::tuple::<impl std::cmp::PartialEq for (U, T)>
 instance <<impl IntoIterator<Item = IoBufMut> as std::iter::IntoIterator>::IntoIter as std::iter::IntoIterator>	impl <I as std::iter::IntoIterator>
 instance <Error as std::convert::From<Error>>	impl <T as std::convert::From<T>>
 instance <[&[u8]; 2] as std::iter::IntoIterator>	impl std::array::iter::<impl std::iter::IntoIterator for [T; N]>
@@ -368,6 +369,7 @@ instance <std::ops::Range<usize> as std::ops::RangeBounds<usize>>	impl <std::ops
 instance <std::ops::Range<usize> as std::slice::SliceIndex<[u8]>>	impl <std::ops::Range<usize> as std::slice::SliceIndex<[T]>>
 instance <std::ops::RangeFrom<usize> as std::ops::RangeBounds<usize>>	impl <std::ops::RangeFrom<T> as std::ops::RangeBounds<T>>
 instance <std::ops::RangeFrom<usize> as std::slice::SliceIndex<[u8]>>	impl <std::ops::RangeFrom<usize> as std::slice::SliceIndex<[T]>>
+instance <std::ops::RangeFull as std::ops::RangeBounds<usize>>	impl <std::ops::RangeFull as std::ops::RangeBounds<T>>
 instance <std::ops::RangeFull as std::slice::SliceIndex<[u8]>>	impl <std::ops::RangeFull as std::slice::SliceIndex<[T]>>
 instance <std::ops::RangeInclusive<BlobLayout> as std::clone::Clone>	impl <std::ops::RangeInclusive<Idx> as std::clone::Clone>
 instance <std::ops::RangeInclusive<BlobVersion> as std::clone::Clone>	impl <std::ops::RangeInclusive<Idx> as std::clone::Clone>
@@ -500,6 +502,7 @@ instance <usize as commonware_utils::Widen<u64>>	impl <usize as commonware_utils
 instance <usize as std::clone::Clone>	impl std::clone::impls::<impl std::clone::Clone for usize>
 instance <usize as std::cmp::Eq>	impl std::cmp::impls::<impl std::cmp::Eq for usize>
 instance <usize as std::cmp::Ord>	impl std::cmp::impls::<impl std::cmp::Ord for usize>
+instance <usize as std::cmp::PartialEq>	impl std::cmp::impls::<impl std::cmp::PartialEq for usize>
 instance <usize as std::cmp::PartialOrd>	impl std::cmp::impls::<impl std::cmp::PartialOrd for usize>
 instance <usize as std::convert::From<u16>>	impl std::convert::num::<impl std::convert::From<u16> for usize>
 instance <usize as std::convert::TryFrom<u64>>	impl std::convert::num::ptr_try_from_impls::<impl std::convert::TryFrom<u64> for usize>

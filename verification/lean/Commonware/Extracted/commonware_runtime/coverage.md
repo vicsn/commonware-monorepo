@@ -1,4 +1,4 @@
-<!-- Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 5dc9a3a32ca32597a1d59f6e3bb9ab2b -->
+<!-- Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 bdf91e8e425475563d4703edaffef959 -->
 ## commonware_runtime
 
 ### runtime/src/iobuf/buf.rs
@@ -92,6 +92,16 @@ extracted 57, opaque 0, erased 0, not selected 24, blocked 4
 | 1190 | buf::panic_split_to | extracted |  |
 | 1198 | buf::panic_try_get | extracted |  |
 | 1206 | buf::resolve_range | extracted |  |
+
+### runtime/src/iobuf/buf/formal/claims.rs
+
+extracted 3, opaque 0, erased 0, not selected 0, blocked 0
+
+| line | function | status | detail |
+| --- | --- | --- | --- |
+| 10 | claims::resolve_range_exact | extracted |  |
+| 18 | claims::resolve_range_from | extracted |  |
+| 26 | claims::resolve_range_full | extracted |  |
 
 ### runtime/src/iobuf/bufs.rs
 
@@ -274,7 +284,7 @@ extracted 13, opaque 3, erased 0, not selected 14, blocked 5
 | 175 | Clone::clone | extracted |  |
 | 242 | From_core_io_error_Error::from | not selected |  |
 | 265 | Default::default | not selected |  |
-| 581 | Clock::timeout | blocked | runtime/src/lib.rs:593:25: 593:45: call of Clock::sleep through the class of its trait, which has no field for it: runtime/src/lib.rs:556:9: 556:102: impl futures::Future<Output = ()> + std::marker::Send + 'static is the future of a trait method, which the translation writes as a computation that owes nothing once its poll panicked, and <iouring::runtime::Context as Clock>::sleep (runtime/src/iouring/runtime.rs:960:5: 960:93) returns a future of type iouring::sleep::Sleep, a data type whose drop runs code: Rust drops that future as its poll left it |
+| 581 | Clock::timeout | blocked | runtime/src/lib.rs:593:25: 593:45: call of Clock::sleep through the class of its trait, which has no field for it: runtime/src/lib.rs:556:9: 556:102: impl futures::Future<Output = ()> + std::marker::Send + 'static is the future of a trait method, which the translation writes as a computation that owes nothing once its poll panicked, and <tokio::runtime::Context as Clock>::sleep (runtime/src/tokio/runtime.rs:711:5: 711:93) returns a future of type tokio::time::Sleep, a data type whose drop runs code: Rust drops that future as its poll left it |
 | 756 | Storage::open | opaque | storage interface |
 | 875 | PartialEq_commonware_runtime_ReadOptions::eq | not selected |  |
 | 890 | ReadOptions::contains | not selected |  |
@@ -561,7 +571,7 @@ extracted 44, opaque 0, erased 0, not selected 0, blocked 0
 
 ### runtime/src/utils/handle.rs
 
-extracted 0, opaque 33, erased 0, not selected 0, blocked 0
+extracted 0, opaque 32, erased 0, not selected 0, blocked 0
 
 | line | function | status | detail |
 | --- | --- | --- | --- |
@@ -595,6 +605,5 @@ extracted 0, opaque 33, erased 0, not selected 0, blocked 0
 | 581 | Panicker::catch | opaque | task handle, modelled in Std/Handle.lean as the future of its result |
 | 586 | Panicker::notify | opaque | task handle, modelled in Std/Handle.lean as the future of its result. Does not extract: runtime/src/utils/handle.rs:597:26: 597:44: the value under this lock or atomic cannot live in a cell of the world, which holds first-order data only: tokio::sync::oneshot::Sender has no Commonware.Cell instance |
 | 614 | Panicked::interrupt | opaque | task handle, modelled in Std/Handle.lean as the future of its result. Does not extract: runtime/src/utils/handle.rs:622:15: 622:37: a callee that could replace a mutable reference inside a wrapped value receives one: the bound core::future::future::Future of its type parameter A reaches impls that could |
-| 645 | Panicked::try_take | opaque | task handle, modelled in Std/Handle.lean as the future of its result |
 | 658 | Aborter::new | opaque | task handle, modelled in Std/Handle.lean as the future of its result. Does not extract: runtime/src/utils/handle.rs:658:5: 660:6: type commonware_runtime::utils::abort::AbortHandle has state that can change behind a shared reference (commonware_runtime::utils::abort::AbortHandle > commonware_runtime::utils::abort::Shared > futures_core::task::__internal::atomic_waker::AtomicWaker): list a type of this chain under cells when its Lean model does not copy that state |
 | 663 | Aborter::abort | opaque | task handle, modelled in Std/Handle.lean as the future of its result. Does not extract: runtime/src/utils/handle.rs:664:9: 664:19: type commonware_runtime::utils::abort::AbortHandle has state that can change behind a shared reference (commonware_runtime::utils::abort::AbortHandle > commonware_runtime::utils::abort::Shared > futures_core::task::__internal::atomic_waker::AtomicWaker): list a type of this chain under cells when its Lean model does not copy that state |

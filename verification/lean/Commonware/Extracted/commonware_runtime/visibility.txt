@@ -1,4 +1,4 @@
-# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 5dc9a3a32ca32597a1d59f6e3bb9ab2b
+# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 bdf91e8e425475563d4703edaffef959
 field	commonware_runtime.BlobVersion._0	internal
 field	commonware_runtime.Name.attributes	exported
 field	commonware_runtime.Name.label	exported
@@ -11,6 +11,10 @@ field	commonware_runtime.iobuf.buf.IoBufMut.cap	internal
 field	commonware_runtime.iobuf.buf.IoBufMut.len	internal
 field	commonware_runtime.iobuf.buf.IoBufMut.owner	internal
 field	commonware_runtime.iobuf.buf.IoBufMut.ptr	internal
+field	commonware_runtime.iobuf.buf.formal.claims.inputs.Bounds.len	internal
+field	commonware_runtime.iobuf.buf.formal.claims.inputs.Bounds.start	internal
+field	commonware_runtime.iobuf.buf.formal.claims.inputs.Bounds.«end»	internal
+field	commonware_runtime.iobuf.buf.formal.claims.inputs.Len.len	internal
 field	commonware_runtime.iobuf.bufs.IoBufs.inner	internal
 field	commonware_runtime.iobuf.bufs.IoBufsMut.inner	internal
 field	commonware_runtime.iobuf.owner.BytesOwner.len	internal
@@ -191,6 +195,9 @@ fn	commonware_runtime.iobuf.buf.IoBufMut.with_alignment	exported
 fn	commonware_runtime.iobuf.buf.IoBufMut.with_capacity	exported
 fn	commonware_runtime.iobuf.buf.IoBufMut.zeroed	exported
 fn	commonware_runtime.iobuf.buf.IoBufMut.zeroed_with_alignment	exported
+fn	commonware_runtime.iobuf.buf.formal.claims.resolve_range_exact	internal
+fn	commonware_runtime.iobuf.buf.formal.claims.resolve_range_from	internal
+fn	commonware_runtime.iobuf.buf.formal.claims.resolve_range_full	internal
 fn	commonware_runtime.iobuf.buf.panic_split_to	internal
 fn	commonware_runtime.iobuf.buf.panic_try_get	internal
 fn	commonware_runtime.iobuf.buf.resolve_range	internal
@@ -572,6 +579,8 @@ type	commonware_runtime.ReadOptions	exported
 type	commonware_runtime.WriteOptions	exported
 type	commonware_runtime.iobuf.buf.IoBuf	exported
 type	commonware_runtime.iobuf.buf.IoBufMut	exported
+type	commonware_runtime.iobuf.buf.formal.claims.inputs.Bounds	internal
+type	commonware_runtime.iobuf.buf.formal.claims.inputs.Len	internal
 type	commonware_runtime.iobuf.bufs.IoBufs	exported
 type	commonware_runtime.iobuf.bufs.IoBufsInner	internal
 type	commonware_runtime.iobuf.bufs.IoBufsMut	exported

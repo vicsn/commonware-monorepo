@@ -1,4 +1,4 @@
-# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 5dc9a3a32ca32597a1d59f6e3bb9ab2b
+# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 bdf91e8e425475563d4703edaffef959
 cell	commonware_runtime.BlobLayout
 cell	commonware_runtime.BlobVersion
 cell	commonware_runtime.Error
@@ -7,6 +7,8 @@ cell	commonware_runtime.ReadOptions
 cell	commonware_runtime.WriteOptions
 cell	commonware_runtime.iobuf.buf.IoBuf
 cell	commonware_runtime.iobuf.buf.IoBufMut
+cell	commonware_runtime.iobuf.buf.formal.claims.inputs.Bounds
+cell	commonware_runtime.iobuf.buf.formal.claims.inputs.Len
 cell	commonware_runtime.iobuf.bufs.IoBufs
 cell	commonware_runtime.iobuf.bufs.IoBufsInner
 cell	commonware_runtime.iobuf.bufs.IoBufsMut
@@ -48,6 +50,8 @@ drop	commonware_runtime.ReadOptions
 drop	commonware_runtime.WriteOptions
 drop	commonware_runtime.iobuf.buf.IoBuf
 drop	commonware_runtime.iobuf.buf.IoBufMut
+drop	commonware_runtime.iobuf.buf.formal.claims.inputs.Bounds
+drop	commonware_runtime.iobuf.buf.formal.claims.inputs.Len
 drop	commonware_runtime.iobuf.bufs.IoBufs	(t core/t.marker/t.Destruct (A commonware_runtime/t.iobuf/t.buf/t.IoBuf))
 drop	commonware_runtime.iobuf.bufs.IoBufsInner	(t core/t.marker/t.Destruct (A commonware_runtime/t.iobuf/t.buf/t.IoBuf))
 drop	commonware_runtime.iobuf.bufs.IoBufsMut	(t core/t.marker/t.Destruct (A commonware_runtime/t.iobuf/t.buf/t.IoBufMut))
@@ -160,6 +164,9 @@ fn	commonware_runtime.iobuf.buf.IoBufMut.with_alignment
 fn	commonware_runtime.iobuf.buf.IoBufMut.with_capacity
 fn	commonware_runtime.iobuf.buf.IoBufMut.zeroed
 fn	commonware_runtime.iobuf.buf.IoBufMut.zeroed_with_alignment
+fn	commonware_runtime.iobuf.buf.formal.claims.resolve_range_exact
+fn	commonware_runtime.iobuf.buf.formal.claims.resolve_range_from
+fn	commonware_runtime.iobuf.buf.formal.claims.resolve_range_full
 fn	commonware_runtime.iobuf.buf.panic_split_to
 fn	commonware_runtime.iobuf.buf.panic_try_get
 fn	commonware_runtime.iobuf.buf.resolve_range	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.ops/t.range/t.RangeBounds (P 0 impl%20RangeBounds<usize>) (p usize))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.ops/t.range/t.RangeBounds (P 0 impl%20RangeBounds<usize>) (p usize))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))	(t core/t.marker/t.Destruct (P 0 impl%20RangeBounds<usize>))

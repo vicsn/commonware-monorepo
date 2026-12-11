@@ -1,4 +1,4 @@
-# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 5dc9a3a32ca32597a1d59f6e3bb9ab2b
+# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 bdf91e8e425475563d4703edaffef959
 commonware_codec.codec.Write commonware_runtime.utils.buffer.paged.Checksum
 commonware_codec.codec.Read commonware_runtime.utils.buffer.paged.Checksum
 core.ops.drop.Drop commonware_runtime.iobuf.buf.IoBuf
@@ -54,6 +54,8 @@ core.clone.TrivialClone commonware_runtime.utils.buffer.paged.view.Tail
 core.marker.Copy commonware_runtime.utils.buffer.paged.view.Tail
 core.marker.Copy (commonware_runtime.utils.buffer.paged.view.View _)
 commonware_codec.codec.FixedSize commonware_runtime.utils.buffer.paged.Checksum
+Commonware.Cell commonware_runtime.iobuf.buf.formal.claims.inputs.Bounds
+Commonware.Cell commonware_runtime.iobuf.buf.formal.claims.inputs.Len
 Commonware.Cell commonware_runtime.utils.buffer.paged.cache.RetireGuard
 Commonware.Cell commonware_runtime.utils.buffer.paged.cache.Subscription
 Commonware.Cell commonware_runtime.utils.buffer.paged.cache.BatchState

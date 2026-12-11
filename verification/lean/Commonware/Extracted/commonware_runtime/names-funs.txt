@@ -1,4 +1,4 @@
-# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 5dc9a3a32ca32597a1d59f6e3bb9ab2b
+# Provenance: extractor 0.0.1, rustc 1.102.0-nightly (3ef0c22cd 2026-11-11), targets.toml sip128 bdf91e8e425475563d4703edaffef959
 commonware_runtime.WriteOptions.DONT_CACHE
 commonware_runtime.WriteOptions.SYNC
 commonware_runtime.ReadOptions.DONT_CACHE
@@ -431,6 +431,9 @@ commonware_runtime.utils.buffer.paged.cache.fetch_cacheable_page
 commonware_runtime.utils.buffer.paged.cache.Subscription.Drop.drop
 commonware_runtime.utils.buffer.paged.cache.RetireGuard.Drop.drop
 commonware_runtime.iobuf.bufs.IoBufsMut.From_commonware_runtime_iobuf_buf_IoBufMut.«from»
+commonware_runtime.iobuf.buf.formal.claims.resolve_range_full
+commonware_runtime.iobuf.buf.formal.claims.resolve_range_from
+commonware_runtime.iobuf.buf.formal.claims.resolve_range_exact
 commonware_runtime.iobuf.owner.Descriptor.tail
 commonware_runtime.iobuf.owner.Descriptor.without_tail
 commonware_runtime.iobuf.owner.Owner.is_unique
