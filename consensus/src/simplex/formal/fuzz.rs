@@ -46,7 +46,7 @@ pub fn check(claim: Claim) -> bool {
         Claim::SkippedVoteStaysRetired(input) => claims::skipped_vote_stays_retired(&input),
         Claim::DurableAnchorSurvivesFloor(input) => claims::durable_anchor_survives_floor(&input),
         Claim::ReplayPreservesSigningReservations(input) => {
-            claims::replay_preserves_signing_reservations(&input)
+            claims::replay_preserves_signing_reservations(input)
         }
         Claim::CrashPreservesVoteDiscipline(input) => {
             claims::crash_preserves_vote_discipline(&input)

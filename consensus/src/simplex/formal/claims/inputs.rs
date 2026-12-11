@@ -6,7 +6,6 @@ use crate::{
         harness::Request,
         model::{
             ancestry::{Edge, Row},
-            collector::Delivery,
             history::Round,
             quorum::Member,
             replay::{Crash, Entry},
@@ -146,7 +145,8 @@ pub struct HandoffFinalityRequiresParent {
     pub received_parent_view: u64,
     pub explicitly_certified_or_finalized: bool,
     pub attempt_at: u64,
-    pub preferred_parent_matches: bool,
+    pub preferred_parent: Option<(u64, u64)>,
+    pub child_payload: u64,
     pub captured_payload: u64,
     pub valid_payload_at_recording: Option<u64>,
 }
@@ -162,7 +162,9 @@ pub struct HandoffFinalityHasAnchoredSigner {
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct ConditionalCollectorProgress {
     pub quorum: usize,
-    pub deliveries: Vec<Delivery>,
+    pub verified: usize,
+    pub pending: usize,
+    pub valid_pending: usize,
     pub subject_known: bool,
     pub batchable: bool,
     pub optimistic_success: bool,

@@ -289,10 +289,65 @@ private theorem step_spec (n : U32) (h : History) (u v : U64) (row : history.Rou
   cases h.equal <;> cases h.left.sealed <;> cases h.right.sealed <;>
     simp [ec,ed,ef,elo,ero,sameD,Bool.or_assoc]
 
-private theorem evaluate_spec (n : U32) (rows : Slice history.Round) (h : History) (v : U64) (i : Usize)
-    (hu : WellFormed h v) :
-    ∃ o, evaluate_loop n rows h v i = .ok o ∧ ∀ x, o = some x → ∃ u, WellFormed x u := by
-  rw [evaluate_loop]
+private theorem successful_bind {r : Result α} {f : α → Result β} {b : β}
+    (h : (r >>= f) = Result.ok b) : ∃ a, r = Result.ok a ∧ f a = Result.ok b := by
+  cases r using Result.cases <;> simp_all
+
+/-- The running equality bit records each pair of headers through the earlier seal. -/
+private theorem equal_step (n : U32) (v : U64) (h next : history.History)
+    (r : history.Round) (run : history.step n v h r = Result.ok next) (eqn : next.equal = true) :
+    h.equal = true ∧ (h.left.sealed = false → h.right.sealed = false →
+      ∀ a b, r.left = some a → r.right = some b → a.header.payload = b.header.payload) := by
+  unfold history.step at run
+  obtain ⟨same, hs, run⟩ := successful_bind run
+  obtain ⟨_, _, run⟩ := successful_bind run
+  obtain ⟨_, _, run⟩ := successful_bind run
+  obtain ⟨⟨_,_⟩, _, run⟩ := successful_bind run
+  obtain ⟨_, _, run⟩ := successful_bind run
+  obtain ⟨_, _, run⟩ := successful_bind run
+  obtain ⟨sd, hd, run⟩ := successful_bind run
+  obtain ⟨⟨_,_⟩, _, run⟩ := successful_bind run
+  obtain ⟨_, _, run⟩ := successful_bind run
+  obtain ⟨_, _, run⟩ := successful_bind run
+  cases he : h.equal <;> simp [he] at run
+  · cases run; contradiction
+  · refine ⟨rfl, ?_⟩
+    intro hl hr a b ha hb
+    simp [hl, hr] at run
+    cases run
+    cases same <;> simp_all [history.same_header, core.option.Option.is_none]
+    split_ifs at hs <;> simp_all
+
+/-- Every retained pair comes from an unsealed row. Equality through that row
+therefore authenticates the two payloads. -/
+private theorem select_preserves (n : U32) (v : U64) (h next : history.History)
+    (row : history.Round) (atDelivery : Bool) (prior selected : Option (U64 × U64))
+    (run : history.step n v h row = Result.ok next)
+    (pick : history.select row h atDelivery prior = Result.ok selected)
+    (inv : h.equal = true → ∀ a b, prior = some (a,b) → a = b)
+    (equal : next.equal = true) : ∀ a b, selected = some (a,b) → a = b := by
+  obtain ⟨previous, agreement⟩ := equal_step n v h next row run equal
+  intro a b selected_pair
+  have existing := inv previous a b
+  cases ch : atDelivery <;> cases hl : h.left.sealed <;> cases hr : h.right.sealed <;>
+    simp [history.select, ch, hl, hr] at pick <;> grind
+
+private theorem select_total (row : history.Round) (h : history.History)
+    (atDelivery : Bool) (prior : Option (U64 × U64)) :
+    ∃ selected, history.select row h atDelivery prior = Result.ok selected := by
+  cases atDelivery <;> cases hl : h.left.sealed <;> cases hr : h.right.sealed <;>
+    cases rl : row.left <;> cases rr : row.right <;>
+    simp [history.select, hl, hr, rl, rr]
+
+private theorem evaluate_spec (n : U32) (rows : Slice history.Round) (delivery : Usize)
+    (h : History) (v : U64) (i : Usize) (prior : Option (U64 × U64))
+    (hu : WellFormed h v)
+    (inv : h.equal = true → ∀ a b, prior = some (a,b) → a = b) :
+    ∃ o, evaluate_at_loop n rows delivery h v i prior = .ok o ∧
+      ∀ x pair, o = some (x,pair) →
+        (∃ u, WellFormed x u) ∧
+        (x.equal = true → ∀ a b, pair = some (a,b) → a = b) := by
+  rw [evaluate_at_loop]
   split
   next guard =>
     obtain ⟨row, er, _⟩ := result_of (Slice.index_usize_spec rows i guard)
@@ -309,26 +364,57 @@ private theorem evaluate_spec (n : U32) (rows : Slice history.Round) (h : Histor
         rw [eqn] at q
         scalar_tac
       obtain ⟨out, eo, ho⟩ := step_spec n h v next row hu fresh
-      simpa [eqn, lift, core.option.Option.Insts.CoreOpsTry_traitTry.branch, er, eo, ej] using
-        evaluate_spec n rows out next j ho
-  next => exact ⟨some h,rfl,by intro x eqn; cases eqn; exact ⟨v,hu⟩⟩
+      obtain ⟨pair, ep⟩ := select_total row h (decide (i = delivery)) prior
+      have inv' := select_preserves n next h out row _ prior pair eo ep inv
+      simpa [eqn, lift, core.option.Option.Insts.CoreOpsTry_traitTry.branch, er, ep, eo, ej] using
+        evaluate_spec n rows delivery out next j pair ho inv'
+  next => exact ⟨some (h,prior),rfl,by intro x pair eqn; cases eqn; exact ⟨⟨v,hu⟩, inv⟩⟩
 termination_by rows.length - i.val
 decreasing_by all_goals simp only [Slice.length] at * <;> scalar_tac
 
+theorem evaluate_at_spec (n : U32) (rows : Slice history.Round)
+    (floor payload : U64) (delivery : Usize) :
+    ∃ o, evaluate_at n rows floor payload delivery = .ok o ∧
+      ∀ x pair, o = some (x,pair) →
+        (∃ u, WellFormed x u) ∧
+        (x.equal = true → ∀ a b, pair = some (a,b) → a = b) :=
+  evaluate_spec n rows delivery _ floor 0#usize none (by simp [WellFormed]) (by simp)
+
 end CommonwareSimplex.CausalAncestry
+
+namespace commonware_verification_simplex.formal.environment.model.history
+open CommonwareSimplex.CausalAncestry
+
+theorem evaluate_at_total (n : U32) (rows : Slice Round) (floor payload : U64)
+    (delivery : Usize) : ∃ out, evaluate_at n rows floor payload delivery = .ok out := by
+  obtain ⟨out, run, _⟩ := evaluate_at_spec n rows floor payload delivery
+  exact ⟨out, run⟩
+
+theorem evaluate_at_agreement (n : U32) (rows : Slice Round) (floor payload : U64)
+    (delivery : Usize) (h : History) (l r : U64)
+    (run : evaluate_at n rows floor payload delivery = .ok (some (h, some (l,r))))
+    (sl : h.left.sealed = true) (sr : h.right.sealed = true) : l = r := by
+  obtain ⟨out, eqn, hspec⟩ := evaluate_at_spec n rows floor payload delivery
+  have same : out = some (h, some (l,r)) := by rw [run] at eqn; exact (Result.ok_injective eqn).symm
+  obtain ⟨⟨_, _, _, left, right, eqp⟩, paired⟩ := hspec _ _ same
+  exact paired (eqp (left sl) (right sr) (Or.inl sl)) l r rfl
+
+end commonware_verification_simplex.formal.environment.model.history
 
 namespace commonware_verification_simplex.formal.claims.proofs
 open CommonwareSimplex.CausalAncestry
 
 theorem causal_rotating_prefix_true : claim% causal_rotating_prefix := by
   rintro ⟨n, rows, floor, payload⟩
-  let head : history.Head := ⟨floor,payload,0#u64,false,true⟩
-  obtain ⟨o, eo, valid⟩ := evaluate_spec n rows.deref ⟨head,head,true⟩ floor 0#usize (by simp [WellFormed,head])
+  obtain ⟨o, eo, valid⟩ := evaluate_at_spec n rows.deref floor payload core.num.Usize.MAX
   cases o with
-  | none => simp [causal_rotating_prefix, history.evaluate, head, eo] at *
-  | some h =>
-    obtain ⟨_,_,_,ls,rs,inv⟩ := valid h rfl
+  | none =>
+    simp [causal_rotating_prefix, history.evaluate, eo, core.option.Option.Insts.CoreOpsTry_traitTry.branch,
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual]
+  | some p =>
+    obtain ⟨h,pair⟩ := p
+    obtain ⟨⟨_,_,_,ls,rs,inv⟩, _⟩ := valid h pair rfl
     cases sl : h.left.sealed <;> cases sr : h.right.sealed <;>
-      simp_all [causal_rotating_prefix, history.evaluate, head]
+      simp_all [causal_rotating_prefix, history.evaluate, core.option.Option.Insts.CoreOpsTry_traitTry.branch]
 
 end commonware_verification_simplex.formal.claims.proofs

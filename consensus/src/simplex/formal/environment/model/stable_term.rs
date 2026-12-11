@@ -7,7 +7,7 @@
 //! Local timeouts apply to the current view; successful certification at a
 //! later view advances the voter past the earlier timeout view.
 
-use super::quorum::{Member, Query, certified_query};
+use super::quorum::{Member, StableTerm, certified_stable};
 
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub struct Candidate {
@@ -26,10 +26,10 @@ fn advance(
     if candidate.view < nullify || candidate.view > end || candidate.view <= frontier {
         return frontier;
     }
-    if certified_query(
+    if certified_stable(
         n,
         &candidate.members,
-        Query::StableTerm {
+        &StableTerm {
             term_start,
             nullify,
             finalize: candidate.view,

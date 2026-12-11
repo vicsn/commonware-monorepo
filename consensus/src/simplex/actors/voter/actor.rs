@@ -1111,9 +1111,12 @@ impl<
 
                 // A journaled finalization at or above the floor already anchors later restarts
                 // there, so the configured floor need not be journaled.
-                if matches!(artifact, Artifact::Finalization(_))
-                    && recovery::anchors_floor(artifact.view().get(), replay_floor.get())
-                {
+                let (replay_entry, anchors_floor) = recovery::startup_entry(
+                    artifact.view().get(),
+                    replay_floor.get(),
+                    matches!(artifact, Artifact::Finalization(_)),
+                );
+                if anchors_floor {
                     floor_finalization = None;
                 }
 
@@ -1123,7 +1126,7 @@ impl<
                 // same-term view), so the gate would treat it as healed anyway.
                 // If the gate ever stops keying off last_finalized, this skip
                 // must be revisited.
-                if !recovery::above_finalized(artifact.view().get(), replay_floor.get()) {
+                if !replay_entry {
                     continue;
                 }
 

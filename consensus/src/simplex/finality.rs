@@ -8,6 +8,14 @@ pub(crate) fn blocking_nullify(
     finalized: u64,
     latest: impl FnOnce(u64, u64) -> Option<u64>,
 ) -> Option<u64> {
+    match blocking_nullify_start(term_start, view, finalized) {
+        Some(start) => latest(start, view),
+        None => None,
+    }
+}
+
+/// First view in the half-open timeout search range, if it is nonempty.
+pub(crate) fn blocking_nullify_start(term_start: u64, view: u64, finalized: u64) -> Option<u64> {
     let after_finality = finalized.saturating_add(1);
     let start = if term_start > after_finality {
         term_start
@@ -17,7 +25,7 @@ pub(crate) fn blocking_nullify(
     if start >= view {
         return None;
     }
-    latest(start, view)
+    Some(start)
 }
 
 /// Finds the parent whose explicit ancestry is required for certification or finalization.

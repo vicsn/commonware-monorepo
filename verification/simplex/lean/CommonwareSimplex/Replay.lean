@@ -41,8 +41,8 @@ theorem skipped_vote_stays_retired_true : claim% skipped_vote_stays_retired := b
 
 theorem durable_anchor_survives_floor_true : claim% durable_anchor_survives_floor := by
   rintro ⟨anchor, floor⟩
-  simp [durable_anchor_survives_floor, replay.recovered_frontier, above_finalized, anchors_floor]
-  split_ifs <;> simp (disch := omega) [*] <;> split_ifs <;> simp_all <;> omega
+  simp [durable_anchor_survives_floor, startup_entry, advance_finalized, above_finalized, anchors_floor]
+  split_ifs <;> simp_all <;> omega
 
 open commonware_verification_simplex.signing
 
@@ -50,7 +50,7 @@ theorem replay_preserves_signing_reservations_true :
     claim% replay_preserves_signing_reservations := by
   rintro ⟨⟨decision, notarized⟩, entry⟩
   cases decision <;> cases notarized <;> cases entry <;>
-    simp [replay_preserves_signing_reservations, harness.copy_signing, replay.replay, Decision.is_pending,
+    simp [replay_preserves_signing_reservations, replay.replay, Decision.is_pending,
       Decision.is_nullify, Decision.is_finalize, Signing.reserve_notarize,
       Signing.can_notarize, Signing.reserve_finalize, Signing.reserve_nullify,
       Signing.replay_notarize, Signing.replay_nullify, Signing.replay_finalize,
@@ -66,10 +66,10 @@ theorem crash_preserves_vote_discipline_true : claim% crash_preserves_vote_disci
     simp only [BitVec.toNat_ofNat, Nat.zero_le, max_eq_right]
     exact (Nat.mod_le ..).trans (Nat.sub_le ..)
   cases first <;> cases candidate <;> cases synced <;>
-    simp [crash_preserves_vote_discipline, terms.incompatible, replay.exposes_pair,
+    simp [crash_preserves_vote_discipline, terms.incompatible, replay.published_pair,
       replay.issue, replay.issues, replay.matches_vote,
       core.option.Option.Insts.CoreOpsTry_traitTry.branch,
-      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual, replay.recovered_frontier,
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual, startup_entry, advance_finalized,
       replay.finalize_from_certificate, core.option.OptionShared0T.copied,
       slot_core.Slot.new, slot_core.Slot.replay_notarize, slot_core.Slot.try_record_verified,
       slot_core.Slot.update_certificate, slot_core.Slot.notarize_candidate,

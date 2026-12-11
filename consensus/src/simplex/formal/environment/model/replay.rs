@@ -8,7 +8,7 @@
 
 use crate::{
     formal::claims::terms::Statement,
-    recovery::{JournalWrites, above_finalized, retention_floor},
+    recovery::{JournalWrites, above_finalized, advance_finalized, retention_floor, startup_entry},
     signing::Signing,
     slot_core::Slot,
 };
@@ -42,14 +42,6 @@ pub struct Crash {
     pub retention: u64,
     pub floor: u64,
     pub synced: bool,
-}
-
-pub fn recovered_frontier(anchor: u64, floor: u64) -> u64 {
-    if above_finalized(anchor, floor) {
-        anchor
-    } else {
-        floor
-    }
 }
 
 /// Drive certificate-first recovery, or a live round with no earlier local
@@ -107,21 +99,20 @@ pub(super) fn issues(signing: &mut Signing<(), ()>, request: Statement) -> bool 
     }
 }
 
-pub fn exposes_pair(crash: &Crash, first: Statement, candidate: Statement) -> bool {
+pub fn published_pair(
+    crash: &Crash,
+    first: Statement,
+    candidate: Statement,
+) -> Option<(Statement, Statement)> {
     let mut live = Signing::new();
-    let Some(issued) = issue(&mut live, first) else {
-        return false;
-    };
-    if !matches_vote(issued, first) {
-        return false;
-    }
+    let issued = issue(&mut live, first)?;
     let mut writes = JournalWrites::new();
     writes.record_append(crash.view);
     if crash.synced {
         writes.record_sync();
     }
     if !writes.can_publish() {
-        return false;
+        return None;
     }
 
     // The first vote was exposed. Replay it if present in the journal above
@@ -129,7 +120,7 @@ pub fn exposes_pair(crash: &Crash, first: Statement, candidate: Statement) -> bo
     // view with the configured floor applied first.
     let mut recovered = Signing::new();
     if crash.view >= retention_floor(crash.anchor, crash.retention)
-        && above_finalized(crash.view, crash.floor)
+        && startup_entry(crash.view, crash.floor, false).0
     {
         match issued {
             Statement::Notarize(proposal) => {
@@ -142,6 +133,16 @@ pub fn exposes_pair(crash: &Crash, first: Statement, candidate: Statement) -> bo
     }
     // Grant any proposal and certificate events needed to reach the later
     // attempt. They may change slot evidence but cannot reopen a vote lock.
-    above_finalized(crash.view, recovered_frontier(crash.anchor, crash.floor))
-        && issues(&mut recovered, candidate)
+    if !above_finalized(crash.view, advance_finalized(crash.floor, crash.anchor)) {
+        return None;
+    }
+    let later = issue(&mut recovered, candidate)?;
+    Some((issued, later))
+}
+
+pub fn exposes_pair(crash: &Crash, first: Statement, candidate: Statement) -> bool {
+    matches!(
+        published_pair(crash, first, candidate),
+        Some((issued, later)) if matches_vote(issued, first) && matches_vote(later, candidate)
+    )
 }

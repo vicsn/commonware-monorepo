@@ -376,7 +376,15 @@ pub fn step(n: u32, view: u64, h: History, row: &Round) -> History {
     History { left, right, equal }
 }
 
-pub fn evaluate(n: u32, rows: &[Round], floor: u64, payload: u64) -> Option<History> {
+/// Observe the two payloads in the selected row if neither history has sealed
+/// before it. A row can itself seal either history.
+pub fn evaluate_at(
+    n: u32,
+    rows: &[Round],
+    floor: u64,
+    payload: u64,
+    delivery: usize,
+) -> Option<(History, Option<(u64, u64)>)> {
     let head = Head {
         view: floor,
         payload,
@@ -391,10 +399,32 @@ pub fn evaluate(n: u32, rows: &[Round], floor: u64, payload: u64) -> Option<Hist
     };
     let mut view = floor;
     let mut i = 0;
+    let mut selected = None;
     while i < rows.len() {
         view = view.checked_add(1)?;
-        h = step(n, view, h, &rows[i]);
+        let row = &rows[i];
+        selected = select(row, &h, i == delivery, selected);
+        h = step(n, view, h, row);
         i += 1;
     }
-    Some(h)
+    Some((h, selected))
+}
+
+fn select(
+    row: &Round,
+    state: &History,
+    at_delivery: bool,
+    selected: Option<(u64, u64)>,
+) -> Option<(u64, u64)> {
+    if at_delivery && !state.left.sealed && !state.right.sealed {
+        if let (Some(left), Some(right)) = (row.left, row.right) {
+            return Some((left.header.payload, right.header.payload));
+        }
+    }
+    selected
+}
+
+pub fn evaluate(n: u32, rows: &[Round], floor: u64, payload: u64) -> Option<History> {
+    let (history, _) = evaluate_at(n, rows, floor, payload, usize::MAX)?;
+    Some(history)
 }

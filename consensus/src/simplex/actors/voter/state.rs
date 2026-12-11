@@ -11,7 +11,7 @@ use crate::{
         finality,
         metrics::{HandoffAbandonedReason, Leader, Timeout, TimeoutReason},
         parent_span::{self, parent_precedes},
-        recovery::above_finalized,
+        recovery::{above_finalized, advance_finalized},
         scheme::Scheme,
         types::{
             Artifact, Certificate, Context, Finalization, Finalize, Notarization, Notarize,
@@ -669,8 +669,12 @@ impl<E: Clock + CryptoRng + Metrics, S: Scheme<D>, L: Elector<S>, D: Digest> Sta
         finalization: Finalization<S, D>,
     ) -> (bool, Option<S::PublicKey>) {
         let view = finalization.view();
-        if view > self.last_finalized {
-            self.last_finalized = view;
+        let finalized = View::new(advance_finalized(
+            self.last_finalized.get(),
+            view.get(),
+        ));
+        if finalized != self.last_finalized {
+            self.last_finalized = finalized;
 
             // Finalization overrides local certification rejections at or
             // below its view.

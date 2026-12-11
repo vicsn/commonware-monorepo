@@ -15,6 +15,23 @@ pub(crate) const fn anchors_floor(finalized: u64, floor: u64) -> bool {
     finalized >= floor
 }
 
+/// Advances the finalized frontier when a newer finalization arrives.
+pub(crate) const fn advance_finalized(current: u64, observed: u64) -> u64 {
+    if above_finalized(observed, current) {
+        observed
+    } else {
+        current
+    }
+}
+
+/// Returns whether startup replays the entry and whether it anchors the floor.
+pub(crate) const fn startup_entry(view: u64, floor: u64, finalization: bool) -> (bool, bool) {
+    (
+        above_finalized(view, floor),
+        finalization && anchors_floor(view, floor),
+    )
+}
+
 /// The section written by this iteration but awaiting a successful sync.
 pub(crate) struct JournalWrites {
     section: Option<u64>,

@@ -18,7 +18,7 @@ proof dependencies.
 | [`claims/terms.rs`](../../consensus/src/simplex/formal/claims/terms.rs) | The statement IDs and which votes conflict. |
 | [`environment.rs`](../../consensus/src/simplex/formal/environment.rs) | Module declarations. |
 | [`environment/model.rs`](../../consensus/src/simplex/formal/environment/model.rs) and [`model/`](../../consensus/src/simplex/formal/environment/model) | How the claims represent journal replay, admitted votes, certificate receipts, ancestry, term boundaries, and delivery. |
-| [`environment/harness.rs`](../../consensus/src/simplex/formal/environment/harness.rs) | Dispatch from one signing request to a production reservation and an exact copy of a local replay input. |
+| [`environment/harness.rs`](../../consensus/src/simplex/formal/environment/harness.rs) | Focused production selector adapters for proposal evidence and the same-term timeout lookup. |
 | [`fuzz.rs`](../../consensus/src/simplex/formal/fuzz.rs) and [`tests.rs`](../../consensus/src/simplex/formal/tests.rs) | Arbitrary claim dispatch and native exercises of the production decisions. |
 
 ## What is proved
@@ -43,8 +43,8 @@ The committee models assign each index to one signer in the same epoch and commi
 authentication binds a signer, round, and full statement. A proposal ID binds its parent view
 and payload. The exclusion and crash models grant the evidence needed to reach each signing
 attempt, then compare the actual proposal selected by the production slot with the advertised
-share subject. In the crash model the issued vote is the replay input. Only the signing locks
-carry over to the later attempt, whose slot evidence is projected again. A nullify has no proposal
+share subject. In the crash model the issued vote is the replay input, and the claim compares both actual issued
+statements. Only the signing locks carry over to the later attempt, whose slot evidence is projected again. A nullify has no proposal
 subject and the inputs fix its round. Byzantine participants can supply shares independently of
 these transitions.
 
@@ -53,11 +53,16 @@ subject. It checks that the notarization has enough shares before admission and 
 attempt. It then drives the production finalize selector, with an optional local notarize replayed
 after the certificate, and tests the selected subject against the advertised share. The standalone
 subject claim drives a live and a recovered slot with independently supplied proposal and
-notarization IDs, including differing IDs.
+notarization IDs, including differing IDs. The shared matching witness can also take explicitly
+attributed finalize shares and report an honest finalizer and a timely honest notarizer from
+that finalizer’s own receipt. It binds both shares to the requested subject and reports their
+issuance times and the finalizer’s admission time.
 
 The replay projection assumes that a successful sync is durable, unpruned synced entries replay,
 and an I/O error is fatal. The startup floor authenticates a finalization in the same epoch and
-applies before replay. The publication proof uses the actor's append, stage, and sync ordering.
+applies before replay. The durable frontier claim uses the actor's startup entry check and the
+state's monotone frontier update. The publication proof uses the actor's append, stage, and sync
+ordering.
 Signing discipline ranges over both generic deadline types and every starting signing state.
 That claim consumes its input by value so the reservation runs on the full supplied state.
 
@@ -70,7 +75,8 @@ parent selection and skip walk. Local builds use the same captured-parent accept
 `State::proposed`. The peer path resolves the requested parent and checks its bound payload
 as `State::verification_matches` does. Both paths drive the actual proposal slot through the
 corresponding build or verification transition and its notarize selector. The evaluator can
-record a quorum finalization after an observer loses an admitted path.
+record a quorum finalization after an observer loses an admitted path. The same fold can observe
+the paired payloads supplied at one delivery row before that row advances the history.
 
 For stable-term exclusion, quorum receipts determine the maximal earlier healing frontier.
 The candidate timeout is reserved or restored in the production signing state; the voter's
@@ -88,7 +94,9 @@ ancestry at the required view. The authenticated receipt in the model binds that
 the captured payload.
 
 The collector claim starts at a scheduled, uncancelled attempt in an incomplete phase with one
-retained delivery slot per committee member. The signature scheme returns the valid pending
+retained delivery slot per committee member. The evidence gives disjoint counts for verified
+and pending votes, and a count of valid votes within the pending set. The signature scheme returns
+the valid pending
 votes on fallback and assembles a quorum of verified votes. Without a known subject, the claim
 requires a preverified quorum. The model supplies the scheme callbacks to the same construction
 worker that processes live notarizes, nullifies, and finalizes. The claim checks for a certificate

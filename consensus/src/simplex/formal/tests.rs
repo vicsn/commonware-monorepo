@@ -3,57 +3,26 @@
 use super::{
     claims::{self, inputs},
     environment::model::{
-        collector::{Delivery, attempt, collect},
-        history::{Attempt, Build, Header, Round, Shares, Voter, evaluate},
+        collector::attempt,
+        history::{Attempt, Build, Header, Round, Shares, Voter, evaluate, evaluate_at},
     },
 };
 
 #[test]
 fn invalid_pending_vote_triggers_fallback_with_valid_quorum() {
-    let rows = vec![
-        Delivery::Verified,
-        Delivery::PendingValid,
-        Delivery::PendingInvalid,
-        Delivery::PendingValid,
-    ];
-    let votes = collect(&rows);
     assert!(claims::conditional_collector_progress(
         &inputs::ConditionalCollectorProgress {
             quorum: 3,
-            deliveries: rows,
+            verified: 1,
+            pending: 3,
+            valid_pending: 2,
             subject_known: true,
             batchable: true,
             optimistic_success: false,
         }
     ));
-    assert_eq!(
-        (votes.verified, votes.pending, votes.valid_pending),
-        (1, 3, 2)
-    );
-    assert!(
-        attempt(
-            3,
-            votes.verified,
-            votes.pending,
-            votes.valid_pending,
-            true,
-            true,
-            false
-        )
-        .is_some()
-    );
-    assert!(
-        attempt(
-            4,
-            votes.verified,
-            votes.pending,
-            votes.valid_pending,
-            true,
-            true,
-            false
-        )
-        .is_none()
-    );
+    assert!(attempt(3, 1, 3, 2, true, true, false).is_some());
+    assert!(attempt(4, 1, 3, 2, true, true, false).is_none());
 }
 
 fn proposal(parent: u64, old: u64, payload: u64, time: u64, local: bool, finalized: bool) -> Build {
@@ -140,6 +109,11 @@ fn unequal_final_tips_from_admitted_ordinary_paths() {
     let result = evaluate(4, &rows, 0, 99).unwrap();
     assert!(result.left.sealed && result.right.sealed && result.equal);
     assert_eq!((result.left.view, result.right.view), (2, 4));
+    let (result, paired) = evaluate_at(4, &rows, 0, 99, 1).unwrap();
+    assert!(result.left.sealed && result.right.sealed && result.equal);
+    assert_eq!(paired, Some((7, 7)));
+    assert_eq!(evaluate_at(4, &rows, 0, 99, 0).unwrap().1, None);
+    assert!(evaluate_at(4, &rows, u64::MAX, 99, 1).is_none());
     assert!(claims::causal_rotating_prefix(
         &inputs::CausalRotatingPrefix {
             n: 4,
@@ -225,7 +199,7 @@ fn replayed_vote_and_notarization_bind_distinct_subjects() {
 
 #[test]
 fn finalization_receipt_follows_observed_subject_across_replay() {
-    use super::environment::model::quorum::{Member, NotarizeReceipt, Query, counts};
+    use super::environment::model::quorum::{Member, NotarizeReceipt, matching_witness};
 
     for replayed_notarize in [None, Some(1), Some(2)] {
         let members = [Member {
@@ -246,11 +220,20 @@ fn finalization_receipt_follows_observed_subject_across_replay() {
                 issued_at: 4,
             })],
         }];
+        assert!(matching_witness(1, &members, &[true], 1).is_none());
+        let witness = matching_witness(1, &members, &[true], 2).unwrap();
         assert_eq!(
-            counts(&members, Query::MatchingNotarization(1, 1, 1)),
-            Some((0, 1, 0))
+            (witness.finalizer, witness.notarizer, witness.subject),
+            (0, 0, 2)
         );
-        assert_eq!(counts(&members, Query::MatchingNotarization(2, 1, 1)), None);
+        assert_eq!(
+            (
+                witness.notarize_at,
+                witness.admitted_at,
+                witness.finalize_at
+            ),
+            (4, 5, 6)
+        );
     }
 }
 
@@ -284,11 +267,11 @@ fn durable_vote_can_recover_only_compatible_issuance() {
 #[test]
 fn issued_or_replayed_votes_keep_their_ancestry_requirements() {
     use super::environment::model::{
-        quorum::{Member, NotarizeReceipt, Query, counts},
+        quorum::{Handoff, Member, NotarizeReceipt, StableTerm, counts},
         replay::Crash,
     };
 
-    let handoff = Query::Handoff {
+    let handoff = Handoff {
         parent: 4,
         payload: 42,
         size: 1,
@@ -319,26 +302,26 @@ fn issued_or_replayed_votes_keep_their_ancestry_requirements() {
                 issued_at: 4,
             })],
         }];
-        assert_eq!(counts(&members, handoff), Some((1, 0, 0)));
+        assert_eq!(counts(&members, &handoff), Some((1, 0, 0)));
         members[0].local_early_leader = false;
-        assert_eq!(counts(&members, handoff), Some((0, 1, 0)));
+        assert_eq!(counts(&members, &handoff), Some((0, 1, 0)));
         members[0].received_parent_view = 4;
-        assert_eq!(counts(&members, handoff), None);
+        assert_eq!(counts(&members, &handoff), None);
         members[0].local_early_leader = true;
-        assert_eq!(counts(&members, handoff), None);
+        assert_eq!(counts(&members, &handoff), None);
         members[0].notarize_receipts[0].as_mut().unwrap().subject = 43;
-        assert_eq!(counts(&members, handoff), Some((1, 0, 0)));
+        assert_eq!(counts(&members, &handoff), Some((1, 0, 0)));
 
         if let Some(crash) = &mut members[0].crash {
             crash.view = 2;
         }
-        let stable_term = |frontier| Query::StableTerm {
+        let stable_term = |frontier| StableTerm {
             term_start: 1,
             nullify: 2,
             finalize: 3,
             frontier,
         };
-        assert_eq!(counts(&members, stable_term(1)), Some((1, 0, 0)));
-        assert_eq!(counts(&members, stable_term(2)), Some((1, 1, 0)));
+        assert_eq!(counts(&members, &stable_term(1)), Some((1, 0, 0)));
+        assert_eq!(counts(&members, &stable_term(2)), Some((1, 1, 0)));
     }
 }

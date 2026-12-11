@@ -17,14 +17,14 @@ theorem signer_discipline_true : claim% signer_discipline := by
   rintro T L ⟨state, request⟩
   obtain ⟨decision, voted⟩ := state
   cases request <;> cases decision <;> casesm* Bool <;>
-      simp [signer_discipline, harness.reserve, signing.Signing.reserve_notarize,
+      simp [signer_discipline, signing.Signing.reserve_notarize,
         signing.Signing.can_notarize, signing.Signing.reserve_nullify,
         signing.Signing.reserve_finalize, signing.Decision.is_pending,
         signing.Decision.is_nullify, signing.Decision.is_finalize]
 
 theorem permissive_signing_true : claim% permissive_signing := by
   intro _
-  simp [permissive_signing, harness.reserve, signing.Signing.new,
+  simp [permissive_signing, signing.Signing.new,
     signing.Signing.reserve_notarize, signing.Signing.can_notarize,
     signing.Signing.reserve_nullify, signing.Signing.reserve_finalize,
     signing.Decision.is_pending, signing.Decision.is_nullify, signing.Decision.is_finalize]
