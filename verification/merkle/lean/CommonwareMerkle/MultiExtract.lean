@@ -117,6 +117,11 @@ theorem recutN_multi (l : List D) (i : Nat) (f : D) (n kk : Nat) (hn : l.length 
     rw [show c + (kk - c + 1) = kk + 1 by omega]
     simp only [List.append_assoc]
 
+/-- Binding the result of a branch is branching on the binding. -/
+theorem bind_ite {α β : Type _} (c : Prop) [Decidable c] (a b : Result α) (k : α → Result β) :
+    Std.bind (if c then a else b) k = if c then Std.bind a k else Std.bind b k := by
+  split <;> rfl
+
 set_option maxHeartbeats 8000000 in
 include law ae in
 /-- `single_of_multi` turns a multi-proof that is listed and folded, and that selects a
@@ -169,7 +174,8 @@ theorem single_of_multi.spec (location n : Std.U64) (iv : Std.Usize) (a : multi.
   have hp := hold
   simp only [HoldsLoc] at hp
   unfold single_of_multi
-  simp only [e1, hnn, ↓reduceIte, bind_tc_ok, Std.bind_tc_eq, Std.bind_ok]
+  simp only [e1, hnn, ↓reduceIte, bind_tc_ok, Std.bind_tc_eq, Std.bind_ok, bind_ite,
+    Std.bind_assoc]
   step*
   -- The list is the one the proof folds.
   all_goals first
@@ -215,7 +221,7 @@ theorem single_of_multi.spec (location n : Std.U64) (iv : Std.Usize) (a : multi.
       | (have hP := out2_post; rw [out1_post] at hP)
       | (have hP := out1_post)
     try rw [out_post] at hP
-    try rw [t1_post] at hP
+    try rw [x_post] at hP
     have hnew : (alloc.vec.Vec.new D).val = [] := rfl
     have m1 : min kk (kk + 1 + afterN (backwardF law) iv.val kk pk.val.length) = kk := by omega
     have m2 : max (cutN (backwardF law) iv.val kk) (kk + 1) = kk + 1 := by omega

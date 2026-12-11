@@ -310,7 +310,18 @@ def range.rebuild
   if height >= 64#u32
   then ok (core.result.Result.Err element.Error.InvalidSize, collected)
   else
-    if first >= inputs.end
+    let outside ←
+      if first >= inputs.end
+      then ok true
+      else
+        if first < inputs.start
+        then
+          do
+          let i ← inputs.start - first
+          let i1 ← 1#u64 <<< height
+          ok (i >= i1)
+        else ok false
+    if outside
     then
       let i := Slice.len inputs.siblings
       if cursor >= i
@@ -320,130 +331,55 @@ def range.rebuild
         let i1 ← cursor + 1#usize
         ok (core.result.Result.Ok (t, i1), collected)
     else
-      if first < inputs.start
+      if height = 0#u32
       then
-        let i ← inputs.start - first
-        let i1 ← 1#u64 <<< height
-        if i >= i1
+        let index ← first - inputs.start
+        let i := Slice.len inputs.elements
+        let i1 ← lift (UScalar.cast .U64 i)
+        if index >= i1
         then
-          let i2 := Slice.len inputs.siblings
-          if cursor >= i2
-          then
-            ok (core.result.Result.Err element.Error.MissingDigests, collected)
-          else
-            let t ← Slice.index_usize inputs.siblings cursor
-            let i3 ← cursor + 1#usize
-            ok (core.result.Result.Ok (t, i3), collected)
+          ok (core.result.Result.Err element.Error.MissingElements, collected)
         else
-          if height = 0#u32
-          then
-            let index ← first - inputs.start
-            let i2 := Slice.len inputs.elements
-            let i3 ← lift (UScalar.cast .U64 i2)
-            if index >= i3
-            then
-              ok (core.result.Result.Err element.Error.MissingElements,
-                collected)
-            else
-              let i4 ← lift (UScalar.cast .Usize index)
-              let t ← Slice.index_usize inputs.elements i4
-              let s ← coreconvertAsRefESliceU8Inst.as_ref t
-              let digest ← elementNodesInst.leaf_digest nodes position s
-              ok (core.result.Result.Ok (digest, cursor), collected)
-          else
-            let (left, right) ←
-              elementNodesInst.children nodes position height
-            let i2 ← height - 1#u32
-            let half ← 1#u64 <<< i2
-            let i3 ← core.num.U64.MAX - first
-            if half > i3
-            then
-              ok (core.result.Result.Err element.Error.InvalidSize, collected)
-            else
-              let (r, collected1) ←
-                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
-                  nodes left i2 first inputs cursor collect collected
-              match r with
-              | core.result.Result.Ok result =>
-                let (left_digest, cursor1) := result
-                let i4 ← first + half
-                let (r1, collected2) ←
-                  range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
-                    nodes right i2 i4 inputs cursor1 collect collected1
-                match r1 with
-                | core.result.Result.Ok result1 =>
-                  let (right_digest, cursor2) := result1
-                  if collect
-                  then
-                    let collected3 ←
-                      alloc.vec.Vec.push collected2 (left, left_digest)
-                    let collected4 ←
-                      alloc.vec.Vec.push collected3 (right, right_digest)
-                    let t ←
-                      elementNodesInst.node_digest nodes position left_digest
-                        right_digest
-                    ok (core.result.Result.Ok (t, cursor2), collected4)
-                  else
-                    let t ←
-                      elementNodesInst.node_digest nodes position left_digest
-                        right_digest
-                    ok (core.result.Result.Ok (t, cursor2), collected2)
-                | core.result.Result.Err _ => ok (r1, collected2)
-              | core.result.Result.Err _ => ok (r, collected1)
+          let i2 ← lift (UScalar.cast .Usize index)
+          let t ← Slice.index_usize inputs.elements i2
+          let s ← coreconvertAsRefESliceU8Inst.as_ref t
+          let digest ← elementNodesInst.leaf_digest nodes position s
+          ok (core.result.Result.Ok (digest, cursor), collected)
       else
-        if height = 0#u32
-        then
-          let index ← first - inputs.start
-          let i := Slice.len inputs.elements
-          let i1 ← lift (UScalar.cast .U64 i)
-          if index >= i1
-          then
-            ok (core.result.Result.Err element.Error.MissingElements,
-              collected)
-          else
-            let i2 ← lift (UScalar.cast .Usize index)
-            let t ← Slice.index_usize inputs.elements i2
-            let s ← coreconvertAsRefESliceU8Inst.as_ref t
-            let digest ← elementNodesInst.leaf_digest nodes position s
-            ok (core.result.Result.Ok (digest, cursor), collected)
+        let (left, right) ← elementNodesInst.children nodes position height
+        let i ← height - 1#u32
+        let half ← 1#u64 <<< i
+        let i1 ← core.num.U64.MAX - first
+        if half > i1
+        then ok (core.result.Result.Err element.Error.InvalidSize, collected)
         else
-          let (left, right) ← elementNodesInst.children nodes position height
-          let i ← height - 1#u32
-          let half ← 1#u64 <<< i
-          let i1 ← core.num.U64.MAX - first
-          if half > i1
-          then ok (core.result.Result.Err element.Error.InvalidSize, collected)
-          else
-            let (r, collected1) ←
+          let (r, collected1) ←
+            range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
+              left i first inputs cursor collect collected
+          match r with
+          | core.result.Result.Ok result =>
+            let (left_digest, cursor1) := result
+            let i2 ← first + half
+            let (r1, collected2) ←
               range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst nodes
-                left i first inputs cursor collect collected
-            match r with
-            | core.result.Result.Ok result =>
-              let (left_digest, cursor1) := result
-              let i2 ← first + half
-              let (r1, collected2) ←
-                range.rebuild elementNodesInst coreconvertAsRefESliceU8Inst
-                  nodes right i i2 inputs cursor1 collect collected1
-              match r1 with
-              | core.result.Result.Ok result1 =>
-                let (right_digest, cursor2) := result1
+                right i i2 inputs cursor1 collect collected1
+            match r1 with
+            | core.result.Result.Ok result1 =>
+              let (right_digest, cursor2) := result1
+              let collected3 ←
                 if collect
                 then
-                  let collected3 ←
-                    alloc.vec.Vec.push collected2 (left, left_digest)
+                  do
                   let collected4 ←
-                    alloc.vec.Vec.push collected3 (right, right_digest)
-                  let t ←
-                    elementNodesInst.node_digest nodes position left_digest
-                      right_digest
-                  ok (core.result.Result.Ok (t, cursor2), collected4)
-                else
-                  let t ←
-                    elementNodesInst.node_digest nodes position left_digest
-                      right_digest
-                  ok (core.result.Result.Ok (t, cursor2), collected2)
-              | core.result.Result.Err _ => ok (r1, collected2)
-            | core.result.Result.Err _ => ok (r, collected1)
+                    alloc.vec.Vec.push collected2 (left, left_digest)
+                  alloc.vec.Vec.push collected4 (right, right_digest)
+                else ok collected2
+              let t ←
+                elementNodesInst.node_digest nodes position left_digest
+                  right_digest
+              ok (core.result.Result.Ok (t, cursor2), collected3)
+            | core.result.Result.Err _ => ok (r1, collected2)
+          | core.result.Result.Err _ => ok (r, collected1)
 partial_fixpoint
 
 /-- [commonware_verification_merkle::element::peak_list]: loop 0:
@@ -790,29 +726,24 @@ def
   let a ← elementNodesInst.commit self.nodes leaves inactive folded.a
   let b ← elementNodesInst.commit self.nodes leaves inactive folded.b
   let b1 ← formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst a b
-  if b1
-  then
-    let b2 ←
-      formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst folded.a
-        folded.b
-    if b2
+  let here ←
+    if b1
     then
-      let found ←
-        formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-          folded.found formal.environment.extract.Found.Nothing
-      ok { a, b, found }
-    else
-      let found ←
-        formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-          folded.found (formal.environment.extract.Found.Collision
+      do
+      let b2 ←
+        formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst folded.a
+          folded.b
+      if b2
+      then ok formal.environment.extract.Found.Nothing
+      else
+        ok (formal.environment.extract.Found.Collision
           (formal.claims.terms.Collision.Commit leaves inactive folded.a leaves
           inactive folded.b))
-      ok { a, b, found }
-  else
-    let found ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        folded.found formal.environment.extract.Found.Nothing
-    ok { a, b, found }
+    else ok formal.environment.extract.Found.Nothing
+  let found ←
+    formal.environment.extract.either elementNodesInst.coremarkerCopyInst
+      folded.found here
+  ok { a, b, found }
 
 /-- [commonware_verification_merkle::formal::environment::extract::differs]:
     Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 34:0-36:1 -/
@@ -850,24 +781,19 @@ def
     formal.environment.extract.differs
       coreconvertAsRefClause0_DigestSliceU8Inst a b acc.a peak.a acc.b 
       peak.b
-  if b1
-  then
-    let f ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        peak.found (formal.environment.extract.Found.Collision
+  let here ←
+    if b1
+    then
+      ok (formal.environment.extract.Found.Collision
         (formal.claims.terms.Collision.Fold acc.a peak.a acc.b peak.b))
-    let found ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        acc.found f
-    ok { a, b, found }
-  else
-    let f ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        peak.found formal.environment.extract.Found.Nothing
-    let found ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        acc.found f
-    ok { a, b, found }
+    else ok formal.environment.extract.Found.Nothing
+  let f ←
+    formal.environment.extract.either elementNodesInst.coremarkerCopyInst
+      peak.found here
+  let found ←
+    formal.environment.extract.either elementNodesInst.coremarkerCopyInst
+      acc.found f
+  ok { a, b, found }
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::node_digest]:
     Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 108:4-123:5 -/
@@ -887,25 +813,20 @@ def
     formal.environment.extract.differs
       coreconvertAsRefClause0_DigestSliceU8Inst a b left.a right.a left.b
       right.b
-  if b1
-  then
-    let f ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        right.found (formal.environment.extract.Found.Collision
+  let here ←
+    if b1
+    then
+      ok (formal.environment.extract.Found.Collision
         (formal.claims.terms.Collision.Node position left.a right.a left.b
         right.b))
-    let found ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        left.found f
-    ok { a, b, found }
-  else
-    let f ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        right.found formal.environment.extract.Found.Nothing
-    let found ←
-      formal.environment.extract.either elementNodesInst.coremarkerCopyInst
-        left.found f
-    ok { a, b, found }
+    else ok formal.environment.extract.Found.Nothing
+  let f ←
+    formal.environment.extract.either elementNodesInst.coremarkerCopyInst
+      right.found here
+  let found ←
+    formal.environment.extract.either elementNodesInst.coremarkerCopyInst
+      left.found f
+  ok { a, b, found }
 
 /-- [commonware_verification_merkle::formal::environment::extract::{impl commonware_verification_merkle::element::Nodes<commonware_verification_merkle::formal::environment::extract::Both<Clause0_Digest>> for commonware_verification_merkle::formal::environment::extract::Pair<'_0, N>}::leaf_digest]:
     Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 97:4-106:5 -/
@@ -1636,19 +1557,14 @@ def range.rebuild_peaks
       match r with
       | core.result.Result.Ok result =>
         let (digest, cursor1) := result
-        if collect
-        then
-          let collected2 ←
-            alloc.vec.Vec.push collected1 (peak.position, digest)
-          let list1 ← alloc.vec.Vec.push list digest
-          let i1 ← k + 1#usize
-          range.rebuild_peaks elementNodesInst coreconvertAsRefESliceU8Inst
-            nodes peaks i1 last inputs cursor1 collect collected2 list1
-        else
-          let list1 ← alloc.vec.Vec.push list digest
-          let i1 ← k + 1#usize
-          range.rebuild_peaks elementNodesInst coreconvertAsRefESliceU8Inst
-            nodes peaks i1 last inputs cursor1 collect collected1 list1
+        let collected2 ←
+          if collect
+          then alloc.vec.Vec.push collected1 (peak.position, digest)
+          else ok collected1
+        let list1 ← alloc.vec.Vec.push list digest
+        let i1 ← k + 1#usize
+        range.rebuild_peaks elementNodesInst coreconvertAsRefESliceU8Inst nodes
+          peaks i1 last inputs cursor1 collect collected2 list1
       | core.result.Result.Err error =>
         ok (core.result.Result.Err error, collected1, list)
 partial_fixpoint
@@ -2942,48 +2858,31 @@ def formal.environment.extract.single_of_multi
                   elementNodesInst.coremarkerCopyInst s2 layout.folded tail
                   layout.first out
               let i1 := alloc.vec.Vec.len list
-              if tail < i1
-              then
-                let s3 := alloc.vec.Vec.deref list
-                let t1 ← element.bag_back elementNodesInst nodes s3 tail
-                let out2 ← alloc.vec.Vec.push out1 t1
-                let peak ←
-                  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                    element.Peak) peaks layout.first
-                let i2 ← 1#u64 <<< peak.height
-                let «end» ← peak.start + i2
-                let i3 := Slice.len inputs.locations
-                let lo ← multi.split inputs.locations 0#usize i3 peak.start
-                let i4 := Slice.len inputs.locations
-                let hi ← multi.split inputs.locations 0#usize i4 «end»
-                let (b1, out3) ←
-                  formal.environment.extract.open_multi elementNodesInst
-                    coreconvertAsRefESliceU8Inst
-                    coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                    peak.position peak.height peak.start location inputs lo hi
-                    out2
-                if b1
-                then ok (some out3)
-                else ok none
-              else
-                let peak ←
-                  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                    element.Peak) peaks layout.first
-                let i2 ← 1#u64 <<< peak.height
-                let «end» ← peak.start + i2
-                let i3 := Slice.len inputs.locations
-                let lo ← multi.split inputs.locations 0#usize i3 peak.start
-                let i4 := Slice.len inputs.locations
-                let hi ← multi.split inputs.locations 0#usize i4 «end»
-                let (b1, out2) ←
-                  formal.environment.extract.open_multi elementNodesInst
-                    coreconvertAsRefESliceU8Inst
-                    coreconvertAsRefClause0_DigestSliceU8Inst nodes
-                    peak.position peak.height peak.start location inputs lo hi
-                    out1
-                if b1
-                then ok (some out2)
-                else ok none
+              let out2 ←
+                if tail < i1
+                then
+                  do
+                  let s3 := alloc.vec.Vec.deref list
+                  let t1 ← element.bag_back elementNodesInst nodes s3 tail
+                  alloc.vec.Vec.push out1 t1
+                else ok out1
+              let peak ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  element.Peak) peaks layout.first
+              let i2 ← 1#u64 <<< peak.height
+              let «end» ← peak.start + i2
+              let i3 := Slice.len inputs.locations
+              let lo ← multi.split inputs.locations 0#usize i3 peak.start
+              let i4 := Slice.len inputs.locations
+              let hi ← multi.split inputs.locations 0#usize i4 «end»
+              let (b1, out3) ←
+                formal.environment.extract.open_multi elementNodesInst
+                  coreconvertAsRefESliceU8Inst
+                  coreconvertAsRefClause0_DigestSliceU8Inst nodes peak.position
+                  peak.height peak.start location inputs lo hi out2
+              if b1
+              then ok (some out3)
+              else ok none
           else
             let s1 := alloc.vec.Vec.deref list
             let out ←
@@ -2991,46 +2890,31 @@ def formal.environment.extract.single_of_multi
                 elementNodesInst.coremarkerCopyInst s1 layout.folded tail
                 layout.first (alloc.vec.Vec.new Clause0_Digest)
             let i1 := alloc.vec.Vec.len list
-            if tail < i1
-            then
-              let s2 := alloc.vec.Vec.deref list
-              let t ← element.bag_back elementNodesInst nodes s2 tail
-              let out1 ← alloc.vec.Vec.push out t
-              let peak ←
-                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                  element.Peak) peaks layout.first
-              let i2 ← 1#u64 <<< peak.height
-              let «end» ← peak.start + i2
-              let i3 := Slice.len inputs.locations
-              let lo ← multi.split inputs.locations 0#usize i3 peak.start
-              let i4 := Slice.len inputs.locations
-              let hi ← multi.split inputs.locations 0#usize i4 «end»
-              let (b1, out2) ←
-                formal.environment.extract.open_multi elementNodesInst
-                  coreconvertAsRefESliceU8Inst
-                  coreconvertAsRefClause0_DigestSliceU8Inst nodes peak.position
-                  peak.height peak.start location inputs lo hi out1
-              if b1
-              then ok (some out2)
-              else ok none
-            else
-              let peak ←
-                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                  element.Peak) peaks layout.first
-              let i2 ← 1#u64 <<< peak.height
-              let «end» ← peak.start + i2
-              let i3 := Slice.len inputs.locations
-              let lo ← multi.split inputs.locations 0#usize i3 peak.start
-              let i4 := Slice.len inputs.locations
-              let hi ← multi.split inputs.locations 0#usize i4 «end»
-              let (b1, out1) ←
-                formal.environment.extract.open_multi elementNodesInst
-                  coreconvertAsRefESliceU8Inst
-                  coreconvertAsRefClause0_DigestSliceU8Inst nodes peak.position
-                  peak.height peak.start location inputs lo hi out
-              if b1
-              then ok (some out1)
-              else ok none
+            let out1 ←
+              if tail < i1
+              then
+                do
+                let s2 := alloc.vec.Vec.deref list
+                let t ← element.bag_back elementNodesInst nodes s2 tail
+                alloc.vec.Vec.push out t
+              else ok out
+            let peak ←
+              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                element.Peak) peaks layout.first
+            let i2 ← 1#u64 <<< peak.height
+            let «end» ← peak.start + i2
+            let i3 := Slice.len inputs.locations
+            let lo ← multi.split inputs.locations 0#usize i3 peak.start
+            let i4 := Slice.len inputs.locations
+            let hi ← multi.split inputs.locations 0#usize i4 «end»
+            let (b1, out2) ←
+              formal.environment.extract.open_multi elementNodesInst
+                coreconvertAsRefESliceU8Inst
+                coreconvertAsRefClause0_DigestSliceU8Inst nodes peak.position
+                peak.height peak.start location inputs lo hi out1
+            if b1
+            then ok (some out2)
+            else ok none
 
 /-- [commonware_verification_merkle::formal::environment::extract::extract_multi]:
     Source: 'src/../../../storage/src/merkle/formal/environment/extract.rs', lines 681:0-705:1 -/

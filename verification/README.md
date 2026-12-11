@@ -32,10 +32,11 @@ theorem also says that the claim terminates on every input; a claim's kind ignor
 
 The trusted base of every target is Charon, Aeneas and its Lean library, Lean, and
 `lean/CommonwareVerification/{Check,Prelude}.lean`. Everything else in Lean is checked proof.
-The Lean library is the `commonware-lean-models` branch of the
-[vicsn fork of Aeneas](https://github.com/vicsn/aeneas), at the revision each `lakefile.toml`
-names: upstream Aeneas with models of the std items that production calls and upstream does not
-model yet.
+Both Aeneas parts come from the [vicsn fork of Aeneas](https://github.com/vicsn/aeneas): the
+binary is the release `build-f45e8f5` of its `commonware-trusted-reductions` branch (`extract.sh`
+says how to install it), and the Lean library is its `commonware-lean-models` branch at the
+revision each `lakefile.toml` names. Both add to upstream Aeneas models of the std items that
+production calls, and the binary also fixes the translation of loops and nested borrows.
 
 Each target's README says only what is specific to it: which production code the claims run,
 what they state, what they assume and what they leave out. What this README says (the method,

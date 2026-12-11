@@ -5,16 +5,25 @@
 #
 # Usage: extract.sh TARGET, for example extract.sh merkle.
 #
-# CHARON and AENEAS name the binaries. By default they come from the tool cache that
-# `cargo hax tools install charon@nightly-2026.10.31 aeneas@build-2b9e3ea` fills; any Charon and
-# Aeneas of those versions work.
+# CHARON and AENEAS name the binaries. By default they come from the hax tool cache: Charon from
+# `cargo hax tools install charon@nightly-2026.10.31`, and Aeneas from the release build-f45e8f5 of
+# the commonware-trusted-reductions branch of https://github.com/vicsn/aeneas, which the hax
+# installer does not list. Install that release (on Linux, take aeneas-linux-x86_64.tar.gz or
+# aeneas-linux-aarch64.tar.gz) with
+#
+#   dir=${XDG_CACHE_HOME:-$HOME/.cache}/hax/tools/aeneas/build-f45e8f5
+#   mkdir -p "$dir"
+#   gh release download build-f45e8f5 -R vicsn/aeneas -p aeneas-macos-aarch64.tar.gz -O - |
+#     tar xz -C "$dir"
+#
+# Any Charon and Aeneas of those versions work.
 set -eu
 target=${1:?usage: extract.sh TARGET}
 cd "$(dirname "$0")/$target"
 lib=$(sed -n '/^\[\[lean_lib\]\]/,$ s/^name = "\(.*\)"/\1/p' lean/lakefile.toml)
 tools_dir=${XDG_CACHE_HOME:-"$HOME/.cache"}/hax/tools
 charon=${CHARON:-"$tools_dir/charon/nightly-2026.10.31/charon"}
-aeneas=${AENEAS:-"$tools_dir/aeneas/build-2b9e3ea/aeneas"}
+aeneas=${AENEAS:-"$tools_dir/aeneas/build-f45e8f5/aeneas"}
 
 mkdir -p target/llbc
 llbc_dir=$(cd target/llbc && pwd)

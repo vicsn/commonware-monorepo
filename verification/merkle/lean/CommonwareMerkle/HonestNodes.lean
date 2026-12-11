@@ -73,6 +73,8 @@ theorem rebuild_collect (pos : Std.U64) (height : Std.U32) (first : Std.U64)
       r.2.val =
         collected.val ++ belowN law (elemOf ae all.elements.val) pos height.val first.val ⦄ := by
   unfold range.rebuild
+  simp only [outside_eq first all.start all.end height bound, bind_tc_ok, Bind.bind, bind_ok,
+    decide_eq_true_eq]
   have hfit := slice_length_le_u64 all.elements
   have hs := full.1
   have he := full.2
@@ -82,13 +84,13 @@ theorem rebuild_collect (pos : Std.U64) (height : Std.U32) (first : Std.U64)
   all_goals first
     | ((try simp only [u64_max_val, u64_rmax] at *); scalar_tac)
     | skip
-  · rw [i4_post, cast_usize_val all.elements index (by scalar_tac)]; scalar_tac
+  · rw [i2_post, cast_usize_val all.elements index (by scalar_tac)]; scalar_tac
   · have h0 : height.val = 0 := by rw [‹height = 0#u32›]; rfl
     have hlt : first.val < all.elements.val.length := by
       have : first.val < all.elements.length := by scalar_tac
       exact this
-    have hi : i4.val = first.val := by
-      rw [i4_post, cast_usize_val all.elements index (by rw [index_post, hs]; exact hlt),
+    have hi : i2.val = first.val := by
+      rw [i2_post, cast_usize_val all.elements index (by rw [index_post, hs]; exact hlt),
         index_post, hs]
       omega
     clear hpos
@@ -99,13 +101,13 @@ theorem rebuild_collect (pos : Std.U64) (height : Std.U32) (first : Std.U64)
     simp only [core.result.Result.Ok.injEq] at hr'
     subst hr'
     try simp only
-    have hp3 : 2 ^ (i2.val + 1) = 2 ^ i2.val + 2 ^ i2.val := by rw [Nat.pow_succ]; omega
+    have hp3 : 2 ^ (i.val + 1) = 2 ^ i.val + 2 ^ i.val := by rw [Nat.pow_succ]; omega
     have hp4 : 2 ^ (height.val + 1) = 2 ^ height.val + 2 ^ height.val := by
       rw [Nat.pow_succ]; omega
     have hl1 := congrArg List.length r_post1
     simp only [List.length_append, belowN_length, hp3] at hl1
     have hroom : collected.val.length + 2 ^ (height.val + 1) ≤ Usize.max := room
-    have hpi := Nat.two_pow_pos i2.val
+    have hpi := Nat.two_pow_pos i.val
     step*
   rw [r1_post] at ‹r1 = core.result.Result.Ok result1›
   rename_i hr'
@@ -116,17 +118,17 @@ theorem rebuild_collect (pos : Std.U64) (height : Std.U32) (first : Std.U64)
   simp only [List.length_append, belowN_length, hp3] at hl2
   step*
   all_goals try
-    (have hl3 := congrArg List.length collected3_post
+    (have hl3 := congrArg List.length x_post
      simp only [List.length_append, List.length_singleton] at hl3)
   all_goals first
     | (omega; done)
     | skip
-  have hh : height.val = i2.val + 1 := by omega
-  have hc : childrenN law pos (i2.val + 1) = (left, right) := by
+  have hh : height.val = i.val + 1 := by omega
+  have hc : childrenN law pos (i.val + 1) = (left, right) := by
     rw [← hh, childrenN_eq, left_post]
-  have hi4 : i4.val = first.val + 2 ^ i2.val := by rw [i4_post, half_post]
+  have hi2 : i2.val = first.val + 2 ^ i.val := by rw [i2_post, half_post]
   rw [hh]
-  simp only [treeN, belowN, hc, t_post, collected4_post, collected3_post, r1_post1, r_post1, hi4]
+  simp only [treeN, belowN, hc, t_post, collected3_post, x_post, r1_post1, r_post1, hi2]
   simp
 termination_by height.val
 decreasing_by all_goals scalar_decr_tac

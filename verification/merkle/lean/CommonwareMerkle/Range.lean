@@ -1,6 +1,7 @@
 module
 
 public import CommonwareMerkle.Root
+public import CommonwareVerification.Result
 
 /-! # Range proofs bind every location they open
 
@@ -141,6 +142,21 @@ def okOf : core.result.Result (D × Std.Usize) element.Error → Option (D × Na
   | .Ok (d, c) => some (d, c.val)
   | .Err _ => none
 
+/-- `rebuild`'s test of whether its subtree lies outside the range, as `rebuildN` states it. -/
+theorem outside_eq (first s e : Std.U64) (height : Std.U32) (h : height.val < 64) :
+    (if first >= e then ok true
+      else if first < s then do
+        let i ← s - first
+        let i1 ← 1#u64 <<< height
+        ok (i >= i1)
+      else ok false : Result Bool) =
+      ok (decide (e.val ≤ first.val ∨ (first.val < s.val ∧ 2 ^ height.val ≤ s.val - first.val))) := by
+  apply CommonwareVerification.ok_of_spec
+  split_ifs
+  · simp only [WP.spec_ok]; symm; rw [decide_eq_true_eq]; left; scalar_tac
+  · step*
+  · simp only [WP.spec_ok]; symm; rw [decide_eq_false_iff_not]; scalar_tac
+
 set_option maxHeartbeats 4000000 in
 include law ae in
 /-- `rebuild` computes `rebuildN` and, without collection, leaves `collected` alone. -/
@@ -150,6 +166,10 @@ include law ae in
       r.2 = collected ∧ okOf r.1 = rebuildN law ae inputs.start.val inputs.end.val
         inputs.elements.val inputs.siblings.val p height.val first.val cursor.val ⦄ := by
   unfold range.rebuild
+  split
+  · simp only [okOf]; rw [rebuildN, if_pos (by scalar_tac)]; simp
+  simp only [outside_eq first inputs.start inputs.end height (by scalar_tac), bind_tc_ok, Bind.bind,
+    bind_ok, decide_eq_true_eq]
   step*
   all_goals first
     | ((try simp only [u64_max_val, u64_rmax] at *); scalar_tac; done)
@@ -185,20 +205,20 @@ include law ae in
     | skip
   -- A leaf: the element at its location.
   all_goals first
-    | (rw [i4_post, cast_usize_val inputs.elements index (by scalar_tac)]; scalar_tac)
+    | (rw [i2_post, cast_usize_val inputs.elements index (by scalar_tac)]; scalar_tac)
     | (have hv := cast_usize_val inputs.elements index (by scalar_tac)
-       simp [digest_post, s_post, t_post, i4_post, hv, index_post]; done)
+       simp [digest_post, s_post, t_post, i2_post, hv, index_post]; done)
     | skip
   -- A node: the two recursive calls in the model's terms.
   all_goals
-    have hh : height.val - 1 = i2.val := by scalar_tac
+    have hh : height.val - 1 = i.val := by scalar_tac
     have hc : childrenN law p height.val = (left, right) := by rw [childrenN_eq, left_post]
     rw [hc, hh]
     simp only
     rw [← r_post]
   all_goals try simp only
   all_goals
-    have hm : first.val + 2 ^ i2.val = i4.val := by rw [i4_post, half_post]
+    have hm : first.val + 2 ^ i.val = i2.val := by rw [i2_post, half_post]
     rw [hm, ← r1_post]
     try simp [t_post]
 termination_by height.val
