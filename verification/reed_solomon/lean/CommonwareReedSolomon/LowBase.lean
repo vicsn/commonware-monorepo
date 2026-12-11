@@ -230,40 +230,10 @@ theorem mul.spec (e : Work) (i : Std.Usize) (l : Std.U16) (hg : Good e)
     show gv _ _ = gv _ _
     rw [gv_set_ne _ _ _ _ hk]
 
-theorem copy_range_loop.spec (data : Slice Std.U16) (src dest count i : Std.Usize)
-    (hi : i.val ≤ count.val) (hsd : src.val + count.val ≤ dest.val)
-    (hd : dest.val + count.val ≤ data.val.length) :
-    formal.environment.model.rate.copy_range_loop data src dest count i ⦃ r =>
-      r.val.length = data.val.length ∧
-      (∀ j, i.val ≤ j → j < count.val → gs r (dest.val + j) = gs data (src.val + j)) ∧
-      ∀ k, (k < dest.val + i.val ∨ dest.val + count.val ≤ k) → gs r k = gs data k ⦄ := by
-  unfold formal.environment.model.rate.copy_range_loop
-  split
-  · have hlt : i.val < count.val := by scalar_tac
-    step as ⟨i1, hi1⟩
-    step as ⟨value, hvalue⟩
-    step as ⟨i2, hi2⟩
-    step as ⟨s, hs1⟩
-    step as ⟨i3, hi3⟩
-    step with copy_range_loop.spec s src dest count i3 (by omega) hsd
-      (by rw [hs1]; simpa using hd) as ⟨r, hl, hc, hf⟩
-    rw [hs1] at hl hc hf
-    refine ⟨by simpa using hl, ?_, ?_⟩
-    · intro j hj1 hj2
-      by_cases hji : j = i.val
-      · rw [hf _ (by omega), hji, ← hi2, gs_set_eq _ _ _ (by omega), hvalue,
-          gs_index _ _ (by omega), hi1]
-      · rw [hc j (by omega) hj2, gs_set_ne _ _ _ _ (by omega)]
-    · intro k hk
-      rw [hf k (by omega), gs_set_ne _ _ _ _ (by omega)]
-  · have hge : count.val ≤ i.val := by scalar_tac
-    step*
-termination_by count.val - i.val
-decreasing_by scalar_decr_tac
-
-/-- `copy_within` copies shards `src..src + count` to a range that starts after them. -/
+/-- `copy_within` copies shards `src..src + count` to `dest..dest + count`; the ranges may
+overlap. -/
 theorem copy_within.spec (e : Work) (src dest count : Std.Usize)
-    (hsd : src.val + count.val ≤ dest.val)
+    (hs : src.val + count.val ≤ e.elements.data.val.length)
     (hd : dest.val + count.val ≤ e.elements.data.val.length) :
     WInst.copy_within e src dest count ⦃ o => SameW e o ∧
       (∀ j < count.val, gw o (dest.val + j) = gw e (src.val + j)) ∧
@@ -272,10 +242,22 @@ theorem copy_within.spec (e : Work) (src dest count : Std.Usize)
     e src dest count ⦃ _ ⦄
   unfold Commonware_verification_reed_solomonRateScheduleWork.copy_within
   simp only [alloc.vec.Vec.deref_mut, lift]
-  step with copy_range_loop.spec e.elements.data.slice src dest count 0#usize (by simp) hsd hd
-    as ⟨r, hl, hc, hf⟩
-  exact ⟨⟨hl, rfl, rfl, rfl⟩, fun j hj => hc j (by simp) hj,
-    fun k hk => hf k (by simpa using hk)⟩
+  step as ⟨i, hi⟩
+  have hl : e.elements.data.slice.val.length = e.elements.data.val.length := rfl
+  step with core.slice.Slice.copy_within.spec _ e.elements.data.slice src i dest
+    (by omega) (by simp only [Slice.length]; omega) (by simp only [Slice.length]; omega)
+    as ⟨s, hsv, hsl⟩
+  have hsl' : s.val.length = e.elements.data.val.length := hsl
+  refine ⟨⟨hsl', rfl, rfl, rfl⟩, ?_, ?_⟩
+  · intro j hj
+    show gs s (dest.val + j) = gs e.elements.data.slice (src.val + j)
+    simp only [gs, hsv]
+    rw [List.getElem!_setSlice!_middle _ _ _ _ (by simp [hl, hi]; omega)]
+    simp_lists [hi]
+  · intro k hk
+    show gs s k = gs e.elements.data.slice k
+    simp only [gs, hsv]
+    rw [List.getElem!_setSlice!_same _ _ _ _ (by simp [hl, hi]; omega)]
 
 /-- `fft` evaluates the block's polynomial at the points `delta + t`. -/
 theorem fft.spec (e : Work) (pos size trunc delta : Std.Usize) (k : Nat) (hg : Good e)

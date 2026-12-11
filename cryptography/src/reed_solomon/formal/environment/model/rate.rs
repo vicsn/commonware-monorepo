@@ -38,18 +38,6 @@ impl<'a> ElementWork<'a> {
     }
 }
 
-/// `data[dest + i] = data[src + i]` for `i` in `0..count`, in ascending order.
-///
-/// This copies the source range when the ranges are disjoint or `dest <= src`.
-fn copy_range(data: &mut [GfElement], src: usize, dest: usize, count: usize) {
-    let mut i = 0;
-    while i < count {
-        let value = data[src + i];
-        data[dest + i] = value;
-        i += 1;
-    }
-}
-
 impl Work for ElementWork<'_> {
     fn shard_count(&self) -> usize {
         self.elements.data.len()
@@ -73,7 +61,7 @@ impl Work for ElementWork<'_> {
     }
 
     fn copy_within(&mut self, src: usize, dest: usize, count: usize) {
-        copy_range(&mut self.elements.data, src, dest, count);
+        self.elements.data.copy_within(src..src + count, dest);
     }
 
     fn fft(&mut self, pos: usize, size: usize, truncated_size: usize, skew_delta: usize) {

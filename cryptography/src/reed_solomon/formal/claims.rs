@@ -484,7 +484,7 @@ pub fn formal_derivative_is_coefficientwise(
 /// originals or a wrong offset, and garbage after the originals cannot change them. Exactly one
 /// such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the hypothesis
 /// holds for every input and the claim fixes each recovery shard.
-/// Depends 34% on trusted code (statement 5%, assumptions 29%, plumbing 0%) of 686 lines.
+/// Depends 33% on trusted code (statement 5%, assumptions 28%, plumbing 0%) of 678 lines.
 pub fn encode_high_evaluates_codeword_polynomial(
     input: &inputs::EncodeHighEvaluatesCodewordPolynomial,
 ) -> bool {
@@ -531,7 +531,7 @@ pub fn encode_high_evaluates_codeword_polynomial(
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 28% on trusted code (statement 4%, assumptions 22%, plumbing 2%) of 622 lines.
+/// Depends 27% on trusted code (statement 4%, assumptions 21%, plumbing 2%) of 614 lines.
 pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
@@ -576,7 +576,7 @@ pub fn encode_high_is_linear(input: &inputs::EncodeHighIsLinear) -> bool {
 /// This is the MDS property: no choice of `original_count` received shards, and no leftover
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, and the claim fixes each restored value.
-/// Depends 26% on trusted code (statement 7%, assumptions 17%, plumbing 2%) of 950 lines.
+/// Depends 26% on trusted code (statement 7%, assumptions 16%, plumbing 3%) of 942 lines.
 pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;
@@ -653,7 +653,7 @@ pub fn decode_high_restores_erasures(input: &inputs::DecodeHighRestoresErasures)
 /// shards that are not values of the codeword, such as a wrong chunk offset or unzeroed padding.
 /// Exactly one such polynomial exists (`codeword_exists` and `codeword_unique` in Lean), so the
 /// hypothesis holds for every input and the claim fixes each recovery shard.
-/// Depends 34% on trusted code (statement 5%, assumptions 29%, plumbing 0%) of 676 lines.
+/// Depends 33% on trusted code (statement 5%, assumptions 28%, plumbing 0%) of 668 lines.
 pub fn encode_low_evaluates_codeword_polynomial(
     input: &inputs::EncodeLowEvaluatesCodewordPolynomial,
 ) -> bool {
@@ -698,7 +698,7 @@ pub fn encode_low_evaluates_codeword_polynomial(
 /// with the existence of a codeword polynomial for every input, which is a Lean theorem and not a
 /// claim; this claim states linearity on production's outputs with no codeword hypothesis, so an
 /// encoder that added a constant or depended on its inputs in any nonlinear way would fail it.
-/// Depends 28% on trusted code (statement 4%, assumptions 23%, plumbing 1%) of 619 lines.
+/// Depends 27% on trusted code (statement 4%, assumptions 21%, plumbing 2%) of 611 lines.
 pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
     let a = &input.a;
     let b = &input.b;
@@ -746,7 +746,7 @@ pub fn encode_low_is_linear(input: &inputs::EncodeLowIsLinear) -> bool {
 /// contents of the buffer, makes the decoder return a wrong original. Every honest run with enough
 /// shards meets the hypothesis, it covers both paths of the erasure locator, and the claim fixes
 /// each restored value.
-/// Depends 27% on trusted code (statement 7%, assumptions 16%, plumbing 4%) of 1027 lines.
+/// Depends 26% on trusted code (statement 7%, assumptions 15%, plumbing 4%) of 1019 lines.
 pub fn decode_low_restores_erasures(input: &inputs::DecodeLowRestoresErasures) -> bool {
     let work = &input.work;
     let original_count = input.original_count;

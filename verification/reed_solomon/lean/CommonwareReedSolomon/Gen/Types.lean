@@ -290,7 +290,7 @@ structure rate.schedule.Received (Self : Type _) where
   received : Self → Std.Usize → RustM Bool
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::Flags]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 107:0-110:1
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 95:0-98:1
     Visibility: public -/
 structure formal.environment.model.rate.Flags where
   data : alloc.vec.Vec Bool

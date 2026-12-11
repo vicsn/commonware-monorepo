@@ -2672,7 +2672,7 @@ def formal.environment.model.reference.is_codeword_polynomial_high
     chunk_size
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::formal_derivative]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 101:4-103:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 89:4-91:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.formal_derivative
   (self : formal.environment.model.rate.ElementWork) :
@@ -2685,7 +2685,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::ifft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 90:4-99:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 78:4-87:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.ifft
   (self : formal.environment.model.rate.ElementWork) (pos : Std.Usize)
@@ -2700,7 +2700,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::fft]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 79:4-88:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 67:4-76:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.fft
   (self : formal.environment.model.rate.ElementWork) (pos : Std.Usize)
@@ -2713,37 +2713,8 @@ def
       self.elements self.skew pos size truncated_size skew_delta
   ok { self with elements := e }
 
-/-- [commonware_verification_reed_solomon::formal::environment::model::rate::copy_range]: loop 0:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 46:4-50:5 -/
-@[rust_loop]
-def formal.environment.model.rate.copy_range_loop
-  (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
-  (count : Std.Usize) (i : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  if i < count
-  then
-    let i1 ← src + i
-    let value ← Slice.index_usize data i1
-    let i2 ← dest + i
-    let s ← Slice.update data i2 value
-    let i3 ← i + 1#usize
-    formal.environment.model.rate.copy_range_loop s src dest count i3
-  else ok data
-partial_fixpoint
-
-/-- [commonware_verification_reed_solomon::formal::environment::model::rate::copy_range]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 44:0-51:1 -/
-@[reducible]
-def formal.environment.model.rate.copy_range
-  (data : Slice Std.U16) (src : Std.Usize) (dest : Std.Usize)
-  (count : Std.Usize) :
-  RustM (Slice Std.U16)
-  := do
-  formal.environment.model.rate.copy_range_loop data src dest count 0#usize
-
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::copy_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 75:4-77:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 63:4-65:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.copy_within
   (self : formal.environment.model.rate.ElementWork) (src : Std.Usize)
@@ -2751,12 +2722,15 @@ def
   RustM formal.environment.model.rate.ElementWork
   := do
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut self.elements.data)
-  let s1 ← formal.environment.model.rate.copy_range s src dest count
+  let i ← src + count
+  let s1 ←
+    core.slice.Slice.copy_within (core.ops.range.RangeBoundsRange Std.Usize)
+      core.marker.CopyU16 s { start := src, «end» := i } dest
   let v := deref_mut_back s1
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::xor_within]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 71:4-73:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 59:4-61:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.xor_within
   (self : formal.environment.model.rate.ElementWork) (x : Std.Usize)
@@ -2769,7 +2743,7 @@ def
   ok { self with elements := e }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::mul]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 66:4-69:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 54:4-57:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.mul
   (self : formal.environment.model.rate.ElementWork) (i : Std.Usize)
@@ -2787,7 +2761,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::clear]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 62:4-64:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 50:4-52:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.clear
   (self : formal.environment.model.rate.ElementWork) (i : Std.Usize) :
@@ -2800,7 +2774,7 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::zero]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 58:4-60:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 46:4-48:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.zero
   (self : formal.environment.model.rate.ElementWork) (start : Std.Usize)
@@ -2815,14 +2789,14 @@ def
   ok { self with elements := { self.elements with data := v } }
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}::shard_count]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 54:4-56:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 42:4-44:5 -/
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork.shard_count
   (self : formal.environment.model.rate.ElementWork) : RustM Std.Usize := do
   ok (alloc.vec.Vec.len self.elements.data)
 
 /-- Trait implementation: [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Work for commonware_verification_reed_solomon::formal::environment::model::rate::ElementWork<'_0>}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 53:0-104:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 41:0-92:1 -/
 @[reducible]
 def
   formal.environment.model.rate.ElementWork.Insts.Commonware_verification_reed_solomonRateScheduleWork
@@ -3197,7 +3171,7 @@ def rate.schedule.decode_high
   else ok work2
 
 /-- [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::environment::model::rate::Flags}::received]:
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 113:4-115:5 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 101:4-103:5 -/
 def
   formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived.received
   (self : formal.environment.model.rate.Flags) (i : Std.Usize) :
@@ -3262,7 +3236,7 @@ def formal.environment.model.reference.received_count_high
     recovery_count chunk_size «end» 0#usize 0#usize
 
 /-- Trait implementation: [commonware_verification_reed_solomon::formal::environment::model::rate::{impl commonware_verification_reed_solomon::rate::schedule::Received for commonware_verification_reed_solomon::formal::environment::model::rate::Flags}]
-    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 112:0-116:1 -/
+    Source: 'src/../../../cryptography/src/reed_solomon/formal/environment/model/rate.rs', lines 100:0-104:1 -/
 @[reducible]
 def
   formal.environment.model.rate.Flags.Insts.Commonware_verification_reed_solomonRateScheduleReceived
