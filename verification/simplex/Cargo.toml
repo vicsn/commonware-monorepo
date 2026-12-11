@@ -21,4 +21,5 @@ arbitrary = ["dep:arbitrary"]
 start_from = [
     "crate::formal::claims",
     "crate::formal::environment::model::quorum::matching_witness",
+    "crate::formal::environment::model::history::outputs_admitted",
 ]

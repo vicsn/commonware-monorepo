@@ -32,7 +32,7 @@ proof dependencies.
 | Sync releases the publication guard. | `sync_releases_publication` | Liveness |
 | Pruning and startup preserve the recovered frontier and signing discipline. | `pruning_preserves_anchor`, `skipped_vote_stays_retired`, `durable_anchor_survives_floor`, `replay_preserves_signing_reservations`, `crash_preserves_vote_discipline` | Safety |
 | Incompatible certificates are excluded and finalization has a matching notarization. | `certified_quorum_exclusion`, `finalization_has_matching_notarization` | Safety |
-| Finalized paths within the rotating epoch agree through their earlier tip. | `finalized_rotating_prefix`, `causal_rotating_prefix` | Safety |
+| Finalized paths within the rotating epoch agree through their earlier tip, and independently observed output logs agree by prefix. | `finalized_rotating_prefix`, `causal_rotating_prefix` | Safety |
 | A same-term nullify blocks finalization until a covering finalization heals it. | `stable_term_finalize_heals` | Safety and liveness |
 | Stable-term finalization excludes a covering nullification, and handoff requires explicit parent evidence. | `stable_cover_exclusion`, `handoff_finality_requires_parent`, `handoff_finality_has_anchored_signer` | Safety |
 | A scheduled collector with enough valid votes issues a certificate under the assembly contract. | `conditional_collector_progress` | Liveness |
@@ -75,7 +75,11 @@ parent selection and skip walk. Local builds use the same captured-parent accept
 `State::proposed`. The peer path resolves the requested parent and checks its bound payload
 as `State::verification_matches` does. Both paths drive the actual proposal slot through the
 corresponding build or verification transition and its notarize selector. The evaluator can
-record a quorum finalization after an observer loses an admitted path. The same fold can observe
+record a quorum finalization after an observer loses an admitted path. An independently supplied
+nonempty output log at either observation must be an ordered prefix of that observer's lineage
+through its first modeled finalization, with the sealing receipt already received. Skipped views
+contribute no entry. The proof compares each supplied view, parent, and payload at common log
+positions. The same fold can observe
 the paired payloads supplied at one delivery row before that row advances the history.
 
 For stable-term exclusion, quorum receipts determine the maximal earlier healing frontier.

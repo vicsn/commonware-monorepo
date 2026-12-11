@@ -6,7 +6,7 @@ use crate::{
         harness::Request,
         model::{
             ancestry::{Edge, Row},
-            history::Round,
+            history::{Observation, Round},
             quorum::Member,
             replay::{Crash, Entry},
             stable_term::Candidate,
@@ -114,6 +114,8 @@ pub struct CausalRotatingPrefix {
     pub rows: Vec<Round>,
     pub floor: u64,
     pub payload: u64,
+    pub left: Observation,
+    pub right: Observation,
 }
 
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]

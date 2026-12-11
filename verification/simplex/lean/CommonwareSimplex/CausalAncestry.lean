@@ -250,9 +250,21 @@ private theorem preserve (h : History) (u v : U64) (hu : WellFormed h u) (fresh 
   specialize kindR (by simpa using sr) xr
   cases l <;> cases r <;> simp_all <;> grind
 
+private def SealBoundary (before after : Head) (view : U64) : Prop :=
+  (before.sealed = true → after = before) ∧
+  (before.sealed = false → after.sealed = true → after.view = view)
+
+private theorem seal_boundary (h : Head) (v : U64) (o : Option Build)
+    (n d : Bool) (t : U64) (r : Option U64) (out : Head)
+    (run : advance h v o n d t r = .ok out) : SealBoundary h out v := by
+  cases s : h.sealed <;> cases o <;>
+    simp [advance, SealBoundary, s, lift, core.option.Option.is_some] at * <;>
+    (try split_ifs at run) <;> simp_all <;> grind
+
 private theorem step_spec (n : U32) (h : History) (u v : U64) (row : history.Round)
     (hu : WellFormed h u) (fresh : u.val < v.val) :
-    ∃ out, history.step n v h row = .ok out ∧ WellFormed out v := by
+    ∃ out, history.step n v h row = .ok out ∧ WellFormed out v ∧
+      SealBoundary h.left out.left v ∧ SealBoundary h.right out.right v := by
   obtain ⟨same, es, sh⟩ := same_spec row.left row.right
   obtain ⟨a, ea, av, ha⟩ := demand_spec h.left v row.left
   obtain ⟨b, eb, bv, hb⟩ := demand_spec h.right v row.right
@@ -277,7 +289,7 @@ private theorem step_spec (n : U32) (h : History) (u v : U64) (row : history.Rou
     cases el : row.left <;> cases er : row.right <;> cases same <;>
       simp_all [sameD, Locked]
   have preserved := preserve h u v hu fresh row.left row.right ln rn ld rd same lo ro hlo hro sh notars decs
-  refine ⟨_,?_,preserved⟩
+  refine ⟨_,?_,preserved,seal_boundary _ _ _ _ _ _ _ _ elo,seal_boundary _ _ _ _ _ _ _ _ ero⟩
   have sameEq : (do
       if same then (Result.ok true) else if core.option.Option.is_none row.left then
         .ok (core.option.Option.is_none row.right) else .ok false) = Result.ok sameD := by
@@ -293,11 +305,14 @@ private theorem successful_bind {r : Result α} {f : α → Result β} {b : β}
     (h : (r >>= f) = Result.ok b) : ∃ a, r = Result.ok a ∧ f a = Result.ok b := by
   cases r using Result.cases <;> simp_all
 
+private def proposal (left : Bool) (r : history.Round) : Option history.Header :=
+  (if left then r.left else r.right).map (·.header)
+
 /-- The running equality bit records each pair of headers through the earlier seal. -/
 private theorem equal_step (n : U32) (v : U64) (h next : history.History)
     (r : history.Round) (run : history.step n v h r = Result.ok next) (eqn : next.equal = true) :
     h.equal = true ∧ (h.left.sealed = false → h.right.sealed = false →
-      ∀ a b, r.left = some a → r.right = some b → a.header.payload = b.header.payload) := by
+      proposal true r = proposal false r) := by
   unfold history.step at run
   obtain ⟨same, hs, run⟩ := successful_bind run
   obtain ⟨_, _, run⟩ := successful_bind run
@@ -312,11 +327,16 @@ private theorem equal_step (n : U32) (v : U64) (h next : history.History)
   cases he : h.equal <;> simp [he] at run
   · cases run; contradiction
   · refine ⟨rfl, ?_⟩
-    intro hl hr a b ha hb
+    intro hl hr
     simp [hl, hr] at run
     cases run
-    cases same <;> simp_all [history.same_header, core.option.Option.is_none]
+    cases a : r.left <;> cases b : r.right <;>
+      cases same <;> simp_all [proposal, history.same_header, core.option.Option.is_none]
     split_ifs at hs <;> simp_all
+    apply (show ∀ x y : Header, x.parent = y.parent → x.payload = y.payload → x = y from by
+      rintro ⟨p, x⟩ ⟨q, y⟩; simp_all)
+    · assumption
+    · assumption
 
 /-- Every retained pair comes from an unsealed row. Equality through that row
 therefore authenticates the two payloads. -/
@@ -329,8 +349,19 @@ private theorem select_preserves (n : U32) (v : U64) (h next : history.History)
   obtain ⟨previous, agreement⟩ := equal_step n v h next row run equal
   intro a b selected_pair
   have existing := inv previous a b
-  cases ch : atDelivery <;> cases hl : h.left.sealed <;> cases hr : h.right.sealed <;>
-    simp [history.select, ch, hl, hr] at pick <;> grind
+  by_cases both : atDelivery = true ∧ h.left.sealed = false ∧ h.right.sealed = false
+  · obtain ⟨deliver, hl, hr⟩ := both
+    have headers := agreement hl hr
+    cases l : row.left <;> cases r : row.right <;>
+      simp [history.select, deliver, hl, hr, l, r] at pick <;>
+      simp [proposal, l, r] at headers
+    · exact existing (pick.trans selected_pair)
+    · obtain ⟨eqL, eqR⟩ := Prod.mk.inj (Option.some.inj (pick.trans selected_pair))
+      exact eqL.symm.trans ((congrArg Header.payload headers).trans eqR)
+  · have old : prior = selected := by
+      cases ch : atDelivery <;> cases hl : h.left.sealed <;> cases hr : h.right.sealed <;>
+        simp_all [history.select]
+    exact existing (old.trans selected_pair)
 
 private theorem select_total (row : history.Round) (h : history.History)
     (atDelivery : Bool) (prior : Option (U64 × U64)) :
@@ -339,18 +370,44 @@ private theorem select_total (row : history.Round) (h : history.History)
     cases rl : row.left <;> cases rr : row.right <;>
     simp [history.select, hl, hr, rl, rr]
 
+private def BeforeSeal (head : Head) (view : Nat) : Prop :=
+  head.sealed = false ∨ view ≤ head.view.val
+
+private def Agrees (rows : Slice history.Round) (floor i : Nat) (h : History) : Prop :=
+  h.equal = true →
+  ∀ j : Nat, (bound : j < rows.length) → j < i →
+    BeforeSeal h.left (floor + j + 1) → BeforeSeal h.right (floor + j + 1) →
+    proposal true rows.val[j] = proposal false rows.val[j]
+
+private theorem before_previous (before after : Head) (v : U64) (j : Nat)
+    (bound : SealBoundary before after v) (h : BeforeSeal after j) : BeforeSeal before j := by
+  cases s : before.sealed with
+  | false => exact Or.inl s
+  | true => simpa only [bound.1 s] using h
+
+private theorem before_current (before after : Head) (v : U64) (u : U64)
+    (bound : SealBoundary before after v) (h : BeforeSeal after v.val)
+    (old : before.view.val ≤ u.val) (fresh : u.val < v.val) : before.sealed = false := by
+  cases s : before.sealed with
+  | false => rfl
+  | true =>
+    rw [bound.1 s] at h
+    rcases h with h | h
+    · simp_all
+    · omega
+
 private theorem evaluate_spec (n : U32) (rows : Slice history.Round) (delivery : Usize)
-    (h : History) (v : U64) (i : Usize) (prior : Option (U64 × U64))
-    (hu : WellFormed h v)
+    (h : History) (v : U64) (i : Usize) (prior : Option (U64 × U64)) (floor : Nat)
+    (position : v.val = floor + i.val) (hu : WellFormed h v) (trace : Agrees rows floor i.val h)
     (inv : h.equal = true → ∀ a b, prior = some (a,b) → a = b) :
     ∃ o, evaluate_at_loop n rows delivery h v i prior = .ok o ∧
       ∀ x pair, o = some (x,pair) →
         (∃ u, WellFormed x u) ∧
-        (x.equal = true → ∀ a b, pair = some (a,b) → a = b) := by
+        (x.equal = true → ∀ a b, pair = some (a,b) → a = b) ∧ Agrees rows floor rows.length x := by
   rw [evaluate_at_loop]
   split
   next guard =>
-    obtain ⟨row, er, _⟩ := result_of (Slice.index_usize_spec rows i guard)
+    obtain ⟨row, er, ev⟩ := result_of (Slice.index_usize_spec rows i guard)
     obtain ⟨j,ej,vj⟩ := result_of (Usize.add_spec (x := i) (y := 1#usize) (by scalar_tac))
     change j.val = i.val + 1 at vj
     have lt : i.val < rows.length := guard
@@ -359,16 +416,36 @@ private theorem evaluate_spec (n : U32) (rows : Slice history.Round) (delivery :
       simp [lift, eqn, core.option.Option.Insts.CoreOpsTry_traitTry.branch,
         core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual]
     | some next =>
-      have fresh : v.val < next.val := by
+      have tick : next.val = v.val + 1 := by
         have q := U64.checked_add_bv_spec v 1#u64
         rw [eqn] at q
         scalar_tac
-      obtain ⟨out, eo, ho⟩ := step_spec n h v next row hu fresh
+      have fresh : v.val < next.val := by omega
+      obtain ⟨out, eo, ho, lb, rb⟩ := step_spec n h v next row hu fresh
+      have traced : Agrees rows floor j.val out := by
+        intro eqn k valid earlier lb' rb'
+        obtain ⟨old, agrees⟩ := equal_step n next h out row eo eqn
+        by_cases prev : k < i.val
+        · exact trace old k valid prev (before_previous _ _ _ _ lb lb')
+            (before_previous _ _ _ _ rb rb')
+        · have atCurrent : k = i.val := by omega
+          have view : floor + k + 1 = next.val := by omega
+          rw [view] at lb' rb'
+          obtain ⟨l, r, _⟩ := hu
+          have rowEq : rows.val[k] = row := by subst k; exact ev.symm
+          rw [rowEq]
+          exact agrees (before_current _ _ _ _ lb lb' l fresh)
+            (before_current _ _ _ _ rb rb' r fresh)
       obtain ⟨pair, ep⟩ := select_total row h (decide (i = delivery)) prior
       have inv' := select_preserves n next h out row _ prior pair eo ep inv
       simpa [eqn, lift, core.option.Option.Insts.CoreOpsTry_traitTry.branch, er, ep, eo, ej] using
-        evaluate_spec n rows delivery out next j pair ho inv'
-  next => exact ⟨some (h,prior),rfl,by intro x pair eqn; cases eqn; exact ⟨⟨v,hu⟩, inv⟩⟩
+        evaluate_spec n rows delivery out next j pair floor (by omega) ho traced inv'
+  next stop =>
+    change ¬ i.val < rows.length at stop
+    exact ⟨some (h,prior), rfl, by
+      intro x pair eqn
+      cases eqn
+      exact ⟨⟨v,hu⟩, inv, fun eq k bound prev => trace eq k bound (by omega)⟩⟩
 termination_by rows.length - i.val
 decreasing_by all_goals simp only [Slice.length] at * <;> scalar_tac
 
@@ -377,8 +454,312 @@ theorem evaluate_at_spec (n : U32) (rows : Slice history.Round)
     ∃ o, evaluate_at n rows floor payload delivery = .ok o ∧
       ∀ x pair, o = some (x,pair) →
         (∃ u, WellFormed x u) ∧
-        (x.equal = true → ∀ a b, pair = some (a,b) → a = b) :=
-  evaluate_spec n rows delivery _ floor 0#usize none (by simp [WellFormed]) (by simp)
+        (x.equal = true → ∀ a b, pair = some (a,b) → a = b) ∧ Agrees rows floor.val rows.length x :=
+  evaluate_spec n rows delivery _ floor 0#usize none floor.val (by simp) (by simp [WellFormed])
+    (by simp [Agrees]) (by simp)
+
+private def outputHeader (output : Output) : Nat × Header :=
+  (output.view.val, ⟨output.parent, output.payload⟩)
+
+private theorem outputHeader_injective : Function.Injective outputHeader := by
+  intro a b eqn
+  cases a
+  cases b
+  simp [outputHeader] at eqn
+  obtain ⟨h, rfl, rfl⟩ := eqn
+  congr
+  scalar_tac
+
+/-- Each unskipped row contributes one block, in increasing view order. -/
+private def linearize (left : Bool) (view : Nat) : List history.Round → List (Nat × Header)
+  | [] => []
+  | row :: rest =>
+    let tail := linearize left (view + 1) rest
+    match proposal left row with
+    | none => tail
+    | some header => (view + 1, header) :: tail
+
+private theorem linearize_prefix (left : Bool) (view : Nat) {xs ys : List history.Round}
+    (h : xs <+: ys) : linearize left view xs <+: linearize left view ys := by
+  obtain ⟨tail, rfl⟩ := h
+  induction xs generalizing view with
+  | nil => simp [linearize]
+  | cons row rest ih =>
+    simp only [List.cons_append, linearize]
+    cases p : proposal left row
+    · exact ih (view + 1)
+    · simpa only [List.cons_prefix_cons, true_and] using ih (view + 1)
+
+private theorem linearize_agree (rows : List history.Round) (view : Nat)
+    (h : ∀ j : Nat, (bound : j < rows.length) →
+      proposal true rows[j] = proposal false rows[j]) :
+    linearize true view rows = linearize false view rows := by
+  induction rows generalizing view with
+  | nil => rfl
+  | cons row rest ih =>
+    have head := h 0 (by simp)
+    have tail := ih (view + 1) fun j bound => h (j + 1) (by simpa using bound)
+    simp only [linearize, List.getElem_cons_zero] at head ⊢
+    rw [head, tail]
+
+private theorem prefix_overlap {A B C D : List α}
+    (hab : A <+: B) (hcd : C <+: D) (hbd : B <+: D ∨ D <+: B)
+    (i : Nat) (l : i < A.length) (r : i < C.length) : A[i] = C[i] := by
+  rcases hbd with hbd | hbd
+  · have fl := List.prefix_iff_getElem.mp (hab.trans hbd)
+    have fr := List.prefix_iff_getElem.mp hcd
+    exact (fl.2 i l).trans (fr.2 i r).symm
+  · have fl := List.prefix_iff_getElem.mp hab
+    have fr := List.prefix_iff_getElem.mp (hcd.trans hbd)
+    exact (fl.2 i l).trans (fr.2 i r).symm
+
+private theorem sealed_lineages (rows : Slice history.Round) (floor : Nat) (h : History)
+    (trace : Agrees rows floor rows.length h) (eqn : h.equal = true) :
+    let left := linearize true floor (rows.val.take (h.left.view.val - floor))
+    let right := linearize false floor (rows.val.take (h.right.view.val - floor))
+    left <+: right ∨ right <+: left := by
+  intro left right
+  let l := h.left.view.val - floor
+  let r := h.right.view.val - floor
+  have agreesBefore (n : Nat) (hl : n ≤ l) (hr : n ≤ r) :
+      linearize true floor (rows.val.take n) = linearize false floor (rows.val.take n) := by
+    apply linearize_agree
+    intro j bound
+    simp only [List.length_take] at bound
+    have rowBound : j < rows.length := by simpa [Slice.length] using (show j < rows.val.length by omega)
+    have header := trace eqn j rowBound rowBound (Or.inr (by dsimp [l] at hl; omega))
+      (Or.inr (by dsimp [r] at hr; omega))
+    simpa using header
+  by_cases lh : l ≤ r
+  · left
+    dsimp [left, right]
+    rw [agreesBefore l (by rfl) lh]
+    apply linearize_prefix
+    simpa [List.take_take, Nat.min_eq_left lh] using List.take_prefix l (rows.val.take r)
+  · right
+    dsimp [left, right]
+    rw [← agreesBefore r (by omega) (by rfl)]
+    apply linearize_prefix
+    have hr : r ≤ l := by omega
+    simpa [List.take_take, Nat.min_eq_left hr] using List.take_prefix r (rows.val.take l)
+
+private def prepend (v : Nat) (node : Option Header) (tail : List (Nat × Header)) :=
+  match node with
+  | none => tail
+  | some header => (v, header) :: tail
+
+private def readEntry (view : U64) (node : Option Build) (log : Slice Output) (j : Usize) :
+    Result (Usize × Bool) := do
+  match node with
+  | none => .ok (j, true)
+  | some node =>
+    if j < Slice.len log then
+      let output ← Slice.index_usize log j
+      let valid ← if output.view = view then
+        if output.parent = node.header.parent then .ok (decide (output.payload = node.header.payload))
+        else .ok false
+      else .ok false
+      let next ← j + 1#usize
+      .ok (next, valid)
+    else .ok (j, true)
+
+private theorem read_entry_spec (view : U64) (node : Option Build) (log : Slice Output) (j : Usize) :
+    ∃ k good, readEntry view node log j = .ok (k, good) ∧
+      ∀ tail, good = true → ((log.val.drop k.val).map outputHeader <+: tail) →
+        (log.val.drop j.val).map outputHeader <+: prepend view.val (node.map (·.header)) tail := by
+  cases node with
+  | none => exact ⟨j, true, rfl, by simp [prepend]⟩
+  | some node =>
+    by_cases fit : j.val < log.length
+    · obtain ⟨output, eo, vo⟩ := result_of (Slice.index_usize_spec log j fit)
+      obtain ⟨k, ek, vk⟩ := result_of (Usize.add_spec (x := j) (y := 1#usize) (by scalar_tac))
+      let good := decide (output.view = view ∧ output.parent = node.header.parent ∧
+        output.payload = node.header.payload)
+      refine ⟨k, good, ?_, ?_⟩
+      · have fit' : j < Slice.len log := by scalar_tac
+        simp only [readEntry, fit', if_pos, eo, bind_ok, ek]
+        dsimp [good]
+        split_ifs <;> simp_all
+      · intro tail eqn pref
+        have all : output.view = view ∧ output.parent = node.header.parent ∧
+            output.payload = node.header.payload := by simpa [good] using eqn
+        have hdr : outputHeader output = (view.val, node.header) := by
+          rcases all with ⟨hv, hp, hd⟩
+          cases ch : node.header
+          simp_all [outputHeader]
+        change k.val = j.val + 1 at vk
+        rw [List.drop_eq_getElem_cons fit, ← vo, List.map_cons, hdr]
+        simpa [prepend, vk] using pref
+    · have empty : log.val.drop j.val = [] := List.drop_eq_nil_of_le (by simpa [Slice.length] using fit)
+      have fit' : ¬ j < Slice.len log := by scalar_tac
+      exact ⟨j, true, by simp [readEntry, fit'], by simp [empty]⟩
+
+private theorem bind_loop_spec (rows : Slice history.Round) (view tip : U64) (left : Bool)
+    (log : Slice Output) (deadline : U64) (i j : Usize) (valid : Bool) :
+    ∃ v k good, binds_loop rows view tip left log deadline i j valid = .ok (v, k, good) ∧
+      (good = true → valid = true) ∧
+      (good = true → v = tip → k.val = log.length →
+        (log.val.drop j.val).map outputHeader <+:
+          linearize left view.val ((rows.val.drop i.val).take (tip.val - view.val))) := by
+  rw [binds_loop]
+  by_cases hv : valid = true
+  · by_cases hi : i.val < rows.length
+    · by_cases ht : view.val < tip.val
+      · obtain ⟨vv, ev, tv⟩ := result_of (U64.add_spec (x := view) (y := 1#u64) (by scalar_tac))
+        change vv.val = view.val + 1 at tv
+        obtain ⟨ii, ei, ti⟩ := result_of (Usize.add_spec (x := i) (y := 1#usize) (by scalar_tac))
+        change ii.val = i.val + 1 at ti
+        obtain ⟨row, er, tr⟩ := result_of (Slice.index_usize_spec rows i hi)
+        let node := if left then row.left else row.right
+        let clock := if left then row.left_decided_at else row.right_decided_at
+        obtain ⟨jj, passed, read, takeEntry⟩ := read_entry_spec vv node log j
+        let timely := if vv = tip ∧ deadline.val < clock.val then false else passed
+        obtain ⟨v,k,good,run,valid',h⟩ :=
+          bind_loop_spec rows vv tip left log deadline ii jj timely
+        refine ⟨v,k,good,?_,by simp [hv],?_⟩
+        · have side :
+              (if left then .ok (row.left,row.left_decided_at) else .ok (row.right,row.right_decided_at)) =
+                Result.ok (node,clock) := by cases left <;> rfl
+          have hi' : i < Slice.len rows := by scalar_tac
+          have ht' : view < tip := by scalar_tac
+          simp only [hv, ite_true, if_pos hi', if_pos ht', ev, er, bind_ok, side]
+          change (readEntry vv node log j >>= fun (j', b) =>
+            (if vv = tip then if deadline < clock then .ok false else .ok b else .ok b) >>= fun admissible =>
+            (i + 1#usize) >>= fun next =>
+            binds_loop rows vv tip left log deadline next j' admissible) = .ok (v,k,good)
+          rw [read]
+          by_cases eqView : vv = tip <;> by_cases late : deadline.val < clock.val <;>
+            simpa [ei, timely, eqView, late] using run
+        · intro ok done consumed
+          have passed' : passed = true := by
+            have accepted := valid' ok
+            by_cases late : vv = tip ∧ deadline.val < clock.val <;> simp_all [timely]
+          have proof := takeEntry _ passed' (h ok done consumed)
+          have split : (rows.val.drop i.val).take (tip.val - view.val) =
+              row :: (rows.val.drop ii.val).take (tip.val - vv.val) := by
+            rw [List.drop_eq_getElem_cons hi, ← tr, ti]
+            have diff : tip.val - view.val = (tip.val - vv.val) + 1 := by omega
+            rw [diff]
+            rfl
+          rw [split]
+          simpa [linearize, prepend, proposal, node, ← tv] using proof
+      · refine ⟨view,j,true,?_,by simp [hv],?_⟩
+        · simp [hv, Slice.len_val, hi, ht]
+        · intro _ _ consumed
+          have empty : log.val.drop j.val = [] := List.drop_eq_nil_of_le (by simpa [Slice.length] using consumed.ge)
+          simp [empty]
+    · refine ⟨view,j,true,?_,by simp [hv],?_⟩
+      · simp [hv, Slice.len_val, hi]
+      · intro _ _ consumed
+        have empty : log.val.drop j.val = [] := List.drop_eq_nil_of_le (by simpa [Slice.length] using consumed.ge)
+        simp [empty]
+  · have invalid : valid = false := Bool.eq_false_of_not_eq_true hv
+    exact ⟨view,j,false,by simp [invalid],by simp,by simp⟩
+termination_by rows.length - i.val
+decreasing_by all_goals simp only [Slice.length] at * <;> scalar_tac
+
+private theorem observes_spec (rows : Slice history.Round) (floor : U64) (head : Head)
+    (left : Bool) (obs : Observation) :
+    ∃ b, observes rows floor head left obs = .ok b ∧
+      (b = true → obs.entries.val = [] ∨ head.sealed = true ∧
+        obs.entries.val.map outputHeader <+:
+          linearize left floor.val (rows.val.take (head.view.val - floor.val))) := by
+  let log := alloc.vec.Vec.deref obs.entries
+  have logEq : obs.entries.deref = log := rfl
+  have entries : log.val = obs.entries.val := by
+    simp [log, alloc.vec.Vec.deref, Slice.from_val]
+  by_cases empty : log.val = []
+  · exact ⟨true, by simp [observes, logEq, core.slice.Slice.is_empty, Slice.length, empty],
+      fun _ => Or.inl (entries.symm.trans empty)⟩
+  cases sealed : head.sealed
+  · exact ⟨false, by simp [observes, logEq, core.slice.Slice.is_empty, Slice.length, empty, sealed],
+      by simp⟩
+  · obtain ⟨v, k, good, run, _, spec⟩ :=
+      bind_loop_spec rows floor head.view left log obs.at 0#usize 0#usize true
+    refine ⟨good && decide (v = head.view ∧ k = Slice.len log), ?_, ?_⟩
+    · cases good <;> by_cases endView : v = head.view <;>
+        simp [observes, logEq, core.slice.Slice.is_empty, Slice.length, empty, sealed, binds, run, endView]
+    · intro hb
+      have check := Bool.and_eq_true_iff.mp hb
+      have endView : v = head.view ∧ k = Slice.len log := of_decide_eq_true check.2
+      have consumed : k.val = log.length := by rw [endView.2, Slice.len_val]
+      exact Or.inr ⟨rfl, by simpa [entries] using spec check.1 endView.1 consumed⟩
+
+private theorem admitted_overlap (rows : Slice history.Round) (floor : U64) (h : History)
+    (left right : Observation)
+    (valid : ∃ u, WellFormed h u) (trace : Agrees rows floor.val rows.length h)
+    (hl : left.entries.val = [] ∨ h.left.sealed = true ∧ left.entries.val.map outputHeader <+:
+      linearize true floor.val (rows.val.take (h.left.view.val - floor.val)))
+    (hr : right.entries.val = [] ∨ h.right.sealed = true ∧ right.entries.val.map outputHeader <+:
+      linearize false floor.val (rows.val.take (h.right.view.val - floor.val))) :
+    ∀ i : Nat, (l : i < left.entries.val.length) → (r : i < right.entries.val.length) →
+      left.entries.val[i] = right.entries.val[i] := by
+  intro i ll rr
+  rcases hl with empty | ⟨sl, pl⟩
+  · exfalso
+    rw [empty] at ll
+    simp at ll
+  rcases hr with empty | ⟨sr, pr⟩
+  · exfalso
+    rw [empty] at rr
+    simp at rr
+  obtain ⟨_,_,_,linkedL,linkedR,equal⟩ := valid
+  have eq := equal (linkedL sl) (linkedR sr) (Or.inl sl)
+  have compare := sealed_lineages rows floor.val h trace eq
+  apply outputHeader_injective
+  have matchAt := prefix_overlap pl pr compare i (by simpa using ll) (by simpa using rr)
+  rw [List.getElem_map, List.getElem_map] at matchAt
+  exact matchAt
+
+private theorem evaluate_trace (n : U32) (rows : Slice history.Round) (floor payload : U64) :
+    ∃ o, evaluate n rows floor payload = .ok o ∧
+      ∀ h, o = some h → (∃ u, WellFormed h u) ∧ Agrees rows floor.val rows.length h := by
+  obtain ⟨o, run, spec⟩ := evaluate_at_spec n rows floor payload core.num.Usize.MAX
+  cases o with
+  | none =>
+    refine ⟨none, ?_, by simp⟩
+    simp [evaluate, run, core.option.Option.Insts.CoreOpsTry_traitTry.branch,
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual]
+  | some p =>
+    obtain ⟨h,pair⟩ := p
+    obtain ⟨wf, _, trace⟩ := spec h pair rfl
+    refine ⟨some h, ?_, by intro x eqn; cases eqn; exact ⟨wf,trace⟩⟩
+    simp [evaluate, run, core.option.Option.Insts.CoreOpsTry_traitTry.branch]
+
+theorem outputs_spec (n : U32) (rows : Slice history.Round) (floor payload : U64)
+    (left right : Observation) :
+    ∃ b, outputs_admitted n rows floor payload left right = .ok b ∧
+      (b = true → ∀ i : Nat, (l : i < left.entries.val.length) → (r : i < right.entries.val.length) →
+        left.entries.val[i] = right.entries.val[i]) := by
+  obtain ⟨o, run, spec⟩ := evaluate_trace n rows floor payload
+  cases o with
+  | none => exact ⟨false, by simp [outputs_admitted, run], by simp⟩
+  | some h =>
+    obtain ⟨wf, trace⟩ := spec h rfl
+    obtain ⟨l, el, hl⟩ := observes_spec rows floor h.left true left
+    obtain ⟨r, er, hr⟩ := observes_spec rows floor h.right false right
+    refine ⟨l && r, ?_, ?_⟩
+    · cases l <;> simp [outputs_admitted, run, el, er]
+    · intro ok
+      obtain ⟨bl, br⟩ := Bool.and_eq_true_iff.mp ok
+      exact admitted_overlap rows floor h left right wf trace (hl bl) (hr br)
+
+private theorem output_prefix_spec (left right : Slice Output) (i : Usize)
+    (agree : ∀ k : Nat, (l : k < left.length) → (r : k < right.length) →
+      left.val[k] = right.val[k]) : output.prefix_loop left right i true = .ok true := by
+  rw [output.prefix_loop]
+  by_cases hl : i.val < left.length
+  · by_cases hr : i.val < right.length
+    · obtain ⟨l,el,vl⟩ := result_of (Slice.index_usize_spec left i hl)
+      obtain ⟨r,er,vr⟩ := result_of (Slice.index_usize_spec right i hr)
+      obtain ⟨j,ej,vj⟩ := result_of (Usize.add_spec (x := i) (y := 1#usize) (by scalar_tac))
+      have equal : l = r := by rw [vl,vr]; exact agree i.val hl hr
+      rw [← equal] at er
+      simpa [Slice.len_val, hl,hr,el,er,ej] using output_prefix_spec left right j agree
+    · simp [Slice.len_val,hl,hr]
+  · simp [Slice.len_val,hl]
+termination_by left.length - i.val
+decreasing_by all_goals simp only [Slice.length] at * <;> scalar_tac
 
 end CommonwareSimplex.CausalAncestry
 
@@ -396,8 +777,33 @@ theorem evaluate_at_agreement (n : U32) (rows : Slice Round) (floor payload : U6
     (sl : h.left.sealed = true) (sr : h.right.sealed = true) : l = r := by
   obtain ⟨out, eqn, hspec⟩ := evaluate_at_spec n rows floor payload delivery
   have same : out = some (h, some (l,r)) := by rw [run] at eqn; exact (Result.ok_injective eqn).symm
-  obtain ⟨⟨_, _, _, left, right, eqp⟩, paired⟩ := hspec _ _ same
+  obtain ⟨⟨_, _, _, left, right, eqp⟩, paired, _⟩ := hspec _ _ same
   exact paired (eqp (left sl) (right sr) (Or.inl sl)) l r rfl
+
+theorem outputs_admitted_total (n : U32) (rows : Slice Round) (floor payload : U64)
+    (left right : Observation) :
+    ∃ b, outputs_admitted n rows floor payload left right = .ok b := by
+  obtain ⟨b, run, _⟩ := outputs_spec n rows floor payload left right
+  exact ⟨b, run⟩
+
+theorem outputs_admitted_agreement (n : U32) (rows : Slice Round) (floor payload : U64)
+    (left right : Observation) (run : outputs_admitted n rows floor payload left right = .ok true)
+    (i : Nat) (l : i < left.entries.val.length) (r : i < right.entries.val.length) :
+    left.entries.val[i] = right.entries.val[i] := by
+  obtain ⟨b, check, spec⟩ := outputs_spec n rows floor payload left right
+  exact spec (Result.ok_injective (check.symm.trans run)) i l r
+
+/-- Either admitted observation may have published the shorter prefix. -/
+theorem outputs_admitted_prefix (n : U32) (rows : Slice Round) (floor payload : U64)
+    (left right : Observation) (run : outputs_admitted n rows floor payload left right = .ok true) :
+    left.entries.val <+: right.entries.val ∨ right.entries.val <+: left.entries.val := by
+  by_cases le : left.entries.val.length ≤ right.entries.val.length
+  · left
+    exact List.prefix_iff_getElem.mpr ⟨le, fun i l =>
+      outputs_admitted_agreement n rows floor payload left right run i l (by omega)⟩
+  · right
+    exact List.prefix_iff_getElem.mpr ⟨by omega, fun i r =>
+      (outputs_admitted_agreement n rows floor payload left right run i (by omega) r).symm⟩
 
 end commonware_verification_simplex.formal.environment.model.history
 
@@ -405,16 +811,22 @@ namespace commonware_verification_simplex.formal.claims.proofs
 open CommonwareSimplex.CausalAncestry
 
 theorem causal_rotating_prefix_true : claim% causal_rotating_prefix := by
-  rintro ⟨n, rows, floor, payload⟩
-  obtain ⟨o, eo, valid⟩ := evaluate_at_spec n rows.deref floor payload core.num.Usize.MAX
+  rintro ⟨n, rows, floor, payload, left, right⟩
+  obtain ⟨o, run, spec⟩ := evaluate_trace n rows.deref floor payload
   cases o with
-  | none =>
-    simp [causal_rotating_prefix, history.evaluate, eo, core.option.Option.Insts.CoreOpsTry_traitTry.branch,
-      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual]
-  | some p =>
-    obtain ⟨h,pair⟩ := p
-    obtain ⟨⟨_,_,_,ls,rs,inv⟩, _⟩ := valid h pair rfl
-    cases sl : h.left.sealed <;> cases sr : h.right.sealed <;>
-      simp_all [causal_rotating_prefix, history.evaluate, core.option.Option.Insts.CoreOpsTry_traitTry.branch]
+  | none => simp [causal_rotating_prefix, run]
+  | some h =>
+    obtain ⟨wf, trace⟩ := spec h rfl
+    have wf' := wf
+    obtain ⟨_,_,_,ls,rs,inv⟩ := wf'
+    obtain ⟨l,el,hl⟩ := observes_spec rows.deref floor h.left true left
+    obtain ⟨r,er,hr⟩ := observes_spec rows.deref floor h.right false right
+    have agree (bl : l = true) (br : r = true) :
+        output.prefix left.entries.deref right.entries.deref = .ok true := by
+      apply output_prefix_spec
+      simpa [Slice.length, alloc.vec.Vec.deref, Slice.from_val] using
+        admitted_overlap _ _ _ _ _ wf trace (hl bl) (hr br)
+    cases sl : h.left.sealed <;> cases sr : h.right.sealed <;> cases l <;> cases r <;>
+      simp_all [causal_rotating_prefix]
 
 end commonware_verification_simplex.formal.claims.proofs

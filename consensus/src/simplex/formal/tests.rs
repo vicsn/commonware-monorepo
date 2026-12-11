@@ -4,7 +4,10 @@ use super::{
     claims::{self, inputs},
     environment::model::{
         collector::attempt,
-        history::{Attempt, Build, Header, Round, Shares, Voter, evaluate, evaluate_at},
+        history::{
+            Attempt, Build, Header, Observation, Output, Round, Shares, Voter, evaluate,
+            evaluate_at, observes, outputs_admitted,
+        },
     },
 };
 
@@ -114,12 +117,68 @@ fn unequal_final_tips_from_admitted_ordinary_paths() {
     assert_eq!(paired, Some((7, 7)));
     assert_eq!(evaluate_at(4, &rows, 0, 99, 0).unwrap().1, None);
     assert!(evaluate_at(4, &rows, u64::MAX, 99, 1).is_none());
+    let mut left = Observation {
+        at: 25,
+        entries: vec![Output {
+            view: 2,
+            parent: 0,
+            payload: 7,
+        }],
+    };
+    let mut right = Observation {
+        at: 45,
+        entries: vec![
+            left.entries[0],
+            Output {
+                view: 4,
+                parent: 2,
+                payload: 9,
+            },
+        ],
+    };
+
+    assert!(observes(&rows, 0, result.left, true, &left));
+    assert!(observes(&rows, 0, result.right, false, &right));
+    assert!(outputs_admitted(4, &rows, 0, 99, &left, &right));
+    right.at = 44;
+    assert!(!observes(&rows, 0, result.right, false, &right));
+    assert!(!outputs_admitted(4, &rows, 0, 99, &left, &right));
+    right.at = 46;
+    right.entries.swap(0, 1);
+    assert!(!observes(&rows, 0, result.right, false, &right));
+    right.entries.swap(0, 1);
+    right.entries[0].view = 1;
+    assert!(!observes(&rows, 0, result.right, false, &right));
+    right.entries[0].view = 2;
+    right.entries[1].parent = 1;
+    assert!(!observes(&rows, 0, result.right, false, &right));
+    right.entries[1].parent = 2;
+    left.entries[0].payload = 8;
+    assert!(!observes(&rows, 0, result.left, true, &left));
+    left.entries[0].payload = 7;
+    let unpublished = Observation {
+        at: 0,
+        entries: vec![],
+    };
+    assert!(observes(&rows, 0, result.right, false, &unpublished));
+    let lagged = Observation {
+        at: 50,
+        entries: vec![left.entries[0]],
+    };
+    assert!(observes(&rows, 0, result.right, false, &lagged));
+    let omitted = Observation {
+        at: 50,
+        entries: vec![right.entries[1]],
+    };
+    assert!(!observes(&rows, 0, result.right, false, &omitted));
     assert!(claims::causal_rotating_prefix(
         &inputs::CausalRotatingPrefix {
             n: 4,
             rows,
             floor: 0,
             payload: 99,
+            left,
+            right,
         }
     ));
 

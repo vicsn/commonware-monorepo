@@ -381,19 +381,51 @@ pub fn finalized_rotating_prefix(input: &inputs::FinalizedRotatingPrefix) -> boo
     !final_state.admitted || final_state.equal_prefix
 }
 
-/// **Causal rotating histories agree by prefix.** (Safety.) Two quorum
-/// finalizations derived from the issuance histories in `input` have admitted
-/// paths to the common floor and agree through the earlier finalized tip.
-/// The evaluator records finalizations even when an observer loses its ancestry.
-/// Depends 60% on trusted code (statement 2%, assumptions 55%, plumbing 3%) of 538 lines.
+/// **Causal rotating output logs agree by prefix.** (Safety.) Two independently
+/// supplied output logs at independent observation times agree at every common
+/// position when each is backed by its observer's quorum evidence. A nonempty
+/// log must be an ordered prefix of the proposal lineage above the common floor
+/// through that observer's first modeled finalization. Its sealing receipt must
+/// arrive by the observation time. Nullified views contribute no output. Two
+/// quorum finalizations retain admitted paths and agree through the earlier tip
+/// even when the two supplied logs do not bind.
+/// This models block identities and parents in one ordinary rotating epoch,
+/// with authenticated signer attribution and one proposal per observer per view.
+/// It requires a common floor and stops each history at its first observed
+/// finalization. Live actor and application output correspondence, transaction
+/// linearization, cryptographic authentication, restart, and cross-epoch
+/// consistency remain outside this model.
+/// Depends 64% on trusted code (statement 5%, assumptions 57%, plumbing 2%) of 596 lines.
 pub fn causal_rotating_prefix(input: &inputs::CausalRotatingPrefix) -> bool {
-    let n = input.n;
     let rows: &[history::Round] = &input.rows;
-    let floor = input.floor;
-    let payload = input.payload;
-    match history::evaluate(n, rows, floor, payload) {
-        Some(h) if h.left.sealed && h.right.sealed => h.left.linked && h.right.linked && h.equal,
-        _ => true,
+    let Some(h) = history::evaluate(input.n, rows, input.floor, input.payload) else {
+        return true;
+    };
+    if h.left.sealed && h.right.sealed && !(h.left.linked && h.right.linked && h.equal) {
+        return false;
+    }
+    if !history::observes(rows, input.floor, h.left, true, &input.left)
+        || !history::observes(rows, input.floor, h.right, false, &input.right)
+    {
+        return true;
+    }
+
+    output::prefix(&input.left.entries, &input.right.entries)
+}
+
+mod output {
+    use super::history::Output;
+
+    pub(super) fn prefix(left: &[Output], right: &[Output]) -> bool {
+        let mut i = 0;
+        let mut equal = true;
+        while equal && i < left.len() && i < right.len() {
+            equal = left[i].view == right[i].view
+                && left[i].parent == right[i].parent
+                && left[i].payload == right[i].payload;
+            i += 1;
+        }
+        equal
     }
 }
 

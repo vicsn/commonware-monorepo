@@ -68,6 +68,20 @@ pub struct Round {
 }
 
 #[derive(Clone, Copy)]
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub struct Output {
+    pub view: u64,
+    pub parent: u64,
+    pub payload: u64,
+}
+
+#[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
+pub struct Observation {
+    pub at: u64,
+    pub entries: Vec<Output>,
+}
+
+#[derive(Clone, Copy)]
 pub struct Head {
     pub view: u64,
     pub payload: u64,
@@ -427,4 +441,65 @@ fn select(
 pub fn evaluate(n: u32, rows: &[Round], floor: u64, payload: u64) -> Option<History> {
     let (history, _) = evaluate_at(n, rows, floor, payload, usize::MAX)?;
     Some(history)
+}
+
+/// Checks both observations against the same issuance evidence.
+pub fn outputs_admitted(
+    n: u32,
+    rows: &[Round],
+    floor: u64,
+    payload: u64,
+    left: &Observation,
+    right: &Observation,
+) -> bool {
+    let Some(h) = evaluate(n, rows, floor, payload) else {
+        return false;
+    };
+    observes(rows, floor, h.left, true, left) && observes(rows, floor, h.right, false, right)
+}
+
+/// Checks the independently supplied output against the observer's retained
+/// lineage. A nonempty log requires the sealing receipt by `observation.at`.
+/// A published prefix can lag behind the full sealed lineage.
+pub fn observes(
+    rows: &[Round],
+    floor: u64,
+    head: Head,
+    left: bool,
+    observation: &Observation,
+) -> bool {
+    let entries: &[Output] = &observation.entries;
+    if entries.is_empty() {
+        return true;
+    }
+    head.sealed && binds(rows, floor, head.view, left, entries, observation.at)
+}
+
+fn binds(rows: &[Round], mut view: u64, tip: u64, left: bool, log: &[Output], at: u64) -> bool {
+    let mut i = 0;
+    let mut j = 0;
+    let mut valid = true;
+    while valid && i < rows.len() && view < tip {
+        view += 1;
+        let row = &rows[i];
+        let (node, decided_at) = if left {
+            (row.left, row.left_decided_at)
+        } else {
+            (row.right, row.right_decided_at)
+        };
+        if let Some(node) = node {
+            if j < log.len() {
+                let output = &log[j];
+                valid = output.view == view
+                    && output.parent == node.header.parent
+                    && output.payload == node.header.payload;
+                j += 1;
+            }
+        }
+        if view == tip && decided_at > at {
+            valid = false;
+        }
+        i += 1;
+    }
+    valid && view == tip && j == log.len()
 }

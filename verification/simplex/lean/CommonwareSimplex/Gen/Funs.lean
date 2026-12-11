@@ -5419,8 +5419,102 @@ def formal.claims.finalized_rotating_prefix
         else ok true
     else ok true
 
+/-- [commonware_verification_simplex::formal::environment::model::history::binds]: loop 0:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 482:4-503:5 -/
+@[rust_loop]
+def formal.environment.model.history.binds_loop
+  (rows : Slice formal.environment.model.history.Round) (view : Std.U64)
+  (tip : Std.U64) (left : Bool)
+  (log : Slice formal.environment.model.history.Output) («at» : Std.U64)
+  (i : Std.Usize) (j : Std.Usize) (valid : Bool) :
+  RustM (Std.U64 × Std.Usize × Bool)
+  := do
+  if valid
+  then
+    let i1 := Slice.len rows
+    if i < i1
+    then
+      if view < tip
+      then
+        let view1 ← view + 1#u64
+        let row ← Slice.index_usize rows i
+        let (node, decided_at) ←
+          if left
+          then ok (row.left, row.left_decided_at)
+          else ok (row.right, row.right_decided_at)
+        let (j1, valid1) ←
+          match node with
+          | none => ok (j, valid)
+          | some node1 =>
+            let i2 := Slice.len log
+            if j < i2
+            then
+              do
+              let output ← Slice.index_usize log j
+              let valid2 ←
+                if output.view = view1
+                then
+                  if output.parent = node1.header.parent
+                  then ok (output.payload = node1.header.payload)
+                  else ok false
+                else ok false
+              let j2 ← j + 1#usize
+              ok (j2, valid2)
+            else ok (j, valid)
+        let valid2 ←
+          if view1 = tip
+          then if decided_at > «at»
+               then ok false
+               else ok valid1
+          else ok valid1
+        let i2 ← i + 1#usize
+        formal.environment.model.history.binds_loop rows view1 tip left log
+          «at» i2 j1 valid2
+      else ok (view, j, valid)
+    else ok (view, j, valid)
+  else ok (view, j, valid)
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::environment::model::history::binds]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 478:0-505:1 -/
+def formal.environment.model.history.binds
+  (rows : Slice formal.environment.model.history.Round) (view : Std.U64)
+  (tip : Std.U64) (left : Bool)
+  (log : Slice formal.environment.model.history.Output) («at» : Std.U64) :
+  RustM Bool
+  := do
+  let (view1, j, valid) ←
+    formal.environment.model.history.binds_loop rows view tip left log «at»
+      0#usize 0#usize true
+  if valid
+  then if view1 = tip
+       then let i := Slice.len log
+            ok (j = i)
+       else ok false
+  else ok false
+
+/-- [commonware_verification_simplex::formal::environment::model::history::observes]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 464:0-476:1
+    Visibility: public -/
+def formal.environment.model.history.observes
+  (rows : Slice formal.environment.model.history.Round) (floor : Std.U64)
+  (head : formal.environment.model.history.Head) (left : Bool)
+  (observation : formal.environment.model.history.Observation) :
+  RustM Bool
+  := do
+  let entries := alloc.vec.Vec.deref observation.entries
+  let b ← core.slice.Slice.is_empty entries
+  if b
+  then ok true
+  else
+    if head.sealed
+    then
+      formal.environment.model.history.binds rows floor head.view left entries
+        observation.at
+    else ok false
+
 /-- [commonware_verification_simplex::formal::environment::model::history::select]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 413:0-425:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 427:0-439:1 -/
 def formal.environment.model.history.select
   (row : formal.environment.model.history.Round)
   (state : formal.environment.model.history.History) (at_delivery : Bool)
@@ -5444,7 +5538,7 @@ def formal.environment.model.history.select
   else ok selected
 
 /-- [commonware_verification_simplex::formal::environment::model::history::advance]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 322:0-360:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 336:0-374:1 -/
 def formal.environment.model.history.advance
   (head : formal.environment.model.history.Head) (view : Std.U64)
   (node : Option formal.environment.model.history.Build) (notarized : Bool)
@@ -5512,7 +5606,7 @@ def formal.environment.model.history.advance
         else ok { head with linked := false }
 
 /-- [commonware_verification_simplex::formal::environment::model::history::decision]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 301:0-320:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 315:0-334:1 -/
 def formal.environment.model.history.decision
   (node : Option formal.environment.model.history.Build) (notarized : Bool)
   («at» : Std.U64) :
@@ -5650,7 +5744,7 @@ def parent_span.captured_parent_valid
     finality.matches_parent_payload corecmpPartialEqInst1 t o1
 
 /-- [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure#2}<'_0>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 271:89-271:98 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 285:89-285:98 -/
 def
   formal.environment.model.history.admit.closure_2.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
   (c : formal.environment.model.history.admit.closure_2) (_ : Unit) :
@@ -5659,7 +5753,7 @@ def
   ok c
 
 /-- Trait implementation: [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure#2}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 271:89-271:98 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 285:89-285:98 -/
 @[reducible]
 def
   formal.environment.model.history.admit.closure_2.Insts.CoreOpsFunctionFnOnceTupleOptionU64
@@ -5670,7 +5764,7 @@ def
 }
 
 /-- [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure#1}<'_0, '_1, '_2>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 256:61-262:5 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 270:61-276:5 -/
 def
   formal.environment.model.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
   (c : formal.environment.model.history.admit.closure_1) (_ : Unit) :
@@ -5682,7 +5776,7 @@ def
   else ok none
 
 /-- Trait implementation: [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure#1}<'_0, '_1, '_2>}]
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 256:61-262:5 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 270:61-276:5 -/
 @[reducible]
 def
   formal.environment.model.history.admit.closure_1.Insts.CoreOpsFunctionFnOnceTupleOptionU64
@@ -5693,7 +5787,7 @@ def
 }
 
 /-- [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}::call_mut]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 249:61-255:5 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 263:61-269:5 -/
 def
   formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64.call_mut
   (c : formal.environment.model.history.admit.closure) (tupled_args : Std.U64)
@@ -5707,7 +5801,7 @@ def
   else ok (none, c)
 
 /-- [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 249:61-255:5 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 263:61-269:5 -/
 def
   formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64.call_once
   (c : formal.environment.model.history.admit.closure) (i : Std.U64) :
@@ -5719,7 +5813,7 @@ def
   ok o
 
 /-- Trait implementation: [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnOnce<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 249:61-255:5 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 263:61-269:5 -/
 @[reducible]
 def
   formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnOnceTupleU64OptionU64
@@ -5730,7 +5824,7 @@ def
 }
 
 /-- Trait implementation: [commonware_verification_simplex::formal::environment::model::history::admit::{impl core::ops::function::FnMut<(u64,), core::option::Option<u64>> for commonware_verification_simplex::formal::environment::model::history::admit::{closure}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 249:61-255:5 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 263:61-269:5 -/
 @[reducible]
 def
   formal.environment.model.history.admit.closure.Insts.CoreOpsFunctionFnMutTupleU64OptionU64
@@ -5779,7 +5873,7 @@ def formal.environment.harness.notarize_verified
     else ok (false, signing1)
 
 /-- [commonware_verification_simplex::formal::environment::model::history::admit]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 242:0-276:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 256:0-290:1 -/
 def formal.environment.model.history.admit
   (head : formal.environment.model.history.Head) (view : Std.U64)
   (build : formal.environment.model.history.Build) :
@@ -5835,7 +5929,7 @@ def formal.environment.model.history.admit
   else ok false
 
 /-- [commonware_verification_simplex::formal::environment::model::history::notarize_demand]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 278:0-299:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 292:0-313:1 -/
 def formal.environment.model.history.notarize_demand
   (head : formal.environment.model.history.Head) (view : Std.U64)
   (node : Option formal.environment.model.history.Build) :
@@ -5871,7 +5965,7 @@ def formal.environment.model.history.notarize_demand
         }
 
 /-- [commonware_verification_simplex::formal::environment::model::history::same_header]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 238:0-240:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 252:0-254:1 -/
 def formal.environment.model.history.same_header
   (a : Option formal.environment.model.history.Build)
   (b : Option formal.environment.model.history.Build) :
@@ -5890,7 +5984,7 @@ def formal.environment.model.history.same_header
       else ok false
 
 /-- [commonware_verification_simplex::formal::environment::model::history::candidate]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 105:0-115:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 119:0-129:1 -/
 def formal.environment.model.history.candidate
   (state : signing.Signing Unit Unit)
   (vote : formal.environment.model.history.Vote) :
@@ -5915,7 +6009,7 @@ def formal.environment.model.history.candidate
     ok (b, state1)
 
 /-- [commonware_verification_simplex::formal::environment::model::history::reservations]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 172:0-191:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 186:0-205:1 -/
 def formal.environment.model.history.reservations
   (a : formal.environment.model.history.Vote)
   (b : formal.environment.model.history.Vote) (left : Bool) (right : Bool)
@@ -5948,7 +6042,7 @@ def formal.environment.model.history.reservations
   else ok (left, right)
 
 /-- [commonware_verification_simplex::formal::environment::model::history::signed_subject]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 130:0-136:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 144:0-150:1 -/
 def formal.environment.model.history.signed_subject
   (expected : Option formal.environment.model.history.Header)
   (received : Option formal.environment.model.history.Header) :
@@ -5967,7 +6061,7 @@ def formal.environment.model.history.signed_subject
       else ok false
 
 /-- [commonware_verification_simplex::formal::environment::model::history::matches_receipt]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 117:0-128:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 131:0-142:1 -/
 def formal.environment.model.history.matches_receipt
   (d : formal.environment.model.history.Demand)
   (attempt : formal.environment.model.history.Attempt) :
@@ -6001,7 +6095,7 @@ def formal.environment.model.history.matches_receipt
                        else ok false
 
 /-- [commonware_verification_simplex::formal::environment::model::history::enabled]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 138:0-155:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 152:0-169:1 -/
 def formal.environment.model.history.enabled
   (d : formal.environment.model.history.Demand)
   (attempt : formal.environment.model.history.Attempt) (faulty : Bool) :
@@ -6036,7 +6130,7 @@ def formal.environment.model.history.enabled
     else ok false
 
 /-- [commonware_verification_simplex::formal::environment::model::history::eligible]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 157:0-159:1 -/
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 171:0-173:1 -/
 def formal.environment.model.history.eligible
   (d : formal.environment.model.history.Demand)
   (attempted : Option formal.environment.model.history.Attempt) (faulty : Bool)
@@ -6052,7 +6146,7 @@ def formal.environment.model.history.eligible
     else ok false
 
 /-- [commonware_verification_simplex::formal::environment::model::history::issued]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 164:0-170:1
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 178:0-184:1
     Visibility: public -/
 def formal.environment.model.history.issued
   (shares : formal.environment.model.history.Shares)
@@ -6075,7 +6169,7 @@ def formal.environment.model.history.issued
     faulty left_first
 
 /-- [commonware_verification_simplex::formal::environment::model::history::tally]: loop 0:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 206:4-214:5
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 220:4-228:5
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.history.tally_loop
@@ -6107,7 +6201,7 @@ def formal.environment.model.history.tally_loop
 partial_fixpoint
 
 /-- [commonware_verification_simplex::formal::environment::model::history::tally]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 199:0-216:1
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 213:0-230:1
     Visibility: public -/
 def formal.environment.model.history.tally
   (voters : Slice formal.environment.model.history.Voter)
@@ -6122,7 +6216,7 @@ def formal.environment.model.history.tally
   ok { left := i, right := i1, faults := i2 }
 
 /-- [commonware_verification_simplex::formal::environment::model::history::certificates]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 218:0-236:1
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 232:0-250:1
     Visibility: public -/
 def formal.environment.model.history.certificates
   (n : Std.U32) (voters : Slice formal.environment.model.history.Voter)
@@ -6149,7 +6243,7 @@ def formal.environment.model.history.certificates
       else ok (t.left >= q, t.right >= q)
 
 /-- [commonware_verification_simplex::formal::environment::model::history::step]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 362:0-377:1
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 376:0-391:1
     Visibility: public -/
 def formal.environment.model.history.step
   (n : Std.U32) (view : Std.U64) (h : formal.environment.model.history.History)
@@ -6197,7 +6291,7 @@ def formal.environment.model.history.step
   else ok { left, right, equal := false }
 
 /-- [commonware_verification_simplex::formal::environment::model::history::evaluate_at]: loop 0:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 403:4-411:1
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 417:4-425:1
     Visibility: public -/
 @[rust_loop]
 def formal.environment.model.history.evaluate_at_loop
@@ -6229,7 +6323,7 @@ def formal.environment.model.history.evaluate_at_loop
 partial_fixpoint
 
 /-- [commonware_verification_simplex::formal::environment::model::history::evaluate_at]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 381:0-411:1
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 395:0-425:1
     Visibility: public -/
 @[reducible]
 def formal.environment.model.history.evaluate_at
@@ -6260,7 +6354,7 @@ def formal.environment.model.history.evaluate_at
     } floor 0#usize none
 
 /-- [commonware_verification_simplex::formal::environment::model::history::evaluate]:
-    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 427:0-430:1
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 441:0-444:1
     Visibility: public -/
 def formal.environment.model.history.evaluate
   (n : Std.U32) (rows : Slice formal.environment.model.history.Round)
@@ -6279,8 +6373,51 @@ def formal.environment.model.history.evaluate
     core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
       formal.environment.model.history.History residual
 
+/-- [commonware_verification_simplex::formal::claims::output::prefix]: loop 0:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 422:8-427:9 -/
+@[rust_loop]
+def formal.claims.output.prefix_loop
+  (left : Slice formal.environment.model.history.Output)
+  (right : Slice formal.environment.model.history.Output) (i : Std.Usize)
+  (equal : Bool) :
+  RustM Bool
+  := do
+  if equal
+  then
+    let i1 := Slice.len left
+    if i < i1
+    then
+      let i2 := Slice.len right
+      if i < i2
+      then
+        let o ← Slice.index_usize left i
+        let o1 ← Slice.index_usize right i
+        let equal1 ←
+          if o.view = o1.view
+          then
+            if o.parent = o1.parent
+            then ok (o.payload = o1.payload)
+            else ok false
+          else ok false
+        let i3 ← i + 1#usize
+        formal.claims.output.prefix_loop left right i3 equal1
+      else ok equal
+    else ok equal
+  else ok equal
+partial_fixpoint
+
+/-- [commonware_verification_simplex::formal::claims::output::prefix]:
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 419:4-429:5 -/
+@[reducible]
+def formal.claims.output.prefix
+  (left : Slice formal.environment.model.history.Output)
+  (right : Slice formal.environment.model.history.Output) :
+  RustM Bool
+  := do
+  formal.claims.output.prefix_loop left right 0#usize true
+
 /-- [commonware_verification_simplex::formal::claims::causal_rotating_prefix]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 389:0-398:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 399:0-414:1
     Visibility: public -/
 def formal.claims.causal_rotating_prefix
   (input : formal.claims.inputs.CausalRotatingPrefix) : RustM Bool := do
@@ -6296,15 +6433,64 @@ def formal.claims.causal_rotating_prefix
       if h.right.sealed
       then
         if h.left.linked
-        then if h.right.linked
-             then ok h.equal
-             else ok false
+        then
+          if h.right.linked
+          then
+            if h.equal
+            then
+              let b ←
+                formal.environment.model.history.observes rows input.floor
+                  h.left true input.left
+              if b
+              then
+                let b1 ←
+                  formal.environment.model.history.observes rows input.floor
+                    h.right false input.right
+                if b1
+                then
+                  let s := alloc.vec.Vec.deref input.left.entries
+                  let s1 := alloc.vec.Vec.deref input.right.entries
+                  formal.claims.output.prefix s s1
+                else ok true
+              else ok true
+            else ok false
+          else ok false
         else ok false
+      else
+        let b ←
+          formal.environment.model.history.observes rows input.floor 
+            h.left true input.left
+        if b
+        then
+          let b1 ←
+            formal.environment.model.history.observes rows input.floor 
+              h.right false input.right
+          if b1
+          then
+            let s := alloc.vec.Vec.deref input.left.entries
+            let s1 := alloc.vec.Vec.deref input.right.entries
+            formal.claims.output.prefix s s1
+          else ok true
+        else ok true
+    else
+      let b ←
+        formal.environment.model.history.observes rows input.floor h.left true
+          input.left
+      if b
+      then
+        let b1 ←
+          formal.environment.model.history.observes rows input.floor 
+            h.right false input.right
+        if b1
+        then
+          let s := alloc.vec.Vec.deref input.left.entries
+          let s1 := alloc.vec.Vec.deref input.right.entries
+          formal.claims.output.prefix s s1
+        else ok true
       else ok true
-    else ok true
 
 /-- [commonware_verification_simplex::formal::claims::stable_term_finalize_heals]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 408:0-432:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 440:0-464:1
     Visibility: public -/
 def formal.claims.stable_term_finalize_heals
   (input : formal.claims.inputs.StableTermFinalizeHeals) : RustM Bool := do
@@ -6534,7 +6720,7 @@ def formal.environment.model.stable_term.frontier
     «end» candidates frontier 0#usize
 
 /-- [commonware_verification_simplex::formal::claims::stable_cover_exclusion]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 439:0-449:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 471:0-481:1
     Visibility: public -/
 def formal.claims.stable_cover_exclusion
   (input : formal.claims.inputs.StableCoverExclusion) : RustM Bool := do
@@ -6581,7 +6767,7 @@ def formal.environment.model.stable_term.parent_available
   else ok false
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(u64,), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure#2}<'_0, '_1>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 508:58-510:5 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 540:58-542:5 -/
 def
   formal.claims.handoff_finality_requires_parent.closure_2.Insts.CoreOpsFunctionFnOnceTupleU64Bool.call_once
   (c : formal.claims.handoff_finality_requires_parent.closure_2)
@@ -6594,7 +6780,7 @@ def
   else ok false
 
 /-- Trait implementation: [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(u64,), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure#2}<'_0, '_1>}]
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 508:58-510:5 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 540:58-542:5 -/
 @[reducible]
 def
   formal.claims.handoff_finality_requires_parent.closure_2.Insts.CoreOpsFunctionFnOnceTupleU64Bool
@@ -6605,7 +6791,7 @@ def
 }
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure#1}<'_0, '_1>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 505:75-507:5 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 537:75-539:5 -/
 def
   formal.claims.handoff_finality_requires_parent.closure_1.Insts.CoreOpsFunctionFnOnceTupleBool.call_once
   (c : formal.claims.handoff_finality_requires_parent.closure_1) (_ : Unit) :
@@ -6617,7 +6803,7 @@ def
   else ok false
 
 /-- Trait implementation: [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(), bool> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure#1}<'_0, '_1>}]
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 505:75-507:5 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 537:75-539:5 -/
 @[reducible]
 def
   formal.claims.handoff_finality_requires_parent.closure_1.Insts.CoreOpsFunctionFnOnceTupleBool
@@ -6628,7 +6814,7 @@ def
 }
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure}<'_0>}::call_once]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 480:90-482:9 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 512:90-514:9 -/
 def
   formal.claims.handoff_finality_requires_parent.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU64.call_once
   (c : formal.claims.handoff_finality_requires_parent.closure) (_ : Unit) :
@@ -6637,7 +6823,7 @@ def
   ok c
 
 /-- Trait implementation: [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{impl core::ops::function::FnOnce<(), core::option::Option<u64>> for commonware_verification_simplex::formal::claims::handoff_finality_requires_parent::{closure}<'_0>}]
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 480:90-482:9 -/
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 512:90-514:9 -/
 @[reducible]
 def
   formal.claims.handoff_finality_requires_parent.closure.Insts.CoreOpsFunctionFnOnceTupleOptionU64
@@ -6649,7 +6835,7 @@ def
 }
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_requires_parent]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 462:0-518:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 494:0-550:1
     Visibility: public -/
 def formal.claims.handoff_finality_requires_parent
   (input : formal.claims.inputs.HandoffFinalityRequiresParent) :
@@ -6896,7 +7082,7 @@ def formal.environment.model.quorum.certified_unanchored
     n members pair
 
 /-- [commonware_verification_simplex::formal::claims::handoff_finality_has_anchored_signer]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 528:0-549:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 560:0-581:1
     Visibility: public -/
 def formal.claims.handoff_finality_has_anchored_signer
   (input : formal.claims.inputs.HandoffFinalityHasAnchoredSigner) :
@@ -7092,7 +7278,7 @@ def formal.environment.model.collector.attempt
   else ok none
 
 /-- [commonware_verification_simplex::formal::claims::conditional_collector_progress]:
-    Source: '../../consensus/src/simplex/formal/claims.rs', lines 567:0-592:1
+    Source: '../../consensus/src/simplex/formal/claims.rs', lines 599:0-624:1
     Visibility: public -/
 def formal.claims.conditional_collector_progress
   (input : formal.claims.inputs.ConditionalCollectorProgress) :
@@ -7130,6 +7316,27 @@ def formal.claims.conditional_collector_progress
                 input.verified input.pending input.valid_pending
                 input.subject_known input.batchable input.optimistic_success
             ok (core.option.Option.is_some o)
+
+/-- [commonware_verification_simplex::formal::environment::model::history::outputs_admitted]:
+    Source: '../../consensus/src/simplex/formal/environment/model/history.rs', lines 447:0-459:1
+    Visibility: public -/
+def formal.environment.model.history.outputs_admitted
+  (n : Std.U32) (rows : Slice formal.environment.model.history.Round)
+  (floor : Std.U64) (payload : Std.U64)
+  (left : formal.environment.model.history.Observation)
+  (right : formal.environment.model.history.Observation) :
+  RustM Bool
+  := do
+  let o ← formal.environment.model.history.evaluate n rows floor payload
+  match o with
+  | none => ok false
+  | some h =>
+    let b ←
+      formal.environment.model.history.observes rows floor h.left true left
+    if b
+    then
+      formal.environment.model.history.observes rows floor h.right false right
+    else ok false
 
 /-- [commonware_verification_simplex::formal::environment::model::quorum::honest_notarizer]: loop 0:
     Source: '../../consensus/src/simplex/formal/environment/model/quorum.rs', lines 380:4-391:1 -/
