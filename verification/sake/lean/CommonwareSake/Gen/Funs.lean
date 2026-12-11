@@ -86,7 +86,7 @@ def formal_hash.is_collision
       hash collision.a collision.b
 
 /-- [commonware_verification_sake::formal::environment::model::symbolic::identity]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 141:0-143:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 118:0-120:1 -/
 def formal.environment.model.symbolic.identity
   (participant : Std.U64) : RustM formal.environment.model.symbolic.Term := do
   ok (formal.environment.model.symbolic.Term.Identity
@@ -167,7 +167,7 @@ def formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::environment::model::symbolic::class]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 98:0-104:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 75:0-81:1 -/
 def formal.environment.model.symbolic.class
   (key : formal.environment.model.symbolic.Term) :
   RustM formal.environment.model.symbolic.Term
@@ -203,7 +203,7 @@ def formal.environment.model.symbolic.class
     formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone key
 
 /-- [commonware_verification_sake::formal::environment::model::symbolic::shared]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 109:0-121:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 86:0-98:1 -/
 def formal.environment.model.symbolic.shared
   (secret : Std.Usize) (peer : formal.environment.model.symbolic.Term) :
   RustM (Option formal.environment.model.symbolic.Term)
@@ -465,274 +465,290 @@ def formal.claims.terms.within
   else ok false
 
 /-- [commonware_verification_sake::formal::environment::model::symbolic::{impl core::cmp::PartialEq<commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}::eq]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 70:4-88:5
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 34:16-34:25
     Visibility: public -/
 def formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
   (self : formal.environment.model.symbolic.Term)
   (other : formal.environment.model.symbolic.Term) :
   RustM Bool
   := do
-  match self with
-  | formal.environment.model.symbolic.Term.Name a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name b => ok (a = b)
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Version a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version b => ok (a = b)
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Label a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label b => ok (a = b)
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Time a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time b => ok (a = b)
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Fresh a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh b => ok (a = b)
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Key a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key b => ok (a = b)
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Identity a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity b =>
-      formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a b
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Signature a b =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature c d =>
-      let b1 ←
-        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a
-          c
-      if b1
-      then
-        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
-          d
-      else ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Ephemeral a r =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral b s =>
-      if a = b
-      then ok (r = s)
-      else ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.LowOrder a =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder b => ok (a = b)
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Shared a b =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared c d =>
-      if a = c
-      then ok (b = d)
-      else ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Exchange a b =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange c d =>
-      if a = c
-      then
-        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
-          d
-      else ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Commit a b =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit c d =>
-      let b1 ←
-        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a
-          c
-      if b1
-      then
-        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
-          d
-      else ok false
-    | formal.environment.model.symbolic.Term.Code _ _ => ok false
-  | formal.environment.model.symbolic.Term.Code a b =>
-    match other with
-    | formal.environment.model.symbolic.Term.Name _ => ok false
-    | formal.environment.model.symbolic.Term.Version _ => ok false
-    | formal.environment.model.symbolic.Term.Label _ => ok false
-    | formal.environment.model.symbolic.Term.Time _ => ok false
-    | formal.environment.model.symbolic.Term.Fresh _ => ok false
-    | formal.environment.model.symbolic.Term.Key _ => ok false
-    | formal.environment.model.symbolic.Term.Identity _ => ok false
-    | formal.environment.model.symbolic.Term.Signature _ _ => ok false
-    | formal.environment.model.symbolic.Term.Ephemeral _ _ => ok false
-    | formal.environment.model.symbolic.Term.LowOrder _ => ok false
-    | formal.environment.model.symbolic.Term.Shared _ _ => ok false
-    | formal.environment.model.symbolic.Term.Exchange _ _ => ok false
-    | formal.environment.model.symbolic.Term.Commit _ _ => ok false
-    | formal.environment.model.symbolic.Term.Code c d =>
-      let b1 ←
-        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq a
-          c
-      if b1
-      then
-        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq b
-          d
-      else ok false
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | formal.environment.model.symbolic.Term.Name __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Version __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version __arg1_0 =>
+        core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Label __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU8.eq __self_0 __arg1_0)
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Time __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Fresh __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh __arg1_0 =>
+        lift (core.cmp.impls.PartialEqUsize.eq __self_0 __arg1_0)
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Key __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Identity __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity __arg1_0 =>
+        formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+          __self_0 __arg1_0
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Signature __self_0 __self_1 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature __arg1_0 __arg1_1 =>
+        let b ←
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            __self_0 __arg1_0
+        if b
+        then
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            __self_1 __arg1_1
+        else ok false
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Ephemeral __self_0 __self_1 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        if b
+        then lift (core.cmp.impls.PartialEqUsize.eq __self_0 __arg1_0)
+        else ok false
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.LowOrder __self_0 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Shared __self_0 __self_1 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqUsize.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqUsize.eq __self_1 __arg1_1)
+        else ok false
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Exchange __self_0 __self_1 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqUsize.eq __self_0 __arg1_0)
+        if b
+        then
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            __self_1 __arg1_1
+        else ok false
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Commit __self_0 __self_1 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit __arg1_0 __arg1_1 =>
+        let b ←
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            __self_0 __arg1_0
+        if b
+        then
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            __self_1 __arg1_1
+        else ok false
+      | formal.environment.model.symbolic.Term.Code _ _ => fail panic
+    | formal.environment.model.symbolic.Term.Code __self_0 __self_1 =>
+      match other with
+      | formal.environment.model.symbolic.Term.Name _ => fail panic
+      | formal.environment.model.symbolic.Term.Version _ => fail panic
+      | formal.environment.model.symbolic.Term.Label _ => fail panic
+      | formal.environment.model.symbolic.Term.Time _ => fail panic
+      | formal.environment.model.symbolic.Term.Fresh _ => fail panic
+      | formal.environment.model.symbolic.Term.Key _ => fail panic
+      | formal.environment.model.symbolic.Term.Identity _ => fail panic
+      | formal.environment.model.symbolic.Term.Signature _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Ephemeral _ _ => fail panic
+      | formal.environment.model.symbolic.Term.LowOrder _ => fail panic
+      | formal.environment.model.symbolic.Term.Shared _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Exchange _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Commit _ _ => fail panic
+      | formal.environment.model.symbolic.Term.Code __arg1_0 __arg1_1 =>
+        let b ←
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            __self_0 __arg1_0
+        if b
+        then
+          formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm.eq
+            __self_1 __arg1_1
+        else ok false
+  else ok false
 partial_fixpoint
 
 /-- [commonware_verification_sake::formal::claims::terms::signed_by]:
@@ -1321,7 +1337,7 @@ def
   | formal.environment.model.symbolic.Term.Code _ _ => ok false
 
 /-- [commonware_verification_sake::formal::environment::model::symbolic::commit]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 92:0-95:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 69:0-72:1 -/
 def formal.environment.model.symbolic.commit
   (transcript : formal.environment.model.symbolic.Term)
   (packet : formal.environment.model.symbolic.Term) :
@@ -1389,7 +1405,7 @@ def
   formal_hash.same coreconvertAsRefClause0_DigestSliceU8Inst a b
 
 /-- [commonware_verification_sake::formal::environment::model::symbolic::label]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 132:0-138:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 109:0-115:1 -/
 def formal.environment.model.symbolic.label
   (label : Slice Std.U8) : RustM formal.environment.model.symbolic.Term := do
   let i := Slice.len label
@@ -1893,7 +1909,7 @@ def formal.claims.handshake_completes
   else ok true
 
 /-- Trait implementation: [commonware_verification_sake::formal::environment::model::symbolic::{impl core::cmp::PartialEq<commonware_verification_sake::formal::environment::model::symbolic::Term> for commonware_verification_sake::formal::environment::model::symbolic::Term}]
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 69:0-89:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 34:16-34:25 -/
 @[reducible]
 impl_def formal.environment.model.symbolic.Term.Insts.CoreCmpPartialEqTerm :
   core.cmp.PartialEq formal.environment.model.symbolic.Term
@@ -2053,7 +2069,7 @@ def formal.claims.listen_accepts_only
   | core.result.Result.Err _ => ok true
 
 /-- [commonware_verification_sake::formal::environment::model::symbolic::start]:
-    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 124:0-129:1 -/
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 101:0-106:1 -/
 def formal.environment.model.symbolic.start
   («namespace» : Std.U64) (early : Bool) :
   RustM formal.environment.model.symbolic.Term
@@ -3672,6 +3688,13 @@ def formal.claims.listener_rejects_reencoded_key
 def formal.environment.model.symbolic.Term.Insts.CoreCloneClone :
   core.clone.Clone formal.environment.model.symbolic.Term := {
   clone := formal.environment.model.symbolic.Term.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [commonware_verification_sake::formal::environment::model::symbolic::{impl core::marker::StructuralPartialEq for commonware_verification_sake::formal::environment::model::symbolic::Term}]
+    Source: 'src/../../../cryptography/src/handshake/sake/formal/environment/model/symbolic.rs', lines 34:16-34:25 -/
+@[reducible]
+def formal.environment.model.symbolic.Term.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq formal.environment.model.symbolic.Term := {
 }
 
 end commonware_verification_sake

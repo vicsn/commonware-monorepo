@@ -31,7 +31,7 @@
 #![allow(clippy::match_like_matches_macro, clippy::len_zero)]
 
 /// A value of the handshake, by how it was computed.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 #[cfg_attr(test, derive(Debug))]
 #[cfg_attr(feature = "arbitrary", derive(arbitrary::Arbitrary))]
 pub(crate) enum Term {
@@ -63,29 +63,6 @@ pub(crate) enum Term {
     Commit(Box<Self>, Box<Self>),
     /// The code of a label under a transcript.
     Code(Box<Self>, Box<Self>),
-}
-
-/// Equal constructors with equal contents.
-impl PartialEq for Term {
-    fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Self::Name(a), Self::Name(b)) => *a == *b,
-            (Self::Version(a), Self::Version(b)) => *a == *b,
-            (Self::Label(a), Self::Label(b)) => *a == *b,
-            (Self::Time(a), Self::Time(b)) => *a == *b,
-            (Self::Fresh(a), Self::Fresh(b)) => *a == *b,
-            (Self::Key(a), Self::Key(b)) => *a == *b,
-            (Self::Identity(a), Self::Identity(b)) => **a == **b,
-            (Self::Signature(a, b), Self::Signature(c, d)) => **a == **c && **b == **d,
-            (Self::Ephemeral(a, r), Self::Ephemeral(b, s)) => *a == *b && *r == *s,
-            (Self::LowOrder(a), Self::LowOrder(b)) => *a == *b,
-            (Self::Shared(a, b), Self::Shared(c, d)) => *a == *c && *b == *d,
-            (Self::Exchange(a, b), Self::Exchange(c, d)) => *a == *c && **b == **d,
-            (Self::Commit(a, b), Self::Commit(c, d)) => **a == **c && **b == **d,
-            (Self::Code(a, b), Self::Code(c, d)) => **a == **c && **b == **d,
-            _ => false,
-        }
-    }
 }
 
 /// Append `packet` to `transcript`.

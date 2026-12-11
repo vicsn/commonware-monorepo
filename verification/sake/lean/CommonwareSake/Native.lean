@@ -24,20 +24,13 @@ deriving instance DecidableEq for Term
   induction t <;> rw [Term.Insts.CoreCloneClone.clone] <;>
     simp_all [lift]
 
-
-theorem if_and (p q : Prop) [Decidable p] [Decidable q] :
-    (if p then RustM.ok (decide q) else RustM.ok false) = RustM.ok (decide (p ∧ q)) := by
-  by_cases hp : p <;> simp [hp]
-
 set_option maxHeartbeats 4000000 in
+/-- The derived equality of terms is structural equality. -/
 @[simp] theorem eq_ok (a b : Term) :
     Term.Insts.CoreCmpPartialEqTerm.eq a b = RustM.ok (decide (a = b)) := by
   induction a generalizing b <;> cases b <;> rw [Term.Insts.CoreCmpPartialEqTerm.eq] <;>
-    simp only [*, reduceCtorEq, decide_false, bind_ok, if_and, decide_eq_true_eq, Term.Name.injEq,
-      Term.Version.injEq, Term.Label.injEq, Term.Time.injEq, Term.Fresh.injEq, Term.Key.injEq,
-      Term.Identity.injEq, Term.Signature.injEq, Term.Ephemeral.injEq, Term.LowOrder.injEq,
-      Term.Shared.injEq,
-      Term.Exchange.injEq, Term.Commit.injEq, Term.Code.injEq]
+    simp only [Term.read_discriminant] <;>
+    simp [*, lift, core.cmp.impls.PartialEqBool.eq, Bool.and_comm]
 
 @[simp] theorem ne_ok (a b : Term) :
     core.cmp.PartialEq.ne.trait_default Term.Insts.CoreCmpPartialEqTerm a b =
