@@ -7016,6 +7016,17 @@ mod tests {
                 let inner = B::new(Sha256Digest::EMPTY, Height::new(1), 100);
                 let coded_block = encode_block::<B, C, H>(inner.clone(), coding_config);
                 let commitment = coded_block.commitment();
+                let other_root = Commitment::from((
+                    commitment.block(),
+                    Sha256Digest::EMPTY,
+                    commitment.context(),
+                    coding_config,
+                ));
+                assert_ne!(commitment, other_root);
+                let mut before_dispersal: Vec<_> = peers
+                    .iter()
+                    .map(|peer| peer.mailbox.subscribe_assigned_shard_verified(other_root))
+                    .collect();
 
                 let round = Round::new(Epoch::zero(), View::new(1));
                 peers[0].mailbox.disperse(round, coded_block.clone());
@@ -7037,6 +7048,15 @@ mod tests {
                 }
 
                 context.sleep(config.link.latency).await;
+
+                // Neither an existing nor a late subscription for another coding root can
+                // inherit readiness from a block with the same execution digest.
+                for (peer, pending) in peers.iter_mut().zip(&mut before_dispersal) {
+                    let mut late = peer.mailbox.subscribe_assigned_shard_verified(other_root);
+                    assert!(peer.mailbox.get(commitment).await.is_some());
+                    assert!(matches!(pending.try_recv(), Err(TryRecvError::Empty)));
+                    assert!(matches!(late.try_recv(), Err(TryRecvError::Empty)));
+                }
 
                 // The non-participant reconstructs the block from the leader's shard and the
                 // participants' gossip. It has no assigned shard, so its readiness stays pending.
